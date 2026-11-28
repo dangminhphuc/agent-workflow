@@ -4,14 +4,14 @@
 
 ## Bước tiếp theo
 
-SP7 — Task 11 của plan `docs/plans/SP7-v1-features.md` (rà chéo, chuyển giao, kết thúc SP7); Task 1–10 đã duyệt (D-050…D-059).
+SP7 đã xong (D-050…D-060). Bước tiếp theo: brainstorm SP2 ∥ SP3.
 
 ## Dự án con
 
 | SP  | Tên                              | Trạng thái   | Spec | Plan |
 |-----|----------------------------------|--------------|------|------|
 | SP1 | Định nghĩa interface SDLC        | xong         | `docs/specs/SP1-interface.md` | `docs/plans/SP1-interface.md` |
-| SP7 | Chọn lại tính năng của v1        | đang làm | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
+| SP7 | Chọn lại tính năng của v1        | xong | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
 | SP2 | Trình biên dịch interface        | chưa bắt đầu | —    | —    |
 | SP3 | Mô hình làm việc của agent       | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |

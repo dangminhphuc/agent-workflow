@@ -66,7 +66,7 @@ plan ─▶ require ─▶ design ─▶ breakdown ─▶ implement ─▶ verif
 | `implement` | Làm lần lượt từng task; task xong khi cách chứng minh xong của nó đạt; máy chạy test, quét bảo mật và ghi bằng chứng; người duyệt xác nhận phụ thuộc mới chưa có quyết định hay ngoại lệ nếu có. |
 | `verify`    | Một agent không làm ra thay đổi rà nó so với yêu cầu, thiết kế, kế hoạch, cho phán quyết; người duyệt xác nhận, duyệt riêng phần lời khai hay file hàng rào bị đụng, hoặc xác nhận ngoại lệ nếu có. |
 | `deploy`    | Người duyệt merge đúng phiên bản đã rà; quyết có phát hành không — nếu có, xác nhận đường lui trước, rồi hệ thống triển khai bên ngoài đưa nó tới môi trường chạy. |
-| `operate`   | Trong khoảng theo dõi, tín hiệu từ hệ thống giám sát bên ngoài thành các mục; người duyệt quyết mục nào thành việc mới. |
+| `operate`   | Trong khoảng theo dõi, tín hiệu từ hệ thống giám sát bên ngoài thành các mục; người duyệt quyết mục nào thành việc mới, và `plan` có thể bắt đầu từ mục đó trước khi khoảng theo dõi kết thúc. |
 
 ## Khi nào một stage xong
 
@@ -161,4 +161,4 @@ Một việc `feature` nhỏ: "khoá tài khoản sau 5 lần đăng nhập sai"
 | `implement` | `work-item`, `requirements`, `design`, `task-plan` | `change`, `test-evidence`, `task-evidence`, `security-evidence` | — | máy chạy test trên điểm xuất phát, rồi sau từng task; mỗi yêu cầu có test ghi là kiểm nó; quét bảo mật đạt |
 | `verify` | `work-item`, `requirements`, `open-questions`, `design`, `task-plan`, `change`, `test-evidence`, `task-evidence`, `security-evidence` | `review-report` | lượt 1: xác nhận báo cáo; lượt 2: một người đọc mô-đun xác thực (khai là nhạy cảm), người đặt ticket chấp nhận, người duyệt xác nhận | lượt 1: kiểm thử đầu-cuối do máy chạy; yêu cầu (1) "đạt một phần" kèm phát hiện "chặn": bộ đếm không về 0 sau một lần đăng nhập đúng, nên 5 lần sai không liên tiếp cũng bị khoá — mã sai, yêu cầu không phải đổi. `breakdown` nhận `review-report`, nối task 4 → `implement` → `verify` lượt 2: 4 yêu cầu "đạt" — yêu cầu (4) có số đo của máy —, "nên merge"; người đặt ticket chấp nhận thay đổi, người duyệt xác nhận |
 | `deploy` | `change`, `review-report` | `delivery` | quyết phát hành, xác nhận đường lui, merge | đường lui: quay về bản trước; cột số lần sai thêm vào bảng được giữ, bản trước không đọc nó. Hệ thống triển khai báo phát hành đạt |
-| `operate` | `delivery`, `requirements` | `operational-feedback` | đặt khoảng theo dõi, quyết từng mục | khoảng theo dõi 7 ngày; số tài khoản bị khoá tăng gấp mười ở một khách hàng dùng công cụ tự động đăng nhập → mục; người duyệt quyết thành việc mới → `plan` |
+| `operate` | `delivery`, `requirements` | `operational-feedback` | đặt khoảng theo dõi, quyết từng mục | khoảng theo dõi 7 ngày; ngày thứ hai, số tài khoản bị khoá tăng gấp mười ở một khách hàng dùng công cụ tự động đăng nhập → mục; người duyệt quyết thành việc mới, `plan` bắt đầu ngay; `operate` tiếp tục theo dõi tới ngày thứ bảy |

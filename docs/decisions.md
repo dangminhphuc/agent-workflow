@@ -829,6 +829,11 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - `interface/overview.md`: kịch bản nêu mức rủi ro, tình huống lạm dụng mức `blocking` (người duyệt trả lời trước khi `require` kết thúc), nhãn nguồn `untrusted`, đoạn nguồn 1; thêm `work-item` vào input của `breakdown` và `verify`; tóm tắt Luồng nêu các bước người có điều kiện.
 - Đọc lạnh Task 10: đã sửa mẫu mã có placeholder khỏi backtick, định danh đoạn nguồn và nhãn tin cậy; theo lựa chọn người duyệt, câu hỏi lạm dụng là `blocking`. Người duyệt chấp thuận diff.
 
+### D-060 — SP7 xong (2026-11-28)
+- Hoàn tất và được người duyệt chấp thuận các thay đổi SP7 trong `interface/`; ghi đủ chuyển giao SP3–SP6 ở mục bên dưới.
+- Rà chéo đạt; đọc lạnh toàn bộ interface không thấy mâu thuẫn. Làm rõ tại `CAP-operate-03`: khi người duyệt chọn mục thành việc mới, `plan` có thể bắt đầu ngay trong khi `operate` tiếp tục theo dõi tới hết khoảng; người duyệt chọn phương án này.
+- `PROGRESS.md` chuyển SP7 sang `xong`; bước tiếp theo là brainstorm SP2 ∥ SP3.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)
@@ -884,3 +889,26 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - `overview.md` hiện là bản tối thiểu cho phép thử: một câu mỗi stage trong bảng Luồng là nháp từ v1,
   duyệt khi viết từng trang; kịch bản xuyên suốt viết khi đủ 8 trang; nghĩa của `agent` (một agent khác
   với agent đang làm việc) chờ SP3 chốt.
+
+### Chuyển cho SP3 (từ SP7)
+- **SP3**: định dạng và nơi giữ: tri thức bền vững (ADR, đánh số, phạm vi), bản chữ nguồn và đoạn, con trỏ, nhãn nguồn,
+  `Q-NNN`, nhãn tin cậy, lời khai (gồm `rules_`/`uses_<phase>`, profile thành lời khai mặc định), dấu duyệt, liên kết
+  test ↔ yêu cầu; mặc định: ngưỡng phần mã và tỉ lệ khai/đụng, mẫu tắt tại chỗ theo hệ sinh thái, mẫu che dữ liệu cá nhân,
+  danh mục bảo mật (7 hạng mục v1 làm gốc); cách giữ nguyên tắc nội dung không tin cậy (sandbox, tách ngữ cảnh); hiển
+  thị đoạn nguồn cạnh yêu cầu; worktree; `MAX_RED_RUNS`; ship (artifact trong hay ngoài repo); có cần mục lục không;
+  `/aw-clarify`; `/aw-import` (phần work item).
+- Bổ sung từ D-052, D-055, D-056 cho SP3: cách đưa lời nói miệng gốc để agent phán bản chữ nguồn đúng và đủ; ngưỡng mặc định;
+  mẫu tắt tại chỗ và cách khớp chúng với phát hiện.
+
+### Chuyển cho SP4 (từ SP7)
+- **SP4**: máy dựng lại tri thức để so, chỉ mục; chạy kiểm bằng file hàng rào ở điểm xuất phát; so khớp phát hiện quét
+  giữa hai lần (kể cả DAST); nhận ra repo có IaC/container; kiểm danh tiếng gói (nguồn dữ liệu, ngưỡng N); đọc file khai
+  phụ thuộc từng hệ sinh thái; nhật ký lệnh và đối chiếu quyền; nhật ký và gom số liệu tự động (gồm số liệu D-035 C);
+  ghim phiên bản, sha256; trạng thái sạch; `aw init`; `/aw-bootstrap` (logic).
+
+### Chuyển cho SP5 (từ SP7)
+- **SP5**: hook dấu duyệt; `/aw-approvals`; `/aw-bootstrap` và lệnh chung theo job type cho từng agent; nối hệ thống
+  ticket cho `/aw-import`; ánh xạ bảng quyền theo stage sang quyền của từng harness.
+
+### Chuyển cho SP6 (từ SP7)
+- **SP6**: tín hiệu bảo mật mặc định khi chạy (H5).

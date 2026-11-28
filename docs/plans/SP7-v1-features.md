@@ -104,8 +104,8 @@ Tối đa 2 lần mỗi file (spec §7).
 | 37 | §5.9 | bảo mật theo ý đồ, hai tầng | verify | CAP-verify-12 |
 | 38 | §5.9 | gợi ý luật máy | verify | CAP-verify-09 |
 | 39 | §5.10 | deploy/operate khớp bảng quyền | deploy, operate | deploy, operate § Not in this stage (gạch 1); không đổi mã |
-| 40 | §5.3 | rủi ro cao không bỏ `design`; `INV-013` | job-types, invariants | — |
-| 41 | §5.3 | `chore` và thay đổi phá vỡ | job-types | — |
+| 40 | §5.3 | rủi ro cao không bỏ `design`; `INV-013` | job-types, invariants | INV-013 |
+| 41 | §5.3 | `chore` và thay đổi phá vỡ | job-types | CAP-verify-11 |
 | 42 | §5.3 | ghi chép lỗi lọt | job-types, require | CAP-require-12 (job-types: Task 10) |
 
 ---
@@ -217,7 +217,7 @@ của bảng tóm tắt ở mục Luồng có thể cần nêu việc người c
 
 **Files:** Modify `docs/decisions.md`, `PROGRESS.md`, `docs/specs/SP7-v1-features.md` (Trạng thái), file này (Bảng phủ).
 
-- [ ] **Step 1: Kiểm chéo cả bộ.** A2–A5, D, C1–C3 cho 8 trang; B2 cho mọi file; E; F. Mọi lệnh ra Expected.
-- [ ] **Step 2: Ghi chuyển giao.** `docs/decisions.md` § Đang mở: bốn mục "Chuyển cho SP3 (từ SP7)", "…SP4…", "…SP5…", "…SP6…", nội dung nguyên văn spec §6.
-- [ ] **Step 3: Đọc lạnh toàn bộ** một lượt (Prompt đọc lạnh, cả `interface/`, đi theo Kịch bản xuyên suốt; tìm mâu thuẫn giữa trang). MAJOR → sửa và người duyệt phần đổi.
-- [ ] **Step 4: Ghi D-NNN "SP7 xong"**; spec Trạng thái "xong"; `PROGRESS.md`: SP7 `xong`, Bước tiếp theo = brainstorm SP2 ∥ SP3; commit `docs: SP7 xong`, push.
+- [x] **Step 1: Kiểm chéo cả bộ.** A2–A5, D, C1–C3 cho 8 trang; B2 cho mọi file; E; F. Mọi lệnh ra Expected.
+- [x] **Step 2: Ghi chuyển giao.** `docs/decisions.md` § Đang mở: bốn mục "Chuyển cho SP3 (từ SP7)", "…SP4…", "…SP5…", "…SP6…", nội dung nguyên văn spec §6.
+- [x] **Step 3: Đọc lạnh toàn bộ** một lượt (Prompt đọc lạnh, cả `interface/`, đi theo Kịch bản xuyên suốt; tìm mâu thuẫn giữa trang). MAJOR → sửa và người duyệt phần đổi.
+- [x] **Step 4: Ghi D-NNN "SP7 xong"**; spec Trạng thái "xong"; `PROGRESS.md`: SP7 `xong`, Bước tiếp theo = brainstorm SP2 ∥ SP3; commit `docs: SP7 xong`, push.
