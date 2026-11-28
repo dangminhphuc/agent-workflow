@@ -77,12 +77,12 @@ Tối đa 2 lần mỗi file (spec §7).
 | 10 | §5.4 | bản chữ nguồn, đoạn, không sửa, nhãn tin cậy | plan | CAP-plan-04, CAP-plan-05, CAP-plan-09 |
 | 11 | §5.4 | quét secret, che dữ liệu cá nhân lúc ghi | plan | CAP-plan-06, CAP-plan-07 |
 | 12 | §5.4 | secret trong nguồn → báo | plan | CAP-plan-08 |
-| 13 | §5.5 | `CAP-require-01` trỏ tới đoạn | require | — |
-| 14 | §5.5 | phủ chiều ngược | require | — |
-| 15 | §5.5 | mức rủi ro | require | — |
-| 16 | §5.5 | agent không công cụ quét đoạn không tin cậy | require | — |
-| 17 | §5.5 | tình huống lạm dụng | require | — |
-| 18 | §5.5/§5.6 | đánh dấu cần lưu bền (yêu cầu, quyết định) | require, design | — |
+| 13 | §5.5 | `CAP-require-01` trỏ tới đoạn | require | CAP-require-01 |
+| 14 | §5.5 | phủ chiều ngược | require | CAP-require-06, CAP-require-04 |
+| 15 | §5.5 | mức rủi ro | require | CAP-require-07, CAP-require-08, CAP-require-04 |
+| 16 | §5.5 | agent không công cụ quét đoạn không tin cậy | require | CAP-require-09, CAP-require-04 |
+| 17 | §5.5 | tình huống lạm dụng | require | CAP-require-10 |
+| 18 | §5.5/§5.6 | đánh dấu cần lưu bền (yêu cầu, quyết định) | require, design | CAP-require-11 (design: Task 5) |
 | 19 | §5.6 | đọc tri thức, ghi dựa/ngược | design | — |
 | 20 | §5.6 | rủi ro cao: không đề xuất, người chọn | design | — |
 | 21 | §5.6 | ranh giới tin cậy | design | — |
@@ -106,7 +106,7 @@ Tối đa 2 lần mỗi file (spec §7).
 | 39 | §5.10 | deploy/operate khớp bảng quyền | deploy, operate | — |
 | 40 | §5.3 | rủi ro cao không bỏ `design`; `INV-013` | job-types, invariants | — |
 | 41 | §5.3 | `chore` và thay đổi phá vỡ | job-types | — |
-| 42 | §5.3 | ghi chép lỗi lọt | job-types, require | — |
+| 42 | §5.3 | ghi chép lỗi lọt | job-types, require | CAP-require-12 (job-types: Task 10) |
 
 ---
 
@@ -147,7 +147,7 @@ Tối đa 2 lần mỗi file (spec §7).
 - Consumes: `work-item` (Task 3), giá trị `high`/`normal` (Task 1).
 - Produces: `requirements` có mức rủi ro, dấu "cần lưu bền", ghi chép lỗi lọt (chỉ `bugfix` sửa lỗi do thay đổi trước); capability cho dòng 13–18, 42.
 
-- [ ] **Bước 1–6** theo Chu trình sửa. `CAP-require-01` sửa giữ số. Dòng 42 cần Only for → nếu không viết được thành capability thì là invariant `Only for: bugfix` (thêm ở Task 2, quay lại duyệt phần đổi).
+- [x] **Bước 1–6** theo Chu trình sửa. `CAP-require-01` sửa giữ số. Dòng 42 cần Only for → nếu không viết được thành capability thì là invariant `Only for: bugfix` (thêm ở Task 2, quay lại duyệt phần đổi).
 
 ### Task 5: `02-design.md`
 
@@ -195,7 +195,7 @@ Tối đa 2 lần mỗi file (spec §7).
 
 **Files:** Modify `interface/job-types.md`, `interface/invariants.md` (`INV-013`), `interface/overview.md` (Kịch bản xuyên suốt).
 
-- [ ] **Bước 1–6** theo Chu trình sửa, dòng 40–42. Kịch bản xuyên suốt: thêm mức rủi ro ở `require` và đoạn nguồn; giữ kịch bản `bugfix` hiện có.
+- [ ] **Bước 1–6** theo Chu trình sửa, dòng 40–42. Kịch bản xuyên suốt: thêm mức rủi ro ở `require` và đoạn nguồn; giữ kịch bản `bugfix` hiện có. Sửa câu "Luật riêng của từng loại là invariant có trường Only for" ở `job-types.md` và ở dòng "Job type" của `overview.md` để cho phép cả capability nêu điều kiện loại việc (`CAP-require-12`; người duyệt đồng ý khi viết Task 4).
 
 ### Task 11: Rà chéo, chuyển giao, xong SP7
 

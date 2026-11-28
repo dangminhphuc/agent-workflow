@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP7 — Task 4 của plan `docs/plans/SP7-v1-features.md` (`01-require.md`); Task 1–3 đã duyệt (D-050…D-052).
+SP7 — Task 5 của plan `docs/plans/SP7-v1-features.md` (`02-design.md`); Task 1–4 đã duyệt (D-050…D-053).
 
 ## Dự án con
 

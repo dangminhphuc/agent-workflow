@@ -754,6 +754,20 @@ tham chiếu, không phải thứ v2 phải tương thích.
   trước lần ghi lại thì lời báo mất theo bản cũ.
 - Chuyển cho SP3: cách đưa lời nói miệng gốc cho agent phán `CAP-plan-09`.
 
+### D-053 — SP7 Task 4: người duyệt trang `require` (2026-11-28)
+- `interface/stages/01-require.md`: sửa `CAP-require-01` (con trỏ tới đoạn), `CAP-require-04` (đối chiếu nguồn, duyệt lý
+  do, chốt mức rủi ro, gỡ lời báo, từ chối); thêm `CAP-require-06` (phủ chiều ngược), `07` (mức rủi ro), `08` (mã nhạy
+  cảm → `high`), `09` (quét nguồn `untrusted`), `10` (tình huống lạm dụng), `11` (dấu cần lưu bền), `12` (ghi chép lỗi
+  lọt).
+- Người duyệt quyết:
+  - Gỡ lời báo: xác nhận không yêu cầu nào làm theo câu được báo (agent khôi phục vế này, người duyệt đã xem) hoặc đó là
+    đề nghị chính đáng; không thì đòi bỏ hay đổi yêu cầu (chỉnh D-038: "lời báo chặn", không phải "phát hiện chặn").
+  - `high` được ghi "không có tình huống lạm dụng" kèm lý do (chỉnh D-044).
+  - Câu trả lời lỗi lọt được là "chưa rõ" kèm lý do (chỉnh D-047).
+  - `CAP-require-12` là capability có điều kiện `bugfix`, không phải invariant.
+- Để lại: Task 10 sửa câu "Luật riêng của từng loại là invariant" ở `job-types.md` và dòng "Job type" của `overview.md`.
+  Task 5 viết luật đánh dấu lưu bền cho quyết định.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)

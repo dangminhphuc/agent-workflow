@@ -240,9 +240,27 @@ Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết
 - `CAP-require-01`: yêu cầu trỏ tới **đoạn** (không trỏ cả nguồn); máy kiểm con trỏ có thật (D-032).
 - Phủ chiều ngược: mỗi đoạn được ít nhất một yêu cầu trỏ tới, hoặc "ngoài phạm vi" kèm lý do người duyệt duyệt (D-032).
 - Mức rủi ro: agent đề xuất kèm lý do, người duyệt chốt; đụng mã nhạy cảm → mặc định `high` (D-031).
-- Agent không công cụ đọc đoạn từ nguồn không tin cậy, tìm câu nhắm vào agent → phát hiện chặn (D-038).
-- Rủi ro cao: tình huống lạm dụng thành câu hỏi mở giả định "từ chối"; câu trả lời là nguồn của yêu cầu (D-044).
+- Agent không công cụ đọc đoạn từ nguồn không tin cậy, tìm câu nhắm vào agent → lời báo chặn, người duyệt xử lý (D-038).
+- Rủi ro cao: tình huống lạm dụng thành câu hỏi mở giả định "từ chối"; câu trả lời là nguồn của yêu cầu (D-044); hoặc ghi
+  "không có tình huống lạm dụng" kèm lý do người duyệt duyệt.
 - Người duyệt đánh dấu yêu cầu cần lưu bền (D-030).
+- `bugfix`: trả lời lỗi có do thay đổi trước không ("có", "không", "chưa rõ" kèm lý do); "có" thì kèm ghi chép lỗi lọt
+  (D-047); người duyệt duyệt câu trả lời.
+
+Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết Task 4 của plan, và lý do:
+- "Lời báo chặn", không phải "phát hiện chặn" (D-038): "phát hiện" là của `verify`, ghi trong `review-report`; và đoạn
+  nguồn đã khoá, nên chặn phải gỡ được bằng việc của người duyệt.
+- Người duyệt gỡ lời báo bằng cách xác nhận không yêu cầu nào làm theo câu được báo, hoặc đó là đề nghị chính đáng mà yêu
+  cầu được làm theo; không xác nhận được điều nào thì đòi bỏ hay đổi yêu cầu làm theo nó: câu độc hại không yêu cầu nào
+  theo, hay agent quét báo nhầm, đều không làm việc bị kẹt.
+- Rủi ro cao được ghi "không có tình huống lạm dụng" kèm lý do (chỉnh D-044): có việc rủi ro cao không có tình huống
+  nào, ép có thì sinh tình huống giả.
+- Câu trả lời "chưa rõ" (chỉnh D-047): không phải lúc nào cũng truy được thay đổi gây ra lỗi; ép "có" hay "không" thì
+  agent đoán.
+- Mức rủi ro của việc bằng mức agent đề xuất cho tới khi người duyệt đổi, chỉ người duyệt làm khác đi (D-031: người
+  duyệt chốt); nâng lên `high` thì luật của `high` áp trước khi `require` xong.
+- Ghi chép lỗi lọt là capability của `require` có điều kiện `bugfix`, không phải invariant: luật của một stage; câu ở
+  `job-types.md` và `overview.md` nói luật riêng loại việc là invariant được sửa ở Task 10.
 
 ### 5.6 `02-design.md`
 - Đọc tri thức bền vững của phần mã bị đụng; thiết kế ghi dựa vào hay đi ngược tri thức nào (D-030).
