@@ -834,6 +834,22 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Rà chéo đạt; đọc lạnh toàn bộ interface không thấy mâu thuẫn. Làm rõ tại `CAP-operate-03`: khi người duyệt chọn mục thành việc mới, `plan` có thể bắt đầu ngay trong khi `operate` tiếp tục theo dõi tới hết khoảng; người duyệt chọn phương án này.
 - `PROGRESS.md` chuyển SP7 sang `xong`; bước tiếp theo là brainstorm SP2 ∥ SP3.
 
+### D-061 — SP2: hợp đồng máy chứa mọi phần mang tính luật (2026-11-28)
+- Bối cảnh: D-011 chốt agent lúc chạy đọc hợp đồng máy, không đọc trang người viết; từ đó `overview.md` đã có thêm các mục
+  mang tính luật (Quyền theo stage, Nội dung không tin cậy, Khi nào một stage xong) mà chưa gì nói là được biên dịch.
+- Lựa chọn: (A) chỉ phần có cấu trúc (Input, Output, capability, invariant, job type); (B) A cộng Khái niệm, Giá trị, Luồng,
+  Quyền theo stage và các mục luật của `overview.md` (văn xuôi giữ nguyên văn); bỏ Rationale, Why, Lý do chung, Kịch bản.
+- Chọn: B (người chọn). A buộc SP3 chép quyền và nguyên tắc chung sang hướng dẫn agent — thành hai nguồn.
+- Hệ quả: `overview.md` có khuôn cố định (thứ tự mục, cột bảng), heading giữ tiếng Việt.
+
+### D-062 — SP2: trình biên dịch là công cụ build của engine, bộ đọc tự viết (2026-11-28)
+- Repo đích không tự thêm hay sửa interface; mọi thứ repo đích chỉnh được nằm ở lời khai của repo. Trình biên dịch chỉ chạy
+  trong repo engine; `contract.json` đóng vào `.pyz`, trình biên dịch thì không. (Người giao phần cách làm cho agent.)
+- Lựa chọn bộ đọc: (A) tự viết cho đúng tập Markdown của khuôn, ngoài tập thì chặn; (B) markdown-it-py rồi duyệt token.
+- Chọn: A — không phụ thuộc, lỗi nói theo khuôn, số dòng chính xác; B chấp nhận cả thứ khuôn không cho nên vẫn phải viết
+  lớp chặn. Loại: đổi nguồn sang YAML (trái D-005).
+- Spec: `docs/specs/SP2-compiler.md`.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)
