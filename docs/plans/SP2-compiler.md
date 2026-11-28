@@ -14,13 +14,20 @@
 
 - Mọi module `src/` mở đầu `from __future__ import annotations`; không `match`, không `dataclass(slots=…, kw_only=…)`, không `X | Y` ngoài chú thích kiểu (dùng `Optional`/`Union` trong alias). CI chạy Python 3.9.
 - `src/aw_compiler/` chỉ import thư viện chuẩn.
-- `mypy --strict` sạch trên `src/` và `tests/`.
+- `mypy --strict` sạch trên `src/` và `tests/`: mọi hàm test chú thích `-> None` (mẫu test trong plan bỏ cho gọn).
+- Test lỗi kiểm **chứa**: `assert ("X001", "stages/00-start.md", 14) in codes_at(diags)` — một sửa đổi được phép sinh thêm mã khác. Dòng cụ thể do người làm điền theo fixture.
 - Đầu ra: UTF-8, LF, kết thúc bằng `\n`; JSON `json.dumps(obj, sort_keys=True, ensure_ascii=False, indent=2) + "\n"`; mảng theo thứ tự nguồn, stage theo `NN`.
 - Dòng lỗi: `<path>:<line>: <error|warning> <CODE>: <thông báo tiếng Việt>`; `<path>` = `--root` nối đường dẫn tương đối, dấu `/`. Sắp theo (path, line, code).
 - Mã thoát: 0 không lỗi chặn; 1 có lỗi chặn; 2 lỗi dùng lệnh (argparse).
 - Không viết cứng số stage ở đâu trong `src/`.
 - Agent không bao giờ sửa file trong `interface/` (trừ `generated/` bằng lệnh `generate`) mà chưa có người đồng ý (D-006, spec §9).
 - Commit: `feat(compiler): …` / `test(compiler): …` / `docs: …`, kết thúc bằng dòng ghi công của phiên. Push nhánh `v2` sau mỗi task.
+
+## Lỗi nào làm dừng dựng mô hình
+
+`parse_*` trả `None` (và `load_interface` trả `Interface = None`, bỏ qua mọi luật ở `checks/`) **chỉ** khi gặp lỗi cấu trúc:
+P001, P003, P010–P015, S001, S010, I001. Các lỗi S011–S013, I002, I003 vẫn dựng mô hình (capability/invariant lỗi trường
+vẫn vào mô hình với các trường đọc được), để luật chéo chạy tiếp và người viết thấy nhiều lỗi một lần.
 
 ## Bảng mã lỗi (chốt danh sách theo spec §6.2)
 
@@ -31,7 +38,7 @@ Mọi mã ở `src/aw_compiler/codes.py` trong `CODES: dict[str, tuple[Severity,
 | P001 | error | 1 | cấu trúc ngoài tập: heading `####`+, dòng mở bằng `<`+chữ cái, khối code không đóng |
 | P002 | error | §6.1 Thư mục | file lạ trong `interface/` |
 | P003 | error | 1 | bảng hỏng: thiếu dòng phân cách, số ô khác số cột |
-| P010 | error | 1 | thiếu mục bắt buộc |
+| P010 | error | 1 | thiếu mục bắt buộc; thiếu file bắt buộc (`overview.md`, `invariants.md`, `job-types.md`, thư mục `stages/` rỗng) → dòng 1 của đường dẫn thiếu |
 | P011 | error | 1 | mục lạ (heading không có trong khuôn) |
 | P012 | error | 1 | sai thứ tự mục |
 | P013 | error | 1 | mục bắt buộc rỗng |
@@ -40,18 +47,18 @@ Mọi mã ở `src/aw_compiler/codes.py` trong `CODES: dict[str, tuple[Severity,
 | S001 | error | §6.1 | tên file stage sai mẫu `NN-<id>.md`, hoặc `<id>` khác `# Stage: <id>` |
 | S002 | error | §6.1 | `NN` không liên tiếp từ `00` |
 | S010 | error | §6.1 | heading capability sai mẫu `CAP-<id>-NN — <tên>` hoặc `<id>` khác stage |
-| S011 | error | §6.1 | `NN` capability không tăng dần |
+| S011 | error | §6.1 | `NN` capability nhỏ hơn số trước (bằng nhau là trùng → X003) |
 | S012 | error | §6.1 | trường capability thiếu / thừa / sai thứ tự / lặp, hoặc gạch không phải trường trong khối |
 | S013 | error | §6.1 | gạch `Rationale` không mở bằng "Đã loại:" |
 | I001 | error | §6.1 | heading invariant sai mẫu `INV-NNN — <tên>` |
-| I002 | error | §6.1 | `NNN` không tăng dần |
+| I002 | error | §6.1 | `NNN` nhỏ hơn số trước (bằng nhau → X003) |
 | I003 | error | §6.1 | trường invariant thiếu / thừa / sai thứ tự / lặp, hoặc gạch không phải trường |
 | I010 | error | 7 | `Warned from` không đứng trước mọi stage ở `Checked at`, hoặc đi với `all` |
 | I011 | error | 11 | `Only for` chứa job type không có |
 | J001 | error | 10 | `Optional`/`Skipped` chứa stage không có |
 | J002 | error | 10 | stage vừa Optional vừa Skipped |
 | J010 | error | 10 | Added artifacts: job type không có |
-| J011 | error | 10 | `Produced by` không đứng trước mọi stage ở `Consumed by` (hoặc không phải stage) |
+| J011 | error | 10 | `Produced by` hay một mục `Consumed by` không phải stage có thật, hoặc `Produced by` không đứng trước mọi stage ở `Consumed by` |
 | J012 | error | 10 | `Produced by` là stage Skipped của chính job type |
 | J013 | error | 10 | `Consumed by` không khớp hai chiều với dòng Input `Required: no` |
 | J020 | error | 12 | `## Why` thiếu gạch `` `<job type>`: `` cho một job type |
@@ -125,7 +132,7 @@ tests/compiler/
 ### Task 1: Khung dự án, mã lỗi, Diagnostic
 
 **Files:**
-- Create: `pyproject.toml`, `requirements-dev.txt`, `.gitignore`, `src/aw_compiler/__init__.py`, `src/aw_compiler/codes.py`, `src/aw_compiler/diagnostics.py`
+- Create: `pyproject.toml`, `requirements-dev.txt`, `.gitignore`, `.github/workflows/compiler.yml`, `src/aw_compiler/__init__.py`, `src/aw_compiler/codes.py`, `src/aw_compiler/diagnostics.py`
 - Test: `tests/compiler/test_diagnostics.py`
 
 **Interfaces:**
@@ -135,7 +142,7 @@ tests/compiler/
   - `diagnostics.diag(code: str, path: str, line: int, **kw: object) -> Diagnostic` — message = `CODES[code][1].format(**kw)`.
   - `diagnostics.format_diag(d: Diagnostic) -> str`; `diagnostics.sort_diags(ds: Iterable[Diagnostic]) -> list[Diagnostic]`; `diagnostics.has_errors(ds) -> bool`.
 
-- [ ] **Step 1: Môi trường dev.** `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pip install -e .` (`.venv/` trong `.gitignore`). `pyproject.toml`: setuptools, `package-dir = {"" = "src"}`, `requires-python = ">=3.9"`; `[tool.pytest.ini_options] testpaths = ["tests"]`; `[tool.mypy] strict = true, python_version = "3.9", files = ["src", "tests"]`. `requirements-dev.txt` ghim `pytest` và `mypy` theo bản mới nhất cài được.
+- [ ] **Step 1: Môi trường dev.** `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pip install -e .` (`.venv/` trong `.gitignore`). `pyproject.toml`: setuptools, `package-dir = {"" = "src"}`, `requires-python = ">=3.9"`; `[tool.pytest.ini_options] testpaths = ["tests"]`; `[tool.mypy] strict = true, python_version = "3.9", files = ["src", "tests"]`. `requirements-dev.txt` ghim `pytest` và `mypy` ở bản mà `requires-python` trên PyPI còn nhận 3.9 (kiểm trên PyPI, không đoán), và `mypy` còn nhận `python_version = "3.9"`. Nếu `python3 -m venv` báo thiếu `ensurepip`: dừng, nhờ người chạy `! sudo apt install python3.12-venv`. Cài cần mạng.
 
 - [ ] **Step 2: Test hỏng**
 
@@ -168,7 +175,8 @@ Mẫu thông báo nhận `**kw` tuỳ mã; test truyền thừa kw không lỗi 
 - [ ] **Step 3: Chạy** `.venv/bin/pytest tests/compiler/test_diagnostics.py -v` → FAIL (import).
 - [ ] **Step 4: Viết** `codes.py`, `diagnostics.py`.
 - [ ] **Step 5: Chạy** pytest → PASS; `.venv/bin/mypy` → `Success`.
-- [ ] **Step 6: Commit** `feat(compiler): khung gói, bảng mã lỗi, Diagnostic`.
+- [ ] **Step 6: CI sớm.** Tạo `.github/workflows/compiler.yml`: `on: [push, pull_request]`; `ubuntu-latest`, matrix `python-version: ["3.9", "3.x"]`; bước checkout, setup-python, `pip install -r requirements-dev.txt -e .`, `pytest`, `mypy`. (Task 12 thêm bước `check`.)
+- [ ] **Step 7: Commit** `feat(compiler): khung gói, bảng mã lỗi, Diagnostic`, push, rồi `gh run watch` (hoặc `gh run list --branch v2 -L 1`) → cả hai job xanh. Job 3.9 đỏ vì phiên bản công cụ → sửa ghim trước khi sang Task 2.
 
 ---
 
@@ -184,11 +192,11 @@ Mẫu thông báo nhận `**kw` tuỳ mã; test truyền thừa kw không lỗi 
   - `Heading(level: int, text: str, line: int)`
   - `Table(header: tuple[str, ...], rows: tuple[tuple[str, ...], ...], line: int, row_lines: tuple[int, ...])` — ô đã `strip()`, giữ backtick.
   - `ListItem(ordered: bool, text: str, line: int, end_line: int)` — `text` không có dấu đầu dòng; dòng nối và gạch con nối vào bằng `\n`, bỏ phần thụt chung.
-  - `Paragraph(text: str, line: int)`; `CodeBlock(text: str, line: int)`
+  - `Paragraph(text: str, line: int, end_line: int)`; `CodeBlock(text: str, line: int, end_line: int)`; `Table` và `Heading` cũng có `end_line`
   - `Block = Union[Heading, Table, ListItem, Paragraph, CodeBlock]`
   - `lex(text: str, path: str) -> tuple[list[Block], list[Diagnostic]]`
   - `Section(heading: Heading, blocks: list[Block])`; `split_sections(blocks: list[Block], level: int) -> tuple[list[Block], list[Section]]` — trả (khối trước heading đầu tiên của mức đó, các mục).
-  - `prose_text(blocks: list[Block]) -> str` — ghép lại Markdown nguyên văn của đoạn/gạch (gạch thêm lại `- ` hay `N. `), khối cách nhau `\n\n`, `strip()`.
+  - `prose_text(lines: list[str], blocks: list[Block]) -> str` — **cắt nguyên văn nguồn**: `"\n".join(lines[blocks[0].line - 1 : blocks[-1].end_line]).strip()`; `[]` → `""`. Không dựng lại Markdown từ khối, để văn xuôi trong hợp đồng đúng từng ký tự như file người (spec §7).
 
 Luật đọc (spec §5): heading là khối một dòng, không cần dòng trống quanh nó. Dòng mở bằng `|` bắt đầu bảng (dòng 2 phải là dòng phân cách `|---|…`, không thì P003). Tách ô theo `|` không nằm trong cặp backtick. Dòng mở bằng `- ` hay `\d+\. ` bắt đầu mục danh sách. Dòng thụt ≥ 2 khoảng trắng ngay sau một mục thuộc mục đó (gạch con nếu mở bằng `- `). Dòng trống kết thúc đoạn và mục. `` ``` `` mở/đóng khối code. P001: heading mức ≥ 4, dòng mở bằng `<` + chữ cái, khối code không đóng.
 
@@ -203,7 +211,7 @@ Luật đọc (spec §5): heading là khối một dòng, không cần dòng tr�
   - `test_paragraph_multiline`: hai dòng liền → một `Paragraph`, `text` giữ `\n`.
   - `test_code_block`: nội dung giữ nguyên, `line` = dòng mở; không đóng → `P001`.
   - `test_h4_rejected`, `test_html_block_rejected` (`"<div>\n"` → P001), `test_inline_angle_ok` (`"CAP-<stage>-NN là mẫu\n"` → không lỗi).
-  - `test_split_sections` và `test_prose_text_roundtrip` (đoạn + gạch → chuỗi Markdown như nguồn, đã bỏ thụt chung).
+  - `test_split_sections` và `test_prose_text_verbatim` (đoạn + danh sách số có dòng nối thụt 3 khoảng trắng → chuỗi đúng từng ký tự như nguồn, gạch liền nhau không chèn dòng trống).
 - [ ] **Step 2: Chạy** → FAIL.
 - [ ] **Step 3: Viết** `markdown.py`.
 - [ ] **Step 4: Chạy** pytest + mypy → PASS.
@@ -238,14 +246,14 @@ Luật đọc (spec §5): heading là khối một dòng, không cần dòng tr�
   - `backtick_spans(text: str) -> list[tuple[str, int]]` — (chữ, dòng tương đối từ 1), bỏ khối code.
   - `count_sentences(text: str) -> int` — luật spec §6.2 Cảnh báo.
 - Produces `parse_stage.parse_stage(path: str, text: str) -> tuple[Optional[Stage], list[Diagnostic]]` — `order` lấy từ `NN` tên file; mã S001, S010, S011, S012, S013, P010–P015.
-- Produces `conftest.py`: fixture `minimal_root(tmp_path) -> Path` (bản sao fixture); `mutate(root: Path, rel: str, old: str, new: str) -> None` (assert `old` có đúng một lần); `mutate_all(root: Path, old: str, new: str) -> None` (thay mọi lần trong mọi file `.md`, assert có ít nhất một); `codes_at(diags) -> set[tuple[str, str, int]]` — (mã, đuôi đường dẫn sau `root`, dòng).
+- Produces `conftest.py`: fixture `minimal_root(tmp_path) -> Path` (bản sao fixture); `mutate(root: Path, rel: str, old: str, new: str) -> None` (assert `old` có đúng một lần); `mutate_all(root: Path, old: str, new: str) -> None` (thay mọi lần trong mọi file `.md`, assert có ít nhất một); `codes_at(diags) -> set[tuple[str, str, int]]` — (mã, đường dẫn bỏ tiền tố `"interface/"`, dòng); mọi test gọi `load_interface(root, display_root="interface")`.
 
 Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (một bảng `Artifact|Required|Used for`), `Output` (một bảng `Artifact|Approval|Description`), `Capabilities` (chỉ các mục `###`), `Not in this stage`, `Rationale` (chỉ gạch). Trường capability: thứ tự `Rule, Judged by, Artifact, Fail example, [Pass example]`; dòng trường = `ListItem` có `text` khớp `^(Rule|Judged by|Artifact|Fail example|Pass example): ` (spec §5); `Field.value` là phần sau `: `.
 
 - [ ] **Step 1: Viết fixture** và `test_fixture_stages_parse_clean`: `parse_stage` trên hai file → 0 lỗi; `start.capabilities[0].pass_example` khác `None`; `finish.inputs[1] == InputRow("extra-evidence", "no", …)`.
 - [ ] **Step 2: Test hỏng** (dùng `mutate` + `parse_stage`, assert đúng `(mã, dòng)`):
   - `test_missing_section` (xoá `## Rationale` và gạch của nó → P010), `test_section_order` (đổi chỗ Input/Output → P012), `test_extra_section` (→ P011), `test_empty_definition` (→ P013), `test_input_wrong_columns` (`Used for` → `Use` → P014), `test_table_in_rationale` (→ P015).
-  - `test_filename_id_mismatch` (S001), `test_cap_heading_wrong_stage` (`CAP-finish-01` trong `start` → S010), `test_cap_number_not_increasing` (S011), `test_cap_field_missing` / `_order` / `_duplicate` / `_unknown_bullet` (S012 ở dòng trường lỗi), `test_rationale_prefix` (S013).
+  - `test_filename_id_mismatch` (S001), `test_cap_heading_wrong_stage` (`CAP-finish-01` trong `start` → S010), `test_cap_number_decreasing` (`CAP-start-02` trước `CAP-start-01` → S011), `test_cap_field_missing` / `_order` / `_duplicate` / `_unknown_bullet` (S012 ở dòng trường lỗi), `test_rationale_prefix` (S013).
   - `test_rationale_colon_is_not_field`: gạch Rationale `- Đã loại: Rule: x` → không S012, không lỗi.
   - `test_field_multiline_value`: Rule có gạch con → `rule` chứa `"\n- "`, không lỗi.
   - `test_cap_number_gap_ok`: `CAP-start-01`, `CAP-start-03` → không lỗi.
@@ -307,7 +315,7 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
   - `test_fixture_overview_parse_clean`: `values` có hai hàng `("yes","no")`; `permission_rows[0].stages == ("start","finish")`; `completion` chứa dòng nối của mục số.
   - `test_overview_heading_renamed` (`## Giá trị` → `## Values` → P011 + P010), `test_overview_missing_diagram` (O004), `test_overview_table_in_prose` (bảng trong `## Nội dung không tin cậy` → P015).
   - `test_load_minimal_clean`: `load_interface` → `Interface` có 2 stage theo thứ tự, 0 lỗi.
-  - `test_stray_file` (`notes.md` → P002 dòng 1), `test_generated_allowed` (`generated/overview.md` có mặt → không P002), `test_stage_number_gap` (`01-finish.md` → `02-finish.md` → S002).
+  - `test_stray_file` (`notes.md` → P002 dòng 1), `test_generated_allowed` (`generated/overview.md` có mặt → không P002), `test_stage_number_gap` (`01-finish.md` → `02-finish.md` → S002), `test_missing_invariants_file` (xoá `invariants.md` → P010 `invariants.md` dòng 1, `Interface` là `None`), `test_duplicate_cap_still_built` (hai `CAP-start-01` → không S011, `Interface` khác `None`).
   - `test_errors_in_two_files_both_reported`: lỗi P010 ở `overview.md` và S012 ở `stages/00-start.md` → cả hai có trong kết quả.
 - [ ] **Step 2–4:** FAIL → viết → PASS (pytest + mypy).
 - [ ] **Step 5: Commit** `feat(compiler): đọc overview, nạp thư mục interface`.
@@ -333,7 +341,7 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
   - `test_minimal_no_errors`: `run_checks` trên fixture → `[]`.
   - `test_judged_by_unknown` (`Judged by: robot` → X001 đúng dòng), `test_required_maybe` (X001), `test_checked_at_unknown_stage` (X001).
   - `test_name_cell_prose` (ô Artifact `brief và result` → X002), `test_values_cell_slash_ok` (fixture đã có `` `yes` / `no` `` → không X002).
-  - `test_duplicate_cap` (X003), `test_duplicate_job_type` (X003), `test_artifact_two_producers` (`result` thêm vào Output của `start` → X004).
+  - `test_duplicate_cap` (X003), `test_duplicate_job_type` (X003), `test_artifact_two_producers` (`result` thêm vào Output của `start` → X004 ở dòng Output `result` của `stages/01-finish.md`, lần xuất hiện thứ hai theo thứ tự stage).
   - `test_stage_and_artifact_same_name_ok`: `mutate_all(root, "brief", "start")` → không X003/X004/X005.
   - `test_backtick_unknown` (`` `foo` `` trong Rationale → X005 đúng dòng), `test_backtick_missing_cap` (`` `CAP-start-09` `` → X005), `test_backtick_in_code_block_ignored`.
 - [ ] **Step 2–4:** FAIL → viết → PASS (pytest + mypy).
@@ -354,17 +362,17 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
   - `producers(iface) -> dict[str, str]` — artifact → stage tạo (Output hoặc `Produced by`); artifact đầu tiên thắng khi trùng (X004 đã báo).
   - `expand_checked_at(inv, iface) -> tuple[str, ...]` — `all` → mọi stage theo thứ tự.
   - `invariants_checked(stage_id, iface) -> list[str]`; `invariants_warned(stage_id, iface) -> list[str]` — từ `Warned from` tới trước stage **sớm nhất** ở Checked at; không lọc Only for.
-  - `absent_inputs_allowed(job_type, iface) -> list[tuple[str, str]]` — (stage, artifact): Input `Required: yes` của stage không Skipped với job type, mà nơi tạo thuộc Optional ∪ Skipped.
+  - `absent_inputs_allowed(job_type, iface) -> list[tuple[str, str]]` — (stage, artifact): Input `Required: yes` mà nơi tạo thuộc Optional ∪ Skipped của job type (đúng spec §7, không lọc thêm).
 - Produces `checks/flow.py`, mỗi hàm thêm vào `ALL_CHECKS`: `check_inputs` (X010, X011: Input `yes` phải có `order(producer) < order(stage)`; Input `no` được mọi nơi tạo), `check_outputs` (X012, X013, X014), `check_invariant_refs` (I010, I011), `check_job_types` (J001, J002, J010–J013), `check_why` (J020), `check_overview_tables` (O001, O002, O003).
 
 - [ ] **Step 1: Test hỏng** (`mutate` → `run_checks`):
   - `test_input_never_produced` (X010), `test_required_input_from_later_stage` (`result` ở `start` đổi `no` → `yes` → X011), `test_optional_input_from_later_stage_ok` (fixture → không lỗi).
   - `test_output_without_capability` (X012), `test_cap_artifact_not_in_output` (X013), `test_approval_yes_without_human` (đổi `CAP-start-01` sang `agent` → X014).
   - `test_warned_after_checked` (`Warned from: finish`, `Checked at: start` → I010), `test_warned_with_all` (I010), `test_only_for_unknown` (I011).
-  - `test_optional_unknown_stage` (J001), `test_optional_and_skipped` (J002), `test_added_unknown_job_type` (J010), `test_added_produced_after_consumed` (J011), `test_added_produced_by_skipped` (J012), `test_added_consumed_without_input` (xoá dòng Input `extra-evidence` → J013), `test_input_without_consumed_by` (thêm `extra-evidence` vào Input của `start` → J013).
+  - `test_optional_unknown_stage` (J001), `test_optional_and_skipped` (J002), `test_added_unknown_job_type` (J010), `test_added_produced_after_consumed` (J011), `test_added_consumed_unknown_stage` (J011), `test_added_produced_by_skipped` (J012), `test_added_consumed_without_input` (xoá dòng Input `extra-evidence` → J013), `test_input_without_consumed_by` (thêm `extra-evidence` vào Input của `start` → J013).
   - `test_why_missing_job_type` (J020), `test_why_general_bullet_ok`.
   - `test_flow_table_wrong_order` (O001), `test_permissions_stage_twice` (O002), `test_permissions_stage_missing` (O002), `test_scenario_missing_stage` (O003).
-  - `test_derive_*` trên fixture: `invariants_checked("finish") == ["INV-001"]`, `invariants_warned("start") == ["INV-001"]`, `absent_inputs_allowed("quick") == [("finish", "brief")]`; với `Checked at: start, finish` và `Warned from: start` → báo sớm rỗng (tính tới stage sớm nhất).
+  - `test_derive_*` trên fixture: `invariants_checked("finish") == ["INV-001"]`, `invariants_warned("start") == ["INV-001"]`, `absent_inputs_allowed("quick") == [("finish", "brief")]`; `test_warned_until_earliest_checked`: thêm stage tạm `02-extra.md` (sao từ `finish`, đổi id) vào bản sao; `Warned from: start`, `Checked at: finish, extra` → `invariants_warned` chỉ có ở `start`, không ở `finish`.
 - [ ] **Step 2–4:** FAIL → viết → PASS (pytest + mypy).
 - [ ] **Step 5: Commit** `feat(compiler): luật luồng, job type, overview`.
 
@@ -394,7 +402,7 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
 
 **Interfaces:**
 - Consumes: `derive.*`, `Interface`.
-- Produces: `CONTRACT_VERSION = 1`; `build_contract(iface: Interface) -> dict[str, Any]` đúng hình spec §7 (khoá như spec; `pass_example` là `null` khi vắng; `required`/`approval` là bool; `invariants[].checked_at` mở `all`, thêm `checked_at_all: bool` ở **mọi** invariant; `permissions` của stage lấy từ hàng Quyền chứa stage đó; `flow.stages[].summary` từ bảng Luồng; `derived.judged_by` sắp chữ cái; `absent_inputs_allowed` là list dict `{"stage","artifact"}`); `dump_json(obj: Any) -> str` theo Global Constraints.
+- Produces: `CONTRACT_VERSION = 1`; `build_contract(iface: Interface) -> dict[str, Any]` đúng hình spec §7 (khoá như spec; `pass_example` là `null` khi vắng; `required`/`approval` là bool; `invariants[].checked_at` mở `all`, thêm `checked_at_all: bool` ở **mọi** invariant (quyết định của plan: khoá luôn có mặt, cho người đọc hợp đồng khỏi kiểm vắng); `warned_from` vắng → `null`; `only_for` vắng → `[]`; `permissions` của stage lấy từ hàng Quyền chứa stage đó; `flow.stages[].summary` từ bảng Luồng; `derived.judged_by` sắp chữ cái; `absent_inputs_allowed` là list dict `{"stage","artifact"}`); `dump_json(obj: Any) -> str` theo Global Constraints.
 
 - [ ] **Step 1: Test hỏng:**
   - `test_contract_golden`: `dump_json(build_contract(load(minimal)))` == nội dung `minimal.contract.json`. File vàng do người làm viết **tay** từ fixture và spec §7, không sinh bằng mã đang viết rồi chép lại.
@@ -418,7 +426,7 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
 - Produces: `HEADER = "<!-- Sinh tự động bởi aw_compiler — đừng sửa tay. Sửa file trong interface/ rồi chạy generate. -->"`; `render_overview(iface: Interface) -> str` — dòng 1 là `HEADER`; rồi bốn mục theo thứ tự `## Stage × artifact`, `## Job type × stage`, `## Khi nào mỗi stage xong`, `## Invariant × stage` (nội dung spec §8; ô bảng `tạo`/`đọc`/`đọc?`, `chạy`/`tuỳ chọn`/`bỏ`, `chặn`/`báo`); bảng không căn cột.
 - `check_generated`: file `generated/overview.md` thiếu hay khác `render_overview` → G001 dòng 1 (đường dẫn file đó).
 
-- [ ] **Step 1: Test hỏng:** `test_header_first_line`; `test_stage_artifact_cells` (`brief`: `tạo` ở `start`, `đọc` ở `finish`; `result`: `đọc?` ở `start`; hàng `extra-evidence` ghi `quick`); `test_job_type_cells` (`quick`: `start` = `tuỳ chọn`); `test_invariant_cells` (`INV-001`: `start` = `báo`, `finish` = `chặn`, Only for `quick`); `test_generated_missing` (G001); `test_generated_stale` (thêm một ký tự → G001); `test_generated_fresh_ok`; `test_render_deterministic`.
+- [ ] **Step 1: Test hỏng:** `test_header_first_line`; `test_stage_artifact_cells` (`brief`: `tạo` ở `start`, `đọc` ở `finish`; `result`: `đọc?` ở `start`; hàng `extra-evidence` ghi `quick`); `test_job_type_cells` (`quick`: `start` = `tuỳ chọn`); `test_invariant_cells` (`INV-001`: `start` = `báo`, `finish` = `chặn`, Only for `quick`); `test_completion_section` (mục `start` có `CAP-start-01` dưới người, `CAP-start-02` dưới máy, artifact cần duyệt `brief`, báo sớm `INV-001`; mục `finish` có `CAP-finish-01` dưới agent, chặn `INV-001`); `test_generated_missing` (G001); `test_generated_stale` (thêm một ký tự → G001); `test_generated_fresh_ok`; `test_render_deterministic`.
 - [ ] **Step 2–4:** FAIL → viết → PASS.
 - [ ] **Step 5: Commit** `feat(compiler): sinh generated/overview.md, kiểm lệch`.
 
@@ -438,7 +446,7 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
   - `display_root` = chuỗi `--root` như người gõ, bỏ `/` cuối.
 
 - [ ] **Step 1: Test hỏng:** `test_check_clean_exit0` (fixture có `generated/` vừa `generate`), `test_check_error_exit1_and_format` (stderr có dòng khớp `^.+/stages/00-start\.md:\d+: error S012: `), `test_warning_exit0`, `test_generate_refuses_on_error` (không tạo file), `test_contract_writes_file`, `test_unknown_command_exit2`, `test_check_reports_stale_generated` (G001, mã 1).
-- [ ] **Step 2:** `test_every_code_tested`: đọc mọi `tests/compiler/test_*.py`, gom chuỗi khớp `"[PSIJOXGW]\d{3}"`, so với `set(CODES)` → mã nào trong `CODES` mà không xuất hiện ở test nào thì test hỏng, in danh sách.
+- [ ] **Step 2:** `test_every_code_tested`: đọc mọi `tests/compiler/test_*.py` **trừ** `test_diagnostics.py` và chính `test_code_coverage.py` (hai file này liệt kê mọi mã nên sẽ làm test luôn qua), gom chuỗi khớp `"[PSIJOXGW]\d{3}"`, so với `set(CODES)` → mã nào trong `CODES` mà không xuất hiện ở test nào thì test hỏng, in danh sách.
 - [ ] **Step 3–4:** FAIL → viết → PASS. Thêm test còn thiếu cho mã được `test_every_code_tested` chỉ ra.
 - [ ] **Step 5: Commit** `feat(compiler): CLI check/generate/contract`.
 
@@ -447,7 +455,8 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
 ### Task 12: Chạy trên `interface/` thật, CI, ghi nhận
 
 **Files:**
-- Create: `interface/generated/overview.md` (bằng `generate`), `.github/workflows/compiler.yml`, `tests/compiler/test_real_interface.py`
+- Create: `interface/generated/overview.md` (bằng `generate`), `tests/compiler/test_real_interface.py`
+- Modify: `.github/workflows/compiler.yml`
 - Modify (chỉ khi người đồng ý, spec §9): file trong `interface/`; `docs/decisions.md`, `docs/specs/SP2-compiler.md` (trạng thái), `PROGRESS.md`
 
 - [ ] **Step 1: Chạy** `.venv/bin/python -m aw_compiler check --root interface`. Ghi lại toàn bộ đầu ra.
@@ -457,6 +466,6 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
   - Cảnh báo: liệt kê trong cùng tin, không bắt buộc sửa.
 - [ ] **Step 3:** `check` → 0 lỗi chặn (trừ G001). Chạy `python -m aw_compiler generate --root interface`; `check` → mã thoát 0.
 - [ ] **Step 4: Test** `test_real_interface.py` (chạy trên `Path(__file__).parents[2] / "interface"`): `test_real_check_clean` (không lỗi chặn, kể cả G001); `test_real_counts` (hợp đồng có 8 stage, 18 invariant, 5 job type — số liệu lúc viết spec; người sửa interface thì sửa số này cùng commit); `test_real_deterministic` (hai lần `dump_json(build_contract)` và `render_overview` cùng byte).
-- [ ] **Step 5: CI** `.github/workflows/compiler.yml`: `on: [push, pull_request]`; job `ubuntu-latest`, matrix `python-version: ["3.9", "3.x"]`; bước: checkout, setup-python, `pip install -r requirements-dev.txt -e .`, `pytest`, `mypy`, `python -m aw_compiler check --root interface`.
+- [ ] **Step 5: CI** thêm bước `python -m aw_compiler check --root interface` vào `.github/workflows/compiler.yml` (tạo ở Task 1).
 - [ ] **Step 6: Kiểm xong (spec §13):** `.venv/bin/pytest` toàn bộ PASS; `.venv/bin/mypy` `Success`; `check` mã thoát 0; `contract --out /tmp/…/contract.json` sinh được.
 - [ ] **Step 7: Ghi nhận:** `docs/decisions.md` thêm D-NNN "SP2 xong" (liệt kê sửa đổi `interface/` nếu có); spec trạng thái `xong`; `PROGRESS.md` SP2 `xong`, Bước tiếp theo: brainstorm SP3. Commit `docs: SP2 xong`, push; xem CI trên GitHub chạy xanh (`gh run list --branch v2 -L 1`).
