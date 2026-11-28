@@ -789,6 +789,21 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Chấp nhận (theo D-035): chỉ đếm file có ở điểm xuất phát, task tạo nhiều file mới không bị đòi lý do.
 - Để lại: Task 8 trỏ `CAP-breakdown-05`; Task 10 sửa kịch bản và bảng tóm tắt cho `breakdown`. SP3: ngưỡng mặc định.
 
+### D-056 — SP7 Task 7: người duyệt trang `implement` (2026-11-28)
+- `interface/stages/04-implement.md`: sửa `CAP-implement-05` (6 nhóm quét, chỉ phát hiện mới chặn); thêm
+  `CAP-implement-06` (luật máy của repo), `07` (khai chỗ tắt), `08` (danh tiếng phụ thuộc), `09`–`11` (phụ thuộc mới,
+  xác nhận riêng, dấu duyệt), `12` (tài liệu cho mục lưu bền), `13`–`14` (ngoại lệ từng mục, dấu duyệt).
+- `overview.md`: khái niệm "Phụ thuộc", "Phát hiện quét"; sửa "Quyết định", "Bằng chứng", "Dấu duyệt", lời khai.
+- Người duyệt quyết:
+  - `implement` có việc người (xác nhận phụ thuộc mới, ngoại lệ).
+  - Ngoại lệ từng mục, chỉ cho work item đó: phát hiện, vi phạm, kiểm phụ thuộc, phép kiểm không chạy được.
+  - Mọi secret mới đều chặn (chỉnh D-041); chỗ tắt mới thêm không bao giờ gỡ chặn secret.
+  - Kiểm gói độc hại cho mọi phụ thuộc thêm hay đổi phiên bản (mở rộng D-042).
+  - Được khai tắt kiểm danh tiếng (mặc định bật).
+- Duyệt kèm: chỗ tắt có khai gỡ chặn cả vi phạm luật máy; phát hiện mới nằm dưới chỗ tắt cũ vẫn chặn.
+- Để lại: Task 8 — phát hiện không chặn thành "nên sửa" trong `review-report`. SP3: ngưỡng, mẫu tắt mặc định, khớp
+  phát hiện.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)

@@ -88,11 +88,11 @@ Tối đa 2 lần mỗi file (spec §7).
 | 21 | §5.6 | ranh giới tin cậy | design | CAP-design-09, CAP-design-10 |
 | 22 | §5.6 | phụ thuộc mới là quyết định | design | CAP-design-02 |
 | 23 | §5.7 | ngưỡng phần mã | breakdown | CAP-breakdown-04, CAP-breakdown-05, CAP-breakdown-06 |
-| 24 | §5.8 | nhóm quét, chỉ phát hiện mới | implement | — |
-| 25 | §5.8 | luật máy của repo | implement | — |
-| 26 | §5.8 | tắt tại chỗ được khai | implement | — |
-| 27 | §5.8 | phụ thuộc mới: danh tiếng, trỏ quyết định | implement | — |
-| 28 | §5.8 | thay đổi chứa tài liệu lưu bền | implement | — |
+| 24 | §5.8 | nhóm quét, chỉ phát hiện mới | implement | CAP-implement-05, CAP-implement-13, CAP-implement-14 |
+| 25 | §5.8 | luật máy của repo | implement | CAP-implement-06, CAP-implement-13, CAP-implement-14 |
+| 26 | §5.8 | tắt tại chỗ được khai | implement | CAP-implement-07, CAP-implement-05 |
+| 27 | §5.8 | phụ thuộc mới: danh tiếng, trỏ quyết định | implement | CAP-implement-08, CAP-implement-09, CAP-implement-10, CAP-implement-11, CAP-implement-13, CAP-implement-14 |
+| 28 | §5.8 | thay đổi chứa tài liệu lưu bền | implement | CAP-implement-12 |
 | 29 | §5.9 | tài liệu bị ảnh hưởng còn đúng | verify | — |
 | 30 | §5.9 | agent không gợi ý ở `design` | verify | — |
 | 31 | §5.9 | `bugfix` không thêm hành vi | verify | — |
@@ -173,7 +173,7 @@ Tối đa 2 lần mỗi file (spec §7).
 - Consumes: quyết định phụ thuộc mới, dấu "cần lưu bền" (Task 5); lời khai (Task 1, 2).
 - Produces: `security-evidence` có nhóm quét đã chạy, nhóm tắt kèm lời khai, phát hiện mới / có sẵn; `change` có khai tắt tại chỗ; capability cho dòng 24–28.
 
-- [ ] **Bước 1–6** theo Chu trình sửa. `CAP-implement-05` sửa giữ số.
+- [x] **Bước 1–6** theo Chu trình sửa. `CAP-implement-05` sửa giữ số.
 
 ### Task 8: `05-verify.md`
 
@@ -190,6 +190,10 @@ lại `CAP-design-07`.
 
 Ghi từ Task 6 (dòng "khai rộng hơn nhiều"): task vượt ngưỡng đã được người duyệt xác nhận thì không báo — trỏ
 `CAP-breakdown-05`.
+
+Ghi từ Task 7: phát hiện quét và vi phạm luật máy không chặn, kể cả có sẵn, thành phát hiện mức nên sửa trong
+`review-report` (D-041), được gộp; `verify` phán lý do tắt tại chỗ và tài liệu lưu bền; phụ thuộc
+được xác nhận riêng (`CAP-implement-10`) hay mục có ngoại lệ (`CAP-implement-13`) không phải lệch thiết kế.
 
 ### Task 9: `06-deploy.md`, `07-operate.md`
 

@@ -35,7 +35,7 @@ SP7 chỉ sinh tài liệu. Không có code.
 | bản chữ nguồn, đoạn | chữ của mọi nguồn được ghi vào work item, chia thành đoạn trỏ tới được; người duyệt đã xác nhận work item thì không sửa, nguồn đổi thì thêm bản mới | D-032 |
 | con trỏ | chỉ tới một đoạn nguồn, một chỗ trong mã, test hay mục artifact; máy giải được (kiểm có thật) | D-032, D-033 |
 | nhãn tin cậy | nguồn tin cậy (người duyệt, tài liệu nội bộ đã duyệt) hay không (ticket người ngoài tạo, comment công khai, web) | D-038 |
-| lời khai của repo | những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy, file hàng rào, mẫu tắt tại chỗ, nhóm quét tắt, danh mục bảo mật, danh sách lệnh (ghi riêng cho từng stage `implement`, `verify`, `deploy`), mẫu che dữ liệu cá nhân, việc tắt che dữ liệu cá nhân, nguồn khai thêm (ngoài các nguồn ghi trong work item), runbook; có dấu duyệt của người | D-036, D-046 |
+| lời khai của repo | những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy, file hàng rào, mẫu tắt tại chỗ, nhóm quét tắt, nhóm quét khai thêm, việc tắt kiểm danh tiếng phụ thuộc, danh mục bảo mật, danh sách lệnh (ghi riêng cho từng stage `implement`, `verify`, `deploy`), mẫu che dữ liệu cá nhân, việc tắt che dữ liệu cá nhân, nguồn khai thêm (ngoài các nguồn ghi trong work item), runbook; có dấu duyệt của người | D-036, D-046 |
 | file hàng rào | file định nghĩa bước kiểm: cấu hình CI, bộ quét, test, lint, kiểu, script kiểm | D-040 |
 | tắt tại chỗ | chú thích tắt một bước kiểm ngay trong mã (`nosec`, `eslint-disable`, `skip`…) | D-040 |
 | luật máy của repo | luật trong lời khai có kèm cách máy kiểm (bảo mật hay kiến trúc) | D-043 |
@@ -53,6 +53,10 @@ bản gốc chưa che vẫn không bao giờ được lưu.
 
 "Việc tắt che dữ liệu cá nhân" thêm vào lời khai (người duyệt đồng ý khi viết Task 3 của plan): D-039 cho tắt bằng lời
 khai mà danh sách chưa nêu.
+
+"Nhóm quét khai thêm" (D-041: repo khai thì chạy và chặn) và "việc tắt kiểm danh tiếng phụ thuộc" thêm vào lời khai
+(người duyệt đồng ý khi viết Task 7 của plan): kiểm danh tiếng thuộc mức "mặc định bật", tức tắt được bằng lời khai có
+duyệt (§4.5), mà danh sách chưa nêu; không có thì repo dùng kho gói riêng bị chặn ở mọi phụ thuộc.
 
 Mức phát hiện: các quyết định viết "mức không chặn" — trong interface đó là mức **nên sửa** đã có ở `review-report`.
 Không thêm mức mới. Riêng lời báo secret ở `plan` (D-039) không phải phát hiện và không mang mức, chỉ ghi là không chặn
@@ -308,6 +312,26 @@ Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết
 - Phụ thuộc trực tiếp mới: máy kiểm danh tiếng (có thật, đủ tuổi, bản không vừa phát hành, không bị đánh dấu độc hại,
   lockfile ghim hash); trỏ tới quyết định, hoặc người duyệt duyệt riêng (D-042).
 - Quyết định / yêu cầu đánh dấu lưu bền → thay đổi chứa tài liệu tương ứng, máy kiểm có (D-030).
+
+Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết Task 7 của plan, và lý do:
+- `implement` có việc của người, chỉ khi có phụ thuộc mới không có quyết định hay có đề nghị ngoại lệ: người chỉ làm khi
+  stage có capability `human`. Thứ đã loại ở bản trước thu hẹp còn capability `agent` và duyệt cả thay đổi.
+- Ngoại lệ từng mục (mới): người duyệt xác nhận kèm lý do cho một phát hiện quét chặn, một vi phạm luật máy chặn, một
+  điều kiểm danh tiếng không đạt hay không kiểm được, hay một phép kiểm không chạy được; mỗi mục riêng, chỉ cho work
+  item này, máy kiểm dấu duyệt thuộc đúng work item, khớp mục, lý do và nội dung mã ở chỗ đó (không ghi giá trị secret):
+  secret khác thay vào chỗ cũ không được hưởng xác nhận cũ. Không áp cho quét secret của thứ lưu bền (`INV-015`). Lý do: luật hay
+  cấu hình hỏng ở điểm xuất phát, báo nhầm không có chỗ tắt, lỗ hổng chưa có bản sửa sẽ làm việc kẹt mãi.
+- Mọi secret mới đều chặn, bất kể độ nghiêm trọng (chỉnh D-041): lộ một secret là không thu hồi được.
+- Chỗ tắt tại chỗ thay đổi thêm vào, có khai, gỡ chặn cho nhóm khác nhưng không bao giờ cho secret (mới, hay có sẵn
+  trong file bị đụng): chỉ ngoại lệ người duyệt xác nhận gỡ được, vì agent không được tự cho một secret đi qua. Chỗ tắt
+  có từ điểm xuất phát vẫn che phát hiện đã bị tắt ở đó, để khoá giả cũ không bị hỏi lại; nhưng nội dung mã tại chỗ khác
+  điểm xuất phát thì secret ở đó không tính là đã bị tắt (secret thay vào là secret mới).
+- Kiểm gói độc hại áp cho mọi phụ thuộc được thêm hay đổi phiên bản, trực tiếp và gián tiếp (D-042 chỉ nói phụ thuộc
+  mới): bản mới của gói cũ cũng có thể bị chiếm quyền.
+- Việc tắt kiểm danh tiếng là một lời khai (§3).
+- Nhóm quét hay luật máy không chạy được trên điểm xuất phát thì mọi phát hiện của nó là mới: không có mốc thì không
+  chứng minh được là có sẵn; việc kẹt thì đi đường ngoại lệ.
+- Hai lần quét dùng cùng phiên bản bộ quét và dữ liệu lỗ hổng: khác nhau thì lỗ hổng mới công bố thành "mới".
 
 ### 5.9 `05-verify.md`
 - Tài liệu bền vững bị thay đổi ảnh hưởng còn đúng không (agent, D-030).
