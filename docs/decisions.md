@@ -768,6 +768,18 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Để lại: Task 10 sửa câu "Luật riêng của từng loại là invariant" ở `job-types.md` và dòng "Job type" của `overview.md`.
   Task 5 viết luật đánh dấu lưu bền cho quyết định.
 
+### D-054 — SP7 Task 5: người duyệt trang `design` (2026-11-28)
+- `interface/stages/02-design.md`: sửa `CAP-design-01` (ghi tri thức), `02` (phụ thuộc trực tiếp mới), `04` (từ chối;
+  `normal` thì agent chọn); thêm `CAP-design-05` (tri thức liên quan), `06` (dấu lưu bền), `07` (`high`: người chọn),
+  `08` (lý do của người và phản biện), `09`, `10` (ranh giới tin cậy).
+- `overview.md`: định nghĩa "Quyết định" nêu phụ thuộc mới; ngoại lệ thứ tự kiểm ở `design` việc `high`.
+- Người duyệt quyết:
+  - `high`: trình phương án → người chọn, ghi lý do → agent phản biện, người giữ hay đổi → agent viết nốt → mới kiểm.
+  - Phương án hay lựa chọn đổi thì chọn lại, lý do mới, phản biện lại; dấu lưu bền giữ tới khi người bỏ.
+  - Ranh giới tin cậy dùng cùng ngưỡng quyết định (chỉnh D-044); chỉ về dữ liệu lúc sản phẩm chạy.
+  - Luật "người chọn" là capability riêng `CAP-design-07`.
+- Để lại: Task 8 — `verify` chỉ phán "agent không gợi ý" từ `design`, không chép `CAP-design-07`.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)

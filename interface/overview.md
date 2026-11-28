@@ -24,7 +24,7 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 | Yêu cầu    | Một điều mà thay đổi sắp làm phải đạt được, rút từ nguồn trong work item, hoặc từ giả định của một câu hỏi mở. Danh sách yêu cầu là artifact `requirements`. |
 | Tiêu chí chấp nhận | Điều quan sát được cho biết một yêu cầu đã đạt hay chưa. |
 | Câu hỏi mở | Điều các nguồn không nói mà việc cần biết; ghi kèm giả định tạm dùng và mức chặn. Danh sách câu hỏi mở là artifact `open-questions`. |
-| Quyết định | Một lựa chọn trong thiết kế mà người có hiểu biết có thể chọn khác và đổi về sau thì tốn (xem trang `design`), ghi kèm vấn đề, các phương án, đánh đổi, phương án được chọn và yêu cầu nó phục vụ. Người duyệt duyệt từng quyết định. Ngoài nghĩa này, "người duyệt quyết" ở các trang dùng theo nghĩa thường. |
+| Quyết định | Một lựa chọn trong thiết kế mà người có hiểu biết có thể chọn khác và đổi về sau thì tốn (xem trang `design`), ghi kèm vấn đề, các phương án, đánh đổi, phương án được chọn và yêu cầu nó phục vụ. Thêm một phụ thuộc trực tiếp mới cũng luôn là quyết định (`CAP-design-02`). Người duyệt duyệt từng quyết định. Ngoài nghĩa này, "người duyệt quyết" ở các trang dùng theo nghĩa thường. |
 | Tri thức bền vững | Tài liệu sống ngoài từng việc, giải thích vì sao mã như vậy: quyết định, luật nghiệp vụ, tài liệu mô-đun. |
 | Phát hiện  | Điều `verify` thấy sai hay thiếu trong thay đổi, ghi trong artifact `review-report`. Phát hiện cần sửa thành task ở `breakdown` — trực tiếp khi chỉ mã sai, hoặc sau khi `design` hay `require` sửa nếu sửa nó cần đổi một quyết định hay một yêu cầu. |
 | Phán quyết | Kết luận của agent rà ở `verify`, ghi trong `review-report`. Phán quyết hợp lệ cho một yêu cầu là "đạt", "đạt một phần", "không đạt", hoặc "chưa quyết" (kèm câu hỏi mở đang chờ); phán quyết merge cho cả thay đổi là "nên merge" hoặc "không nên merge". Mỗi phát hiện có mức "chặn" (phải sửa trước khi merge) hoặc "nên sửa" (người duyệt quyết sửa hay không). |
@@ -78,7 +78,8 @@ Một stage xong khi mọi capability của nó đạt và mọi invariant phả
 
 Artifact cần duyệt là artifact ghi Approval `yes` ở bảng Output. Nội dung do agent viết đổi sau bước 1, kể
 cả sửa theo câu trả lời của người duyệt, thì quay lại bước 1; kết quả máy ghi từ hệ thống bên ngoài (như kết
-quả phát hành) không làm quay lại. Bước kiểm cuối cùng luôn do máy.
+quả phát hành) không làm quay lại. Bước kiểm cuối cùng luôn do máy. Riêng `design` của việc `high`: người duyệt chọn
+phương án trước bước 1 (`CAP-design-07`).
 
 ## Nội dung không tin cậy
 

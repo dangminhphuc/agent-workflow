@@ -270,6 +270,20 @@ Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết
 - Rủi ro cao: phần ranh giới tin cậy; agent phán chỗ vượt ranh giới bị sót (D-044).
 - Phụ thuộc trực tiếp mới là một quyết định có phương án (D-042).
 
+Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết Task 5 của plan, và lý do:
+- Việc `high` đi theo thứ tự: agent trình phương án → người chọn, ghi lý do → agent phản biện, người giữ hay đổi → agent
+  viết phần còn lại → mới kiểm capability của stage; `overview.md` "Khi nào một stage xong" nêu ngoại lệ này: kiểm trước
+  khi người chọn thì không đạt được và việc kẹt.
+- Quyết định mới, hay đổi phương án hoặc lựa chọn, thì người chọn lại, ghi lý do mới, agent phản biện lại: lý do cũ không
+  nói gì về lựa chọn mới. Dấu cần lưu bền giữ nguyên, chỉ người duyệt bỏ.
+- Máy kiểm cả việc có lời phản biện của agent, không chỉ lý do của người (D-031): không có thì không gì bảo đảm đã phản biện.
+- Cách xử lý ở ranh giới tin cậy thành quyết định theo cùng ngưỡng như mọi lựa chọn, không phải cứ có lựa chọn là thành
+  (chỉnh D-044): chỗ xử lý hiển nhiên mà cũng thành quyết định thì người duyệt phải chọn những điều đổi về sau không tốn.
+- Ranh giới tin cậy nói về dữ liệu lúc sản phẩm chạy; thư viện mới không phải điểm vào dữ liệu không tin cậy, vì đã có
+  quyết định về phụ thuộc và các lần quét.
+- Phụ thuộc trực tiếp mới tính so với điểm xuất phát; định nghĩa "Quyết định" ở `overview.md` nêu nó luôn là quyết định.
+- Ở việc `normal`, agent chọn phương án, người duyệt duyệt.
+
 ### 5.7 `03-breakdown.md`
 - Số file phần mã mỗi task khớp (trên điểm xuất phát) không vượt ngưỡng lời khai, trừ khi task ghi lý do và người duyệt
   duyệt riêng (D-035).

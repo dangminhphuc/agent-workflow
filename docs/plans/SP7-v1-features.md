@@ -82,11 +82,11 @@ Tối đa 2 lần mỗi file (spec §7).
 | 15 | §5.5 | mức rủi ro | require | CAP-require-07, CAP-require-08, CAP-require-04 |
 | 16 | §5.5 | agent không công cụ quét đoạn không tin cậy | require | CAP-require-09, CAP-require-04 |
 | 17 | §5.5 | tình huống lạm dụng | require | CAP-require-10 |
-| 18 | §5.5/§5.6 | đánh dấu cần lưu bền (yêu cầu, quyết định) | require, design | CAP-require-11 (design: Task 5) |
-| 19 | §5.6 | đọc tri thức, ghi dựa/ngược | design | — |
-| 20 | §5.6 | rủi ro cao: không đề xuất, người chọn | design | — |
-| 21 | §5.6 | ranh giới tin cậy | design | — |
-| 22 | §5.6 | phụ thuộc mới là quyết định | design | — |
+| 18 | §5.5/§5.6 | đánh dấu cần lưu bền (yêu cầu, quyết định) | require, design | CAP-require-11, CAP-design-06 |
+| 19 | §5.6 | đọc tri thức, ghi dựa/ngược | design | CAP-design-05, CAP-design-01 |
+| 20 | §5.6 | rủi ro cao: không đề xuất, người chọn | design | CAP-design-07, CAP-design-08 |
+| 21 | §5.6 | ranh giới tin cậy | design | CAP-design-09, CAP-design-10 |
+| 22 | §5.6 | phụ thuộc mới là quyết định | design | CAP-design-02 |
 | 23 | §5.7 | ngưỡng phần mã | breakdown | — |
 | 24 | §5.8 | nhóm quét, chỉ phát hiện mới | implement | — |
 | 25 | §5.8 | luật máy của repo | implement | — |
@@ -157,7 +157,7 @@ Tối đa 2 lần mỗi file (spec §7).
 - Consumes: mức rủi ro, dấu "cần lưu bền" của yêu cầu (Task 4).
 - Produces: `design` có tri thức đã dựa/ngược, dấu "cần lưu bền" của quyết định, lý do của người (rủi ro cao), ranh giới tin cậy (rủi ro cao); quyết định cho phụ thuộc trực tiếp mới; capability cho dòng 19–22 và phần `design` của dòng 18.
 
-- [ ] **Bước 1–6** theo Chu trình sửa. `CAP-design-04` (người duyệt từng quyết định) giữ số; luật "người chọn khi rủi ro cao" là capability `human` riêng hay vế của `CAP-design-04` — quyết ở Bước 3 cùng người.
+- [x] **Bước 1–6** theo Chu trình sửa. `CAP-design-04` (người duyệt từng quyết định) giữ số; luật "người chọn khi rủi ro cao" là capability `human` riêng hay vế của `CAP-design-04` — quyết ở Bước 3 cùng người.
 
 ### Task 6: `03-breakdown.md`
 
@@ -184,6 +184,9 @@ Tối đa 2 lần mỗi file (spec §7).
 - Produces: capability cho dòng 29–38; Description của `review-report` nhắc điểm đã xem về bảo mật (tầng nhẹ) và bảng danh mục (rủi ro cao).
 
 - [ ] **Bước 1–6** theo Chu trình sửa. Trang này nhận nhiều capability nhất: gộp các phán quyết `agent` cùng loại (vd. dòng 30, 34, 35, 38 đều là "agent rà đọc diff và ghi phát hiện") nếu Rule vẫn rõ; A6 phải đạt.
+
+Ghi từ Task 5 (dòng 30): capability của `verify` chỉ phán "agent không gợi ý" ở `design` từ nội dung `design`; không chép
+lại `CAP-design-07`.
 
 ### Task 9: `06-deploy.md`, `07-operate.md`
 
