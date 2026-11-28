@@ -9,6 +9,11 @@ _SPAN = re.compile(r"`([^`]*)`")
 _SENTENCE_END = re.compile(r"[.!?][\"')\]”’»]*(?=\s|$)")
 
 
+def bare(s: str) -> str:
+    """A single value as written, backticks dropped."""
+    return s.replace("`", "").strip()
+
+
 def split_names(cell: str) -> List[str]:
     """Names in a name cell: `—` is none; comma separated, backticks dropped."""
     if cell.strip() == "—":

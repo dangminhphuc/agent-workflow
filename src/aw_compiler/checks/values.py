@@ -7,7 +7,7 @@ from typing import Dict, List, Set
 
 from ..diagnostics import Diagnostic, diag
 from ..model import Interface
-from ..names import split_names
+from ..names import bare, split_names
 
 FIELD_LABELS: Dict[str, str] = {
     "Judged by": "Judged by",
@@ -27,10 +27,6 @@ def allowed(iface: Interface, label: str) -> Set[str]:
     return {v for row in iface.overview.values if row.used_in == label for v in row.values}
 
 
-def _bare(s: str) -> str:
-    return s.replace("`", "").strip()
-
-
 def check_values(iface: Interface) -> List[Diagnostic]:
     """X001: a field or cell value not in the Giá trị table for its Dùng ở label."""
     out: List[Diagnostic] = []
@@ -41,13 +37,13 @@ def check_values(iface: Interface) -> List[Diagnostic]:
 
     for st in iface.stages:
         for i in st.inputs:
-            need(_bare(i.required), FIELD_LABELS["Required"], st.path, i.line, "Required")
+            need(bare(i.required), FIELD_LABELS["Required"], st.path, i.line, "Required")
         for o in st.outputs:
-            need(_bare(o.approval), FIELD_LABELS["Approval"], st.path, o.line, "Approval")
+            need(bare(o.approval), FIELD_LABELS["Approval"], st.path, o.line, "Approval")
         for cap in st.capabilities:
             for f in cap.fields:
                 if f.name == "Judged by":
-                    need(_bare(f.value), FIELD_LABELS["Judged by"], st.path, f.line, cap.id + " Judged by")
+                    need(bare(f.value), FIELD_LABELS["Judged by"], st.path, f.line, cap.id + " Judged by")
 
     stage_ids = {st.id for st in iface.stages}
     label = FIELD_LABELS["Checked at"]
@@ -69,6 +65,11 @@ def name_cell_ok(cell: str) -> bool:
     return all(_NAME_PART.fullmatch(p.strip()) for p in s.split(","))
 
 
+def single_name_ok(cell: str) -> bool:
+    """One name, optionally in backticks."""
+    return bool(_NAME_PART.fullmatch(cell.strip()))
+
+
 def values_cell_ok(cell: str) -> bool:
     return bool(_VALUES_CELL.fullmatch(cell.strip()))
 
@@ -77,21 +78,27 @@ def check_cell_shapes(iface: Interface) -> List[Diagnostic]:
     """X002: a cell of a name column (or a capability's Artifact field) that is not names."""
     out: List[Diagnostic] = []
 
-    def need(cell: str, path: str, line: int, column: str) -> None:
-        if not name_cell_ok(cell):
+    def need(cell: str, path: str, line: int, column: str, single: bool = False) -> None:
+        if not (single_name_ok(cell) if single else name_cell_ok(cell)):
             out.append(diag("X002", path, line, detail="cột %s: %r" % (column, cell)))
 
     for st in iface.stages:
         for i in st.inputs:
-            need(i.artifact, st.path, i.line, "Artifact (Input)")
+            need(i.artifact, st.path, i.line, "Artifact (Input)", single=True)
             need(i.required, st.path, i.line, "Required")
         for o in st.outputs:
-            need(o.artifact, st.path, o.line, "Artifact (Output)")
+            need(o.artifact, st.path, o.line, "Artifact (Output)", single=True)
             need(o.approval, st.path, o.line, "Approval")
         for cap in st.capabilities:
             for f in cap.fields:
-                if f.name == "Artifact":
-                    need(f.value, st.path, f.line, cap.id + " Artifact")
+                if f.name in ("Artifact", "Judged by"):
+                    need(f.value, st.path, f.line, "%s %s" % (cap.id, f.name))
+
+    inv_path = iface.invariants.path
+    for inv in iface.invariants.invariants:
+        for f in inv.fields:
+            if f.name in ("Checked at", "Warned from", "Only for"):
+                need(f.value, inv_path, f.line, "%s %s" % (inv.id, f.name))
 
     jt = iface.job_types
     for t in jt.types:

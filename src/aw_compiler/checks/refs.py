@@ -6,21 +6,17 @@ from typing import Dict, List, Set, Tuple
 
 from ..diagnostics import Diagnostic, diag
 from ..model import Interface
-from ..names import backtick_spans
+from ..names import backtick_spans, split_names
 
 # (name, path, line) of one place a name is defined
 _Place = Tuple[str, str, int]
-
-
-def _bare(s: str) -> str:
-    return s.replace("`", "").strip()
 
 
 def created_artifacts(iface: Interface) -> List[_Place]:
     """Every place an artifact is created: stage Outputs in stage order, then Added artifacts."""
     out: List[_Place] = []
     for st in iface.stages:
-        out.extend((_bare(o.artifact), st.path, o.line) for o in st.outputs)
+        out.extend((name, st.path, o.line) for o in st.outputs for name in split_names(o.artifact))
     jt = iface.job_types
     out.extend((a.artifact, jt.path, a.line) for a in jt.added)
     return out

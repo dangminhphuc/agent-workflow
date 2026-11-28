@@ -4,7 +4,7 @@ from typing import Callable, List
 
 from ..diagnostics import Diagnostic, sort_diags
 from ..model import Interface
-from . import refs, values
+from . import flow, refs, values
 
 Check = Callable[[Interface], List[Diagnostic]]
 
@@ -13,6 +13,12 @@ ALL_CHECKS: List[Check] = [
     values.check_cell_shapes,
     refs.check_duplicates,
     refs.check_backticks,
+    flow.check_inputs,
+    flow.check_outputs,
+    flow.check_invariant_refs,
+    flow.check_job_types,
+    flow.check_why,
+    flow.check_overview_tables,
 ]
 
 

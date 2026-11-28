@@ -110,6 +110,31 @@ def test_name_cell_half_backtick(minimal_root: Path) -> None:
     assert ("X002", START, 22) in codes_at(check(minimal_root))
 
 
+def test_judged_by_half_backtick(minimal_root: Path) -> None:
+    mutate(minimal_root, START, "Judged by: machine", "Judged by: `machine")
+    assert ("X002", START, 28) in codes_at(check(minimal_root))
+
+
+def test_checked_at_half_backtick(minimal_root: Path) -> None:
+    mutate(minimal_root, "invariants.md", "Checked at: finish", "Checked at: `finish")
+    assert ("X002", "invariants.md", 12) in codes_at(check(minimal_root))
+
+
+def test_output_artifact_list(minimal_root: Path) -> None:
+    """Output Artifact is one name; a list is X002 and does not flood other rules."""
+    mutate(minimal_root, START, "| brief    | yes ", "| brief, notes | yes ")
+    found = codes_at(check(minimal_root))
+    assert ("X002", START, 15) in found
+    # each listed name counts as an output: only `notes` itself lacks a (human) capability
+    assert {c for c, _, _ in found} <= {"X002", "X012", "X014"}
+    assert ("X012", START, 15) in found
+
+
+def test_input_artifact_list(minimal_root: Path) -> None:
+    mutate(minimal_root, FINISH, "| brief          | yes ", "| brief, result | yes ")
+    assert ("X002", FINISH, 9) in codes_at(check(minimal_root))
+
+
 def test_cap_artifact_field_prose(minimal_root: Path) -> None:
     mutate(minimal_root, FINISH, "- Artifact: result", "- Artifact: result và brief")
     assert ("X002", FINISH, 22) in codes_at(check(minimal_root))
