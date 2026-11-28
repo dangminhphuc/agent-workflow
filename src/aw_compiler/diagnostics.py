@@ -25,6 +25,8 @@ class Diagnostic:
 
 def diag(code: str, path: str, line: int, **kw: object) -> Diagnostic:
     message = CODES[code][1].format_map(_Defaulting(kw))
+    if message.endswith(": "):
+        message = message[:-2]
     return Diagnostic(code, path, line, message)
 
 
