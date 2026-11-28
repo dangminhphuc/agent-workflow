@@ -22,6 +22,7 @@ def _field(fields: Tuple[Field, ...], name: str) -> Optional[str]:
     return None
 
 
+# InputRow/OutputRow keep raw cell text (backticks kept); their form is checked by X002.
 @dataclass(frozen=True)
 class InputRow:
     artifact: str
@@ -180,6 +181,7 @@ class PermissionRow:
     network: str
     production: str
     line: int
+    raw_stages: str  # the Stage cell as written, for X002
 
 
 @dataclass(frozen=True)
@@ -187,12 +189,14 @@ class FlowRow:
     stage: str
     summary: str
     line: int
+    raw_stage: str  # the Stage cell as written, for X002
 
 
 @dataclass(frozen=True)
 class ScenarioRow:
     stage: str
     line: int
+    raw_stage: str  # the Stage cell as written, for X002
 
 
 @dataclass(frozen=True)

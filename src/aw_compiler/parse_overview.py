@@ -81,16 +81,16 @@ def parse_overview(path: str, text: str) -> Tuple[Optional[Overview], List[Diagn
             concepts=tuple(concepts),
             flow_diagram=diagram.text if diagram is not None else "",
             flow_diagram_line=diagram.line if diagram is not None else 0,
-            flow_rows=tuple(FlowRow(_name(r[0]), r[1], ln) for r, ln in flow_rows),
+            flow_rows=tuple(FlowRow(_name(r[0]), r[1], ln, r[0]) for r, ln in flow_rows),
             completion=prose_text(lines, completion),
             untrusted_content=prose_text(lines, untrusted),
             permissions_intro=prose_text(lines, perm_intro),
             permission_rows=tuple(
-                PermissionRow(tuple(split_names(r[0])), r[1], r[2], r[3], r[4], ln)
+                PermissionRow(tuple(split_names(r[0])), r[1], r[2], r[3], r[4], ln, r[0])
                 for r, ln in perm_rows
             ),
             values=tuple(values),
-            scenario_rows=tuple(ScenarioRow(_name(r[0]), ln) for r, ln in scenario),
+            scenario_rows=tuple(ScenarioRow(_name(r[0]), ln, r[0]) for r, ln in scenario),
             text=text,
         ),
         diags,
