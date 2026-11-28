@@ -112,3 +112,25 @@ def test_real_interface_lexes_clean() -> None:
     for p in files:
         _, diags = lex(p.read_text(encoding="utf-8"), str(p))
         assert diags == [], (p, diags)
+
+
+def test_split_sections_keeps_higher_heading_after_section() -> None:
+    blocks, _ = lex("# T\n## A\na\n# U\nu\n### s\n## B\nb\n", "f.md")
+    pre, secs = split_sections(blocks, 2)
+    assert [(type(b), b.line) for b in pre] == [
+        (Heading, 1),
+        (Heading, 4),
+        (Paragraph, 5),
+        (Heading, 6),
+    ]
+    assert [s.heading.text for s in secs] == ["A", "B"]
+    assert secs[0].blocks == [Paragraph("a", 3, 3)]
+    assert secs[1].blocks == [Paragraph("b", 8, 8)]
+
+
+def test_unclosed_fence_trailing_newline() -> None:
+    blocks, diags = lex("```\na\n", "f.md")
+    assert [(d.code, d.line) for d in diags] == [("P001", 1)]
+    assert blocks == [CodeBlock("a", 1, 2)]
+    blocks, _ = lex("```\na", "f.md")
+    assert blocks == [CodeBlock("a", 1, 2)]

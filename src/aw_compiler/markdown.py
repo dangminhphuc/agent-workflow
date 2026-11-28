@@ -12,7 +12,7 @@ class Heading:
     level: int
     text: str
     line: int
-    end_line: int = 0
+    end_line: int
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,7 @@ class Table:
     rows: Tuple[Tuple[str, ...], ...]
     line: int
     row_lines: Tuple[int, ...]
-    end_line: int = 0
+    end_line: int
 
 
 @dataclass(frozen=True)
@@ -107,6 +107,8 @@ def lex(text: str, path: str) -> Tuple[List[Block], List[Diagnostic]]:
     blocks: List[Block] = []
     diags: List[Diagnostic] = []
     n = len(lines)
+    # text ending in "\n" splits into a phantom empty last line; it is not a real line
+    last = n - 1 if text.endswith("\n") else n
     i = 0
     while i < n:
         line = lines[i]
@@ -120,7 +122,7 @@ def lex(text: str, path: str) -> Tuple[List[Block], List[Diagnostic]]:
                 j += 1
             if j >= n:
                 diags.append(diag("P001", path, no, detail="khối code không đóng"))
-                blocks.append(CodeBlock("\n".join(lines[i + 1 :]), no, n))
+                blocks.append(CodeBlock("\n".join(lines[i + 1 : last]), no, max(last, no)))
                 i = n
             else:
                 blocks.append(CodeBlock("\n".join(lines[i + 1 : j]), no, j + 1))
@@ -207,7 +209,9 @@ def split_sections(blocks: List[Block], level: int) -> Tuple[List[Block], List[S
             cur = None
         if cur is not None:
             cur.blocks.append(b)
-        elif not sections:
+        else:
+            # before the first section, or after a higher-level heading closed one:
+            # never dropped, the caller decides whether it is allowed
             pre.append(b)
     return pre, sections
 
