@@ -87,7 +87,7 @@ Tối đa 2 lần mỗi file (spec §7).
 | 20 | §5.6 | rủi ro cao: không đề xuất, người chọn | design | CAP-design-07, CAP-design-08 |
 | 21 | §5.6 | ranh giới tin cậy | design | CAP-design-09, CAP-design-10 |
 | 22 | §5.6 | phụ thuộc mới là quyết định | design | CAP-design-02 |
-| 23 | §5.7 | ngưỡng phần mã | breakdown | — |
+| 23 | §5.7 | ngưỡng phần mã | breakdown | CAP-breakdown-04, CAP-breakdown-05, CAP-breakdown-06 |
 | 24 | §5.8 | nhóm quét, chỉ phát hiện mới | implement | — |
 | 25 | §5.8 | luật máy của repo | implement | — |
 | 26 | §5.8 | tắt tại chỗ được khai | implement | — |
@@ -163,7 +163,7 @@ Tối đa 2 lần mỗi file (spec §7).
 
 **Files:** Modify `interface/stages/03-breakdown.md`.
 
-- [ ] **Bước 1–6** theo Chu trình sửa, dòng 23. Capability `machine` mới; lý do vượt ngưỡng do người duyệt duyệt riêng dù `task-plan` Approval `no` — ghi rõ trong Rule, không đổi Approval.
+- [x] **Bước 1–6** theo Chu trình sửa, dòng 23. Capability `machine` mới; lý do vượt ngưỡng do người duyệt duyệt riêng dù `task-plan` Approval `no` — ghi rõ trong Rule, không đổi Approval.
 
 ### Task 7: `04-implement.md`
 
@@ -188,6 +188,9 @@ Tối đa 2 lần mỗi file (spec §7).
 Ghi từ Task 5 (dòng 30): capability của `verify` chỉ phán "agent không gợi ý" ở `design` từ nội dung `design`; không chép
 lại `CAP-design-07`.
 
+Ghi từ Task 6 (dòng "khai rộng hơn nhiều"): task vượt ngưỡng đã được người duyệt xác nhận thì không báo — trỏ
+`CAP-breakdown-05`.
+
 ### Task 9: `06-deploy.md`, `07-operate.md`
 
 **Files:** Modify `interface/stages/06-deploy.md`, `interface/stages/07-operate.md`.
@@ -199,6 +202,9 @@ lại `CAP-design-07`.
 **Files:** Modify `interface/job-types.md`, `interface/invariants.md` (`INV-013`), `interface/overview.md` (Kịch bản xuyên suốt).
 
 - [ ] **Bước 1–6** theo Chu trình sửa, dòng 40–42. Kịch bản xuyên suốt: thêm mức rủi ro ở `require` và đoạn nguồn; giữ kịch bản `bugfix` hiện có. Sửa câu "Luật riêng của từng loại là invariant có trường Only for" ở `job-types.md` và ở dòng "Job type" của `overview.md` để cho phép cả capability nêu điều kiện loại việc (`CAP-require-12`; người duyệt đồng ý khi viết Task 4).
+
+Ghi từ Task 6: ở `overview.md`, dòng `breakdown` của Kịch bản xuyên suốt thêm `work-item` vào cột Nhận; dòng `breakdown`
+của bảng tóm tắt ở mục Luồng có thể cần nêu việc người có điều kiện (`CAP-breakdown-05`).
 
 ### Task 11: Rà chéo, chuyển giao, xong SP7
 

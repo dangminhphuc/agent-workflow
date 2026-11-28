@@ -780,6 +780,15 @@ tham chiếu, không phải thứ v2 phải tương thích.
   - Luật "người chọn" là capability riêng `CAP-design-07`.
 - Để lại: Task 8 — `verify` chỉ phán "agent không gợi ý" từ `design`, không chép `CAP-design-07`.
 
+### D-055 — SP7 Task 6: người duyệt trang `breakdown` (2026-11-28)
+- `interface/stages/03-breakdown.md`: thêm `CAP-breakdown-04` (vượt ngưỡng ghi lý do), `05` (người xác nhận riêng hoặc
+  từ chối), `06` (máy kiểm dấu duyệt khớp phần mã và lý do); `work-item` thành Input.
+- `overview.md`: "Dấu duyệt" phủ xác nhận một phần của artifact.
+- Người duyệt quyết: `breakdown` có việc người có điều kiện (thu hẹp lý do loại ở D-021 còn "duyệt cả kế hoạch"); máy
+  kiểm dấu duyệt; khi nối thêm task chỉ task mới bị kiểm ngưỡng.
+- Chấp nhận (theo D-035): chỉ đếm file có ở điểm xuất phát, task tạo nhiều file mới không bị đòi lý do.
+- Để lại: Task 8 trỏ `CAP-breakdown-05`; Task 10 sửa kịch bản và bảng tóm tắt cho `breakdown`. SP3: ngưỡng mặc định.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)

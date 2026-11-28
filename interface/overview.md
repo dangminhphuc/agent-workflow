@@ -34,7 +34,7 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 | Con trỏ    | Tham chiếu tới một đoạn nguồn, một chỗ trong mã, một test hay một mục của artifact; máy giải được, tức kiểm được chỗ đó có thật. |
 | Agent      | Trợ lý AI thực hiện các stage. |
 | Người duyệt | Người chịu trách nhiệm về việc: trả lời câu hỏi mở, duyệt artifact, merge. |
-| Dấu duyệt  | Bằng chứng người duyệt đã duyệt một artifact, lời khai của repo hay file hàng rào — cả khối hoặc một phần bị đụng —, gắn với nội dung lúc duyệt: nội dung đổi thì dấu duyệt mất hiệu lực đối với nội dung mới, chỉ còn hiệu lực cho đúng nội dung đã được duyệt. Người duyệt "xác nhận" một điều cụ thể (phán quyết, đường lui) là duyệt điều đó; với artifact Approval `yes`, xác nhận cũng là duyệt cả khối. |
+| Dấu duyệt  | Bằng chứng người duyệt đã duyệt một artifact, lời khai của repo hay file hàng rào — cả khối hoặc một phần bị đụng —, gắn với nội dung lúc duyệt: nội dung đổi thì dấu duyệt mất hiệu lực đối với nội dung mới, chỉ còn hiệu lực cho đúng nội dung đã được duyệt. Người duyệt "xác nhận" một điều cụ thể (phán quyết, đường lui, hay một phần của artifact) là duyệt điều đó, có dấu duyệt gắn với nội dung của điều đó; với artifact Approval `yes`, xác nhận cũng là duyệt cả khối. |
 | Merge      | Người duyệt đưa thay đổi đã duyệt vào nhánh chính — nhánh mã nguồn mà sản phẩm được xây từ đó. Agent không bao giờ merge. |
 | Phát hành  | Đưa phiên bản đã merge tới môi trường chạy (ví dụ môi trường chính thức). Hệ thống triển khai bên ngoài làm việc này và báo kết quả về. |
 | Đường lui  | Cách hoàn tác một bản phát hành — đưa môi trường chạy về bản trước, kể cả xử lý dữ liệu đã đổi. Người duyệt xác nhận nó ở `deploy`, trước khi merge. |

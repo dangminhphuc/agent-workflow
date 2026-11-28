@@ -288,6 +288,18 @@ Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết
 - Số file phần mã mỗi task khớp (trên điểm xuất phát) không vượt ngưỡng lời khai, trừ khi task ghi lý do và người duyệt
   duyệt riêng (D-035).
 
+Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết Task 6 của plan, và lý do:
+- `breakdown` có việc của người, chỉ khi có task vượt ngưỡng (`task-plan` vẫn Approval `no`): người chỉ làm khi stage
+  có capability `human`, và việc người không giấu trong luật máy. Thứ đã loại ở bản trước là duyệt cả kế hoạch.
+- Máy kiểm dấu duyệt khớp phần mã và lý do hiện tại của task: chỉ gắn với lý do thì nới phần mã mà dấu vẫn còn; không
+  máy kiểm thì không gì bảo đảm dấu còn khớp. "Dấu duyệt" ở `overview.md` nêu xác nhận được cả một phần của artifact.
+- Người duyệt từ chối thì agent thu hẹp, chia task hay viết lại lý do; cần đổi quyết định hay yêu cầu thì quay lại
+  `design` hay `require`: không có đường này thì việc kẹt.
+- Lời khai không ghi ngưỡng thì dùng mặc định cố định, agent đang làm việc không đặt hay đổi được (giá trị ở SP3,
+  D-035): bỏ qua luật thì còn lỗ, agent tự đặt thì tự nới được.
+- Task nối thêm vào kế hoạch đã có: chỉ task mới được kiểm ngưỡng và xác nhận, vì task cũ giữ nguyên, không sửa được.
+- `breakdown` nhận thêm `work-item`: số file được đếm trên điểm xuất phát ghi ở đó.
+
 ### 5.8 `04-implement.md`
 - `CAP-implement-05`: 6 nhóm quét (secret, sast, sca bắt buộc tắt được; IaC, container có điều kiện); chỉ phát hiện mới so
   với điểm xuất phát chặn; secret có sẵn chặn khi đụng đúng file (D-041).
