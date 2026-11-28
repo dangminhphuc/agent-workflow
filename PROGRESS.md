@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP2 đang làm (plan duyệt D-064): làm task đầu tiên chưa tick trong `docs/plans/SP2-compiler.md`, subagent-driven. SP3 chưa brainstorm.
+SP2: code và kiểm trên máy đã xong, đang chờ chạy `gh auth refresh -s workflow`, push nhánh `v2` và CI xanh (cả Python 3.9 lẫn 3.x) rồi mới đánh dấu SP2 `xong`.
 
 ## Dự án con
 
