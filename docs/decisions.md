@@ -851,6 +851,11 @@ tham chiếu, không phải thứ v2 phải tương thích.
   lớp chặn. Loại: đổi nguồn sang YAML (trái D-005).
 - Spec: `docs/specs/SP2-compiler.md`.
 
+### D-063 — Người duyệt spec SP2 (2026-11-28)
+- Duyệt: `docs/specs/SP2-compiler.md`, sau một lượt đọc thử của người làm và một lượt rà phiên trắng (3 MAJOR, 8 MINOR,
+  đều là chỗ chưa nhất quán hay chưa rõ, agent đã sửa; danh sách ở §11 của spec).
+- Tiếp: viết plan SP2.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)

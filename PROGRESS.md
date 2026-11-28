@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP2: spec `docs/specs/SP2-compiler.md` chờ người duyệt (D-061, D-062). Duyệt xong → viết plan SP2. SP3 chưa brainstorm.
+SP2: spec đã duyệt (D-063). Bước tiếp theo: viết plan `docs/plans/SP2-compiler.md`. SP3 chưa brainstorm.
 
 ## Dự án con
 
@@ -12,7 +12,7 @@ SP2: spec `docs/specs/SP2-compiler.md` chờ người duyệt (D-061, D-062). Du
 |-----|----------------------------------|--------------|------|------|
 | SP1 | Định nghĩa interface SDLC        | xong         | `docs/specs/SP1-interface.md` | `docs/plans/SP1-interface.md` |
 | SP7 | Chọn lại tính năng của v1        | xong | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
-| SP2 | Trình biên dịch interface        | spec chờ duyệt | `docs/specs/SP2-compiler.md` | —    |
+| SP2 | Trình biên dịch interface        | plan chờ duyệt | `docs/specs/SP2-compiler.md` | —    |
 | SP3 | Mô hình làm việc của agent       | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
