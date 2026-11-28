@@ -43,8 +43,8 @@ lệch, và mỗi luật khuôn thành một test thay vì một thói quen.
 - Python, cú pháp chạy được trên `python3 ≥ 3.9` (không `match`, dùng `from __future__ import annotations`).
 - Chỉ thư viện chuẩn trong mã trình biên dịch. Công cụ dev (pytest, mypy) chỉ dùng ở test/CI.
 - `mypy --strict` sạch.
-- Đầu ra: UTF-8, xuống dòng LF, khoá JSON sắp xếp, thứ tự phần tử theo thứ tự trong file nguồn (stage theo số
-  `NN` trong tên file).
+- Đầu ra: UTF-8, xuống dòng LF, kết thúc bằng một dòng trống; JSON `sort_keys=True`, `ensure_ascii=False`, `indent=2`;
+  phần tử mảng theo thứ tự trong file nguồn (stage theo số `NN` trong tên file).
 
 ## 4. Phương án (D-062)
 
@@ -68,7 +68,11 @@ lệch, và mỗi luật khuôn thành một test thay vì một thói quen.
 - **Đọc:** một file → danh sách khối: `Heading(level, text)`, `Table(header, rows)`, `FieldLine(name, value)`,
   `ListItem(ordered, text)`, `Paragraph(text)`, `CodeBlock(text)`; mỗi khối và mỗi ô bảng có số dòng. Dòng trống
   ngăn khối. Đoạn văn nhiều dòng liên tiếp gộp làm một (giữ xuống dòng).
-  - **Dòng thụt vào** (≥ 2 khoảng trắng) sau một gạch hay một dòng trường thuộc về phần tử đó: mở bằng `- ` thì là
+  - **Dòng trường** chỉ được nhận khi tên trường nằm trong tập tên đã biết của ngữ cảnh: trong khối `### CAP-…` là
+    `Rule`, `Judged by`, `Artifact`, `Fail example`, `Pass example`; trong khối `### INV-…` là `Rule`, `Checked at`,
+    `Warned from`, `Only for`, `Fail example`, `Why`. Ở mọi chỗ khác, `- X: …` là gạch thường (gạch "Đã loại: …" của
+    Rationale, gạch "`feature`: …" của Why). Trong khối CAP/INV, một gạch không phải trường đã biết → lỗi.
+  - **Dòng thụt vào** (≥ 2 khoảng trắng) sau một gạch, một mục danh sách số hay một dòng trường thuộc về phần tử đó: mở bằng `- ` thì là
     gạch con, còn lại là dòng nối tiếp. Giá trị trường và gạch vì vậy có thể nhiều dòng và có danh sách con
     (`CAP-implement-05`, `CAP-implement-08`, `CAP-verify-13` đang như vậy). Hợp đồng giữ nguyên Markdown của giá trị,
     bỏ phần thụt chung.
@@ -109,11 +113,15 @@ python -m aw_compiler contract  --out PATH           # ghi contract.json
 - Mã `CAP-<id>-NN` có `<id>` trùng stage, `NN` tăng dần trong trang (cho phép nhảy số — capability đã bỏ giữ chỗ trống).
 - `Not in this stage`, `Rationale`: chỉ danh sách gạch; gạch `Rationale` mở bằng "Đã loại:".
 
-**`invariants.md`** — SP1 §4.3: `# Invariants`, văn xuôi mở đầu tuỳ ý, rồi các `### INV-NNN — <tên>` với trường theo
+**Thư mục:** `interface/` chỉ chứa `overview.md`, `invariants.md`, `job-types.md`, `stages/NN-<id>.md`, và
+`generated/overview.md`. File khác → lỗi chặn (không để file nằm đó mà không vào hợp đồng).
+
+**`invariants.md`** — SP1 §4.3: `# Invariants`, văn xuôi mở đầu (vào hợp đồng nguyên văn: nó định nghĩa nghĩa các
+trường, gồm "báo nhưng không chặn" của Warned from), rồi các `### INV-NNN — <tên>` với trường theo
 thứ tự `Rule`, `Checked at`, `Warned from` (tuỳ chọn), `Only for` (tuỳ chọn), `Fail example`, `Why`. `NNN` tăng dần.
 
 **`job-types.md`** — `# Job types`, văn xuôi mở đầu (vào hợp đồng nguyên văn), `## Job types` bảng
-`Job type | Definition | Optional | Skipped`, `## Added artifacts` văn xuôi + bảng
+`Job type | Definition | Optional | Skipped`, `## Added artifacts` văn xuôi (vào hợp đồng nguyên văn) + bảng
 `Job type | Artifact | Produced by | Consumed by | Description`, `## Why` danh sách gạch.
 
 **`overview.md`** — giữ heading tiếng Việt đang có (đổi sang tiếng Anh thì phải duyệt lại cả file mà không được gì).
@@ -126,7 +134,7 @@ Mục theo đúng thứ tự:
 | `## Luồng` | khối code (sơ đồ) + bảng `Stage \| Một câu` | bảng: có; sơ đồ: có, nguyên văn |
 | `## Khi nào một stage xong` | văn xuôi, danh sách | có, nguyên văn |
 | `## Nội dung không tin cậy` | văn xuôi, danh sách | có, nguyên văn |
-| `## Quyền theo stage` | văn xuôi + bảng `Stage \| Ghi \| Chạy lệnh \| Mạng \| Production` | có |
+| `## Quyền theo stage` | văn xuôi + bảng `Stage \| Ghi \| Chạy lệnh \| Mạng \| Production` | có, cả văn xuôi nguyên văn |
 | `## Giá trị` | bảng `Giá trị \| Dùng ở \| Nghĩa` | có |
 | `## Cách đọc một trang stage` | văn xuôi, danh sách | không |
 | `## Lý do chung` | danh sách gạch | không |
@@ -145,13 +153,15 @@ Mã: `P` đọc/khuôn chung, `S` trang stage, `I` invariant, `J` job type, `O` 
 2. Giá trị trường hay ô bảng không có trong bảng Giá trị cho đúng "Dùng ở" đó. Trình biên dịch giữ một ánh xạ cố định
    trường → nhãn Dùng ở: `Judged by` → "Judged by"; `Required` → "Required (Input)"; `Approval` → "Approval (Output)";
    `Checked at` → "Checked at (invariant)" (ngoài `all`, các mục còn lại phải là stage). Các nhãn khác ("Mức chặn câu
-   hỏi mở", "Mức rủi ro", "Nhãn tin cậy") không gắn trường nào; giá trị của chúng chỉ dùng cho luật backtick. Ô
-   `` `yes` / `no` `` của bảng Giá trị là hai giá trị (tách ở ` / `), thành hai mục trong `values[]`.
+   hỏi mở", "Mức rủi ro", "Nhãn tin cậy") không gắn trường nào; giá trị của chúng chỉ dùng cho luật backtick. Ô cột
+   Giá trị của bảng Giá trị được thêm một dạng: các giá trị trong backtick nối bằng ` / ` (như `` `yes` / `no` ``) —
+   ngoại lệ của luật dạng ô dưới đây; mỗi giá trị thành một mục trong `values[]`.
    Ô bảng sai dạng: ở cột tên (Artifact, Job type, Stage, Optional, Skipped, Produced by, Consumed by, Required, Approval,
    Giá trị) ô chỉ được là `—`, một tên, hoặc danh sách tên cách dấu phẩy; tên = `[a-z0-9-]+`, có hoặc không backtick.
    Các cột còn lại là văn xuôi (Used for, Description, Definition, Nghĩa, Một câu, Dùng ở, Khái niệm, các cột của bảng
    Quyền trừ Stage, các cột của bảng Kịch bản trừ Stage).
-3. Mã trùng (`CAP-`, `INV-`, job type, stage, artifact trùng trong Output). Chữ trong backtick ở mọi file của
+3. Mã trùng, kiểm riêng từng loại tên (stage và artifact là hai không gian tên — `design` là cả hai): `CAP-`, `INV-`,
+   job type, stage; một artifact chỉ do đúng một nơi tạo, trên toàn bộ Output các stage và Added artifacts. Chữ trong backtick ở mọi file của
    `interface/` (trừ `generated/` và khối code) phải là: tên stage, tên artifact (Output của stage hoặc Added artifacts),
    tên job type, mã `CAP-…`/`INV-…` có thật, hoặc giá trị trong bảng Giá trị.
 4. Artifact ở Input mà không stage nào tạo (Output hoặc Added artifacts). Input `Required: yes` phải do một stage
@@ -165,15 +175,18 @@ Mã: `P` đọc/khuôn chung, `S` trang stage, `I` invariant, `J` job type, `O` 
 
 **Chặn — thêm ở SP2** (hệ quả trực tiếp của khuôn đã duyệt):
 9. Bảng `Stage | Một câu` ở Luồng: đúng các stage của `stages/`, đúng thứ tự. Bảng Quyền: mỗi stage xuất hiện đúng
-   một lần (một ô được gộp nhiều stage cách dấu phẩy). Bảng Kịch bản: đúng 8 stage theo thứ tự.
+   một lần (một ô được gộp nhiều stage cách dấu phẩy). Bảng Kịch bản: đúng các stage của `stages/`, theo thứ tự.
+   (Không chỗ nào viết cứng số stage.)
 10. Job type: `Optional`, `Skipped` chỉ chứa stage có thật hoặc `—`; một stage không vừa Optional vừa Skipped. Added
-    artifacts: `Produced by` đứng trước mọi stage ở `Consumed by`; job type có thật; artifact không trùng tên artifact
-    ở Output của stage nào.
+    artifacts: `Produced by` đứng trước mọi stage ở `Consumed by`; `Produced by` không phải stage Skipped của chính job
+    type đó; job type có thật. `Consumed by` khớp hai chiều với Input: mỗi stage ở `Consumed by` có dòng Input
+    `Required: no` cho artifact đó, và mỗi dòng Input của một artifact thêm có stage đó ở `Consumed by`.
 11. `Only for` chỉ chứa job type có thật.
 12. `## Why` của `job-types.md`: mỗi job type có ít nhất một gạch mở bằng `` `<job type>`: ``; gạch chung khác được
     phép (như gạch "Không loại nào bỏ `deploy`").
 
-**Cảnh báo** (giới hạn độ dài, SP1 §4): `Definition` quá 2 câu; Fail/Pass example quá 1 dòng nguồn; `Not in this stage`,
+**Cảnh báo** (giới hạn độ dài, SP1 §4): `## Definition` của trang stage quá 2 câu (không áp cho cột Definition của
+job type); Fail/Pass example quá 1 dòng nguồn; `Not in this stage`,
 `Rationale` quá 5 gạch; `Why` quá 1 câu. "Câu" = đoạn kết bằng `.`, `!`, `?` theo sau là khoảng trắng hoặc hết dòng,
 bỏ qua dấu chấm trong backtick.
 
@@ -187,6 +200,8 @@ bỏ qua dấu chấm trong backtick.
   "flow":       {"diagram": "...", "stages": [{"id": "plan", "summary": "..."}]},
   "completion": "<văn xuôi Khi nào một stage xong, Markdown nguyên văn>",
   "untrusted_content": "<văn xuôi, Markdown nguyên văn>",
+  "permissions_intro": "<văn xuôi đầu mục Quyền theo stage, Markdown nguyên văn>",
+  "invariants_intro": "<văn xuôi mở đầu invariants.md, Markdown nguyên văn>",
   "stages": [{
     "id": "breakdown", "order": 3, "definition": "...",
     "inputs":  [{"artifact": "work-item", "required": true, "used_for": "..."}],
@@ -206,6 +221,7 @@ bỏ qua dấu chấm trong backtick.
                   "warned_from": "design", "only_for": [], "fail_example": "...", "why": "..."}],
   "job_types": {
     "intro": "<văn xuôi mở đầu job-types.md>",
+    "added_intro": "<văn xuôi đầu mục Added artifacts>",
     "types": [{"id": "bugfix", "definition": "...", "optional": ["design"], "skipped": [],
                "derived": {"absent_inputs_allowed": [{"stage": "breakdown", "artifact": "design"}]}}],
     "added_artifacts": [{"job_type": "bugfix", "artifact": "reproduction-evidence",
@@ -215,12 +231,13 @@ bỏ qua dấu chấm trong backtick.
 ```
 
 - Văn xuôi giữ nguyên Markdown (kể cả backtick), bỏ khoảng trắng đầu/cuối.
-- `checked_at: ["all"]` được mở thành danh sách 8 stage trong `invariants[]`; giữ thêm `"checked_at_all": true`.
+- `checked_at: ["all"]` được mở thành danh sách mọi stage trong `invariants[]`; giữ thêm `"checked_at_all": true`.
 - **Phần suy ra** (chỉ những gì sau, mỗi thứ suy từ quan hệ người đã viết — SP1 §4.4, §5):
   - `derived.judged_by` của stage: tập `Judged by` của capability.
   - `derived.approval_artifacts`: Output có Approval `yes`.
-  - `derived.invariants_checked` / `invariants_warned`: invariant có stage này ở `Checked at`, hoặc nằm từ
-    `Warned from` tới trước `Checked at`.
+  - `derived.invariants_checked` / `invariants_warned`: invariant có stage này ở `Checked at`; hoặc stage này nằm từ
+    `Warned from` tới trước stage **sớm nhất** ở `Checked at`. Không lọc theo `Only for` (stage không biết job type);
+    người dùng hợp đồng lọc bằng `invariants[].only_for`.
   - `derived.absent_inputs_allowed` của job type: Input `Required: yes` mà stage tạo ra nó là Optional/Skipped.
 - `contract_version` tăng khi đổi hình hợp đồng; hợp đồng không ghi phiên bản engine (SP4 gắn lúc phát hành).
 
@@ -228,7 +245,7 @@ bỏ qua dấu chấm trong backtick.
 
 Dòng đầu: `<!-- Sinh tự động bởi aw_compiler — đừng sửa tay. Sửa file trong interface/ rồi chạy generate. -->`.
 Rồi các bảng Markdown, không sơ đồ đồ hoạ:
-1. **Stage × artifact** — hàng: artifact (theo stage tạo ra); cột: 8 stage; ô: `tạo`, `đọc` (Required yes),
+1. **Stage × artifact** — hàng: artifact (theo stage tạo ra); cột: các stage; ô: `tạo`, `đọc` (Required yes),
    `đọc?` (Required no), trống. Artifact thêm của job type ghi kèm job type.
 2. **Job type × stage** — ô: `chạy`, `tuỳ chọn`, `bỏ`.
 3. **Mỗi stage, khi nào xong** (D-016 D4) — với từng stage: ai phán (máy/agent/người, kèm mã capability), artifact
@@ -251,7 +268,7 @@ Lần chạy đầu trên `interface/` gần như chắc sẽ ra lỗi (SP1 ki�
   file, đúng dòng. Một test kiểm mọi mã khai báo đều có test.
 - **Bộ đọc:** test riêng cho bảng (ô rỗng, `|` trong backtick, dòng phân cách), dòng trường, đoạn nhiều dòng, khối code.
 - **Interface thật:** `check` trên `interface/` → 0 lỗi chặn; `generated/` khớp.
-- **Tất định:** sinh hai lần → cùng byte; hợp đồng có đủ 8 stage, 18 invariant, 5 job type (số liệu lúc viết spec).
+- **Tất định:** sinh hai lần → cùng byte; hợp đồng của `interface/` thật có đủ 8 stage, 18 invariant, 5 job type (số liệu lúc viết spec).
 - **Vàng:** `contract.json` của fixture tối thiểu so với file mong đợi đã commit trong `tests/`.
 - CI tối thiểu (GitHub Actions, Linux, Python 3.9 và mới nhất): `pytest`, `mypy --strict`, `python -m aw_compiler check`.
 
@@ -261,6 +278,12 @@ Lần chạy đầu trên `interface/` gần như chắc sẽ ra lỗi (SP1 ki�
   không vào `.pyz`.
 - Heading của `overview.md` giữ tiếng Việt, khớp nguyên văn.
 - Luật 4 chi tiết hoá cho vòng lặp; luật 9–11 thêm.
+- Không sinh sơ đồ luồng (SP1 §5, D-012 có): sơ đồ người viết ở mục Luồng là nguồn, nó có các vòng lặp mà máy không
+  suy ra được từ Input/Output; hợp đồng mang nguyên văn sơ đồ đó, `generated/` có ma trận stage × artifact thay cho sơ đồ.
+- Sau lượt rà phiên trắng: thêm văn xuôi luật vào hợp đồng (`permissions_intro`, `invariants_intro`, `added_intro`);
+  bỏ mọi chỗ viết cứng số stage; dòng trường chỉ nhận theo tên đã biết trong khối CAP/INV; luật khớp `Consumed by` ↔
+  Input; mỗi artifact một nơi tạo; `invariants_warned` tính tới stage sớm nhất ở Checked at; file lạ trong `interface/`
+  bị chặn; tham số JSON cố định.
 - Không kiểm cột Nhận/Trả của bảng Kịch bản khớp Input/Output (kịch bản là ví dụ, được lược bớt Input không bắt buộc).
 - Thông báo lỗi tiếng Việt.
 - Sau lượt đọc thử của người làm (agent phiên trắng, đối chiếu file thật): giá trị trường nhiều dòng và có danh sách

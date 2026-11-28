@@ -838,7 +838,8 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Bối cảnh: D-011 chốt agent lúc chạy đọc hợp đồng máy, không đọc trang người viết; từ đó `overview.md` đã có thêm các mục
   mang tính luật (Quyền theo stage, Nội dung không tin cậy, Khi nào một stage xong) mà chưa gì nói là được biên dịch.
 - Lựa chọn: (A) chỉ phần có cấu trúc (Input, Output, capability, invariant, job type); (B) A cộng Khái niệm, Giá trị, Luồng,
-  Quyền theo stage và các mục luật của `overview.md` (văn xuôi giữ nguyên văn); bỏ Rationale, Why, Lý do chung, Kịch bản.
+  Quyền theo stage và các mục luật của `overview.md` (văn xuôi giữ nguyên văn); bỏ Rationale của trang stage, `## Why` của
+  `job-types.md`, Lý do chung, Cách đọc một trang stage, Kịch bản. (Trường `Why` của invariant và `Not in this stage` vào hợp đồng.)
 - Chọn: B (người chọn). A buộc SP3 chép quyền và nguyên tắc chung sang hướng dẫn agent — thành hai nguồn.
 - Hệ quả: `overview.md` có khuôn cố định (thứ tự mục, cột bảng), heading giữ tiếng Việt.
 
