@@ -36,7 +36,7 @@ Thiếu stage này thì điều production cho thấy không quay lại quy trì
 - Fail example: hết khoảng theo dõi, còn một mục "lỗi gửi email xác nhận" chưa ai quyết, nhưng việc được ghi là đã xong.
 
 ## Not in this stage
-- Giám sát, cảnh báo, trực sự cố, và thực hiện hoàn tác — việc của hệ thống và người bên ngoài; stage này chỉ có quyết định hoàn tác của người duyệt (`CAP-operate-03`), và nhận tín hiệu cùng kết quả họ báo về.
+- Giám sát, cảnh báo, trực sự cố — việc của hệ thống và người bên ngoài; agent chỉ thực hiện hoàn tác bằng hành động trong runbook đã duyệt khi người duyệt đã quyết định hoàn tác (`CAP-operate-03`), và nhận tín hiệu cùng kết quả hệ thống bên ngoài báo về.
 - Sửa sự cố — sự cố thành việc mới, đi lại từ `plan`.
 - Viết work item từ một mục — thuộc `plan`; xếp ưu tiên giữa các việc mới — việc của người, ngoài quy trình.
 - Hậu kiểm sự cố (tìm nguyên nhân gốc, bài học) — tìm nguyên nhân là việc của việc mới; interface không đòi thêm.

@@ -818,6 +818,11 @@ tham chiếu, không phải thứ v2 phải tương thích.
   lệ, sản phẩm không chạy được gì còn kẹt ở đó.
 - Để lại: Task 10 — kịch bản xuyên suốt nêu `work-item` ở `verify`.
 
+### D-058 — SP7 Task 9: người duyệt `deploy` và `operate` (2026-11-28)
+- `interface/stages/06-deploy.md`: đổi “chỉ nhận kết quả” thành “chỉ đòi kết quả”; dòng 39 của Bảng phủ ghi vị trí câu đã rà, không đổi mã.
+- `interface/stages/07-operate.md`: agent được thực hiện hoàn tác chỉ bằng hành động trong runbook đã duyệt và sau khi người duyệt quyết định hoàn tác (`CAP-operate-03`); giám sát và tín hiệu/kết quả vẫn thuộc hệ thống bên ngoài.
+- Đọc lạnh không phát hiện mâu thuẫn hay điểm thiếu rõ ràng cần sửa; người duyệt chấp thuận diff.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)

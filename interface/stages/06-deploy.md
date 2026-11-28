@@ -42,7 +42,7 @@ Thiếu stage này thì thứ vào nhánh chính có thể không phải thứ �
 - Fail example: agent ghi "đã triển khai lên môi trường chính thức thành công", nhưng không có kết quả nào từ hệ thống triển khai.
 
 ## Not in this stage
-- Triển khai thật (dựng, đẩy lên máy chủ, chuyển lưu lượng) — việc của hệ thống triển khai bên ngoài; stage này chỉ nhận kết quả nó báo về.
+- Triển khai thật (dựng, đẩy lên máy chủ, chuyển lưu lượng) — việc của hệ thống triển khai bên ngoài; stage này chỉ đòi kết quả nó báo về.
 - Rà lại thay đổi hay sửa mã — thuộc `verify` và `implement`; phán quyết không đúng thì quay lại `verify`.
 - Theo dõi bản phát hành, quyết định hoàn tác vì sự cố xảy ra sau khi kết quả phát hành đã đạt, và đưa sự cố (kể cả lỗi đã gây hoàn tác ở đây) về thành việc mới — thuộc `operate`.
 - Chọn thời điểm phát hành, gộp nhiều thay đổi vào một bản phát hành — việc của người, ngoài quy trình.

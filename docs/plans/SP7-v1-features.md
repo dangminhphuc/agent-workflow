@@ -103,7 +103,7 @@ Tối đa 2 lần mỗi file (spec §7).
 | 36 | §5.9 | DAST khi rủi ro cao | verify | CAP-verify-14, CAP-verify-16, CAP-verify-17 |
 | 37 | §5.9 | bảo mật theo ý đồ, hai tầng | verify | CAP-verify-12 |
 | 38 | §5.9 | gợi ý luật máy | verify | CAP-verify-09 |
-| 39 | §5.10 | deploy/operate khớp bảng quyền | deploy, operate | — |
+| 39 | §5.10 | deploy/operate khớp bảng quyền | deploy, operate | deploy, operate § Not in this stage (gạch 1); không đổi mã |
 | 40 | §5.3 | rủi ro cao không bỏ `design`; `INV-013` | job-types, invariants | — |
 | 41 | §5.3 | `chore` và thay đổi phá vỡ | job-types | — |
 | 42 | §5.3 | ghi chép lỗi lọt | job-types, require | CAP-require-12 (job-types: Task 10) |
@@ -199,7 +199,7 @@ Ghi từ Task 7: phát hiện quét và vi phạm luật máy không chặn, k�
 
 **Files:** Modify `interface/stages/06-deploy.md`, `interface/stages/07-operate.md`.
 
-- [ ] **Bước 1–6** theo Chu trình sửa, dòng 39. Chỉ sửa khi có câu trái bảng quyền; không thêm capability. Không có gì trái → ghi "không đổi" vào Bảng phủ, bỏ Bước 3–5.
+- [x] **Bước 1–6** theo Chu trình sửa, dòng 39. Chỉ sửa khi có câu trái bảng quyền; không thêm capability. Không có gì trái → ghi "không đổi" vào Bảng phủ, bỏ Bước 3–5.
 
 ### Task 10: `job-types.md`, `INV-013`, kịch bản xuyên suốt
 
