@@ -856,6 +856,10 @@ tham chiếu, không phải thứ v2 phải tương thích.
   đều là chỗ chưa nhất quán hay chưa rõ, agent đã sửa; danh sách ở §11 của spec).
 - Tiếp: viết plan SP2.
 
+### D-064 — Người duyệt plan SP2 (2026-11-28)
+- Duyệt: `docs/plans/SP2-compiler.md` (12 task, 46 mã lỗi), sau một lượt rà phiên trắng (4 MAJOR, 8 MINOR, agent đã sửa).
+- Thực thi: subagent-driven (mỗi task một agent mới làm, một agent mới rà).
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)
