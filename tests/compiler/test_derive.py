@@ -73,7 +73,7 @@ def test_warned_until_earliest_checked(minimal_root: Path) -> None:
     text = (minimal_root / FINISH).read_text(encoding="utf-8")
     text = text.replace("# Stage: finish", "# Stage: extra").replace("CAP-finish-01", "CAP-extra-01")
     (minimal_root / "stages" / "02-extra.md").write_text(text, encoding="utf-8")
-    mutate(minimal_root, "invariants.md", "Checked at: finish", "Checked at: finish, extra")
+    mutate(minimal_root, "invariants.md", "Checked at: finish", "Checked at: extra, finish")
     itf = load(minimal_root)
     assert invariants_warned("start", itf) == ["INV-001"]
     assert invariants_warned("finish", itf) == []

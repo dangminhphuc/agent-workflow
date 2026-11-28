@@ -130,9 +130,15 @@ def test_output_artifact_list(minimal_root: Path) -> None:
     assert ("X012", START, 15) in found
 
 
-def test_input_artifact_list(minimal_root: Path) -> None:
-    mutate(minimal_root, FINISH, "| brief          | yes ", "| brief, result | yes ")
-    assert ("X002", FINISH, 9) in codes_at(check(minimal_root))
+def test_input_artifact_list_ok(minimal_root: Path) -> None:
+    """Spec §6.2 rule 2: the Input Artifact cell may be a comma list (other rules may still report)."""
+    mutate(minimal_root, FINISH, "| brief          | yes ", "| brief, `result` | yes ")
+    assert "X002" not in codes(minimal_root)
+
+
+def test_input_artifact_dash_ok(minimal_root: Path) -> None:
+    mutate(minimal_root, FINISH, "| brief          | yes ", "| —              | yes ")
+    assert "X002" not in codes(minimal_root)
 
 
 def test_cap_artifact_field_prose(minimal_root: Path) -> None:
