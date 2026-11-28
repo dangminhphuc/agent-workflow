@@ -93,16 +93,16 @@ Tối đa 2 lần mỗi file (spec §7).
 | 26 | §5.8 | tắt tại chỗ được khai | implement | CAP-implement-07, CAP-implement-05 |
 | 27 | §5.8 | phụ thuộc mới: danh tiếng, trỏ quyết định | implement | CAP-implement-08, CAP-implement-09, CAP-implement-10, CAP-implement-11, CAP-implement-13, CAP-implement-14 |
 | 28 | §5.8 | thay đổi chứa tài liệu lưu bền | implement | CAP-implement-12 |
-| 29 | §5.9 | tài liệu bị ảnh hưởng còn đúng | verify | — |
-| 30 | §5.9 | agent không gợi ý ở `design` | verify | — |
-| 31 | §5.9 | `bugfix` không thêm hành vi | verify | — |
-| 32 | §5.9 | thư viện phá vỡ → không phải `chore` | verify | — |
-| 33 | §5.9 | phần mã khai so đụng thật | verify | — |
-| 34 | §5.9 | quy ước, nên sửa | verify | — |
-| 35 | §5.9 | lý do tắt tại chỗ | verify | — |
-| 36 | §5.9 | DAST khi rủi ro cao | verify | — |
-| 37 | §5.9 | bảo mật theo ý đồ, hai tầng | verify | — |
-| 38 | §5.9 | gợi ý luật máy | verify | — |
+| 29 | §5.9 | tài liệu bị ảnh hưởng còn đúng | verify | CAP-verify-09 |
+| 30 | §5.9 | agent không gợi ý ở `design` | verify | CAP-verify-10 |
+| 31 | §5.9 | `bugfix` không thêm hành vi | verify | CAP-verify-11 |
+| 32 | §5.9 | thư viện phá vỡ → không phải `chore` | verify | CAP-verify-11, CAP-verify-16, CAP-verify-17 |
+| 33 | §5.9 | phần mã khai so đụng thật | verify | CAP-verify-13 |
+| 34 | §5.9 | quy ước, nên sửa | verify | CAP-verify-09 |
+| 35 | §5.9 | lý do tắt tại chỗ | verify | CAP-verify-09 |
+| 36 | §5.9 | DAST khi rủi ro cao | verify | CAP-verify-14, CAP-verify-16, CAP-verify-17 |
+| 37 | §5.9 | bảo mật theo ý đồ, hai tầng | verify | CAP-verify-12 |
+| 38 | §5.9 | gợi ý luật máy | verify | CAP-verify-09 |
 | 39 | §5.10 | deploy/operate khớp bảng quyền | deploy, operate | — |
 | 40 | §5.3 | rủi ro cao không bỏ `design`; `INV-013` | job-types, invariants | — |
 | 41 | §5.3 | `chore` và thay đổi phá vỡ | job-types | — |
@@ -183,7 +183,7 @@ Tối đa 2 lần mỗi file (spec §7).
 - Consumes: mọi thứ Task 3–7 sinh ra.
 - Produces: capability cho dòng 29–38; Description của `review-report` nhắc điểm đã xem về bảo mật (tầng nhẹ) và bảng danh mục (rủi ro cao).
 
-- [ ] **Bước 1–6** theo Chu trình sửa. Trang này nhận nhiều capability nhất: gộp các phán quyết `agent` cùng loại (vd. dòng 30, 34, 35, 38 đều là "agent rà đọc diff và ghi phát hiện") nếu Rule vẫn rõ; A6 phải đạt.
+- [x] **Bước 1–6** theo Chu trình sửa. Trang này nhận nhiều capability nhất: gộp các phán quyết `agent` cùng loại (vd. dòng 30, 34, 35, 38 đều là "agent rà đọc diff và ghi phát hiện") nếu Rule vẫn rõ; A6 phải đạt.
 
 Ghi từ Task 5 (dòng 30): capability của `verify` chỉ phán "agent không gợi ý" ở `design` từ nội dung `design`; không chép
 lại `CAP-design-07`.
@@ -206,6 +206,9 @@ Ghi từ Task 7: phát hiện quét và vi phạm luật máy không chặn, k�
 **Files:** Modify `interface/job-types.md`, `interface/invariants.md` (`INV-013`), `interface/overview.md` (Kịch bản xuyên suốt).
 
 - [ ] **Bước 1–6** theo Chu trình sửa, dòng 40–42. Kịch bản xuyên suốt: thêm mức rủi ro ở `require` và đoạn nguồn; giữ kịch bản `bugfix` hiện có. Sửa câu "Luật riêng của từng loại là invariant có trường Only for" ở `job-types.md` và ở dòng "Job type" của `overview.md` để cho phép cả capability nêu điều kiện loại việc (`CAP-require-12`; người duyệt đồng ý khi viết Task 4).
+
+Ghi từ Task 8: dòng `verify` của Kịch bản xuyên suốt thêm `work-item` vào cột Nhận; `CAP-verify-11` là capability có
+điều kiện loại việc (`bugfix`, `chore`), như `CAP-require-12`.
 
 Ghi từ Task 6: ở `overview.md`, dòng `breakdown` của Kịch bản xuyên suốt thêm `work-item` vào cột Nhận; dòng `breakdown`
 của bảng tóm tắt ở mục Luồng có thể cần nêu việc người có điều kiện (`CAP-breakdown-05`).

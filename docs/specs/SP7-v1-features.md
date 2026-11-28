@@ -346,6 +346,20 @@ Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết
   lời khai; phát hiện bảo mật chặn (agent, D-045).
 - Phát hiện viết được thành luật máy → gợi ý, nên sửa (agent, D-047).
 
+Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết Task 8 của plan, và lý do:
+- `verify` nhận `work-item`: loại việc, điểm xuất phát làm mốc, và bản chữ nguồn chứa ghi chú phát hành.
+- Ghi chú phát hành nằm trong bản chữ nguồn của work item, chỉ cho phụ thuộc trực tiếp đổi phiên bản: "Con trỏ" không
+  trỏ ra ngoài và `verify` không có mạng tới đó. Thiếu thì chặn; lối ra: thêm vào nguồn (qua `plan`), bỏ việc nâng, hay
+  ngoại lệ người duyệt xác nhận. Ghi chú nêu thay đổi phá vỡ thì không có ngoại lệ (D-034: không phải `chore`).
+- Phát hiện mà sửa phải đổi loại việc quay lại `plan`: không có đường này thì `chore` nâng thư viện phá vỡ bị kẹt.
+- Quét động so với hệ thống ghép từ điểm xuất phát, chỉ phát hiện mới từ ngưỡng chặn (theo D-041 H4b); ngoại lệ từng mục
+  như `implement` (D-056) cho phát hiện quét động chặn và cho việc quét không chạy được: báo nhầm không có chỗ tắt.
+- Việc người cho `INV-018` là capability `human` ở `verify`; từ chối thì thành phát hiện chặn, không kẹt.
+- Phát hiện quét và vi phạm luật máy không chặn của `implement` thành phát hiện nên sửa do máy ghi, được gộp (D-041,
+  §10.1); mục chặn hay có ngoại lệ không bao giờ thành nên sửa.
+- Lý do tắt tại chỗ không đứng được là nên sửa (§10.1, D-040); mức của tài liệu sai và của gợi ý ở `design` do agent đặt.
+- Điều người duyệt đã xác nhận riêng (phụ thuộc mới, ngoại lệ, task vượt ngưỡng) không phải lệch thiết kế hay kế hoạch.
+
 ### 5.10 `06-deploy.md`, `07-operate.md`
 - Chỉ khớp với bảng quyền theo stage (D-046). Không thêm capability.
 

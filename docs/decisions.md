@@ -804,6 +804,20 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Để lại: Task 8 — phát hiện không chặn thành "nên sửa" trong `review-report`. SP3: ngưỡng, mẫu tắt mặc định, khớp
   phát hiện.
 
+### D-057 — SP7 Task 8: người duyệt trang `verify` (2026-11-28)
+- `interface/stages/05-verify.md`: sửa `CAP-verify-01`, `08` (đường về `plan`); thêm `work-item` vào Input;
+  thêm `CAP-verify-09` (tri thức, quy ước, lý do tắt, gợi ý luật), `10` (`high`: không gợi ý), `11` (giới hạn loại
+  việc), `12` (bảo mật), `13` (phát hiện nên sửa do máy ghi), `14` (quét động), `15` (duyệt riêng phần bị đụng),
+  `16`–`17` (ngoại lệ, dấu duyệt).
+- `overview.md`: "Phát hiện", "Phát hiện quét", quyền chạy lệnh của `verify`.
+- Người duyệt quyết:
+  - Quét động có ngoại lệ từng mục, cả khi không quét được.
+  - Ghi chú phát hành chỉ đòi cho phụ thuộc trực tiếp đổi phiên bản; thiếu thì chặn, có ngoại lệ; thay đổi phá vỡ thì
+    không có ngoại lệ.
+- Duyệt kèm: repo không có công cụ quét động thì mỗi việc `high` cần một ngoại lệ; `CAP-verify-04` vẫn không có ngoại
+  lệ, sản phẩm không chạy được gì còn kẹt ở đó.
+- Để lại: Task 10 — kịch bản xuyên suốt nêu `work-item` ở `verify`.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)
