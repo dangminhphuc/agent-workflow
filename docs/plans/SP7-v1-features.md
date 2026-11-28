@@ -205,7 +205,7 @@ Ghi từ Task 7: phát hiện quét và vi phạm luật máy không chặn, k�
 
 **Files:** Modify `interface/job-types.md`, `interface/invariants.md` (`INV-013`), `interface/overview.md` (Kịch bản xuyên suốt).
 
-- [ ] **Bước 1–6** theo Chu trình sửa, dòng 40–42. Kịch bản xuyên suốt: thêm mức rủi ro ở `require` và đoạn nguồn; giữ kịch bản `bugfix` hiện có. Sửa câu "Luật riêng của từng loại là invariant có trường Only for" ở `job-types.md` và ở dòng "Job type" của `overview.md` để cho phép cả capability nêu điều kiện loại việc (`CAP-require-12`; người duyệt đồng ý khi viết Task 4).
+- [x] **Bước 1–6** theo Chu trình sửa, dòng 40–42. Kịch bản xuyên suốt: thêm mức rủi ro ở `require` và đoạn nguồn; giữ kịch bản `bugfix` hiện có. Sửa câu "Luật riêng của từng loại là invariant có trường Only for" ở `job-types.md` và ở dòng "Job type" của `overview.md` để cho phép cả capability nêu điều kiện loại việc (`CAP-require-12`; người duyệt đồng ý khi viết Task 4).
 
 Ghi từ Task 8: dòng `verify` của Kịch bản xuyên suốt thêm `work-item` vào cột Nhận; `CAP-verify-11` là capability có
 điều kiện loại việc (`bugfix`, `chore`), như `CAP-require-12`.

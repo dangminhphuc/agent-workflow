@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP7 — Task 10 của plan `docs/plans/SP7-v1-features.md` (`job-types.md`, `INV-013`, kịch bản xuyên suốt); Task 1–9 đã duyệt (D-050…D-058).
+SP7 — Task 11 của plan `docs/plans/SP7-v1-features.md` (rà chéo, chuyển giao, kết thúc SP7); Task 1–10 đã duyệt (D-050…D-059).
 
 ## Dự án con
 

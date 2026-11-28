@@ -823,6 +823,12 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - `interface/stages/07-operate.md`: agent được thực hiện hoàn tác chỉ bằng hành động trong runbook đã duyệt và sau khi người duyệt quyết định hoàn tác (`CAP-operate-03`); giám sát và tín hiệu/kết quả vẫn thuộc hệ thống bên ngoài.
 - Đọc lạnh không phát hiện mâu thuẫn hay điểm thiếu rõ ràng cần sửa; người duyệt chấp thuận diff.
 
+### D-059 — SP7 Task 10: người duyệt job type, `INV-013` và kịch bản (2026-11-28)
+- `interface/invariants.md`: `INV-013` yêu cầu `design` chạy với việc `bugfix`/`refactor` mức `high`; các stage Optional khác bị bỏ phải ghi lý do trong `requirements` và được duyệt.
+- `interface/job-types.md` và `interface/overview.md`: bảo đảm riêng theo loại việc có thể nằm trong invariant có trường Only for hoặc capability có điều kiện loại việc.
+- `interface/overview.md`: kịch bản nêu mức rủi ro, tình huống lạm dụng mức `blocking` (người duyệt trả lời trước khi `require` kết thúc), nhãn nguồn `untrusted`, đoạn nguồn 1; thêm `work-item` vào input của `breakdown` và `verify`; tóm tắt Luồng nêu các bước người có điều kiện.
+- Đọc lạnh Task 10: đã sửa mẫu mã có placeholder khỏi backtick, định danh đoạn nguồn và nhãn tin cậy; theo lựa chọn người duyệt, câu hỏi lạm dụng là `blocking`. Người duyệt chấp thuận diff.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)

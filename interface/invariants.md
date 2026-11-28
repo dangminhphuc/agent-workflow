@@ -89,7 +89,7 @@ Luật nối nhiều stage, luôn do máy kiểm. Mỗi luật có các trườn
 - Why: `chore` không chạy `design`; không chặn mã production thì nó thành lối tắt cho mọi thay đổi.
 
 ### INV-013 — Stage tuỳ chọn bị bỏ có người duyệt việc bỏ
-- Rule: với loại việc của work item, mỗi stage ghi Optional mà việc này không chạy thì phải được ghi là bỏ trong `requirements`, kèm lý do; dấu duyệt của `requirements` phủ việc bỏ đó (`INV-001`).
+- Rule: với việc `bugfix` hay `refactor` có mức rủi ro `high`, `design` phải chạy dù là stage Optional của loại việc. Với mỗi stage Optional khác mà việc này không chạy, việc bỏ phải được ghi trong `requirements`, kèm lý do; dấu duyệt của `requirements` phủ việc bỏ đó (`INV-001`).
 - Checked at: breakdown
 - Fail example: việc `bugfix` đi thẳng từ `require` sang `breakdown`, `requirements` không ghi bỏ `design`.
 - Why: bỏ một stage là bỏ một lớp bảo đảm; người duyệt phải thấy và đồng ý, không để agent tự chọn đường nhẹ.

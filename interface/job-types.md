@@ -11,7 +11,7 @@ Stage thực sự bị bỏ thì artifact của nó vắng; Input có Required y
 
 **Mã production** — phần mã chạy ở nơi phát hành, khác mã test, công cụ, tài liệu. Phần nào là mã production do người
 duyệt khai (khai ở đâu thuộc cách agent làm việc, ngoài interface).
-Luật riêng của từng loại là invariant có trường Only for trong invariants.md.
+Điều bảo đảm riêng của từng loại có thể là invariant có trường Only for trong invariants.md hoặc capability có điều kiện loại việc.
 
 ## Job types
 | Job type   | Definition | Optional | Skipped |
