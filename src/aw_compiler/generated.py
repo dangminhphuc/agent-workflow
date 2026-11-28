@@ -117,7 +117,8 @@ def _completion(iface: Interface) -> List[str]:
         "## Khi nào mỗi stage xong",
         "",
         "Ai phán từng capability; artifact cần người duyệt; invariant phải đúng khi kết thúc stage (chặn)"
-        " và invariant được báo sớm (không chặn).",
+        " và invariant được báo sớm (không chặn)."
+        " Hậu tố sau mã invariant, như (`bugfix`): invariant chỉ áp cho job type đó (Only for).",
         "",
     ] + _table(header, rows)
 

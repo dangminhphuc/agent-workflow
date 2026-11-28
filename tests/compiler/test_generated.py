@@ -175,3 +175,9 @@ def test_generated_fresh_ok(minimal_root: Path) -> None:
     # the generated file is allowed by load (no P002)
     _, diags = load_interface(minimal_root, display_root="interface")
     assert not [d for d in diags if d.code == "P002"]
+
+
+def test_completion_legend_explains_only_for(minimal_root: Path) -> None:
+    lines = render_overview(load(minimal_root)).split("\n")
+    legend = lines[lines.index("## Khi nào mỗi stage xong") + 2]
+    assert "Hậu tố sau mã invariant, như (`bugfix`): invariant chỉ áp cho job type đó (Only for)." in legend
