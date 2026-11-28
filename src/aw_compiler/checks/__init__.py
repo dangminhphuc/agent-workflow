@@ -4,7 +4,7 @@ from typing import Callable, List
 
 from ..diagnostics import Diagnostic, sort_diags
 from ..model import Interface
-from . import flow, refs, values
+from . import flow, length, refs, values
 
 Check = Callable[[Interface], List[Diagnostic]]
 
@@ -19,6 +19,7 @@ ALL_CHECKS: List[Check] = [
     flow.check_job_types,
     flow.check_why,
     flow.check_overview_tables,
+    length.check_lengths,
 ]
 
 
