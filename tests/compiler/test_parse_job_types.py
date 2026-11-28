@@ -134,3 +134,15 @@ def test_real_job_types_parse_clean() -> None:
     assert "**Mã production**" in jt.intro
     assert [a.artifact for a in jt.added] == ["reproduction-evidence", "performance-evidence"]
     assert len(jt.why) == 6
+
+
+def test_job_types_table_without_rows(minimal_root: Path) -> None:
+    mutate(
+        minimal_root,
+        REL,
+        "| `quick`  | Việc nhỏ, người duyệt được phép bỏ bước nhận việc riêng. | start    | —       |\n",
+        "",
+    )
+    jt, _ = parse(minimal_root)
+    assert jt is None
+    assert ("P013", 6) in at(minimal_root)

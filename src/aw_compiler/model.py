@@ -154,3 +154,67 @@ class JobTypesFile:
     added: Tuple[AddedArtifact, ...]
     why: Tuple[ListItem, ...]
     text: str
+
+
+@dataclass(frozen=True)
+class Concept:
+    name: str
+    meaning: str
+    line: int
+
+
+@dataclass(frozen=True)
+class ValueRow:
+    values: Tuple[str, ...]
+    used_in: str
+    meaning: str
+    line: int
+    raw: str
+
+
+@dataclass(frozen=True)
+class PermissionRow:
+    stages: Tuple[str, ...]
+    write: str
+    run: str
+    network: str
+    production: str
+    line: int
+
+
+@dataclass(frozen=True)
+class FlowRow:
+    stage: str
+    summary: str
+    line: int
+
+
+@dataclass(frozen=True)
+class ScenarioRow:
+    stage: str
+    line: int
+
+
+@dataclass(frozen=True)
+class Overview:
+    path: str
+    concepts: Tuple[Concept, ...]
+    flow_diagram: str
+    flow_diagram_line: int
+    flow_rows: Tuple[FlowRow, ...]
+    completion: str
+    untrusted_content: str
+    permissions_intro: str
+    permission_rows: Tuple[PermissionRow, ...]
+    values: Tuple[ValueRow, ...]
+    scenario_rows: Tuple[ScenarioRow, ...]
+    text: str
+
+
+@dataclass(frozen=True)
+class Interface:
+    root: str
+    stages: Tuple[Stage, ...]
+    invariants: InvariantsFile
+    job_types: JobTypesFile
+    overview: Overview

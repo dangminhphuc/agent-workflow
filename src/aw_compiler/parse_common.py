@@ -186,3 +186,61 @@ def fields(
             diag(code, path, sub.heading.line, detail="%s: thiếu %s" % (owner, ", ".join(missing)))
         )
     return tuple(out)
+
+
+def head_and_intro(
+    path: str, pre: List[Block], sections: List[Section], expected: str, diags: List[Diagnostic]
+) -> Tuple[Optional[Heading], List[Block]]:
+    """`# <expected>` and its non-empty prose intro, from the blocks outside every `##` section.
+
+    `split_sections` puts blocks after a later `#` into `pre` too: only those before the
+    first section are the title and intro, the rest are stray.
+    """
+    first_sec = sections[0].heading.line if sections else None
+    head_part = [b for b in pre if first_sec is None or b.line < first_sec]
+    for b in pre:
+        if first_sec is not None and b.line > first_sec:
+            stray(path, b, "sau các mục", diags)
+    head, intro = title(path, head_part, expected, diags)
+    if head is not None and not intro:
+        diags.append(diag("P013", path, head.line, detail="văn xuôi mở đầu"))
+    return head, intro
+
+
+def prose(path: str, sec: Optional[Section], diags: List[Diagnostic]) -> List[Block]:
+    """Blocks of a prose section (paragraphs, list items of either kind); must not be empty."""
+    if sec is None:
+        return []
+    out: List[Block] = []
+    for b in sec.blocks:
+        if isinstance(b, (Paragraph, ListItem)):
+            out.append(b)
+        else:
+            stray(path, b, "## " + sec.heading.text, diags)
+    if not out:
+        diags.append(diag("P013", path, sec.heading.line, detail="## " + sec.heading.text))
+    return out
+
+
+def prose_then_table(
+    path: str, sec: Optional[Section], columns: Tuple[str, ...], diags: List[Diagnostic]
+) -> Tuple[List[Block], List[Tuple[Tuple[str, ...], int]]]:
+    """Prose (paragraphs, list items), then exactly one table, nothing after; both required."""
+    if sec is None:
+        return [], []
+    where = "## " + sec.heading.text
+    text: List[Block] = []
+    found: Optional[Table] = None
+    for b in sec.blocks:
+        if found is None and isinstance(b, (Paragraph, ListItem)):
+            text.append(b)
+        elif found is None and isinstance(b, Table):
+            found = b
+        else:
+            stray(path, b, where, diags)
+    if not text:
+        diags.append(diag("P013", path, sec.heading.line, detail=where + ", văn xuôi"))
+    if found is None:
+        diags.append(diag("P013", path, sec.heading.line, detail=where + ", bảng"))
+        return text, []
+    return text, check_columns(path, found, columns, where, diags)

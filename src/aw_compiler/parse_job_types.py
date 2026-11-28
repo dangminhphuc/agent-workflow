@@ -3,17 +3,16 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 
 from .diagnostics import Diagnostic, diag
-from .markdown import Block, ListItem, Paragraph, Section, Table, lex, prose_text, split_sections
+from .markdown import Section, Table, lex, prose_text, split_sections
 from .model import AddedArtifact, JobType, JobTypesFile
 from .names import split_names
 from .parse_common import (
     STRUCTURAL_COMMON,
     bullets,
-    check_columns,
     check_sections,
-    stray,
+    head_and_intro,
+    prose_then_table,
     table,
-    title,
 )
 
 TITLE = "Job types"
@@ -29,18 +28,11 @@ def parse_job_types(path: str, text: str) -> Tuple[Optional[JobTypesFile], List[
     lines = text.split("\n")
 
     pre, sections = split_sections(blocks, 2)
-    # blocks after a later `#` land in `pre` too: only those before the first section
-    # are the title and intro
-    first_sec = sections[0].heading.line if sections else None
-    head_part = [b for b in pre if first_sec is None or b.line < first_sec]
-    for b in pre:
-        if first_sec is not None and b.line > first_sec:
-            stray(path, b, "sau các mục", diags)
-    head, intro = title(path, head_part, TITLE, diags)
-    if head is not None and not intro:
-        diags.append(diag("P013", path, head.line, detail="văn xuôi mở đầu"))
+    _, intro = head_and_intro(path, pre, sections, TITLE, diags)
 
     by_name = check_sections(path, sections, SECTIONS, diags)
+    type_rows = table(path, by_name.get("Job types"), TYPE_COLUMNS, diags)
+    _no_rows(path, by_name.get("Job types"), diags)
     types = [
         JobType(
             id=_name(r[0]),
@@ -50,9 +42,9 @@ def parse_job_types(path: str, text: str) -> Tuple[Optional[JobTypesFile], List[
             line=ln,
             raw_cells=r,
         )
-        for r, ln in table(path, by_name.get("Job types"), TYPE_COLUMNS, diags)
+        for r, ln in type_rows
     ]
-    added_intro, added_rows = _added(path, by_name.get("Added artifacts"), diags)
+    added_intro, added_rows = prose_then_table(path, by_name.get("Added artifacts"), ADDED_COLUMNS, diags)
     added = [
         AddedArtifact(
             job_type=_name(r[0]),
@@ -88,25 +80,11 @@ def _name(cell: str) -> str:
     return cell.replace("`", "").strip()
 
 
-def _added(
-    path: str, sec: Optional[Section], diags: List[Diagnostic]
-) -> Tuple[List[Block], List[Tuple[Tuple[str, ...], int]]]:
-    """`## Added artifacts`: prose (paragraphs, list items), then exactly one table, nothing after."""
+def _no_rows(path: str, sec: Optional[Section], diags: List[Diagnostic]) -> None:
+    """A `## Job types` table with header and separator but no row line is an empty
+    required section (P013); a missing table or wrong header is already reported."""
     if sec is None:
-        return [], []
-    where = "## " + sec.heading.text
-    prose: List[Block] = []
-    found: Optional[Table] = None
-    for b in sec.blocks:
-        if found is None and isinstance(b, (Paragraph, ListItem)):
-            prose.append(b)
-        elif found is None and isinstance(b, Table):
-            found = b
-        else:
-            stray(path, b, where, diags)
-    if not prose:
-        diags.append(diag("P013", path, sec.heading.line, detail=where + ", văn xuôi"))
-    if found is None:
-        diags.append(diag("P013", path, sec.heading.line, detail=where + ", bảng"))
-        return prose, []
-    return prose, check_columns(path, found, ADDED_COLUMNS, where, diags)
+        return
+    tables = [b for b in sec.blocks if isinstance(b, Table)]
+    if tables and tables[0].header == TYPE_COLUMNS and tables[0].end_line == tables[0].line + 1:
+        diags.append(diag("P013", path, sec.heading.line, detail="## Job types, bảng không có hàng"))
