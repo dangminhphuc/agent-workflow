@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP7 — Task 2 của plan `docs/plans/SP7-v1-features.md` (`invariants.md`); Task 1 đã duyệt (D-050).
+SP7 — Task 3 của plan `docs/plans/SP7-v1-features.md` (`00-plan.md`); Task 1–2 đã duyệt (D-050, D-051).
 
 ## Dự án con
 

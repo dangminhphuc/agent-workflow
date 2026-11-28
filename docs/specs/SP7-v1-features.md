@@ -35,13 +35,17 @@ SP7 chỉ sinh tài liệu. Không có code.
 | bản chữ nguồn, đoạn | chữ của mọi nguồn được ghi vào work item, chia thành đoạn trỏ tới được; đã ghi thì không sửa, nguồn đổi thì thêm bản mới | D-032 |
 | con trỏ | chỉ tới một đoạn nguồn, một chỗ trong mã, test hay mục artifact; máy giải được (kiểm có thật) | D-032, D-033 |
 | nhãn tin cậy | nguồn tin cậy (người duyệt, tài liệu nội bộ đã duyệt) hay không (ticket người ngoài tạo, comment công khai, web) | D-038 |
-| lời khai của repo | những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy, file hàng rào, mẫu tắt tại chỗ, nhóm quét tắt, danh mục bảo mật, danh sách lệnh, mẫu che dữ liệu cá nhân, nguồn khai thêm (ngoài các nguồn ghi trong work item), runbook; có dấu duyệt của người | D-036, D-046 |
+| lời khai của repo | những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy, file hàng rào, mẫu tắt tại chỗ, nhóm quét tắt, danh mục bảo mật, danh sách lệnh (ghi riêng cho từng stage `implement`, `verify`, `deploy`), mẫu che dữ liệu cá nhân, nguồn khai thêm (ngoài các nguồn ghi trong work item), runbook; có dấu duyệt của người | D-036, D-046 |
 | file hàng rào | file định nghĩa bước kiểm: cấu hình CI, bộ quét, test, lint, kiểu, script kiểm | D-040 |
 | tắt tại chỗ | chú thích tắt một bước kiểm ngay trong mã (`nosec`, `eslint-disable`, `skip`…) | D-040 |
 | luật máy của repo | luật trong lời khai có kèm cách máy kiểm (bảo mật hay kiến trúc) | D-043 |
 
 "Nguồn khai thêm" và "runbook" trong lời khai của repo được quyết khi viết Task 1 của plan (người duyệt đồng ý): bảng
 quyền theo stage (D-046) dựa vào "nguồn đã khai" và "runbook đã duyệt" mà chưa nói khai ở đâu, duyệt thế nào.
+
+Danh sách lệnh phủ lệnh được phép ở `implement`, `verify` và `deploy`, không chỉ `implement` như D-046 (người duyệt đồng
+ý khi viết Task 2 của plan): máy chỉ đối chiếu được lệnh với một danh sách. Danh sách ghi riêng từng stage: một danh sách
+chung thì lệnh phát hành chạy ở `implement` vẫn hợp lệ. `operate` vẫn theo hành động của runbook đã duyệt.
 
 Mức phát hiện: các quyết định viết "mức không chặn" — trong interface đó là mức **nên sửa** đã có ở `review-report`.
 Không thêm mức mới.
@@ -165,11 +169,45 @@ thì không đổi số; capability bị thay giữ số.
 - Cập nhật kịch bản xuyên suốt cho khớp.
 
 ### 5.2 `invariants.md` (mới)
-- Lời khai và file hàng rào: luật đọc bản ở điểm xuất phát; thay đổi đụng chúng thì phần đụng được người duyệt duyệt riêng
-  (D-036, D-040).
-- Không secret trong bất cứ thứ gì quy trình lưu bền; không tắt được (D-039).
-- Mọi "đạt" của agent có con trỏ giải được (D-033).
-- Lệnh agent chạy nằm trong quyền của stage (D-046); máy đối chiếu nhật ký lệnh khi harness không chặn trước được.
+- Lời khai và file hàng rào, đọc ở điểm xuất phát (kiểm ở mọi stage): có ở điểm xuất phát thì luôn dùng bản ở đó
+  (D-036, D-040). Thiếu ở điểm xuất phát (kể cả "chưa có mã") thì thay riêng cho cái thiếu: lời khai → đọc bản người
+  duyệt đã duyệt gần nhất, nội dung sửa sau đó chưa đọc cho tới khi được duyệt (`implement` không bị chặn vì nó); file
+  hàng rào → bước kiểm dùng bản hiện tại, dù chưa duyệt. Cái được thay như vậy tính toàn bộ (cả lời khai, cả file đó) là
+  phần bị đụng. Lời khai được đọc luôn có dấu duyệt khớp nội dung, kể cả ở work item đầu tiên.
+- Phần lời khai hay file hàng rào mà thay đổi đụng được người duyệt duyệt riêng, có dấu duyệt khớp nội dung hiện tại của
+  phần đó; chặn ở `verify` khi `review-report` cho "nên merge", báo sớm từ `implement` (D-036, D-040). Duyệt toàn bộ lời
+  khai tính là duyệt riêng cho lời khai (không cho file hàng rào); xác nhận báo cáo rà không tính. Định nghĩa "Dấu duyệt"
+  mở ra file hàng rào và phần bị đụng.
+- Mọi thứ quy trình lưu bền được quét secret trước khi lưu; lời khai không tắt được (D-039). Trừ mã của `change`: mã được
+  quét theo nhóm quét secret ở `implement`, nhóm này tắt được bằng lời khai (D-041).
+- Mọi "đạt" của agent có con trỏ giải được (D-033); "đạt" theo nghĩa không thấy gì sai trỏ tới mục artifact agent đã đọc
+  (ghi ở nghĩa `agent` trong `overview.md`).
+- Lệnh agent chạy nằm trong quyền của stage (D-046); máy đối chiếu nhật ký lệnh khi harness không chặn trước được. Lượt
+  chạy có lệnh ngoài quyền thì không hợp lệ, phải chạy lại, người duyệt không bỏ qua được. Đọc và tìm file không tính là
+  chạy lệnh.
+
+Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết Task 2 của plan, và lý do:
+- Tách "đọc ở điểm xuất phát" khỏi "duyệt riêng": đọc đúng bản phải đúng ở mọi stage, còn duyệt riêng cần người, nên chặn
+  ở `verify` (có việc của người) và chỉ báo sớm từ `implement`.
+- Lời khai được đọc phải được duyệt, từ work item đầu tiên (D-036 điểm 1): không có luật này thì không gì máy kiểm việc
+  đó, và lời khai chưa duyệt thì agent tự đặt luật cho mình được.
+- Thay riêng cho từng cái thiếu ở điểm xuất phát: không có bản ở đó để đọc; cái có ở đó thì thiếu cái khác cũng không
+  được dùng bản đã sửa.
+- File hàng rào mới được dùng khi chưa duyệt: đòi duyệt trước thì dự án mới bị chặn ngay lúc `implement` tạo cấu hình
+  test đầu tiên; người duyệt duyệt nó ở `verify`, trước khi merge.
+- Duyệt riêng chỉ chặn lượt rà "nên merge": lượt "không nên merge" không dẫn tới merge (như `INV-002`).
+- Duyệt toàn bộ lời khai được tính: nó phủ đúng nội dung bị đụng; xác nhận báo cáo rà không tính vì người duyệt không
+  nhất thiết thấy chỗ nới luật. File hàng rào nằm ngoài nội dung lời khai nên phải duyệt riêng.
+- "Dấu duyệt" mở ra file hàng rào và phần bị đụng: định nghĩa cũ chỉ phủ artifact và lời khai, nên không ghi nhận được
+  lần duyệt riêng mà D-036, D-040 đòi. Nội dung đổi chỉ làm dấu duyệt mất hiệu lực với nội dung mới: bản đã duyệt vẫn
+  đọc được khi repo chưa có lời khai ở điểm xuất phát và nó đang được sửa; artifact vẫn phải có dấu duyệt khớp nội dung
+  hiện tại (`INV-001`).
+- "Đạt" theo nghĩa không thấy gì sai trỏ tới mục đã đọc: phán đó không có chỗ nào "cho thấy" để trỏ, mà không có con trỏ
+  thì máy coi là chưa phán; mục đã đọc cho người duyệt thấy agent đã nhìn gì (D-033).
+- Loại mã của `change` khỏi luật quét secret: D-041 cho tắt nhóm quét mã, luật "không tắt được" chỉ cho thứ quy trình
+  sinh ra.
+- Chạy lại khi có lệnh ngoài quyền: lệnh đã chạy thì không thu hồi được, nên kết quả của lượt đó không được tin.
+- Đọc, tìm file không tính là lệnh: nếu tính thì stage không có quyền chạy lệnh không đọc được mã.
 
 ### 5.3 `job-types.md`
 - `bugfix`, `refactor`: `design` tuỳ chọn, trừ khi mức rủi ro `high` (D-044); sửa `INV-013` cho khớp.

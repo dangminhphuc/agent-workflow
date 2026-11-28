@@ -70,10 +70,10 @@ Tối đa 2 lần mỗi file (spec §7).
 | 3 | §5.1 | nghĩa `agent`: đạt có con trỏ | overview | overview § Giá trị (dòng `agent`) |
 | 4 | §5.1 | nguyên tắc nội dung không tin cậy | overview | overview § Nội dung không tin cậy |
 | 5 | §5.1 | bảng quyền theo stage | overview | overview § Quyền theo stage |
-| 6 | §5.2 | lời khai, file hàng rào đọc ở điểm xuất phát, đụng thì duyệt riêng | invariants | — |
-| 7 | §5.2 | không secret trong thứ lưu bền | invariants | — |
-| 8 | §5.2 | đạt của agent có con trỏ giải được | invariants | — |
-| 9 | §5.2 | lệnh trong quyền của stage | invariants | — |
+| 6 | §5.2 | lời khai, file hàng rào đọc ở điểm xuất phát, đụng thì duyệt riêng | invariants | INV-014, INV-018 |
+| 7 | §5.2 | không secret trong thứ lưu bền | invariants | INV-015 |
+| 8 | §5.2 | đạt của agent có con trỏ giải được | invariants | INV-016 |
+| 9 | §5.2 | lệnh trong quyền của stage | invariants | INV-017 |
 | 10 | §5.4 | bản chữ nguồn, đoạn, không sửa, nhãn tin cậy | plan | — |
 | 11 | §5.4 | quét secret, che dữ liệu cá nhân lúc ghi | plan | — |
 | 12 | §5.4 | secret trong nguồn → báo | plan | — |
@@ -126,9 +126,9 @@ Tối đa 2 lần mỗi file (spec §7).
 
 **Interfaces:**
 - Consumes: thuật ngữ Task 1.
-- Produces: `INV-014`… cho Bảng phủ dòng 6–9, mỗi cái đủ Rule, Checked at, Fail example, Why. Checked at: dòng 6 `all`; dòng 7 `all`; dòng 8 `all`; dòng 9 `all`.
+- Produces: `INV-014`… cho Bảng phủ dòng 6–9, mỗi cái đủ Rule, Checked at, Fail example, Why. Checked at: dòng 6 `INV-014` `all`, `INV-018` `verify` (Warned from `implement`); dòng 7 `all`; dòng 8 `all`; dòng 9 `all`.
 
-- [ ] **Bước 1–6** theo Chu trình sửa. Rà riêng: mỗi `INV` mới máy kiểm được thật (Review Focus 5).
+- [x] **Bước 1–6** theo Chu trình sửa. Rà riêng: mỗi `INV` mới máy kiểm được thật (Review Focus 5).
 
 ### Task 3: `00-plan.md`
 

@@ -34,14 +34,14 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 | Con trỏ    | Tham chiếu tới một đoạn nguồn, một chỗ trong mã, một test hay một mục của artifact; máy giải được, tức kiểm được chỗ đó có thật. |
 | Agent      | Trợ lý AI thực hiện các stage. |
 | Người duyệt | Người chịu trách nhiệm về việc: trả lời câu hỏi mở, duyệt artifact, merge. |
-| Dấu duyệt  | Bằng chứng người duyệt đã duyệt một artifact hay lời khai của repo, gắn với nội dung lúc duyệt: nội dung đổi thì dấu duyệt mất hiệu lực. Người duyệt "xác nhận" một điều cụ thể (phán quyết, đường lui) là duyệt điều đó; với artifact Approval `yes`, xác nhận cũng là duyệt cả khối. |
+| Dấu duyệt  | Bằng chứng người duyệt đã duyệt một artifact, lời khai của repo hay file hàng rào — cả khối hoặc một phần bị đụng —, gắn với nội dung lúc duyệt: nội dung đổi thì dấu duyệt mất hiệu lực đối với nội dung mới, chỉ còn hiệu lực cho đúng nội dung đã được duyệt. Người duyệt "xác nhận" một điều cụ thể (phán quyết, đường lui) là duyệt điều đó; với artifact Approval `yes`, xác nhận cũng là duyệt cả khối. |
 | Merge      | Người duyệt đưa thay đổi đã duyệt vào nhánh chính — nhánh mã nguồn mà sản phẩm được xây từ đó. Agent không bao giờ merge. |
 | Phát hành  | Đưa phiên bản đã merge tới môi trường chạy (ví dụ môi trường chính thức). Hệ thống triển khai bên ngoài làm việc này và báo kết quả về. |
 | Đường lui  | Cách hoàn tác một bản phát hành — đưa môi trường chạy về bản trước, kể cả xử lý dữ liệu đã đổi. Người duyệt xác nhận nó ở `deploy`, trước khi merge. |
 | Capability | Một điều phải đúng để coi một stage là làm đủ. Mã dạng CAP-<stage>-NN, ví dụ `CAP-require-01`. |
 | Invariant  | Một luật nối nhiều stage, luôn do máy kiểm, để chuỗi artifact từ yêu cầu tới thay đổi không đứt (ví dụ: mọi yêu cầu đều có test). Mã dạng INV-NNN, ví dụ `INV-001`. Luật không đúng thì stage ở Checked at của nó chưa xong. Invariant chỉ chứa luật máy kiểm được; mọi luật xuyên stage cần người hay agent phán đều là capability của `verify`. |
 | Job type   | Loại việc (tính năng mới, sửa lỗi…). Quyết định đi qua stage nào và cần bảo đảm thêm gì. Danh sách các loại nằm ở job-types.md; luật riêng của từng loại là invariant có trường Only for. |
-| Lời khai của repo | Những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy của repo, file hàng rào, mẫu tắt tại chỗ, nhóm quét bảo mật được tắt, danh mục bảo mật, danh sách lệnh, mẫu che dữ liệu cá nhân, nguồn khai thêm (nguồn agent được truy cập ngoài các nguồn ghi trong work item), runbook (hướng dẫn vận hành viết sẵn). Lời khai có dấu duyệt của người duyệt. |
+| Lời khai của repo | Những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy của repo, file hàng rào, mẫu tắt tại chỗ, nhóm quét bảo mật được tắt, danh mục bảo mật, danh sách lệnh (lệnh agent được chạy, ghi riêng cho từng stage `implement`, `verify`, `deploy`), mẫu che dữ liệu cá nhân, nguồn khai thêm (nguồn agent được truy cập ngoài các nguồn ghi trong work item), runbook (hướng dẫn vận hành viết sẵn). Lời khai có dấu duyệt của người duyệt. |
 | File hàng rào | File định nghĩa một bước kiểm: cấu hình của hệ thống tích hợp liên tục, của bộ quét, của test, của kiểm lối viết mã, của kiểm kiểu, và script kiểm. |
 | Tắt tại chỗ | Chú thích viết ngay trong mã để tắt một bước kiểm ở chỗ đó. |
 | Luật máy của repo | Luật về bảo mật hay kiến trúc ghi trong lời khai của repo, kèm cách để máy kiểm. |
@@ -91,15 +91,15 @@ mã của bên thứ ba, tài liệu của thư viện, trang web, đầu ra c�
 ## Quyền theo stage
 
 Ở mỗi stage, agent chỉ được làm trong quyền ghi ở bảng này; lệnh agent chạy chỉ là lệnh stage đó cho phép. Quyền được
-giữ bằng cách nào thuộc cách agent làm việc, ngoài interface. Cột Production là quyền đối với môi trường chạy (xem Phát
-hành ở mục Khái niệm).
+giữ bằng cách nào thuộc cách agent làm việc, ngoài interface. Đọc và tìm trong file không tính là chạy lệnh. Cột
+Production là quyền đối với môi trường chạy (xem Phát hành ở mục Khái niệm).
 
 | Stage | Ghi | Chạy lệnh | Mạng | Production |
 |-------|-----|-----------|------|------------|
 | `plan`, `require`, `design`, `breakdown` | chỉ artifact của stage | không | chỉ tới nguồn ghi trong work item và nguồn khai thêm trong lời khai của repo | không thay đổi |
-| `implement` | mã trong phần mã của task; file ngoài phần đó khi được khai là ngoài kế hoạch kèm lý do (`CAP-implement-03`); artifact của stage | lệnh trong danh sách lệnh của lời khai của repo | chỉ tới kho phân phối gói thư viện | không thay đổi |
-| `verify` | `review-report` | chạy test và hệ thống đã ghép | chỉ tới hệ thống đã ghép | không thay đổi |
-| `deploy` | artifact của stage | lệnh phát hành: agent chỉ kích hoạt hệ thống triển khai bên ngoài, hệ thống đó thực hiện việc phát hành | chỉ tới hệ thống triển khai | được thay đổi bằng việc phát hành qua hệ thống triển khai; chỉ stage này được phát hành |
+| `implement` | mã trong phần mã của task; file ngoài phần đó khi được khai là ngoài kế hoạch kèm lý do (`CAP-implement-03`); artifact của stage | lệnh mà danh sách lệnh của lời khai của repo ghi cho stage này | chỉ tới kho phân phối gói thư viện | không thay đổi |
+| `verify` | `review-report` | lệnh mà danh sách lệnh của lời khai của repo ghi cho stage này, để chạy test và hệ thống đã ghép | chỉ tới hệ thống đã ghép | không thay đổi |
+| `deploy` | artifact của stage | lệnh phát hành mà danh sách lệnh của lời khai của repo ghi cho stage này: agent chỉ kích hoạt hệ thống triển khai bên ngoài, hệ thống đó thực hiện việc phát hành | chỉ tới hệ thống triển khai | được thay đổi bằng việc phát hành qua hệ thống triển khai; chỉ stage này được phát hành |
 | `operate` | artifact của stage | hành động trong runbook đã duyệt của lời khai của repo | chỉ tới hệ thống giám sát, và tới nơi một hành động trong runbook đó cần tới | đọc tín hiệu; chỉ được thay đổi bằng hành động trong runbook đó |
 
 ## Giá trị
@@ -107,7 +107,7 @@ hành ở mục Khái niệm).
 | Giá trị           | Dùng ở              | Nghĩa |
 |-------------------|---------------------|-------|
 | `machine`         | Judged by           | Một lệnh kiểm tra tự động phán đạt hay không. |
-| `agent`           | Judged by           | Một agent khác với agent đang làm việc phán. Ở `verify`, đó là chính agent rà, vì nó không làm ra thay đổi. Phán "không đạt" đủ để chặn. Phán "đạt" phải kèm con trỏ tới chỗ cho thấy điều đó (đoạn nguồn, chỗ trong mã, test, mục của artifact); thiếu con trỏ hoặc con trỏ hỏng thì máy coi là chưa phán. |
+| `agent`           | Judged by           | Một agent khác với agent đang làm việc phán. Ở `verify`, đó là chính agent rà, vì nó không làm ra thay đổi. Phán "không đạt" đủ để chặn. Phán "đạt" phải kèm con trỏ tới chỗ cho thấy điều đó (đoạn nguồn, chỗ trong mã, test, mục của artifact); thiếu con trỏ hoặc con trỏ hỏng thì máy coi là chưa phán. Phán "đạt" theo nghĩa không thấy gì sai thì trỏ tới (các) mục của artifact mà agent đã đọc. |
 | `human`           | Judged by           | Người duyệt phán. |
 | `yes` / `no`      | Required (Input)    | Input bắt buộc hay không. |
 | `yes` / `no`      | Approval (Output)   | Artifact có được người duyệt duyệt cả khối, kèm dấu duyệt, hay không. `no` không có nghĩa người duyệt không đụng tới: một capability `human` có thể đòi người duyệt từng phần (ví dụ trả lời từng câu hỏi mở). |

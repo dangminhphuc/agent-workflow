@@ -719,6 +719,25 @@ tham chiếu, không phải thứ v2 phải tương thích.
   định nghĩa "con trỏ". Task 9 — trang `deploy` (ai kích hoạt hoàn tác, merge tự kích hoạt phát hành, Rationale "tự triển
   khai") và `operate` (hoàn tác "chỉ do hệ thống ngoài") phải khớp bảng quyền.
 
+### D-051 — SP7 Task 2: người duyệt `invariants.md` và phần đổi của `overview.md` (2026-11-28)
+- Thêm `INV-014` (lời khai, file hàng rào đọc ở điểm xuất phát; lời khai được đọc đã duyệt), `INV-015` (quét secret
+  trước khi lưu bền), `INV-016` (đạt của agent có con trỏ giải được), `INV-017` (lệnh trong quyền của stage), `INV-018`
+  (phần lời khai, file hàng rào bị đụng được duyệt riêng; `verify`, Warned from `implement`).
+- Người duyệt quyết:
+  - Tách luật duyệt riêng khỏi luật đọc ở điểm xuất phát, để không thêm điểm người duyệt ở stage không có việc của người.
+  - Thiếu ở điểm xuất phát thì thay riêng cái thiếu; lời khai phải duyệt trước khi việc đầu tiên chạy; file hàng rào mới
+    được dùng khi chưa duyệt, duyệt ở `verify` (chấp nhận: bước kiểm của dự án mới chạy bằng cấu hình chưa ai duyệt).
+  - Lệnh ngoài quyền: lượt chạy không hợp lệ, chạy lại, không ai bỏ qua được. Đã loại: người duyệt chấp nhận vi phạm
+    (ngoại lệ đầu tiên của invariant).
+  - Danh sách lệnh ghi riêng cho `implement`, `verify`, `deploy` (chỉnh D-046); đọc, tìm file không tính là lệnh.
+  - "Đạt" theo nghĩa không thấy gì sai trỏ tới mục artifact đã đọc.
+- Agent tự quyết trong lúc sửa, người duyệt đã xem: `INV-018` chỉ chặn lượt "nên merge"; duyệt toàn bộ lời khai tính là
+  duyệt riêng cho lời khai; repo chưa có lời khai ở điểm xuất phát thì đọc bản duyệt gần nhất, và "Dấu duyệt" còn hiệu
+  lực cho đúng nội dung đã duyệt. `INV-015` trừ mã của `change` theo D-041.
+- `overview.md` đổi theo (đã duyệt D-050): danh sách lệnh, ba ô "Chạy lệnh", câu về đọc file, dòng `agent`, "Dấu duyệt".
+- Để lại: Task 7 — `CAP-implement-05` nêu quét secret trên mã. Task 8 — `verify` cần việc của người cho `INV-018`; lệnh
+  e2e, tải trong danh sách lệnh; con trỏ và mạng tới ghi chú phát hành.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)
