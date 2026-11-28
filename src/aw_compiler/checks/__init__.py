@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from typing import Callable, List
+from pathlib import Path
+from typing import Callable, List, Optional
 
-from ..diagnostics import Diagnostic, sort_diags
+from ..diagnostics import Diagnostic, diag, sort_diags
+from ..generated import render_overview
+from ..load import GENERATED
 from ..model import Interface
 from . import flow, length, refs, values
 
@@ -21,6 +24,23 @@ ALL_CHECKS: List[Check] = [
     flow.check_overview_tables,
     length.check_lengths,
 ]
+
+
+def check_generated(iface: Interface, root: Path) -> List[Diagnostic]:
+    """G001: `generated/overview.md` under `root` is missing or differs from render_overview.
+    Not in ALL_CHECKS: it reads the disk."""
+    shown = iface.root + "/" + GENERATED if iface.root else GENERATED
+    try:
+        current: Optional[str] = (root / GENERATED).read_bytes().decode("utf-8")
+    except FileNotFoundError:
+        return [diag("G001", shown, 1, detail="file không có, chạy generate")]
+    except UnicodeDecodeError as e:
+        return [diag("G001", shown, 1, detail="không đọc được UTF-8 (%s)" % e.reason)]
+    except OSError as e:
+        return [diag("G001", shown, 1, detail="không đọc được file (%s)" % e.strerror)]
+    if current != render_overview(iface):
+        return [diag("G001", shown, 1, detail="nội dung đã cũ, chạy generate")]
+    return []
 
 
 def run_checks(iface: Interface) -> List[Diagnostic]:
