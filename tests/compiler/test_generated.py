@@ -116,11 +116,18 @@ def test_completion_section(minimal_root: Path) -> None:
     assert start["Máy"] == "`CAP-start-02`"
     assert start["Agent"] == "—"
     assert start["Artifact cần duyệt"] == "`brief`"
-    assert start["Invariant được báo sớm"] == "`INV-001`"
+    assert start["Invariant được báo sớm"] == "`INV-001` (`quick`)"
     assert start["Invariant phải đúng"] == "—"
     assert finish["Agent"] == "`CAP-finish-01`"
-    assert finish["Invariant phải đúng"] == "`INV-001`"
+    assert finish["Invariant phải đúng"] == "`INV-001` (`quick`)"
     assert finish["Artifact cần duyệt"] == "—"
+
+
+def test_completion_unrestricted_invariant_unmarked(minimal_root: Path) -> None:
+    mutate(minimal_root, "invariants.md", "- Only for: quick\n", "")
+    rows = table(render_overview(load(minimal_root)), "## Khi nào mỗi stage xong")
+    assert rows["`start`"]["Invariant được báo sớm"] == "`INV-001`"
+    assert rows["`finish`"]["Invariant phải đúng"] == "`INV-001`"
 
 
 def test_pipe_and_newline_escaped(minimal_root: Path) -> None:

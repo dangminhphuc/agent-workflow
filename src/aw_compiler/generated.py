@@ -88,6 +88,16 @@ def _job_types(iface: Interface, stages: List[str]) -> List[str]:
     ] + _table(["Job type"] + [_code(s) for s in stages], rows)
 
 
+def _invariant_refs(ids: Sequence[str], iface: Interface) -> str:
+    """Invariant ids; one restricted by `Only for` carries its job types, like `INV-008` (`bugfix`)."""
+    only = {inv.id: inv.only_for for inv in iface.invariants.invariants}
+    out = []
+    for i in ids:
+        types = [bare(t) for t in only.get(i, ())]
+        out.append(_code(i) + (" (" + _codes(types) + ")" if types else ""))
+    return ", ".join(out) if out else NONE
+
+
 def _completion(iface: Interface) -> List[str]:
     rows: List[List[str]] = []
     for st in iface.stages:
@@ -95,8 +105,8 @@ def _completion(iface: Interface) -> List[str]:
         for value, _ in JUDGES:
             row.append(_codes([c.id for c in st.capabilities if bare(c.judged_by) == value]))
         row.append(_codes([bare(o.artifact) for o in st.outputs if bare(o.approval) == "yes"]))
-        row.append(_codes(derive.invariants_checked(st.id, iface)))
-        row.append(_codes(derive.invariants_warned(st.id, iface)))
+        row.append(_invariant_refs(derive.invariants_checked(st.id, iface), iface))
+        row.append(_invariant_refs(derive.invariants_warned(st.id, iface), iface))
         rows.append(row)
     header = (
         ["Stage"]
