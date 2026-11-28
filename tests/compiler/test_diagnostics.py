@@ -43,5 +43,5 @@ def test_codes_table_complete() -> None:
 
 
 def test_trailing_colon_stripped_when_detail_omitted() -> None:
-    assert not diag("P001", "a.md", 1).message.endswith(":")
+    assert not diag("P001", "a.md", 1).message.endswith((":", " "))
     assert diag("P001", "a.md", 1, detail="x").message.endswith(": x")
