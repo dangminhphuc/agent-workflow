@@ -145,4 +145,16 @@ def test_job_types_table_without_rows(minimal_root: Path) -> None:
     )
     jt, _ = parse(minimal_root)
     assert jt is None
-    assert ("P013", 6) in at(minimal_root)
+    assert ("P013", 7) in at(minimal_root)
+
+
+def test_added_artifacts_table_without_rows_ok(minimal_root: Path) -> None:
+    mutate(
+        minimal_root,
+        REL,
+        "| `quick`  | extra-evidence | start       | finish      | bằng chứng thêm do máy ghi     |\n",
+        "",
+    )
+    jt, diags = parse(minimal_root)
+    assert diags == [] and jt is not None
+    assert jt.added == ()

@@ -96,14 +96,24 @@ def title(
 
 
 def check_columns(
-    path: str, table: Table, columns: Tuple[str, ...], where: str, diags: List[Diagnostic]
+    path: str,
+    table: Table,
+    columns: Tuple[str, ...],
+    where: str,
+    diags: List[Diagnostic],
+    rows_required: bool = False,
 ) -> List[Tuple[Tuple[str, ...], int]]:
-    """Rows of `table` with their lines, or [] and P014 when the header is not `columns`."""
+    """Rows of `table` with their lines, or [] and P014 when the header is not `columns`.
+
+    With `rows_required`, a table without rows is an empty required section (P013).
+    """
     if table.header != columns:
         diags.append(
             diag("P014", path, table.line, detail="%s cần cột %s" % (where, " | ".join(columns)))
         )
         return []
+    if rows_required and not table.rows:
+        diags.append(diag("P013", path, table.line, detail=where + ", bảng không có hàng"))
     return list(zip(table.rows, table.row_lines))
 
 
@@ -112,6 +122,7 @@ def table(
     sec: Optional[Section],
     columns: Tuple[str, ...],
     diags: List[Diagnostic],
+    rows_required: bool = False,
 ) -> List[Tuple[Tuple[str, ...], int]]:
     """Rows of the single table of a table-only section, with their lines."""
     if sec is None:
@@ -126,7 +137,7 @@ def table(
     if found is None:
         diags.append(diag("P013", path, sec.heading.line, detail=where))
         return []
-    return check_columns(path, found, columns, where, diags)
+    return check_columns(path, found, columns, where, diags, rows_required)
 
 
 def bullets(path: str, sec: Optional[Section], diags: List[Diagnostic]) -> List[ListItem]:
@@ -223,7 +234,11 @@ def prose(path: str, sec: Optional[Section], diags: List[Diagnostic]) -> List[Bl
 
 
 def prose_then_table(
-    path: str, sec: Optional[Section], columns: Tuple[str, ...], diags: List[Diagnostic]
+    path: str,
+    sec: Optional[Section],
+    columns: Tuple[str, ...],
+    diags: List[Diagnostic],
+    rows_required: bool = False,
 ) -> Tuple[List[Block], List[Tuple[Tuple[str, ...], int]]]:
     """Prose (paragraphs, list items), then exactly one table, nothing after; both required."""
     if sec is None:
@@ -243,4 +258,4 @@ def prose_then_table(
     if found is None:
         diags.append(diag("P013", path, sec.heading.line, detail=where + ", bảng"))
         return text, []
-    return text, check_columns(path, found, columns, where, diags)
+    return text, check_columns(path, found, columns, where, diags, rows_required)

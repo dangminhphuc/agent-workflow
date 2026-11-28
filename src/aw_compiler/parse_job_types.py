@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 
 from .diagnostics import Diagnostic, diag
-from .markdown import Section, Table, lex, prose_text, split_sections
+from .markdown import lex, prose_text, split_sections
 from .model import AddedArtifact, JobType, JobTypesFile
 from .names import split_names
 from .parse_common import (
@@ -31,8 +31,7 @@ def parse_job_types(path: str, text: str) -> Tuple[Optional[JobTypesFile], List[
     _, intro = head_and_intro(path, pre, sections, TITLE, diags)
 
     by_name = check_sections(path, sections, SECTIONS, diags)
-    type_rows = table(path, by_name.get("Job types"), TYPE_COLUMNS, diags)
-    _no_rows(path, by_name.get("Job types"), diags)
+    type_rows = table(path, by_name.get("Job types"), TYPE_COLUMNS, diags, rows_required=True)
     types = [
         JobType(
             id=_name(r[0]),
@@ -79,12 +78,3 @@ def _name(cell: str) -> str:
     """A single-name cell with backticks dropped; its form is checked later (X002, raw_cells)."""
     return cell.replace("`", "").strip()
 
-
-def _no_rows(path: str, sec: Optional[Section], diags: List[Diagnostic]) -> None:
-    """A `## Job types` table with header and separator but no row line is an empty
-    required section (P013); a missing table or wrong header is already reported."""
-    if sec is None:
-        return
-    tables = [b for b in sec.blocks if isinstance(b, Table)]
-    if tables and tables[0].header == TYPE_COLUMNS and tables[0].end_line == tables[0].line + 1:
-        diags.append(diag("P013", path, sec.heading.line, detail="## Job types, bảng không có hàng"))

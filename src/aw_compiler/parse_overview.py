@@ -49,12 +49,14 @@ def parse_overview(path: str, text: str) -> Tuple[Optional[Overview], List[Diagn
     by_name = check_sections(path, sections, SECTIONS, diags)
 
     concepts = [
-        Concept(r[0], r[1], ln) for r, ln in table(path, by_name.get(CONCEPTS), CONCEPT_COLUMNS, diags)
+        Concept(r[0], r[1], ln) for r, ln in table(path, by_name.get(CONCEPTS), CONCEPT_COLUMNS, diags, rows_required=True)
     ]
     diagram, flow_rows = _flow(path, by_name.get(FLOW), diags)
     completion = prose(path, by_name.get(COMPLETION), diags)
     untrusted = prose(path, by_name.get(UNTRUSTED), diags)
-    perm_intro, perm_rows = prose_then_table(path, by_name.get(PERMISSIONS), PERMISSION_COLUMNS, diags)
+    perm_intro, perm_rows = prose_then_table(
+        path, by_name.get(PERMISSIONS), PERMISSION_COLUMNS, diags, rows_required=True
+    )
     values = [
         ValueRow(
             values=tuple(_name(v) for v in r[0].split(" / ")),
@@ -63,11 +65,13 @@ def parse_overview(path: str, text: str) -> Tuple[Optional[Overview], List[Diagn
             line=ln,
             raw=r[0],
         )
-        for r, ln in table(path, by_name.get(VALUES), VALUE_COLUMNS, diags)
+        for r, ln in table(path, by_name.get(VALUES), VALUE_COLUMNS, diags, rows_required=True)
     ]
     prose(path, by_name.get(READING), diags)
     bullets(path, by_name.get(WHY), diags)
-    _, scenario = prose_then_table(path, by_name.get(SCENARIO), SCENARIO_COLUMNS, diags)
+    _, scenario = prose_then_table(
+        path, by_name.get(SCENARIO), SCENARIO_COLUMNS, diags, rows_required=True
+    )
 
     if any(d.code in STRUCTURAL for d in diags):
         return None, diags
@@ -119,4 +123,4 @@ def _flow(
     if found is None:
         diags.append(diag("P013", path, sec.heading.line, detail=where + ", bảng"))
         return diagram, []
-    return diagram, check_columns(path, found, FLOW_COLUMNS, where, diags)
+    return diagram, check_columns(path, found, FLOW_COLUMNS, where, diags, rows_required=True)

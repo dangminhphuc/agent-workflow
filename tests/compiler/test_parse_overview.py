@@ -117,3 +117,34 @@ def test_overview_block_after_later_h1(minimal_root: Path) -> None:
     found = at(minimal_root)
     assert ("P011", 81) in found
     assert ("P015", 83) in found
+
+
+def _drop_rows(root: Path, header: str) -> None:
+    """Keep the header and separator of the table starting with `header`, drop its rows."""
+    lines = (root / REL).read_text(encoding="utf-8").split("\n")
+    start = next(i for i, ln in enumerate(lines) if ln.startswith(header))
+    end = start + 2
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+    (root / REL).write_text("\n".join(lines[: start + 2] + lines[end:]), encoding="utf-8")
+
+
+def test_overview_empty_concepts_table(minimal_root: Path) -> None:
+    _drop_rows(minimal_root, "| Khái niệm")
+    ov, _ = parse(minimal_root)
+    assert ov is None
+    assert ("P013", 7) in at(minimal_root)
+
+
+def test_overview_empty_values_table(minimal_root: Path) -> None:
+    _drop_rows(minimal_root, "| Giá trị")
+    ov, _ = parse(minimal_root)
+    assert ov is None
+    assert ("P013", 50) in at(minimal_root)
+
+
+def test_overview_empty_flow_permission_scenario_tables(minimal_root: Path) -> None:
+    for header in ("| Stage    | Một câu", "| Stage | Ghi", "| Stage | Nhận"):
+        _drop_rows(minimal_root, header)
+    found = at(minimal_root)
+    assert {("P013", 20), ("P013", 42), ("P013", 73)} <= found
