@@ -74,9 +74,9 @@ Tối đa 2 lần mỗi file (spec §7).
 | 7 | §5.2 | không secret trong thứ lưu bền | invariants | INV-015 |
 | 8 | §5.2 | đạt của agent có con trỏ giải được | invariants | INV-016 |
 | 9 | §5.2 | lệnh trong quyền của stage | invariants | INV-017 |
-| 10 | §5.4 | bản chữ nguồn, đoạn, không sửa, nhãn tin cậy | plan | — |
-| 11 | §5.4 | quét secret, che dữ liệu cá nhân lúc ghi | plan | — |
-| 12 | §5.4 | secret trong nguồn → báo | plan | — |
+| 10 | §5.4 | bản chữ nguồn, đoạn, không sửa, nhãn tin cậy | plan | CAP-plan-04, CAP-plan-05, CAP-plan-09 |
+| 11 | §5.4 | quét secret, che dữ liệu cá nhân lúc ghi | plan | CAP-plan-06, CAP-plan-07 |
+| 12 | §5.4 | secret trong nguồn → báo | plan | CAP-plan-08 |
 | 13 | §5.5 | `CAP-require-01` trỏ tới đoạn | require | — |
 | 14 | §5.5 | phủ chiều ngược | require | — |
 | 15 | §5.5 | mức rủi ro | require | — |
@@ -137,7 +137,7 @@ Tối đa 2 lần mỗi file (spec §7).
 **Interfaces:**
 - Produces: Description của `work-item` có bản chữ nguồn chia đoạn và nhãn tin cậy; capability cho dòng 10–12.
 
-- [ ] **Bước 1–6** theo Chu trình sửa. Phần che dữ liệu cá nhân được duyệt cùng `work-item` (Approval `yes` sẵn có) — capability `human` hiện có nhận thêm phần này, không thêm capability duyệt mới.
+- [x] **Bước 1–6** theo Chu trình sửa. Phần che dữ liệu cá nhân được duyệt cùng `work-item` (Approval `yes` sẵn có) — capability `human` hiện có nhận thêm phần này, không thêm capability duyệt mới.
 
 ### Task 4: `01-require.md`
 

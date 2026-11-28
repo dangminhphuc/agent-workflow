@@ -32,10 +32,10 @@ SP7 chỉ sinh tài liệu. Không có code.
 |---|---|---|
 | tri thức bền vững | tài liệu sống ngoài từng việc, giải thích vì sao mã như vậy (quyết định, luật nghiệp vụ, tài liệu module) | D-030 |
 | mức rủi ro | `high` / `normal` của một việc; chốt ở `require` | D-031 |
-| bản chữ nguồn, đoạn | chữ của mọi nguồn được ghi vào work item, chia thành đoạn trỏ tới được; đã ghi thì không sửa, nguồn đổi thì thêm bản mới | D-032 |
+| bản chữ nguồn, đoạn | chữ của mọi nguồn được ghi vào work item, chia thành đoạn trỏ tới được; người duyệt đã xác nhận work item thì không sửa, nguồn đổi thì thêm bản mới | D-032 |
 | con trỏ | chỉ tới một đoạn nguồn, một chỗ trong mã, test hay mục artifact; máy giải được (kiểm có thật) | D-032, D-033 |
 | nhãn tin cậy | nguồn tin cậy (người duyệt, tài liệu nội bộ đã duyệt) hay không (ticket người ngoài tạo, comment công khai, web) | D-038 |
-| lời khai của repo | những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy, file hàng rào, mẫu tắt tại chỗ, nhóm quét tắt, danh mục bảo mật, danh sách lệnh (ghi riêng cho từng stage `implement`, `verify`, `deploy`), mẫu che dữ liệu cá nhân, nguồn khai thêm (ngoài các nguồn ghi trong work item), runbook; có dấu duyệt của người | D-036, D-046 |
+| lời khai của repo | những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy, file hàng rào, mẫu tắt tại chỗ, nhóm quét tắt, danh mục bảo mật, danh sách lệnh (ghi riêng cho từng stage `implement`, `verify`, `deploy`), mẫu che dữ liệu cá nhân, việc tắt che dữ liệu cá nhân, nguồn khai thêm (ngoài các nguồn ghi trong work item), runbook; có dấu duyệt của người | D-036, D-046 |
 | file hàng rào | file định nghĩa bước kiểm: cấu hình CI, bộ quét, test, lint, kiểu, script kiểm | D-040 |
 | tắt tại chỗ | chú thích tắt một bước kiểm ngay trong mã (`nosec`, `eslint-disable`, `skip`…) | D-040 |
 | luật máy của repo | luật trong lời khai có kèm cách máy kiểm (bảo mật hay kiến trúc) | D-043 |
@@ -47,8 +47,16 @@ Danh sách lệnh phủ lệnh được phép ở `implement`, `verify` và `dep
 ý khi viết Task 2 của plan): máy chỉ đối chiếu được lệnh với một danh sách. Danh sách ghi riêng từng stage: một danh sách
 chung thì lệnh phát hành chạy ở `implement` vẫn hợp lệ. `operate` vẫn theo hành động của runbook đã duyệt.
 
+Bản chữ nguồn bất biến từ lúc người duyệt xác nhận work item, chỉnh D-032 ("bản đã ghi không sửa") (người duyệt đồng ý
+khi viết Task 3 của plan): trước lúc đó phải ghi lại được từ nguồn để che chỗ còn sót hay bỏ chỗ che thừa; bản cũ bỏ hẳn,
+bản gốc chưa che vẫn không bao giờ được lưu.
+
+"Việc tắt che dữ liệu cá nhân" thêm vào lời khai (người duyệt đồng ý khi viết Task 3 của plan): D-039 cho tắt bằng lời
+khai mà danh sách chưa nêu.
+
 Mức phát hiện: các quyết định viết "mức không chặn" — trong interface đó là mức **nên sửa** đã có ở `review-report`.
-Không thêm mức mới.
+Không thêm mức mới. Riêng lời báo secret ở `plan` (D-039) không phải phát hiện và không mang mức, chỉ ghi là không chặn
+việc (người duyệt đồng ý khi viết Task 3 của plan): "nên sửa" là mức của phát hiện ở `verify`, `plan` không có.
 
 ## 4. Bảng phán quyết
 
@@ -215,10 +223,18 @@ Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết
 - `bugfix` sửa lỗi do thay đổi trước: ghi chép lỗi lọt (D-047).
 
 ### 5.4 `00-plan.md`
-- `work-item`: bản chữ nguồn chia đoạn, không sửa sau khi ghi; nhãn tin cậy từng nguồn (D-032, D-038).
-- Lúc ghi bản chữ nguồn: quét secret, chặn, đoạn bỏ thay bằng dấu che có lý do; che dữ liệu cá nhân theo mẫu lời khai và
-  đánh dấu của agent, người duyệt duyệt phần che (mặc định bật) (D-039).
-- Secret thấy trong nguồn → báo người duyệt, mức nên sửa, để cân nhắc đổi secret (D-039).
+- `work-item`: bản chữ nguồn chia đoạn; nhãn tin cậy từng nguồn, người duyệt xác nhận (D-032, D-038).
+- Bản chữ nguồn không sửa từ khi người duyệt xác nhận work item; trước đó được ghi lại từ nguồn, bản cũ bỏ hẳn.
+- Agent phán bản chữ của mỗi nguồn đúng và đủ như nguồn, chỉ khác ở dấu che.
+- Lúc ghi bản chữ nguồn: quét secret, máy bỏ đoạn có secret và thay bằng dấu che có lý do; máy che dữ liệu cá nhân theo
+  mẫu lời khai và đánh dấu của agent (mặc định bật), người duyệt duyệt phần che (D-039).
+- Secret thấy trong nguồn → báo người duyệt để cân nhắc đổi secret; không chặn việc (D-039).
+
+Chỗ khác với bản duyệt trước, người duyệt đồng ý khi viết Task 3 của plan, và lý do:
+- Bất biến từ lúc xác nhận, không từ lúc ghi: che sót hay che thừa phải sửa được trước khi có gì dựa vào bản chữ.
+- Thêm phán "đúng và đủ": máy chỉ kiểm có bản chữ; chép thiếu hay chép sai thì mọi yêu cầu sau dựa trên chữ sai.
+- Người duyệt xác nhận nhãn tin cậy: nhãn ghi sai thì nội dung không tin cậy được coi là tin cậy.
+- Lời báo secret không mang mức "nên sửa": lý do ở §3.
 
 ### 5.5 `01-require.md`
 - `CAP-require-01`: yêu cầu trỏ tới **đoạn** (không trỏ cả nguồn); máy kiểm con trỏ có thật (D-032).
@@ -317,7 +333,8 @@ Thứ tự trang: `overview.md` (thuật ngữ, giá trị) → `invariants.md` 
 
 ## 10. Quyết định của agent khi viết spec (người duyệt kiểm khi đọc)
 
-1. "Mức không chặn" trong D-035, D-036, D-039, D-040, D-047 = mức **nên sửa** đã có; không thêm mức.
+1. "Mức không chặn" trong D-035, D-036, D-039, D-040, D-047 = mức **nên sửa** đã có; không thêm mức. Ngoại lệ: lời báo
+   secret ở `plan` (§3).
 2. Ghi chép lỗi lọt (D-047) và tình huống lạm dụng (D-044) viết vào `requirements`, không thêm artifact mới.
 3. Luật xuyên stage do máy kiểm (lời khai đọc ở điểm xuất phát, không secret, đạt có con trỏ, lệnh trong quyền) thành
    invariant; còn lại là capability của stage — theo khuôn SP1.

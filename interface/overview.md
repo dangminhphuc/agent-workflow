@@ -14,7 +14,7 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 | Stage      | Một bước của quy trình. Có 8 stage, chạy theo thứ tự ở mục Luồng; job type có thể cho bỏ một số stage (job-types.md). |
 | Artifact   | Thứ một stage tạo ra để stage sau dùng, ví dụ danh sách yêu cầu, thiết kế, kế hoạch. Tên viết thường, nối bằng gạch ngang, ví dụ `work-item`. Mỗi artifact ghi phiên bản của các input nó được dựng từ (`INV-005`). |
 | Work item  | Một việc đã được nhận vào quy trình, kèm loại việc, điểm xuất phát và các nguồn mô tả nó: ticket (một mục trong hệ thống theo dõi công việc), tài liệu, lời người duyệt chép nguyên văn. Là artifact đầu tiên, do `plan` tạo. |
-| Bản chữ nguồn | Chữ của mọi nguồn, được ghi vào work item — kể cả lời người duyệt nói miệng, ghi lại thành chữ. Bản đã ghi không sửa; nguồn đổi thì thêm bản mới. |
+| Bản chữ nguồn | Chữ của mọi nguồn, được ghi vào work item — kể cả lời người duyệt nói miệng, ghi lại thành chữ. Từ khi người duyệt xác nhận work item, bản đã ghi không sửa; nguồn đổi thì thêm bản mới (`CAP-plan-05`). |
 | Đoạn       | Một phần của bản chữ nguồn, đủ riêng để trỏ tới được; bản chữ nguồn được chia thành các đoạn. |
 | Nhãn tin cậy | Ghi trong work item cho mỗi nguồn: `trusted` hay `untrusted` (nghĩa ở mục Giá trị). |
 | Điểm xuất phát | Phiên bản mã nguồn mà thay đổi bắt đầu từ đó; thay đổi được so với nó. Dự án mới chưa có mã thì điểm xuất phát là "chưa có mã". |
@@ -41,7 +41,7 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 | Capability | Một điều phải đúng để coi một stage là làm đủ. Mã dạng CAP-<stage>-NN, ví dụ `CAP-require-01`. |
 | Invariant  | Một luật nối nhiều stage, luôn do máy kiểm, để chuỗi artifact từ yêu cầu tới thay đổi không đứt (ví dụ: mọi yêu cầu đều có test). Mã dạng INV-NNN, ví dụ `INV-001`. Luật không đúng thì stage ở Checked at của nó chưa xong. Invariant chỉ chứa luật máy kiểm được; mọi luật xuyên stage cần người hay agent phán đều là capability của `verify`. |
 | Job type   | Loại việc (tính năng mới, sửa lỗi…). Quyết định đi qua stage nào và cần bảo đảm thêm gì. Danh sách các loại nằm ở job-types.md; luật riêng của từng loại là invariant có trường Only for. |
-| Lời khai của repo | Những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy của repo, file hàng rào, mẫu tắt tại chỗ, nhóm quét bảo mật được tắt, danh mục bảo mật, danh sách lệnh (lệnh agent được chạy, ghi riêng cho từng stage `implement`, `verify`, `deploy`), mẫu che dữ liệu cá nhân, nguồn khai thêm (nguồn agent được truy cập ngoài các nguồn ghi trong work item), runbook (hướng dẫn vận hành viết sẵn). Lời khai có dấu duyệt của người duyệt. |
+| Lời khai của repo | Những gì repo khai và luật dựa vào: mã production, mã nhạy cảm, ngưỡng, quy ước, luật máy của repo, file hàng rào, mẫu tắt tại chỗ, nhóm quét bảo mật được tắt, danh mục bảo mật, danh sách lệnh (lệnh agent được chạy, ghi riêng cho từng stage `implement`, `verify`, `deploy`), mẫu che dữ liệu cá nhân, việc tắt che dữ liệu cá nhân (không khai tắt thì che), nguồn khai thêm (nguồn agent được truy cập ngoài các nguồn ghi trong work item), runbook (hướng dẫn vận hành viết sẵn). Lời khai có dấu duyệt của người duyệt. |
 | File hàng rào | File định nghĩa một bước kiểm: cấu hình của hệ thống tích hợp liên tục, của bộ quét, của test, của kiểm lối viết mã, của kiểm kiểu, và script kiểm. |
 | Tắt tại chỗ | Chú thích viết ngay trong mã để tắt một bước kiểm ở chỗ đó. |
 | Luật máy của repo | Luật về bảo mật hay kiến trúc ghi trong lời khai của repo, kèm cách để máy kiểm. |

@@ -738,6 +738,22 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Để lại: Task 7 — `CAP-implement-05` nêu quét secret trên mã. Task 8 — `verify` cần việc của người cho `INV-018`; lệnh
   e2e, tải trong danh sách lệnh; con trỏ và mạng tới ghi chú phát hành.
 
+### D-052 — SP7 Task 3: người duyệt trang `plan` (2026-11-28)
+- `interface/stages/00-plan.md`: thêm `CAP-plan-04` (bản chữ nguồn chia đoạn, nhãn tin cậy), `CAP-plan-05` (bản đã xác
+  nhận không sửa), `CAP-plan-06` (dấu che có lý do), `CAP-plan-07` (che chỗ khớp mẫu hay agent đánh dấu), `CAP-plan-08`
+  (báo secret trong nguồn), `CAP-plan-09` (agent: bản chữ đúng và đủ như nguồn); sửa `CAP-plan-02`, `CAP-plan-03` giữ số.
+- Người duyệt quyết:
+  - Bản chữ nguồn bất biến từ lúc xác nhận work item, trước đó ghi lại được, bản cũ bỏ hẳn (chỉnh D-032).
+  - Thêm capability agent phán bản chữ đúng và đủ.
+  - `CAP-plan-03` xác nhận cả nhãn tin cậy từng nguồn.
+  - Lời khai thêm "việc tắt che dữ liệu cá nhân".
+  - Lời báo secret không mang mức "nên sửa", chỉ không chặn việc (chỉnh D-039; ngoại lệ của spec §10.1 và Global
+    Constraints của plan SP7).
+- `overview.md` đổi theo: dòng "Bản chữ nguồn", dòng "Lời khai của repo".
+- Chấp nhận (người duyệt không chọn vá): bản chữ thêm sau xác nhận bị khoá trước khi xác nhận lại; nguồn xoá secret
+  trước lần ghi lại thì lời báo mất theo bản cũ.
+- Chuyển cho SP3: cách đưa lời nói miệng gốc cho agent phán `CAP-plan-09`.
+
 ## Đang mở
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)
