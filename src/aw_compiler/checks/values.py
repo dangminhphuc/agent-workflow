@@ -84,7 +84,11 @@ def check_cell_shapes(iface: Interface) -> List[Diagnostic]:
 
     for st in iface.stages:
         for i in st.inputs:
-            need(i.artifact, st.path, i.line, "Artifact (Input)")
+            if i.artifact.strip() == "—":
+                # spec §11: such a row cannot be represented in the contract
+                out.append(diag("X002", st.path, i.line, detail="cột Artifact (Input) không được là '—'"))
+            else:
+                need(i.artifact, st.path, i.line, "Artifact (Input)")
             need(i.required, st.path, i.line, "Required")
         for o in st.outputs:
             need(o.artifact, st.path, o.line, "Artifact (Output)", single=True)

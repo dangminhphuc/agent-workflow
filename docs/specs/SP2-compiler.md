@@ -290,6 +290,7 @@ Lần chạy đầu trên `interface/` gần như chắc sẽ ra lỗi (SP1 ki�
   con; văn xuôi gồm cả danh sách; ánh xạ trường → nhãn Dùng ở; ô `` `yes` / `no` `` là hai giá trị; dạng "một tên";
   luật 12 cho `## Why`; HTML chỉ chặn ở đầu dòng. Lượt đọc thử xác nhận `interface/` hiện đạt luật 4–7, thứ tự mục,
   thứ tự trường và luật backtick.
+- Ô Artifact của bảng Input không được là `—` (X002): dòng như vậy không biểu diễn được trong hợp đồng.
 
 ## 12. Để người làm quyết
 

@@ -136,9 +136,10 @@ def test_input_artifact_list_ok(minimal_root: Path) -> None:
     assert "X002" not in codes(minimal_root)
 
 
-def test_input_artifact_dash_ok(minimal_root: Path) -> None:
+def test_input_artifact_dash_rejected(minimal_root: Path) -> None:
+    """Spec §11: an Input row with Artifact `—` cannot be represented in the contract."""
     mutate(minimal_root, FINISH, "| brief          | yes ", "| —              | yes ")
-    assert "X002" not in codes(minimal_root)
+    assert ("X002", FINISH, 9) in codes_at(check(minimal_root))
 
 
 def test_cap_artifact_field_prose(minimal_root: Path) -> None:
