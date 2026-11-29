@@ -139,6 +139,8 @@ def _safe(rel: str) -> bool:
     """A plain path inside the work directory, with `/`."""
     if not rel or "\\" in rel or ":" in rel or rel.startswith("/"):
         return False
+    if PurePosixPath(rel).as_posix() != rel:  # `./a`, `a//b`, `a/./b` name another spelling of a path
+        return False
     parts = PurePosixPath(rel).parts
     return all(p not in ("", ".", "..") for p in parts) and not rel.endswith(_TMP_SUFFIX)
 
@@ -488,12 +490,10 @@ def _join_keys(chunks: List[str]) -> List[str]:
     while i < len(chunks):
         chunk = chunks[i]
         i += 1
-        if _opens_key(chunk):
-            while i < len(chunks):
-                chunk += "\n\n" + chunks[i]
-                i += 1
-                if _KEY_END.search(chunks[i - 1]):
-                    break
+        # until no key is left open: one key may end where the next begins
+        while i < len(chunks) and _opens_key(chunk):
+            chunk += "\n\n" + chunks[i]
+            i += 1
         out.append(chunk)
     return out
 
@@ -598,7 +598,7 @@ def save_sources(
 
 def save_json(work: WorkDir, rel: str, obj: Any, message: str) -> SaveResult:
     """Save one JSON record of the work (evidence, judgement…) by the same path: scan, write, state, commit."""
-    if not _safe(rel) or not rel.endswith(".json") or rel in UNTRACKED:
+    if not _safe(rel) or not rel.endswith(".json") or rel.casefold() in {u.casefold() for u in UNTRACKED}:
         return SaveResult(False, [Problem(rel, 0, "không lưu được file JSON ở đường dẫn này")], [])
     state, problems = _load_state(work)
     if state is None:

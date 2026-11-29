@@ -103,10 +103,15 @@ def _is_separator(line: str) -> bool:
     return bool(cells) and all(_SEP_CELL.match(c) for c in cells)
 
 
+def _is_fence(line: str) -> bool:
+    """An opening code fence: CommonMark refuses a backtick fence whose info string holds a backtick."""
+    return line.startswith("```") and "`" not in line.lstrip("`")
+
+
 def _starts_block(line: str, quotes: bool) -> bool:
     return bool(
         (quotes and line.startswith(">"))
-        or line.startswith("```")
+        or _is_fence(line)
         or line.startswith("|")
         or _HEADING.match(line)
         or _ITEM.match(line)
@@ -133,7 +138,7 @@ def lex_blocks(text: str, quotes: bool = False) -> Tuple[List[Block], List[LexEr
         if not line.strip():
             i += 1
             continue
-        if line.startswith("```"):
+        if _is_fence(line):
             j = i + 1
             while j < n and not lines[j].startswith("```"):
                 j += 1

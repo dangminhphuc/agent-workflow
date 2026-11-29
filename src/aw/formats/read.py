@@ -20,10 +20,11 @@ TODO = "TODO"
 _FIELD = re.compile(r"([A-Z][A-Za-z -]*?):(?:[ \t]+(.*))?")
 _TODO = re.compile(r"\bTODO\b")
 _COMMENT = "<!--"
-# CommonMark link reference definition: shown to nobody. Up to 3 spaces of indent, after any `>` or list
-# markers that open the line (it is a definition inside a quote or a list item too).
-_LINK_PREFIX = re.compile(r"(?:[ ]{0,3}(?:>|[-*+]|[0-9]{1,9}[.)])(?:[ \t]|$))*[ ]{0,3}")
-_LINK_DEFINITION = re.compile(r"\[[^\]]+\]:[ \t]*\S")
+# What may open a line before a link reference definition: indentation of any depth (list continuation),
+# `>` markers with or without a space, list markers
+_LINK_PREFIX = re.compile(r"(?:[ \t]|>|[-*+](?=[ \t]|$)|[0-9]{1,9}[.)](?=[ \t]|$))*")
+_ESCAPED = re.compile(r"\\.")
+_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 _DASH = " — "
 
 
@@ -174,10 +175,34 @@ def _item_pattern(spec: ItemSpec) -> "re.Pattern[str]":
 
 
 def link_definition_at(line: str) -> int:
-    """Where the `[` of a link reference definition opening `line` stands, or -1."""
+    """Where the `[` of what may be a link reference definition opening `line` stands, or -1.
+
+    Fail-closed (a definition is shown to nobody): after any indentation, `>` and list markers, a line
+    that starts with `[` and holds `]:`, or leaves that `[` unclosed (the label may go on), counts.
+    """
     prefix = _LINK_PREFIX.match(line)
     start = prefix.end() if prefix else 0
-    return start if _LINK_DEFINITION.match(line, start) else -1
+    if not line.startswith("[", start):
+        return -1
+    rest = _ESCAPED.sub("", line[start + 1 :])
+    return start if "]:" in rest or "]" not in rest else -1
+
+
+def _fenced(lines: List[str]) -> Set[int]:
+    """The lines CommonMark reads as fenced code (fences included)."""
+    code: Set[int] = set()
+    opened = ""
+    for number, line in enumerate(lines, start=1):
+        m = _FENCE.fullmatch(line)
+        if not opened:
+            if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+                opened = m.group(1)
+                code.add(number)
+            continue
+        code.add(number)
+        if m and m.group(1)[0] == opened[0] and len(m.group(1)) >= len(opened) and not m.group(2).strip():
+            opened = ""
+    return code
 
 
 def _scan_lines(reader: _Reader, lines: List[str], blocks: Sequence[Block], lexed: Set[int]) -> None:
@@ -187,7 +212,10 @@ def _scan_lines(reader: _Reader, lines: List[str], blocks: Sequence[Block], lexe
     for block in blocks:
         if isinstance(block, CodeBlock):
             code.update(range(block.line, block.end_line + 1))
-        elif isinstance(block, Quote):
+    # code only where this reader and CommonMark agree: nothing a renderer hides goes unchecked
+    code &= _fenced(lines)
+    for block in blocks:
+        if isinstance(block, Quote):
             quoted.update(range(block.line, block.end_line + 1))
     for number, line in enumerate(lines, start=1):
         if number in code:

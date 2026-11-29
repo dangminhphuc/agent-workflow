@@ -392,3 +392,40 @@ def test_link_reference_definition_in_code_is_text() -> None:
 
 def test_ordinary_brackets_are_not_definitions() -> None:
     assert problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n[a] là ký hiệu: x\n\nxem [a](b)\n") == []
+
+
+# --- fix round 2 -----------------------------------------------------------------------------------
+
+HIDDEN = [
+    ">[//]: # (x)",
+    " >[a]: http://x.invalid",
+    "> >[a]: http://x.invalid",
+    "[//]:\n# (x)",
+    '[a\nb]: u "x"',
+    '[a\\]b]: u "x"',
+    "- mục\n\n    [a]: u",
+    "- mục\n  - con\n\n        [a]: u",
+    "1) mục\n   [a]: u",
+    "```x`y\n[a]: u",
+    "```\nx\n  ```\n[a]: u\n```",
+]
+
+
+@pytest.mark.parametrize("snippet", HIDDEN)
+def test_link_definition_bypasses_are_caught(snippet: str) -> None:
+    found = problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n")
+    assert any("liên kết" in p.message for p in found), found
+
+
+@pytest.mark.parametrize("snippet", ["[a] là ký hiệu: x", "- [nhãn](http://x.invalid): xem", "xem [a]: b ở giữa dòng"])
+def test_brackets_that_hide_nothing(snippet: str) -> None:
+    assert problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n") == []
+
+
+def test_fence_with_backtick_in_info_is_not_code() -> None:
+    from aw.markdown import CodeBlock, lex_blocks
+
+    blocks, _ = lex_blocks("```x`y\n[a]: u\n")
+    assert not any(isinstance(b, CodeBlock) for b in blocks)
+    blocks, _ = lex_blocks("```python\nx\n```\n")
+    assert [type(b).__name__ for b in blocks] == ["CodeBlock"]
