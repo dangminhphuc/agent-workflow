@@ -158,6 +158,8 @@ Mã: `P` đọc/khuôn chung, `S` trang stage, `I` invariant, `J` job type, `O` 
    ngoại lệ của luật dạng ô dưới đây; mỗi giá trị thành một mục trong `values[]`.
    Ô bảng sai dạng: ở cột tên (Artifact, Job type, Stage, Optional, Skipped, Produced by, Consumed by, Required, Approval,
    Giá trị) ô chỉ được là `—`, một tên, hoặc danh sách tên cách dấu phẩy; tên = `[a-z0-9-]+`, có hoặc không backtick.
+   Riêng ô Artifact của bảng Input, trường `Artifact` của capability và trường `Checked at` của invariant không được
+   là `—` (xem §11).
    Các cột còn lại là văn xuôi (Used for, Description, Definition, Nghĩa, Một câu, Dùng ở, Khái niệm, các cột của bảng
    Quyền trừ Stage, các cột của bảng Kịch bản trừ Stage).
 3. Mã trùng, kiểm riêng từng loại tên (stage và artifact là hai không gian tên — `design` là cả hai): `CAP-`, `INV-`,
@@ -291,6 +293,16 @@ Lần chạy đầu trên `interface/` gần như chắc sẽ ra lỗi (SP1 ki�
   luật 12 cho `## Why`; HTML chỉ chặn ở đầu dòng. Lượt đọc thử xác nhận `interface/` hiện đạt luật 4–7, thứ tự mục,
   thứ tự trường và luật backtick.
 - Ô Artifact của bảng Input không được là `—` (X002): dòng như vậy không biểu diễn được trong hợp đồng.
+- Trường `Artifact` của capability và trường `Checked at` của invariant cũng không được là `—` (X002): nếu nhận thì
+  nội dung biến mất lặng lẽ khỏi hợp đồng (`Checked at: —` thành invariant không kiểm ở đâu).
+- Đầu vào được chuẩn hoá khi đọc: bỏ BOM đầu file, CRLF và CR lẻ thành LF, chuẩn Unicode NFC. Trang
+  `generated/overview.md` cũng đọc qua bước này, nên chỉ khác BOM/CRLF không phải G001. `.gitattributes` giữ
+  `interface/**` ở LF. Lỗi giải mã UTF-8 báo ở dòng chứa byte hỏng.
+- Một artifact lặp ở bảng Input của cùng một stage (hai dòng, hay hai lần trong một ô) là X003 ở lần thứ hai, kể cả
+  khi hai dòng mâu thuẫn; Output lặp trong một stage vẫn là X004 (hai nơi tạo).
+- Dòng mở bằng `<!--` (kể cả dòng nối thụt lề của đoạn văn hay gạch) là P001: chữ ẩn với người đọc không được vào
+  hợp đồng. Khối code sơ đồ Luồng rỗng là O004. Backtick xuống dòng trong cùng đoạn văn hay gạch vẫn được kiểm X005,
+  báo ở dòng mở backtick.
 
 ## 12. Để người làm quyết
 
