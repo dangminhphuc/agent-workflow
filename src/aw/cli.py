@@ -7,6 +7,7 @@ import sys
 from typing import List, NoReturn, Optional
 
 from . import __version__
+from .console import Console, TtyConsole
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
@@ -32,7 +33,9 @@ def _parser() -> argparse.ArgumentParser:
     return p
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) -> int:
+    """`console` is where the person's commands talk to them; only a test in this process replaces it."""
+    console = TtyConsole() if console is None else console
     args = list(sys.argv[1:] if argv is None else argv)
     # refused before parsing: whatever follows the command, the answer is the same
     if args and args[0] in LATER_COMMANDS:
