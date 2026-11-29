@@ -362,3 +362,33 @@ def test_spec_for_paths() -> None:
 def test_digest_of_part_is_of_its_text() -> None:
     doc, _ = parse(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT, "f.md")
     assert doc.parts["head"] == digest("# Open questions\n")
+
+
+# --- fix round 1 -----------------------------------------------------------------------------------
+
+
+def test_todo_glued_to_a_word_is_still_checked_against_the_set() -> None:
+    found = problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT.replace("Level: blocking", "Level: TODOurgent"))
+    assert [(p.line, "Level" in p.message) for p in found] == [(4, True)]
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["[//]: # (ẩn)", "[ghi chú]: http://x.invalid", "   [a]: <b>", "- [a]: b"],
+)
+def test_link_reference_definition_hides_text(line: str) -> None:
+    p = only(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + line + "\n")
+    assert p.line == 11 and "liên kết" in p.message
+
+
+def test_link_reference_definition_in_source_quote() -> None:
+    p = only(SOURCE, SOURCE_TEXT.replace("> - gạch đầu dòng", "> [//]: # (ẩn)"))
+    assert p.line == 9 and "liên kết" in p.message
+
+
+def test_link_reference_definition_in_code_is_text() -> None:
+    assert problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n```\n[a]: b\n```\n") == []
+
+
+def test_ordinary_brackets_are_not_definitions() -> None:
+    assert problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n[a] là ký hiệu: x\n\nxem [a](b)\n") == []

@@ -324,3 +324,100 @@ def test_state_round_trip_and_scan(work: WorkDir) -> None:
     assert again.to_text() == state.to_text()
     assert again.reopen == [Reopen("require", "Q-1", "câu trả lời khác giả định", "human")]
     assert json.loads(text)["format"] == 1
+
+
+# --- fix round 1 -----------------------------------------------------------------------------------
+
+NOTICE = "## NOTICE-1\n- Paragraph: src:1.2\n\nĐã bỏ.\n"
+
+
+def private_key(blank: bool) -> str:
+    dashes = "-" * 5
+    middle = "Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B2C3D\n" + ("\n" if blank else "")
+    return (
+        dashes + "BEGIN RSA " + "PRIVATE KEY" + dashes + "\n" + middle
+        + "MIIEowIBAAKCAQEAq7" + "Zt4xY2wPq9\n" + dashes + "END RSA " + "PRIVATE KEY" + dashes + "\n"
+    )
+
+
+def test_forged_notice_in_draft_refused(work: WorkDir) -> None:
+    write_draft(work, "work-item.md", WORK_ITEM_DRAFT + "\n" + NOTICE)
+    result = save_sources(work, {1: "dòng một\n\npassword = " + fake_secret() + "\n"}, MASK_ON)
+    assert not result.ok and "NOTICE-1" in result.problems[0].message
+    assert files_under(work.path) == []
+
+
+def test_notice_cannot_be_added_by_save_files(work: WorkDir) -> None:
+    result = save_files(work, {"work-item.md": WORK_ITEM_DRAFT + "\n" + NOTICE}, "m")
+    assert not result.ok and "NOTICE-1" in result.problems[0].message
+
+
+def test_deleted_or_changed_notice_refused(work: WorkDir) -> None:
+    assert save_sources(work, {1: "a\n\ntoken: " + fake_secret() + "\n"}, MASK_ON).ok
+    saved = work.read("work-item.md") or ""
+    assert "NOTICE-1" in saved
+    deleted = save_files(work, {"work-item.md": saved.split("## NOTICE-1")[0]}, "m")
+    assert not deleted.ok and "NOTICE-1" in deleted.problems[0].message
+    changed = save_files(work, {"work-item.md": saved.replace("src:1.2", "src:1.1")}, "m")
+    assert not changed.ok and "NOTICE-1" in changed.problems[0].message
+    kept = save_files(work, {"work-item.md": saved.replace("Target: main", "Target: develop")}, "m")
+    assert kept.ok, kept.problems
+
+
+def test_draft_notice_does_not_stop_the_real_one(work: WorkDir) -> None:
+    assert save_sources(work, {1: "a\n\ntoken: " + fake_secret() + "\n"}, MASK_ON).ok
+    saved = work.read("work-item.md") or ""
+    write_draft(work, "work-item.md", saved)  # a draft carrying the saved notices unchanged is fine
+    assert save_sources(work, {2: "secret = " + fake_secret() + "\n"}, MASK_ON).ok
+    assert "## NOTICE-2\n- Paragraph: src:2.1" in (work.read("work-item.md") or "")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "## password = {S}",
+        "### password = {S}",
+        "- Owner: password = {S}",
+        "password = {S}",
+    ],
+)
+def test_no_message_carries_a_secret(work: WorkDir, line: str) -> None:
+    text = REQUIREMENTS_TEXT + "\n" + line.format(S=fake_secret()) + "\n"
+    result = save_files(work, {"requirements.md": text}, "m")
+    assert not result.ok and result.secrets
+    assert fake_secret() not in repr(result) and fake_secret() not in "\n".join(result.messages())
+
+
+def test_secret_in_work_item_draft_of_save_sources_not_echoed(work: WorkDir) -> None:
+    write_draft(work, "work-item.md", WORK_ITEM_DRAFT + "\n## token = " + fake_secret() + "\n")
+    result = save_sources(work, {1: "a\n"}, MASK_ON)
+    assert not result.ok and result.secrets
+    assert fake_secret() not in repr(result)
+
+
+@pytest.mark.parametrize("blank", [False, True])
+def test_private_key_redacted_across_blank_lines(work: WorkDir, blank: bool) -> None:
+    text = "trước\n\n" + private_key(blank) + "\nsau\n"
+    assert save_sources(work, {1: text}, MASK_ON).ok
+    src = work.read("sources/1.md") or ""
+    assert "MIIEow" not in src and "Proc-Type" not in src and "END RSA" not in src
+    assert src == "# Source 1\n\n## P1\n> trước\n\n## P2\n> [redacted: secret]\n\n## P3\n> sau\n"
+
+
+def test_private_key_without_end_redacts_to_the_end(work: WorkDir) -> None:
+    text = "trước\n\n" + private_key(True).split("MIIEow")[0] + "\nMIIEowAAA\n\nđuôi\n"
+    assert save_sources(work, {1: text}, MASK_ON).ok
+    src = work.read("sources/1.md") or ""
+    assert src == "# Source 1\n\n## P1\n> trước\n\n## P2\n> [redacted: secret]\n"
+
+
+@pytest.mark.parametrize("line", ["[//]: # (ẩn đi)", "> [ghi chú]: http://x.invalid", "- [a]: b"])
+def test_source_link_definition_stays_visible(work: WorkDir, line: str) -> None:
+    assert save_sources(work, {1: line + "\n"}, MASK_OFF).ok
+    src = work.read("sources/1.md") or ""
+    assert "\\[" in src
+
+
+@pytest.mark.parametrize("rel", ["state.json", "approvals.json", "notes.md", "judgements/x.txt"])
+def test_save_json_paths(work: WorkDir, rel: str) -> None:
+    assert not save_json(work, rel, {"a": 1}, "m").ok

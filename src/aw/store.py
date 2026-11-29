@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from aw.formats import ARTIFACT_FILES, SOURCE, WORK_ITEM, source_path, spec_for
-from aw.formats.read import HEAD, Doc, Problem, parse, render
+from aw.formats.read import HEAD, Doc, Problem, link_definition_at, parse, render
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.git import Git, GitError
 from aw.markdown import lex_blocks
@@ -229,12 +229,40 @@ def _check_human(doc: Doc, human_values: Mapping[str, str], rel: str) -> List[Pr
     return problems
 
 
+def _machine_items(doc: Optional[Doc]) -> Dict[str, Tuple[Any, ...]]:
+    if doc is None:
+        return {}
+    prefixes = [s.prefix for s in doc.spec.items if s.machine]
+    return {
+        i.id: (i.title, tuple(i.fields.items()), i.body, i.line)
+        for i in doc.items
+        if any(_number(i.id, prefix) is not None for prefix in prefixes)
+    }
+
+
+def _check_machine(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]:
+    """Items only the engine writes (`NOTICE-n`) stay exactly as saved: none added, removed or changed."""
+    now, before = _machine_items(doc), _machine_items(previous)
+    problems = []
+    for id in sorted(set(now) | set(before)):
+        if now.get(id, ())[:3] != before.get(id, ())[:3]:
+            line = now[id][3] if id in now else 1
+            problems.append(
+                Problem(rel, line, "`%s` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa" % id)
+            )
+    return problems
+
+
+def _saved_doc(work: WorkDir, rel: str, spec: FileSpec) -> Optional[Doc]:
+    saved = work.read(rel)
+    return parse(spec, saved, rel)[0] if saved is not None else None
+
+
 def _prepare(
     work: WorkDir, state: State, rel: str, spec: FileSpec, text: str, human_values: Mapping[str, str]
 ) -> Tuple[Doc, List[Problem]]:
     doc, problems = parse(spec, text, rel)
-    saved = work.read(rel)
-    previous = parse(spec, saved, rel)[0] if saved is not None else None
+    previous = _saved_doc(work, rel, spec)
     problems += _check_ids(doc, previous, state, rel)
     problems += _check_human(doc, human_values, rel)
     return doc, sorted(problems, key=lambda p: p.line)
@@ -394,6 +422,10 @@ def save_files(
     state, problems = _load_state(work)
     if state is None:
         return SaveResult(False, problems, [])
+    # first, so that no message about the format can quote a secret
+    secrets = [(rel, hit) for rel, raw in sorted(drafts.items()) for hit in scan_secrets(normalise_str(raw))]
+    if secrets:
+        return SaveResult(False, [], secrets)
     outputs: Dict[str, str] = {}
     docs: Dict[str, Doc] = {}
     for rel, raw in sorted(drafts.items()):
@@ -407,7 +439,7 @@ def save_files(
             continue
         text = normalise_str(raw)
         doc, found = _prepare(work, state, rel, spec, text, human_values or {})
-        problems += found
+        problems += found + _check_machine(doc, _saved_doc(work, rel, spec), rel)
         outputs[rel] = text
         docs[rel] = doc
     if problems:
@@ -435,6 +467,45 @@ def _split(text: str) -> List[str]:
     if run:
         spans.append((run[0], run[-1]))
     return [t for t in ("\n".join(lines[a - 1 : b]).strip("\n") for a, b in sorted(spans)) if t.strip()]
+
+
+_KEY_BEGIN = re.compile(r"-{4,5} ?BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)? ?-{4,5}")
+_KEY_END = re.compile(r"-{4,5} ?END [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)? ?-{4,5}")
+
+
+def _opens_key(chunk: str) -> bool:
+    """A private key begins in `chunk` and does not end there."""
+    begins = [m.start() for m in _KEY_BEGIN.finditer(chunk)]
+    ends = [m.start() for m in _KEY_END.finditer(chunk)]
+    return bool(begins) and (not ends or max(ends) < max(begins))
+
+
+def _join_keys(chunks: List[str]) -> List[str]:
+    """A private key is one paragraph from its BEGIN line through its END line (or the end of the
+    source), whatever blank lines it holds, so that the whole of it is redacted."""
+    out: List[str] = []
+    i = 0
+    while i < len(chunks):
+        chunk = chunks[i]
+        i += 1
+        if _opens_key(chunk):
+            while i < len(chunks):
+                chunk += "\n\n" + chunks[i]
+                i += 1
+                if _KEY_END.search(chunks[i - 1]):
+                    break
+        out.append(chunk)
+    return out
+
+
+def _visible(text: str) -> str:
+    """Source text unchanged to the eye, but unable to hide anything: no HTML comment opens, no line is
+    a link reference definition."""
+    lines = []
+    for line in text.replace("<!--", "<\\!--").split("\n"):
+        at = link_definition_at(line)
+        lines.append(line[:at] + "\\" + line[at:] if at >= 0 else line)
+    return "\n".join(lines)
 
 
 def _quote(text: str) -> str:
@@ -469,21 +540,28 @@ def save_sources(
     if item_text is None:
         missing = "chưa có nháp hay bản đã lưu của `work-item.md`; nguồn được lưu cùng nó"
         return SaveResult(False, [Problem(WORK_ITEM_FILE, 0, missing)], [])
+    secrets = [(WORK_ITEM_FILE, hit) for hit in scan_secrets(item_text)]
+    if secrets:
+        return SaveResult(False, [], secrets)
     item, found = parse(WORK_ITEM, item_text, WORK_ITEM_FILE)
+    saved_item = _saved_doc(work, WORK_ITEM_FILE, WORK_ITEM)
+    found += _check_machine(item, saved_item, WORK_ITEM_FILE)
     if found:
         return SaveResult(False, found, [])
 
     enabled, patterns = masking
-    notices = [n for n in (_number(i.id, NOTICE_PREFIX) for i in item.items) if n is not None]
-    next_notice = max([state.ids.get(NOTICE_PREFIX, 0)] + notices) + 1
-    noticed = {i.fields.get("Paragraph") for i in item.items if _number(i.id, NOTICE_PREFIX) is not None}
+    # from what the engine saved, never from the draft
+    saved_notices = [i for i in (saved_item.items if saved_item else []) if _number(i.id, NOTICE_PREFIX) is not None]
+    numbers = [n for n in (_number(i.id, NOTICE_PREFIX) for i in saved_notices) if n is not None]
+    next_notice = max([state.ids.get(NOTICE_PREFIX, 0)] + numbers) + 1
+    noticed = {i.fields.get("Paragraph") for i in saved_notices}
     outputs: Dict[str, str] = {}
     for number, raw in sorted(drafts.items()):
         rel = source_path(number) if number >= 1 else "sources/%d.md" % number
         if number < 1:
             problems.append(Problem(rel, 0, "số nguồn phải từ 1"))
             continue
-        chunks = _split(normalise_str(raw))
+        chunks = _join_keys(_split(normalise_str(raw)))
         if not chunks:
             problems.append(Problem(rel, 0, "nguồn rỗng"))
             continue
@@ -501,8 +579,7 @@ def save_sources(
                     chunk = mask_pii(chunk, patterns, enabled)
                 except ValueError as e:
                     return SaveResult(False, [Problem(rel, 0, str(e))], [])
-                # the text stays readable but can no longer open a comment that hides what follows
-                body = _quote(chunk.replace("<!--", "<\\!--"))
+                body = _quote(_visible(chunk))
             out.append("## P%d\n%s" % (m, body))
         outputs[rel] = normalise_str("\n\n".join(out))
         used_drafts.append(rel)
@@ -521,7 +598,7 @@ def save_sources(
 
 def save_json(work: WorkDir, rel: str, obj: Any, message: str) -> SaveResult:
     """Save one JSON record of the work (evidence, judgement…) by the same path: scan, write, state, commit."""
-    if not _safe(rel) or rel == STATE_FILE or spec_for(rel) is not None:
+    if not _safe(rel) or not rel.endswith(".json") or rel in UNTRACKED:
         return SaveResult(False, [Problem(rel, 0, "không lưu được file JSON ở đường dẫn này")], [])
     state, problems = _load_state(work)
     if state is None:

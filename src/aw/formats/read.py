@@ -20,6 +20,10 @@ TODO = "TODO"
 _FIELD = re.compile(r"([A-Z][A-Za-z -]*?):(?:[ \t]+(.*))?")
 _TODO = re.compile(r"\bTODO\b")
 _COMMENT = "<!--"
+# CommonMark link reference definition: shown to nobody. Up to 3 spaces of indent, after any `>` or list
+# markers that open the line (it is a definition inside a quote or a list item too).
+_LINK_PREFIX = re.compile(r"(?:[ ]{0,3}(?:>|[-*+]|[0-9]{1,9}[.)])(?:[ \t]|$))*[ ]{0,3}")
+_LINK_DEFINITION = re.compile(r"\[[^\]]+\]:[ \t]*\S")
 _DASH = " — "
 
 
@@ -128,7 +132,7 @@ class _Reader:
                 self.problem(block.line, "giá trị trường `%s` phải nằm trên một dòng" % name)
             if not value:
                 self.problem(block.line, "trường `%s` để trống" % name)
-            elif spec.values is not None and not value.startswith(TODO) and not _allowed(spec, value):
+            elif spec.values is not None and not re.match(r"TODO\b", value) and not _allowed(spec, value):
                 self.problem(
                     block.line,
                     "giá trị trường `%s` ngoài tập: phải là một trong %s"
@@ -169,6 +173,13 @@ def _item_pattern(spec: ItemSpec) -> "re.Pattern[str]":
     return re.compile(re.escape(spec.prefix + spec.joiner) + r"([1-9][0-9]*)(?:[ \t]+—(?:[ \t]+(.*))?)?")
 
 
+def link_definition_at(line: str) -> int:
+    """Where the `[` of a link reference definition opening `line` stands, or -1."""
+    prefix = _LINK_PREFIX.match(line)
+    start = prefix.end() if prefix else 0
+    return start if _LINK_DEFINITION.match(line, start) else -1
+
+
 def _scan_lines(reader: _Reader, lines: List[str], blocks: Sequence[Block], lexed: Set[int]) -> None:
     """HTML comments hide text from a reader (even inside a quote); `TODO` marks a blank left unfilled."""
     code: Set[int] = set()
@@ -183,6 +194,8 @@ def _scan_lines(reader: _Reader, lines: List[str], blocks: Sequence[Block], lexe
             continue
         if _COMMENT in line and number not in lexed:
             reader.problem(number, "chú thích HTML không được dùng trong artifact")
+        if link_definition_at(line) >= 0:
+            reader.problem(number, "định nghĩa liên kết tham chiếu (`[nhãn]: …`) ẩn chữ khỏi người đọc, không được dùng")
         if number not in quoted and _TODO.search(line):
             reader.problem(number, "còn chỗ `TODO` chưa điền")
 
