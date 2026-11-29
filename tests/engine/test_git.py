@@ -479,6 +479,48 @@ def test_a_worktree_that_cannot_be_filled_is_removed(repo: Git, tmp_path: Path) 
     assert not (tmp_path / "wt").exists()
 
 
+def test_add_worktree_with_a_submodule_and_recurse_on(repo: Git, tmp_path: Path) -> None:
+    sub = init_repo(tmp_path / "sub")
+    put(sub, "inner")
+    sub.commit(["inner"], "inner")
+    repo.run("-c", "protocol.file.allow=always", "submodule", "--quiet", "add", sub.root.as_posix(), "sm")
+    repo.run("commit", "--quiet", "-m", "submodule")
+    repo.run("config", "submodule.recurse", "true")
+    repo.add_worktree(tmp_path / "wt", "aw/x", "main")
+    assert Git(tmp_path / "wt").head("HEAD") == repo.head("main")
+    assert (tmp_path / "wt" / "README.md").exists()
+
+
+def test_a_failed_add_worktree_can_be_retried(repo: Git, tmp_path: Path) -> None:
+    put(repo, ".gitattributes", b"README.md filter=broken\n")
+    repo.commit([".gitattributes"], "attributes")
+    repo.run("config", "filter.broken.smudge", "false")
+    repo.run("config", "filter.broken.required", "true")
+    with pytest.raises(GitError):
+        repo.add_worktree(tmp_path / "wt", "aw/x", "HEAD")
+    assert repo.branches("aw/*") == []
+    repo.run("config", "filter.broken.required", "false")
+    repo.add_worktree(tmp_path / "wt", "aw/x", "HEAD")
+    assert repo.branches("aw/*") == ["aw/x"]
+
+
+def test_a_refused_add_worktree_keeps_a_branch_it_did_not_make(repo: Git, tmp_path: Path) -> None:
+    repo.run("branch", "aw/x")
+    with pytest.raises(GitError):
+        repo.add_worktree(tmp_path / "wt", "aw/x", "HEAD")
+    assert repo.branches("aw/*") == ["aw/x"]
+
+
+@pytest.mark.parametrize("ref", ["main@{u}", "main@{upstream}", "main@{push}", "@{u}", "main@{u}~1"])
+def test_upstream_forms_still_resolve(repo: Git, tmp_path: Path, ref: str) -> None:
+    old, new = two_commits(repo)
+    remote = tmp_path / "remote.git"
+    repo.run("init", "--quiet", "--bare", str(remote))
+    repo.run("remote", "add", "origin", remote.as_posix())
+    repo.run("push", "--quiet", "--set-upstream", "origin", "main")
+    assert repo.head(ref) == (old if ref.endswith("~1") else new)
+
+
 def git_version() -> Tuple[int, int]:
     words = subprocess.run(["git", "--version"], capture_output=True, encoding="utf-8", check=True).stdout.split()
     major, minor = words[2].split(".")[:2]

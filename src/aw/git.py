@@ -3,6 +3,8 @@
 No hook (a script or one defined in config) and no fsmonitor program runs under these calls: the
 engine runs only declared commands and git (spec SP3b §5.9), and a hook in the repo is something the
 agent can edit. Replace refs are ignored: a commit holds what it holds.
+Accepted limit (git >= 2.54): a hook seen only by a child git (conditional include) or set in a
+submodule's own config may still run; both need editing git config, which can already run filter drivers.
 
 Paths given to and returned by `Git` are relative to the top of the working tree, use `/`, and are
 taken literally (no glob, no pathspec magic).
@@ -14,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+from contextlib import suppress
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import List, Optional, Sequence, Tuple
@@ -45,7 +48,7 @@ _HOOK_EVENTS = """
 _FALSE_VARIABLE = "AW_GIT_FALSE"
 _OBJECT_ID = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 _PSEUDO_REF = re.compile(r"@|[A-Z_]*HEAD")
-_REF_SUFFIX = re.compile(r"[~^:]|@\{")
+_REF_SUFFIX = re.compile(r"[~^:]")
 
 
 class GitError(Exception):
@@ -154,6 +157,8 @@ class Git:
 
     def _full_name(self, ref: str) -> str:
         """`ref` with a leading branch name spelled out, so that no tag or `refs/<name>` shadows it."""
+        if "@{" in ref:  # `@{u}` and `@{push}` take a branch's short name only
+            return ref
         suffix = _REF_SUFFIX.search(ref)
         name = ref[: suffix.start()] if suffix else ref
         if not name or name.startswith("refs/") or _OBJECT_ID.fullmatch(name) or _PSEUDO_REF.fullmatch(name):
@@ -251,13 +256,23 @@ class Git:
     def add_worktree(self, path: Path, branch: str, start: str) -> None:
         """A new worktree at `path`, on the new branch `branch` made at `start`."""
         start = self._full_name(start)
-        options = ("--quiet", "--no-checkout", "--no-track", "-b", branch)
-        self._checked(("worktree", "add", *options, "--", str(path), start))
+        full = "refs/heads/" + branch
+        existed = self.head(full) is not None
+        added = False
         try:
-            # filled from inside: config included only there may define hooks not visible from here
-            Git(self.root / path).run("reset", "--hard", "--quiet")
+            options = ("--quiet", "--no-checkout", "--no-track", "-b", branch)
+            self._checked(("worktree", "add", *options, "--", str(path), start))
+            added = True
+            # filled from inside: config included only there may define hooks not visible from here.
+            # No recursion: the new tree has no submodule repos yet, as after a plain `worktree add`
+            Git(self.root / path).run("reset", "--hard", "--quiet", "--no-recurse-submodules")
         except GitError:
-            self._checked(("worktree", "remove", "--force", "--", str(path)))
+            # leave nothing of this call behind, so that it can be tried again
+            with suppress(GitError):
+                if added:
+                    self._checked(("worktree", "remove", "--force", "--", str(path)))
+                if not existed and self.head(full) is not None:
+                    self._checked(("branch", "--quiet", "-D", "--", branch))
             raise
 
     def exclude(self, pattern: str) -> None:
