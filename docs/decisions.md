@@ -909,6 +909,23 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Để spec: tên thư mục; phiên bản của `change` phải tính không gồm thư mục artifact (nếu không, ghi báo cáo rà làm đổi
   phiên bản đã rà).
 
+### D-069 — SP3: làm lại theo từng mục khi một mục đổi (2026-11-29)
+- Phương án: (A) làm lại cả khối — mọi thứ dựng từ artifact đổi chạy lại và duyệt lại; (B) theo từng mục — mỗi yêu
+  cầu, quyết định, task có mã và dấu vân tay, máy lần theo liên kết để tìm phần bị ảnh hưởng; (C) agent đánh giá tác
+  động, người duyệt xác nhận.
+- Chọn: B (người chọn, theo đề xuất của agent), kèm luật chặn sót:
+  - máy tính danh sách tối thiểu theo liên kết (quyết định → yêu cầu, task → yêu cầu / phát hiện / quyết định, test →
+    yêu cầu);
+  - agent chỉ được thêm mục vào danh sách, kèm lý do, không được bớt;
+  - mục mới thêm hay bị xoá thì agent phải xét nó với thiết kế và kế hoạch;
+  - người duyệt thấy danh sách “làm lại” và “giữ nguyên” trước khi chạy.
+- Mục không bị ảnh hưởng giữ dấu duyệt, task giữ trạng thái xong; test toàn bộ máy vẫn chạy lại. Phạm vi tới hết
+  `implement`; giữ phán quyết ở `verify` thuộc đề xuất sửa interface còn nợ (D-067 điểm 3).
+- Chấp nhận: máy phức tạp hơn (SP4); ảnh hưởng ngầm không có liên kết vẫn có thể lọt tới `verify`.
+- Để spec (ghi chú của agent): chỗ ghi “dựng từ phiên bản nào” (`INV-005`) phải nằm ngoài nội dung được duyệt, để ghi
+  lại không làm mất dấu duyệt; xác nhận phần đổi tính là duyệt cả khối chỉ khi máy thấy phần còn lại đúng là phần đã
+  được duyệt.
+
 ## Đang mở
 
 ### SP3 — chờ trình

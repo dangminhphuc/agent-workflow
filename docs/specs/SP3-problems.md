@@ -29,7 +29,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | 10 | Secret phải được quét trước khi lưu          | ★        | chưa ưu tiên |
 | 11 | Agent nạp quá nhiều, viết sai khuôn          | —        | chưa ưu tiên |
 | 12 | Câu trả lời đến muộn, khác giả định          | ★        | chưa ưu tiên |
-| 13 | Sửa một mục làm cũ phần sau                  | ★        | ưu tiên      |
+| 13 | Sửa một mục làm cũ phần sau                  | ★        | đã chốt hướng |
 | 14 | Lỗi đầu vào bị phát hiện muộn                | —        | chưa ưu tiên |
 | 15 | Vào giữa chừng                               | —        | chưa ưu tiên |
 | 16 | Đứt phiên giữa stage, test đỏ lặp mãi        | —        | chưa ưu tiên |
@@ -98,7 +98,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
   chạy lại gì.
 - Nguồn: `docs/decisions.md` § Chuyển cho SP3; `CAP-require-05`, `CAP-verify-03`.
 
-### 13 — Sửa một mục làm cũ phần sau (★, ưu tiên)
+### 13 — Sửa một mục làm cũ phần sau (★, đã chốt hướng, D-069)
 - Một yêu cầu hay quyết định đổi sau khi đã có thiết kế, kế hoạch: duyệt lại cả file hay chỉ mục đó; task đã xong
   giữ hay bỏ; việc đã bỏ `design` mà `verify` cần nó thì sao.
 - Nguồn: `INV-001`, `INV-005`; `docs/decisions.md` § Chuyển cho SP3.
