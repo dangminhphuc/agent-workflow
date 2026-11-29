@@ -1094,6 +1094,17 @@ Người chốt theo đề xuất của agent.
 - E6 lời khai ghi `Engine: <phiên bản> sha256:<hex>`; phát hành qua GitHub Releases. Sửa spec 3c §5.2, §5.6 theo.
 - E7 chỉ thư viện chuẩn; package `aw` cạnh `aw_compiler`; hợp đồng máy sinh và đóng vào `.pyz` lúc build.
 
+### D-087 — SP4a: chốt F1–F7 (2026-11-29)
+Người chốt theo đề xuất của agent. Phương án đã loại: `docs/specs/SP4a-core.md` §4.
+- F1 4a gồm `init`, lệnh lời khai, `start`, `next`, `save`, `show`, `status`, lệnh của người, `reopen`, `continue`, và
+  chấm bằng agent. Dừng ở sau `require`.
+- F2 mỗi mã capability `machine` và invariant có một checker hoặc dòng “chưa làm”; test đối chiếu với hợp đồng.
+- F3 khuôn mỗi artifact khai một lần; bộ đọc Markdown dùng chung với trình biên dịch.
+- F4 đầu ra chữ, `--json` cho `next`, `status`; thông báo tiếng Việt.
+- F5 lệnh của người đòi terminal thật, không có cách bỏ qua. Chấp nhận: terminal thật trên Windows thử tay.
+- F6 bộ quét secret theo mẫu chắc, không cho bỏ qua.
+- F7 chữ ký dấu duyệt hoãn sang 4d; bật sớm thì chặn.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

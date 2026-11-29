@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4 chia bốn lát (D-086). Bước tiếp theo: brainstorm SP4a (đầu vào: spec 3a, 3b, 3c; D-086).
+SP4a: spec `docs/specs/SP4a-core.md` chờ người duyệt (gồm §7, hai chỗ sửa spec 3b, 3c). Duyệt xong: ghi quyết định, sửa spec 3b, 3c, rồi viết plan `docs/plans/SP4a-core.md`.
 
 ## Dự án con
 
@@ -18,7 +18,7 @@ SP4 chia bốn lát (D-086). Bước tiếp theo: brainstorm SP4a (đầu vào: 
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
 | SP4 | Runtime engine                   | brainstorm   | —    | —    |
-| SP4a | ↳ Nền, `plan`, `require`        | brainstorm   | —    | —    |
+| SP4a | ↳ Nền, `plan`, `require`        | spec chờ duyệt | `docs/specs/SP4a-core.md` | —    |
 | SP4b | ↳ `design` … `implement`        | chưa bắt đầu | —    | —    |
 | SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
