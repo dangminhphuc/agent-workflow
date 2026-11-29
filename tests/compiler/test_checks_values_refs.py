@@ -260,6 +260,45 @@ def test_artifact_two_producers(minimal_root: Path) -> None:
     assert ("X004", START, 16) not in found
 
 
+def test_output_row_twice_in_one_stage(minimal_root: Path) -> None:
+    """A repeated Output row in the same stage is a second creator: X004 at the second row."""
+    mutate(
+        minimal_root,
+        START,
+        "| brief    | yes      | mô tả ngắn của việc, người duyệt xác nhận    |\n",
+        "| brief    | yes      | mô tả ngắn của việc, người duyệt xác nhận    |\n"
+        "| brief    | no       | lần nữa |\n",
+    )
+    found = codes_at(check(minimal_root))
+    assert ("X004", START, 16) in found
+    assert ("X004", START, 15) not in found
+
+
+def test_input_row_twice_in_one_stage(minimal_root: Path) -> None:
+    """Spec §11: a repeated Input artifact in one stage is X003 at the second row, even when
+    the rows contradict each other (yes vs no)."""
+    mutate(
+        minimal_root,
+        FINISH,
+        "| extra-evidence | no       | bằng chứng thêm của việc `quick`           |\n",
+        "| extra-evidence | no       | bằng chứng thêm của việc `quick`           |\n"
+        "| brief          | no       | lần nữa |\n",
+    )
+    found = codes_at(check(minimal_root))
+    assert ("X003", FINISH, 11) in found
+    assert ("X003", FINISH, 9) not in found
+
+
+def test_input_name_twice_in_one_cell(minimal_root: Path) -> None:
+    mutate(minimal_root, FINISH, "| brief          | yes ", "| brief, brief   | yes ")
+    assert ("X003", FINISH, 9) in codes_at(check(minimal_root))
+
+
+def test_same_input_in_two_stages_ok(minimal_root: Path) -> None:
+    mutate(minimal_root, START, "| result   | no ", "| brief    | no ")
+    assert "X003" not in codes(minimal_root)
+
+
 def test_added_artifact_also_in_output(minimal_root: Path) -> None:
     mutate(minimal_root, "job-types.md", "| extra-evidence |", "| result         |")
     assert ("X004", "job-types.md", 16) in codes_at(check(minimal_root))

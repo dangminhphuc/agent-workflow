@@ -48,8 +48,8 @@ def _second(places: List[_Place], code: str, kind: str) -> List[Diagnostic]:
 
 
 def check_duplicates(iface: Interface) -> List[Diagnostic]:
-    """X003: duplicate CAP, INV, job type, stage (each its own namespace); X004: artifact
-    created in more than one place."""
+    """X003: duplicate CAP, INV, job type, stage (each its own namespace), Input artifact
+    within one stage; X004: artifact created in more than one place."""
     out: List[Diagnostic] = []
     out += _second([(st.id, st.path, 1) for st in iface.stages], "X003", "stage")
     out += _second(
@@ -62,6 +62,13 @@ def check_duplicates(iface: Interface) -> List[Diagnostic]:
     jt = iface.job_types
     out += _second([(t.id, jt.path, t.line) for t in jt.types], "X003", "job type")
     out += _second(created_artifacts(iface), "X004", "artifact")
+    for st in iface.stages:
+        # spec §11: a repeated Input artifact in one stage (rows may contradict each other)
+        out += _second(
+            [(name, st.path, i.line) for i in st.inputs for name in split_names(i.artifact)],
+            "X003",
+            "Input %s:" % st.id,
+        )
     return out
 
 

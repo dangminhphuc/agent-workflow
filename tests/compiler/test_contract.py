@@ -136,7 +136,11 @@ def test_absent_inputs_deduplicated(minimal_root: Path) -> None:
         "| extra-evidence | no ",
         "| brief          | yes      | lần nữa |\n| extra-evidence | no ",
     )
-    itf = load(minimal_root)
+    # A repeated Input row is now X003 (spec §11), so `check` never reaches the contract with
+    # it; build_contract still deduplicates if called on such a model directly.
+    itf, _ = load_interface(minimal_root, display_root="interface")
+    assert itf is not None
+    assert "X003" in {d.code for d in run_checks(itf)}
     t = build_contract(itf)["job_types"]["types"][0]
     assert t["derived"]["absent_inputs_allowed"] == [{"stage": "finish", "artifact": "brief"}]
 
