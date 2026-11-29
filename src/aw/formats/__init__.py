@@ -1,0 +1,31 @@
+"""Artifact formats: each kind of file declared once (spec SP4a §5.1, F3)."""
+
+from __future__ import annotations
+
+import re
+from typing import Dict, Optional
+
+from aw.formats.requirements import OPEN_QUESTIONS, REQUIREMENTS
+from aw.formats.schema import FileSpec
+from aw.formats.work_item import SOURCE, WORK_ITEM
+
+__all__ = ["OPEN_QUESTIONS", "REQUIREMENTS", "SOURCE", "WORK_ITEM", "ARTIFACT_FILES", "spec_for", "source_path"]
+
+# file in the work directory -> its format
+ARTIFACT_FILES: Dict[str, FileSpec] = {
+    "work-item.md": WORK_ITEM,
+    "requirements.md": REQUIREMENTS,
+    "open-questions.md": OPEN_QUESTIONS,
+}
+_SOURCE_PATH = re.compile(r"sources/([1-9][0-9]*)\.md")
+
+
+def source_path(number: int) -> str:
+    return "sources/%d.md" % number
+
+
+def spec_for(rel: str) -> Optional[FileSpec]:
+    """The format of a file of the work directory (path relative to it, with `/`); None if it has none."""
+    if _SOURCE_PATH.fullmatch(rel):
+        return SOURCE
+    return ARTIFACT_FILES.get(rel)

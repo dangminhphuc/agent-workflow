@@ -1,0 +1,549 @@
+"""The one save path of a work (spec SP3a §5.8, SP3b §5.8, INV-015).
+
+check the format and the item ids → keep the human fields as recorded → scan for secrets → write every
+file through a temporary file and `os.replace` → update `state.json` → commit exactly those files →
+delete the drafts. A step that fails leaves the work directory, the index and the drafts as they were,
+so the same save can simply be run again.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+
+from aw.formats import ARTIFACT_FILES, SOURCE, WORK_ITEM, source_path, spec_for
+from aw.formats.read import HEAD, Doc, Problem, parse, render
+from aw.formats.schema import FieldSpec, FileSpec
+from aw.git import Git, GitError
+from aw.markdown import lex_blocks
+from aw.secrets import SecretHit, mask_pii, scan_secrets
+from aw.state import FILE as STATE_FILE
+from aw.state import State, StateError, dumps
+from aw.text import digest, normalise, normalise_str, set_digest
+
+ROOT = "docs/aw"
+DRAFTS = ".aw/draft"
+APPROVALS_FILE = "approvals.json"
+WORK_ITEM_FILE = "work-item.md"
+# not covered by the digests of `state.json`: it holds them, and approvals are appended by their own command
+UNTRACKED = (STATE_FILE, APPROVALS_FILE)
+
+REDACTED_SECRET = "[redacted: secret]"
+NOTICE_PREFIX = "NOTICE"
+NOTICE_TEXT = "Đoạn này có secret nên máy đã bỏ cả đoạn. Hãy cân nhắc đổi secret đó, vì nó đã nằm trong nguồn gốc."
+
+Masking = Tuple[bool, Sequence[str]]
+
+_SOURCE_FILE = re.compile(r"sources/([1-9][0-9]*)\.md")
+_TMP_SUFFIX = ".aw-tmp"
+
+
+@dataclass
+class SaveResult:
+    ok: bool
+    problems: List[Problem]
+    # (path in the work directory, hit)
+    secrets: List[Tuple[str, SecretHit]]
+    commit: Optional[str] = None  # None when nothing changed
+
+    def messages(self) -> List[str]:
+        """One line per problem and per secret found; never a secret's value."""
+        lines = [str(p) for p in self.problems]
+        lines += ["%s:%d: có secret (%s); bỏ nó ra rồi lưu lại" % (path, hit.line, hit.kind) for path, hit in self.secrets]
+        return lines
+
+
+class WorkDir:
+    """The directory of one work: `docs/aw/<name>` in the worktree, drafts in `.aw/draft/<name>`."""
+
+    def __init__(self, git: Git, name: str) -> None:
+        self.git = git
+        self.name = name
+        self.rel = ROOT + "/" + name  # for git, with `/`
+        self.path = git.root.joinpath(*ROOT.split("/"), name)
+        self.draft = git.root.joinpath(*DRAFTS.split("/"), name)
+
+    def read(self, rel: str) -> Optional[str]:
+        """A saved file of the work, normalised; None if there is none."""
+        try:
+            raw = (self.path / rel).read_bytes()
+        except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+            return None
+        return normalise_str(raw.decode("utf-8", "replace"))
+
+    def texts(self) -> Dict[str, str]:
+        """Every saved file of the work but `state.json` and `approvals.json`, by path."""
+        out: Dict[str, str] = {}
+        if not self.path.is_dir():
+            return out
+        for path in sorted(self.path.rglob("*")):
+            rel = path.relative_to(self.path).as_posix()
+            if path.is_file() and rel not in UNTRACKED:
+                out[rel] = self.read(rel) or ""
+        return out
+
+    def version(self, artifact: str) -> Optional[str]:
+        """The version of an artifact as saved now (spec SP3a §5.2); None while it has no file."""
+        return _version(self.texts(), artifact)
+
+    def state(self) -> State:
+        return State.load(self.path)
+
+
+# --- versions and parts ----------------------------------------------------------------------------
+
+
+def artifact_of(rel: str) -> Optional[str]:
+    if rel == WORK_ITEM_FILE or _SOURCE_FILE.fullmatch(rel):
+        return WORK_ITEM.kind
+    spec = ARTIFACT_FILES.get(rel)
+    return spec.kind if spec is not None else None
+
+
+def _files_of(texts: Mapping[str, str], artifact: str) -> Dict[str, str]:
+    return {rel: text for rel, text in texts.items() if artifact_of(rel) == artifact}
+
+
+def _version(texts: Mapping[str, str], artifact: str) -> Optional[str]:
+    files = _files_of(texts, artifact)
+    if artifact == WORK_ITEM.kind:
+        if WORK_ITEM_FILE not in files:
+            return None
+        return set_digest({rel: digest(text) for rel, text in files.items()})
+    if len(files) != 1:
+        return None
+    return digest(next(iter(files.values())))
+
+
+def _parts(texts: Mapping[str, str], artifact: str) -> Dict[str, str]:
+    """The parts of an artifact, by key; a source of the work item is one part, keyed by its path."""
+    files = _files_of(texts, artifact)
+    parts: Dict[str, str] = {}
+    for rel, text in sorted(files.items()):
+        if _SOURCE_FILE.fullmatch(rel):
+            parts[rel] = digest(text)
+            continue
+        spec = spec_for(rel)
+        if spec is not None:
+            parts.update(parse(spec, text, rel)[0].parts)
+    return parts
+
+
+# --- checks ahead of a write -----------------------------------------------------------------------
+
+
+def _safe(rel: str) -> bool:
+    """A plain path inside the work directory, with `/`."""
+    if not rel or "\\" in rel or ":" in rel or rel.startswith("/"):
+        return False
+    parts = PurePosixPath(rel).parts
+    return all(p not in ("", ".", "..") for p in parts) and not rel.endswith(_TMP_SUFFIX)
+
+
+def _number(item_id: str, prefix: str) -> Optional[int]:
+    head = prefix + "-"
+    if item_id.startswith(head) and item_id[len(head) :].isdigit():
+        return int(item_id[len(head) :])
+    return None
+
+
+def _check_ids(doc: Doc, previous: Optional[Doc], state: State, rel: str) -> List[Problem]:
+    """New ids continue the counter: an id once given and then deleted is never given again."""
+    problems: List[Problem] = []
+    for item_spec in doc.spec.items:
+        if not item_spec.counted:
+            continue
+        prefix = item_spec.prefix
+        before: Set[int] = set()
+        if previous is not None:
+            before = {n for n in (_number(i.id, prefix) for i in previous.items) if n is not None}
+        counter = max([state.ids.get(prefix, 0)] + list(before))
+        expected = counter + 1
+        found = sorted((n, item.line) for n, item in ((_number(i.id, prefix), i) for i in doc.items) if n is not None)
+        for number, line in found:
+            if number in before:
+                continue
+            if number == expected:
+                expected += 1
+            elif number <= counter:
+                problems.append(
+                    Problem(
+                        rel,
+                        line,
+                        "mã `%s-%d` đã được cấp rồi bị xoá, không dùng lại được; mã mới kế tiếp là `%s-%d`"
+                        % (prefix, number, prefix, expected),
+                    )
+                )
+            else:
+                problems.append(
+                    Problem(rel, line, "mã mới phải tăng liên tục: cần `%s-%d` ở đây" % (prefix, expected))
+                )
+    return problems
+
+
+def _record_ids(doc: Doc, state: State) -> None:
+    for item_spec in doc.spec.items:
+        if not item_spec.counted:
+            continue
+        numbers = [n for n in (_number(i.id, item_spec.prefix) for i in doc.items) if n is not None]
+        if numbers:
+            state.ids[item_spec.prefix] = max([state.ids.get(item_spec.prefix, 0)] + numbers)
+
+
+def _check_human(doc: Doc, human_values: Mapping[str, str], rel: str) -> List[Problem]:
+    """A field only a person writes (†) holds the value of its record, or its default when there is none."""
+    problems: List[Problem] = []
+
+    def check(key: str, specs: Sequence[FieldSpec], values: Mapping[str, str], lines: Mapping[str, int], line: int) -> None:
+        for spec in specs:
+            if not spec.human or spec.name not in values:
+                continue  # a missing field is a format problem
+            recorded = human_values.get("%s.%s" % (key, spec.name))
+            expected = recorded if recorded is not None else spec.default
+            if values[spec.name] == expected:
+                continue
+            if recorded is None:
+                said = "chưa có bản ghi của người nên phải để `%s`" % spec.default
+            else:
+                said = "phải giữ đúng giá trị người đã ghi"
+            problems.append(
+                Problem(
+                    rel,
+                    lines.get(spec.name, line),
+                    "trường `%s` của `%s` chỉ người ghi, bằng lệnh `aw`; %s" % (spec.name, key, said),
+                )
+            )
+
+    check(HEAD, doc.spec.head, doc.head, doc.head_lines, 1)
+    for item in doc.items:
+        item_spec = next((s for s in doc.spec.items if _number(item.id, s.prefix) is not None), None)
+        if item_spec is not None:
+            check(item.id, item_spec.fields, item.fields, item.field_lines, item.line)
+    for section_spec in doc.spec.sections:
+        section = doc.sections.get(section_spec.name)
+        if section is not None:
+            check(section.id, section_spec.fields, section.fields, section.field_lines, section.line)
+    return problems
+
+
+def _prepare(
+    work: WorkDir, state: State, rel: str, spec: FileSpec, text: str, human_values: Mapping[str, str]
+) -> Tuple[Doc, List[Problem]]:
+    doc, problems = parse(spec, text, rel)
+    saved = work.read(rel)
+    previous = parse(spec, saved, rel)[0] if saved is not None else None
+    problems += _check_ids(doc, previous, state, rel)
+    problems += _check_human(doc, human_values, rel)
+    return doc, sorted(problems, key=lambda p: p.line)
+
+
+# --- writing ---------------------------------------------------------------------------------------
+
+
+def _tmp(path: Path) -> Path:
+    return path.with_name("." + path.name + _TMP_SUFFIX)
+
+
+def _missing_dirs(paths: Sequence[Path], stop: Path) -> List[Path]:
+    """Directories the writes will create, deepest first."""
+    missing: Set[Path] = set()
+    for path in paths:
+        d = path.parent
+        while d != stop and stop in d.parents and not d.exists():
+            missing.add(d)
+            d = d.parent
+    return sorted(missing, key=lambda d: len(d.parts), reverse=True)
+
+
+def _restore(backups: Sequence[Tuple[Path, Optional[bytes]]], leftovers: Sequence[Path], made: Sequence[Path]) -> None:
+    """Put every file back as it was; best effort, nothing raised."""
+    for path, old in reversed(backups):
+        try:
+            if old is None:
+                path.unlink()
+            else:
+                path.write_bytes(old)
+        except OSError:
+            pass
+    for tmp in leftovers:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    for d in made:
+        try:
+            d.rmdir()
+        except OSError:
+            pass
+
+
+def _write_and_commit(work: WorkDir, writes: Mapping[str, str], message: str) -> Tuple[Optional[str], Optional[str]]:
+    """Write `writes` (path in the work directory -> text) and commit them; (commit, None) or (None, error)."""
+    targets = [(rel, work.path.joinpath(*rel.split("/")), text) for rel, text in sorted(writes.items())]
+    made = _missing_dirs([path for _, path, _ in targets], work.git.root)
+    backups: List[Tuple[Path, Optional[bytes]]] = []
+    tmps: List[Path] = []
+    try:
+        olds = [path.read_bytes() if path.exists() else None for _, path, _ in targets]
+        for _, path, text in targets:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = _tmp(path)
+            tmps.append(tmp)
+            with open(tmp, "wb") as f:
+                f.write(text.encode("utf-8"))
+                f.flush()
+                os.fsync(f.fileno())
+        for (_, path, _), tmp, old in zip(targets, tmps, olds):
+            os.replace(tmp, path)
+            backups.append((path, old))
+    except BaseException as e:
+        _restore(backups, tmps, made)
+        if not isinstance(e, OSError):
+            raise
+        return None, "không ghi được file, thư mục việc giữ như cũ: %s" % e
+    try:
+        commit = work.git.commit([work.rel + "/" + rel for rel, _, _ in targets], message)
+    except BaseException as e:
+        _restore(backups, [], made)
+        if not isinstance(e, GitError):
+            raise
+        return None, "không commit được, thư mục việc giữ như cũ: %s" % e
+    return commit, None
+
+
+def _remove_drafts(work: WorkDir, rels: Sequence[str]) -> None:
+    for rel in rels:
+        try:
+            work.draft.joinpath(*rel.split("/")).unlink()
+        except OSError:
+            pass
+
+
+def _save(
+    work: WorkDir,
+    state: State,
+    outputs: Mapping[str, str],
+    docs: Mapping[str, Doc],
+    message: str,
+    built_from: Optional[Mapping[str, str]],
+    drafts: Sequence[str],
+) -> SaveResult:
+    """Scan, write, record in `state.json`, commit. `outputs` are checked already and normalised."""
+    secrets = [(rel, hit) for rel, text in sorted(outputs.items()) for hit in scan_secrets(text)]
+    if secrets:
+        return SaveResult(False, [], secrets)
+
+    texts = work.texts()
+    saved = dict(texts)
+    texts.update(outputs)
+    for rel, text in outputs.items():
+        state.files[rel] = digest(text)
+    for doc in docs.values():
+        _record_ids(doc, state)
+    for artifact in sorted({a for a in map(artifact_of, outputs) if a is not None}):
+        entry: Dict[str, Any] = dict(state.artifacts.get(artifact, {}))
+        entry["version"] = _version(texts, artifact)
+        entry["parts"] = _parts(texts, artifact)
+        if built_from is not None:
+            entry["built_from"] = dict(built_from)
+        state.artifacts[artifact] = entry
+
+    state_text = state.to_text()
+    hits = scan_secrets(state_text)
+    if hits:
+        return SaveResult(False, [], [(STATE_FILE, hit) for hit in hits])
+
+    writes = {rel: text for rel, text in outputs.items() if saved.get(rel) != text}
+    if work.read(STATE_FILE) != state_text:
+        writes[STATE_FILE] = state_text
+    commit: Optional[str] = None
+    if writes:
+        commit, error = _write_and_commit(work, writes, message)
+        if error is not None:
+            return SaveResult(False, [Problem(work.rel, 0, error)], [])
+    _remove_drafts(work, drafts)
+    return SaveResult(True, [], [], commit)
+
+
+def _load_state(work: WorkDir) -> Tuple[Optional[State], List[Problem]]:
+    try:
+        return State.load(work.path), []
+    except StateError as e:
+        return None, [Problem(STATE_FILE, 0, str(e))]
+
+
+# --- the save commands -----------------------------------------------------------------------------
+
+
+def save_files(
+    work: WorkDir,
+    drafts: Mapping[str, str],
+    message: str,
+    human_values: Optional[Mapping[str, str]] = None,
+    built_from: Optional[Mapping[str, str]] = None,
+) -> SaveResult:
+    """Save Markdown artifacts (path in the work directory -> draft text) together, or none of them.
+
+    `human_values`: the † fields as recorded (`<id|head>.<Field>` -> value); empty means every such
+    field must hold its default. `built_from`: the input versions handed to the agent, recorded for
+    every artifact saved. Sources go through `save_sources`.
+    """
+    state, problems = _load_state(work)
+    if state is None:
+        return SaveResult(False, problems, [])
+    outputs: Dict[str, str] = {}
+    docs: Dict[str, Doc] = {}
+    for rel, raw in sorted(drafts.items()):
+        spec = ARTIFACT_FILES.get(rel) if _safe(rel) else None
+        if _SOURCE_FILE.fullmatch(rel):
+            problems.append(Problem(rel, 0, "nguồn được lưu cùng `work-item.md`, để máy chia đoạn, bỏ secret và che dữ liệu cá nhân"))
+            continue
+        if spec is None:
+            known = ", ".join("`%s`" % name for name in sorted(ARTIFACT_FILES))
+            problems.append(Problem(rel, 0, "không lưu được file này; lưu được: %s" % known))
+            continue
+        text = normalise_str(raw)
+        doc, found = _prepare(work, state, rel, spec, text, human_values or {})
+        problems += found
+        outputs[rel] = text
+        docs[rel] = doc
+    if problems:
+        return SaveResult(False, problems, [])
+    return _save(work, state, outputs, docs, message, built_from, sorted(drafts))
+
+
+def _split(text: str) -> List[str]:
+    """The paragraphs of a source: each block (paragraph, list item, table, code block, heading) alone.
+
+    Lines no block holds (a table without its separator line) are a paragraph of their own: no text is lost.
+    """
+    lines = text.split("\n")
+    blocks, _ = lex_blocks(text)
+    spans = [(b.line, b.end_line) for b in blocks]
+    covered = {n for start, end in spans for n in range(start, end + 1)}
+    run: List[int] = []
+    for number, line in enumerate(lines, start=1):
+        if number not in covered and line.strip():
+            run.append(number)
+            continue
+        if run:
+            spans.append((run[0], run[-1]))
+            run = []
+    if run:
+        spans.append((run[0], run[-1]))
+    return [t for t in ("\n".join(lines[a - 1 : b]).strip("\n") for a, b in sorted(spans)) if t.strip()]
+
+
+def _quote(text: str) -> str:
+    return "\n".join("> " + line if line else ">" for line in text.split("\n"))
+
+
+def save_sources(
+    work: WorkDir,
+    drafts: Mapping[int, str],
+    masking: Masking,
+    message: str = "aw: lưu nguồn",
+    human_values: Optional[Mapping[str, str]] = None,
+    built_from: Optional[Mapping[str, str]] = None,
+) -> SaveResult:
+    """Save source texts (number -> raw text) as `sources/<n>.md` together with `work-item.md`.
+
+    Each block of a source becomes a paragraph `## P<m>` quoted verbatim. A block holding a secret
+    becomes `> [redacted: secret]` as a whole and the work item gets a `NOTICE-n` for it; personal
+    data is masked as `masking` (on/off, patterns) says. The work item is its draft if there is one,
+    else the saved file; all files are saved together or none.
+    """
+    state, problems = _load_state(work)
+    if state is None:
+        return SaveResult(False, problems, [])
+    used_drafts: List[str] = []
+    draft = work.draft / WORK_ITEM_FILE
+    if draft.is_file():
+        item_text: Optional[str] = normalise(draft.read_bytes())
+        used_drafts.append(WORK_ITEM_FILE)
+    else:
+        item_text = work.read(WORK_ITEM_FILE)
+    if item_text is None:
+        missing = "chưa có nháp hay bản đã lưu của `work-item.md`; nguồn được lưu cùng nó"
+        return SaveResult(False, [Problem(WORK_ITEM_FILE, 0, missing)], [])
+    item, found = parse(WORK_ITEM, item_text, WORK_ITEM_FILE)
+    if found:
+        return SaveResult(False, found, [])
+
+    enabled, patterns = masking
+    notices = [n for n in (_number(i.id, NOTICE_PREFIX) for i in item.items) if n is not None]
+    next_notice = max([state.ids.get(NOTICE_PREFIX, 0)] + notices) + 1
+    noticed = {i.fields.get("Paragraph") for i in item.items if _number(i.id, NOTICE_PREFIX) is not None}
+    outputs: Dict[str, str] = {}
+    for number, raw in sorted(drafts.items()):
+        rel = source_path(number) if number >= 1 else "sources/%d.md" % number
+        if number < 1:
+            problems.append(Problem(rel, 0, "số nguồn phải từ 1"))
+            continue
+        chunks = _split(normalise_str(raw))
+        if not chunks:
+            problems.append(Problem(rel, 0, "nguồn rỗng"))
+            continue
+        out = ["# Source %d" % number]
+        for m, chunk in enumerate(chunks, start=1):
+            pointer = "src:%d.%d" % (number, m)
+            if scan_secrets(chunk):
+                body = "> " + REDACTED_SECRET
+                if pointer not in noticed:
+                    item.add_item("%s-%d" % (NOTICE_PREFIX, next_notice), {"Paragraph": pointer}, NOTICE_TEXT)
+                    noticed.add(pointer)
+                    next_notice += 1
+            else:
+                try:
+                    chunk = mask_pii(chunk, patterns, enabled)
+                except ValueError as e:
+                    return SaveResult(False, [Problem(rel, 0, str(e))], [])
+                # the text stays readable but can no longer open a comment that hides what follows
+                body = _quote(chunk.replace("<!--", "<\\!--"))
+            out.append("## P%d\n%s" % (m, body))
+        outputs[rel] = normalise_str("\n\n".join(out))
+        used_drafts.append(rel)
+    outputs[WORK_ITEM_FILE] = render(item)
+
+    docs: Dict[str, Doc] = {}
+    for rel, text in sorted(outputs.items()):
+        spec = SOURCE if rel != WORK_ITEM_FILE else WORK_ITEM
+        doc, found = _prepare(work, state, rel, spec, text, human_values or {})
+        problems += found
+        docs[rel] = doc
+    if problems:
+        return SaveResult(False, problems, [])
+    return _save(work, state, outputs, docs, message, built_from, used_drafts)
+
+
+def save_json(work: WorkDir, rel: str, obj: Any, message: str) -> SaveResult:
+    """Save one JSON record of the work (evidence, judgement…) by the same path: scan, write, state, commit."""
+    if not _safe(rel) or rel == STATE_FILE or spec_for(rel) is not None:
+        return SaveResult(False, [Problem(rel, 0, "không lưu được file JSON ở đường dẫn này")], [])
+    state, problems = _load_state(work)
+    if state is None:
+        return SaveResult(False, problems, [])
+    return _save(work, state, {rel: dumps(obj)}, {}, message, None, [])
+
+
+def tampered(work: WorkDir) -> List[str]:
+    """Files of the work (but `state.json`, `approvals.json`) whose content differs from `state.json`.
+
+    A file not recorded there, or recorded but gone, counts too.
+    """
+    state = State.load(work.path)
+    on_disk: Dict[str, Optional[str]] = {}
+    if work.path.is_dir():
+        for path in work.path.rglob("*"):
+            rel = path.relative_to(work.path).as_posix()
+            if not path.is_file() or rel in UNTRACKED:
+                continue
+            try:
+                on_disk[rel] = digest(normalise(path.read_bytes()))
+            except (OSError, UnicodeDecodeError):
+                on_disk[rel] = None
+    recorded = {rel: d for rel, d in state.files.items() if rel not in UNTRACKED}
+    return sorted(rel for rel in set(on_disk) | set(recorded) if on_disk.get(rel) != recorded.get(rel))
