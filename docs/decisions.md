@@ -1035,6 +1035,13 @@ Agent rà lại phần tự đặt ở D-077 theo yêu cầu của người; ng�
   ép, vì thêm một lần dừng và máy khó kiểm phiên có thật sự mới.
 - Chi tiết: `docs/specs/SP3b-run.md`.
 
+### D-080 — SP3b: lệnh của công cụ quy trình; nhánh đích đi tiếp (2026-11-29)
+- Lệnh `aw` ở stage không được chạy lệnh: người đồng ý đề xuất sửa interface (mục “Quyền theo stage”); chữ sửa chờ duyệt
+  riêng. Lệnh của dự án chạy qua công cụ vẫn tính.
+- Nhánh đích đi tiếp: (A) nhánh việc phải chứa đầu nhánh đích trước khi merge, thiếu thì đổi điểm xuất phát, chạy lại,
+  rà phần đổi; (B) cho merge khi không xung đột. Chọn A (người chọn, theo đề xuất của agent). Loại B: kết quả merge
+  chưa được rà. Chấp nhận: repo đông người lặp vòng này thường xuyên, lời chấp nhận thường phải làm lại.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

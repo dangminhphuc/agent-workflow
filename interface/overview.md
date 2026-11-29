@@ -95,7 +95,9 @@ mã của bên thứ ba, tài liệu của thư viện, trang web, đầu ra c�
 ## Quyền theo stage
 
 Ở mỗi stage, agent chỉ được làm trong quyền ghi ở bảng này; lệnh agent chạy chỉ là lệnh stage đó cho phép. Quyền được
-giữ bằng cách nào thuộc cách agent làm việc, ngoài interface. Đọc và tìm trong file không tính là chạy lệnh. Cột
+giữ bằng cách nào thuộc cách agent làm việc, ngoài interface. Đọc và tìm trong file không tính là chạy lệnh. Lệnh của
+chính công cụ chạy quy trình cũng không tính, còn lệnh của dự án chạy qua công cụ đó thì tính; việc giữ cho công cụ chỉ
+làm việc của quy trình thuộc cách agent làm việc, ngoài interface. Cột
 Production là quyền đối với môi trường chạy (xem Phát hành ở mục Khái niệm).
 
 | Stage | Ghi | Chạy lệnh | Mạng | Production |

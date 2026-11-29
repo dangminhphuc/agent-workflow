@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3b: nháp spec `docs/specs/SP3b-run.md` (D-079). Bước tiếp theo: người trả lời hai câu ở §8, agent sửa spec rồi trình duyệt.
+SP3b: spec `docs/specs/SP3b-run.md` chờ duyệt (D-079, D-080). Bước tiếp theo: người duyệt spec và chữ sửa `interface/overview.md` mục “Quyền theo stage” (commit ghi “chờ duyệt”).
 
 ## Dự án con
 
@@ -15,7 +15,7 @@ SP3b: nháp spec `docs/specs/SP3b-run.md` (D-079). Bước tiếp theo: người
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
-| SP3b | ↳ Vòng chạy                     | brainstorm | `docs/specs/SP3b-run.md` | —    |
+| SP3b | ↳ Vòng chạy                     | spec chờ duyệt | `docs/specs/SP3b-run.md` | —    |
 | SP3c | ↳ Repo đích                     | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |

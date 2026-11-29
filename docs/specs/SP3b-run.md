@@ -1,6 +1,6 @@
 # SP3b — Vòng chạy
 
-Trạng thái: **nháp, còn hai câu chờ người quyết** (§8). Quyết định nền: D-067, D-069…D-072, D-079
+Trạng thái: **chờ duyệt**. Quyết định nền: D-067, D-069…D-072, D-079, D-080
 (`docs/decisions.md`). Luật của quy trình: `interface/`. Dữ liệu: `docs/specs/SP3a-data.md`.
 
 ## 1. Mục tiêu và vì sao
@@ -53,6 +53,7 @@ Tên lệnh là tên tạm; SP4 chốt.
 | agent | `aw task start` / `aw task done` | mở task kế; commit mã, chạy cách chứng minh, ghi kết quả |
 | agent | `aw run -- <lệnh>` | chạy lệnh trong danh sách của stage (§5.9) |
 | agent | `aw reopen <stage> --because <mã> <lý do>` | xin quay lại một stage trước (§5.7) |
+| agent | `aw sync` | merge đầu nhánh đích vào nhánh việc (§5.12) |
 | người | `aw show` | in gói đang chờ (§5.5) |
 | người | `aw approve` `answer` `confirm` `set` `reject` | đóng dấu (spec 3a §5.7) |
 | người | `aw reopen`, `aw continue`, `aw comment` | mở lại; cho chạy tiếp sau trần lỗi; đưa góp ý PR vào |
@@ -157,7 +158,9 @@ xong lại, với dấu duyệt mới nếu artifact đã đổi.
 - Hook của harness (SP5) chặn trước và ghi cả lệnh không qua `aw`. Lệnh đã ghi mà ngoài quyền: lượt chạy stage không
   hợp lệ, chạy lại.
 - **Giới hạn đã chấp nhận:** không có hook thì lệnh chạy thẳng, và truy cập mạng, không bị phát hiện.
-- Lệnh `aw` của quy trình: xem §8 câu 1.
+- Lệnh `aw` của quy trình không tính là lệnh agent chạy (D-080); `aw run` thì lệnh dự án bên trong vẫn tính. Engine bảo
+  đảm các lệnh `aw` khác không chạy gì do agent chỉ định: chỉ chạy lệnh đã khai trong lời khai đã duyệt và git. Lệnh chứng minh của task (`Proof`) do agent viết, nên
+  `aw task done` chỉ chạy nó khi nó thuộc danh sách lệnh của `implement`.
 
 ### 5.10 `implement`
 - Trước task đầu, máy chạy toàn bộ test và quét trên điểm xuất phát. Kết quả này dùng lại ở vòng sau khi điểm xuất
@@ -175,7 +178,15 @@ giả là qua được, như dấu duyệt (spec 3a §5.7).
 ### 5.12 `deploy`, `operate`
 - Agent soạn `delivery.md`; người chọn phát hành và xác nhận đường lui; máy kiểm `CAP-deploy-01` trên đầu nhánh việc;
   người merge bằng cách của họ; lần `next` sau máy nhận ra commit merge và ghi nhánh ghi chép. Agent không merge.
-- Nhánh đích đi tiếp trong lúc làm: xem §8 câu 2.
+- **Nhánh đích đi tiếp (D-080).** Nhánh việc phải chứa đầu nhánh đích; máy kiểm trước khi bắt đầu rà (để khỏi rà hai
+  lần) và trước khi merge. Thiếu thì bước kế là `aw sync`:
+  - máy fetch, merge (không rebase, để commit đã rà còn đọc được) đầu nhánh đích vào nhánh việc;
+  - xung đột: agent giải, mỗi file giải được khai ở `Outside plan` với task cuối; máy hoàn tất merge;
+  - mở lại `plan` với điểm xuất phát mới là đầu nhánh đích; người xác nhận, chỉ thấy phần đổi;
+  - máy chạy lại test và quét trên điểm xuất phát mới và trên thay đổi; agent xét điểm xuất phát mới với thiết kế và kế
+    hoạch, thêm vào danh sách làm lại nếu cần; rà phần đổi (D-076).
+  - Cái giá: repo đông người lặp vòng này thường xuyên. Phần khác giữa hai lượt rà gồm cả thay đổi từ nhánh đích, nên
+    lời chấp nhận cũ thường không giữ được khi những thay đổi đó đổi hành vi (CAP-verify-19).
 - `operate`: người đặt khoảng theo dõi; mục thành việc mới thì `aw start` với nguồn trỏ về `OPS-n`.
 
 ### 5.13 Góp ý PR (D-067)
@@ -212,18 +223,10 @@ Người chọn A và các hướng B2–B10 (D-079). Agent tự đặt:
 5. Danh sách làm lại hiện trong gói duyệt lại, không thành một lần dừng riêng (§5.7).
 6. Vào giữa chừng không bỏ stage nào (§5.14).
 7. Tên nhánh `aw/<việc>`, worktree `<repo>.aw/<việc>`, `.aw/` vào `.git/info/exclude` (§5.2).
+8. Đồng bộ nhánh đích bằng merge, kiểm cả trước khi rà; agent giải xung đột và khai file đã giải (§5.12).
 
-## 8. Chờ người quyết
-1. **Lệnh `aw` và quyền theo stage.** Bảng quyền ghi `plan`, `require`, `design`, `breakdown` không được chạy lệnh, mà
-   ở phương án A agent phải gọi `aw`. Đề xuất: sửa interface, thêm câu “Lệnh của quy trình không tính là lệnh agent
-   chạy; cách giữ chúng chỉ làm việc của quy trình thuộc cách agent làm việc”.
-2. **Nhánh đích đi tiếp.** Phiên bản thay đổi tính trên toàn bộ file, nên merge vào nhánh đích đã đi tiếp cho ra nội
-   dung chưa ai rà. Đề xuất: trước khi merge, máy đòi nhánh việc chứa đầu nhánh đích; thiếu thì mở lại `plan` với điểm
-   xuất phát mới, người xác nhận, máy chạy lại test và quét, rà phần đổi (D-076). Cái giá: repo đông người phải làm lại
-   vòng này thường xuyên. Phương án kia: cho merge khi không xung đột, chấp nhận kết quả merge chưa được rà.
-
-## 9. Xong SP3b khi
-- Người trả lời §8 và duyệt spec này.
+## 8. Xong SP3b khi
+- Người duyệt spec này và chữ sửa `interface/` theo D-080.
 - Spec 3a được sửa theo §5.15.
 - Các mục “Chuyển cho SP3” thuộc vòng chạy đều có chỗ: tuyên bố xong và khởi động stage (§5.3), câu trả lời muộn và
   làm lại (§5.7), trần lỗi (§5.8), quét (§5.10), vào giữa chừng (§5.14), worktree (§5.2), bỏ `design` rồi cần (§5.7).
