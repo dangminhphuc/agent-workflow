@@ -2,7 +2,8 @@ name: compiler
 on: [push, pull_request]
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # pinned: setup-python has no 3.9 build for ubuntu-latest (26.04); 3.9.25 is listed for 24.04
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
