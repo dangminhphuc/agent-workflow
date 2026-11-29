@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4a: spec đã duyệt (D-088). Bước tiếp theo: viết plan `docs/plans/SP4a-core.md` và chờ người duyệt.
+SP4a: plan `docs/plans/SP4a-core.md` chờ người duyệt và chọn cách chạy. Duyệt xong: ghi quyết định, làm Task 1.
 
 ## Dự án con
 
@@ -18,7 +18,7 @@ SP4a: spec đã duyệt (D-088). Bước tiếp theo: viết plan `docs/plans/SP
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
 | SP4 | Runtime engine                   | brainstorm   | —    | —    |
-| SP4a | ↳ Nền, `plan`, `require`        | plan chờ duyệt | `docs/specs/SP4a-core.md` | —    |
+| SP4a | ↳ Nền, `plan`, `require`        | plan chờ duyệt | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b | ↳ `design` … `implement`        | chưa bắt đầu | —    | —    |
 | SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
