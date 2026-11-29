@@ -6,6 +6,7 @@ parts (the head, each item, each fixed section) that cover all of it, each with 
 
 from __future__ import annotations
 
+import bisect
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
@@ -28,14 +29,17 @@ _BLANK = re.compile(r"[ \t]*")
 _FENCE = re.compile(r"( {0,3})(`{3,}|~{3,})(.*)")
 # every `<` that may open raw HTML (a tag, `</`, `<!--`, `<!X`, `<![CDATA[`, `<?`)
 _RAW_HTML = re.compile(r"<[A-Za-z!?/]")
-# CommonMark autolinks, which cannot be HTML; one holding a backtick is refused (it would hide that
-# backtick from the code span reading below)
+# CommonMark autolinks that open with a letter, which cannot be HTML (`<?a@b.c>`, `<!x@y.z>` open
+# an HTML block); one holding a backtick is refused (it would hide that backtick from the code span
+# reading below)
 _AUTOLINK = re.compile(
     r"<(?:[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\x00-\x20<>`\x7f]*"
-    r"|[A-Za-z0-9.!#$%&'*+/=?^_{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"|[A-Za-z][A-Za-z0-9.!#$%&'*+/=?^_{|}~-]*@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
     r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>"
 )
 _RUN = re.compile(r"`+")
+_WORD_BREAK = re.compile(r"[ \t]")
+_URL_MARK = re.compile(r":|(?=[Ww][Ww][Ww]\.)")
 # a link destination that surely ends at its `)`: no space, parenthesis, quote, `<`, backslash, backtick
 _PLAIN_DESTINATION = re.compile(r"[^\s()<>`\"'\\]*\)")
 _HTML_MESSAGE = (
@@ -266,37 +270,51 @@ def _trusted_spans(chunk: List[str]) -> Optional[List[List[Tuple[int, int]]]]:
     Each line pairing all its own runs makes the pairing the same however the lines group into
     paragraphs. It may still differ where something before a backtick takes it as plain text: a
     backslash, a cell border `|`, a link destination or title, an extended autolink (`www.`, `x:`);
-    raw HTML and autolinks holding a backtick are refused anyway.
+    raw HTML and autolinks holding a backtick are refused anyway. Linear in the length of the chunk.
     """
     out: List[List[Tuple[int, int]]] = []
     for line in chunk:
         spans = _code_spans(line)
         if spans is None or "\\`" in line:
             return None
+        breaks = [m.start() for m in _WORD_BREAK.finditer(line)]
+        marks = [m.start() for m in _URL_MARK.finditer(line)]
         for start, end in spans:
             if "|" in line[start:end]:
                 return None
-            token = re.search(r"[^ \t]*$", line[:start])
-            word = token.group(0).lower() if token else ""
-            if ":" in word or "www." in word:
+            # the word before the opening run holds `:` or `www.`: an extended autolink may take the run
+            word = breaks[bisect.bisect_left(breaks, start) - 1] + 1 if bisect.bisect_left(breaks, start) else 0
+            k = bisect.bisect_left(marks, word)
+            if k < len(marks) and marks[k] < start:
                 return None
         out.append(spans)
     joined = "\n".join(chunk)
+    last_tick = joined.rfind("`")
     for m in re.finditer(r"\]\(", joined):
-        if "`" in joined[m.end() :] and not _PLAIN_DESTINATION.match(joined, m.end()):
+        if last_tick >= m.end() and not _PLAIN_DESTINATION.match(joined, m.end()):
             return None
     return out
+
+
+def _escaped(line: str, at: int) -> bool:
+    """`line[at]` is escaped by a backslash that nothing can take as its own: an odd run of them that
+    opens the line or follows a space or tab (a GFM extended autolink before it would swallow it)."""
+    k = at
+    while k > 0 and line[k - 1] == "\\":
+        k -= 1
+    return (at - k) % 2 == 1 and (k == 0 or line[k - 1] in " \t")
 
 
 def _raw_html(line: str, spans: Sequence[Tuple[int, int]]) -> List[int]:
     """Where in `line` a `<` may open raw HTML: outside code spans, not escaped, not an autolink."""
     found = []
+    starts = [start for start, _ in spans]
     for m in _RAW_HTML.finditer(line):
         at = m.start()
-        if any(start <= at < end for start, end in spans):
+        k = bisect.bisect_right(starts, at) - 1
+        if k >= 0 and at < spans[k][1]:
             continue
-        backslashes = at - len(line[:at].rstrip("\\"))
-        if backslashes % 2 or _AUTOLINK.match(line, at):
+        if _escaped(line, at) or (line[at + 1].isalpha() and line[at + 1].isascii() and _AUTOLINK.match(line, at)):
             continue
         found.append(at)
     return found
@@ -330,7 +348,9 @@ def hidden_text(lines: List[str], code: Set[int]) -> Dict[int, List[Tuple[int, s
 
 
 def visible(text: str) -> str:
-    """`text` as shown, but with a backslash before each place where a renderer may hide text."""
+    """`text` as shown, but unable to hide anything: each place where a renderer may hide text gets a
+    backslash where one escapes it for sure (after a space or tab, or opening the line); elsewhere a
+    `<` becomes `&lt;` (an extended autolink could take the backslash)."""
     for _ in range(3):
         lines = text.split("\n")
         blocks, _ = lex_blocks(text)
@@ -339,8 +359,14 @@ def visible(text: str) -> str:
             break
         for number, places in marks.items():
             line = lines[number - 1]
-            for at, _kind in sorted(places, reverse=True):
-                line = line[:at] + "\\" + line[at:]
+            for at, kind in sorted(places, reverse=True):
+                k = at
+                while k > 0 and line[k - 1] == "\\":
+                    k -= 1
+                if kind == "html" and k > 0 and line[k - 1] not in " \t":
+                    line = line[:at] + "&lt;" + line[at + 1 :]
+                else:
+                    line = line[:at] + "\\" + line[at:]
             lines[number - 1] = line
         text = "\n".join(lines)
     return text

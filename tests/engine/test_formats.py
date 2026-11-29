@@ -514,3 +514,40 @@ def test_angles_a_renderer_shows_are_fine(snippet: str) -> None:
 def test_raw_html_message_points_to_backticks() -> None:
     p = only(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\nkiểu List<String>\n")
     assert p.line == 11 and "HTML" in p.message and "backtick" in p.message
+
+
+# --- fix round 5 -----------------------------------------------------------------------------------
+
+# a GFM extended autolink takes the backslash into its address, and `<` opens HTML again;
+# an autolink exemption must not cover `<?`, `<!` (they open HTML blocks)
+ESCAPE_AND_AUTOLINK_BYPASSES = [
+    "xem www.x.co\\<!-- S -->",
+    "https://x.co/\\<!-- S -->",
+    "www.x.co\\<span hidden>S",
+    "a\\<b>",
+    "<?a@b.co>",
+    "<!--x@y.z>",
+    "<!X@y.z>",
+    "xem <?a@b.co> nhé",
+]
+
+
+@pytest.mark.parametrize("snippet", ESCAPE_AND_AUTOLINK_BYPASSES)
+def test_escape_and_autolink_bypasses_are_refused(snippet: str) -> None:
+    found = problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n")
+    assert any("HTML" in p.message for p in found), found
+
+
+@pytest.mark.parametrize("snippet", ["\\<div>", "xem \\<b> và\t\\\\\\<i>", "> \\<b>"])
+def test_escape_after_space_is_fine(snippet: str) -> None:
+    assert problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n") == []
+
+
+@pytest.mark.parametrize("unit", ["x`a`", "`<b>`<", "](`", "\\<a ", "<a:b", "`a``b`", "a<b`c`"])
+def test_long_line_is_read_in_linear_time(unit: str) -> None:
+    import time
+
+    line = unit * (80000 // len(unit))
+    start = time.perf_counter()
+    problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + line + "\n")
+    assert time.perf_counter() - start < 2.0

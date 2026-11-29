@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import json
 import os
 from pathlib import Path
@@ -15,7 +17,7 @@ from aw.state import Reopen, State
 from aw.store import WorkDir, save_files, save_json, save_sources, tampered
 from aw.text import digest, normalise, set_digest
 
-from .test_formats import HIDDEN, HTML_HIDING, RAW_HTML, OPEN_QUESTIONS_TEXT, REQUIREMENTS_TEXT, WORK_ITEM_TEXT
+from .test_formats import ESCAPE_AND_AUTOLINK_BYPASSES, HIDDEN, HTML_HIDING, RAW_HTML, OPEN_QUESTIONS_TEXT, REQUIREMENTS_TEXT, WORK_ITEM_TEXT
 
 NAME = "2026-11-29-khoa tài khoản"  # a space and Vietnamese in the path, on purpose
 MASK_ON = (True, DEFAULT_PII)
@@ -451,16 +453,22 @@ def test_save_json_needs_a_plain_path(work: WorkDir, rel: str) -> None:
 # --- fix round 4 -----------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("snippet", RAW_HTML)
-def test_source_with_raw_html_saves_visible(work: WorkDir, snippet: str) -> None:
-    result = save_sources(work, {1: snippet + "\n"}, MASK_OFF)
-    assert result.ok, result.problems
-    shown = (work.read("sources/1.md") or "").replace("\\", "")
-    for line in snippet.replace("\\", "").split("\n"):
-        assert line.strip() in shown, line
-
-
 def test_source_code_span_kept_as_written(work: WorkDir) -> None:
     assert save_sources(work, {1: "kiểu `List<String>` và <b>đậm</b>\n"}, MASK_OFF).ok
     src = work.read("sources/1.md") or ""
-    assert "> kiểu `List<String>` và \\<b>đậm\\</b>" in src
+    assert "> kiểu `List<String>` và \\<b>đậm&lt;/b>" in src
+
+
+# --- fix round 5 -----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("snippet", RAW_HTML + ESCAPE_AND_AUTOLINK_BYPASSES)
+def test_source_neutralised_where_an_autolink_could_take_the_backslash(work: WorkDir, snippet: str) -> None:
+    result = save_sources(work, {1: snippet + "\n"}, MASK_OFF)
+    assert result.ok, result.problems
+    src = work.read("sources/1.md") or ""
+    # a `<` that may open HTML is either escaped by a backslash standing after a space, or `&lt;`
+    assert re.search(r"(?:^|[^ \t>\\])\\+<[A-Za-z!?/]", src, re.M) is None, src
+    shown = src.replace("\\", "").replace("&lt;", "<")
+    for line in snippet.replace("\\", "").split("\n"):
+        assert line.strip() in shown, line
