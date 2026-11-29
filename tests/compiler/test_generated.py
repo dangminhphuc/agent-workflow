@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List
+from typing import Callable, Dict, List
+
+import pytest
 
 from conftest import codes_at, mutate
 
@@ -154,9 +156,27 @@ def test_generated_stale(minimal_root: Path) -> None:
     assert ("G001", GEN, 1) in codes_at(check_generated(itf, minimal_root))
 
 
-def test_generated_crlf_is_stale(minimal_root: Path) -> None:
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda t: t.replace("\n", "\r\n"),
+        lambda t: "\ufeff" + t,
+        lambda t: "\ufeff" + t.replace("\n", "\r\n"),
+    ],
+    ids=["crlf", "bom", "bom-crlf"],
+)
+def test_generated_crlf_bom_not_stale(minimal_root: Path, change: Callable[[str], str]) -> None:
+    """Controller ruling (spec §11): the generated page is read normalised like every input,
+    so a checkout that turned it into CRLF or added a BOM is not G001. (Replaces the earlier
+    test that treated CRLF as stale.)"""
     itf = load(minimal_root)
-    write_generated(minimal_root, render_overview(itf).replace("\n", "\r\n"))
+    write_generated(minimal_root, change(render_overview(itf)))
+    assert check_generated(itf, minimal_root) == []
+
+
+def test_generated_real_change_still_stale(minimal_root: Path) -> None:
+    itf = load(minimal_root)
+    write_generated(minimal_root, render_overview(itf).replace("\n", "\r\n", 3) + "x\r\n")
     assert ("G001", GEN, 1) in codes_at(check_generated(itf, minimal_root))
 
 

@@ -5,7 +5,7 @@ from typing import Callable, List, Optional
 
 from ..diagnostics import Diagnostic, diag, sort_diags
 from ..generated import render_overview
-from ..load import GENERATED
+from ..load import GENERATED, read_text
 from ..model import Interface
 from . import flow, length, refs, values
 
@@ -28,10 +28,11 @@ ALL_CHECKS: List[Check] = [
 
 def check_generated(iface: Interface, root: Path) -> List[Diagnostic]:
     """G001: `generated/overview.md` under `root` is missing or differs from render_overview.
-    Not in ALL_CHECKS: it reads the disk."""
+    Not in ALL_CHECKS: it reads the disk. Read normalised like every input (no BOM, LF, NFC),
+    so a checkout's line endings alone never make it stale."""
     shown = iface.root + "/" + GENERATED if iface.root else GENERATED
     try:
-        current: Optional[str] = (root / GENERATED).read_bytes().decode("utf-8")
+        current: Optional[str] = read_text(root / GENERATED)
     except FileNotFoundError:
         return [diag("G001", shown, 1, detail="file không có, chạy generate")]
     except UnicodeDecodeError as e:

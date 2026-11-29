@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import shutil
+import unicodedata
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
+
+import pytest
 
 from conftest import codes_at, mutate
 
+from aw_compiler.checks import run_checks
+from aw_compiler.contract import build_contract, dump_json
 from aw_compiler.diagnostics import Diagnostic
-from aw_compiler.load import load_interface
+from aw_compiler.load import load_interface, normalise_text
 from aw_compiler.model import Interface
 
 REPO = Path(__file__).resolve().parents[2]
@@ -102,10 +107,17 @@ def test_missing_root(tmp_path: Path) -> None:
 
 
 def test_non_utf8_file(minimal_root: Path) -> None:
-    (minimal_root / "invariants.md").write_bytes(b"# Invariants\n\n\xff\xfe\n")
+    """The failing line is reported, not line 1."""
+    (minimal_root / "invariants.md").write_bytes(b"# Invariants\n\nok \xff\xfe\n")
     itf, diags = load(minimal_root)
     assert itf is None
-    assert ("P001", "invariants.md", 1) in codes_at(diags)
+    assert ("P001", "invariants.md", 3) in codes_at(diags)
+
+
+def test_non_utf8_file_crlf_line(minimal_root: Path) -> None:
+    (minimal_root / "invariants.md").write_bytes(b"# Invariants\r\n\r\n\r\nx\xff\r\n")
+    itf, diags = load(minimal_root)
+    assert ("P001", "invariants.md", 4) in codes_at(diags)
 
 
 def test_duplicate_cap_still_built(minimal_root: Path) -> None:
@@ -131,3 +143,43 @@ def test_display_root_used_verbatim(tmp_path: Path) -> None:
     itf, diags = load_interface(root, display_root="x/y")
     assert diags == [] and itf is not None
     assert itf.stages[0].path == "x/y/stages/00-start.md"
+
+
+def _rewrite_all(root: Path, change: Callable[[str], bytes]) -> None:
+    for path in sorted(root.rglob("*.md")):
+        path.write_bytes(change(path.read_text(encoding="utf-8")))
+
+
+def _contract_of(root: Path) -> str:
+    itf, diags = load(root)
+    assert diags == [] and itf is not None, diags
+    assert run_checks(itf) == []
+    return dump_json(build_contract(itf))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda t: t.replace("\n", "\r\n").encode("utf-8"),
+        lambda t: t.replace("\n", "\r").encode("utf-8"),
+        lambda t: b"\xef\xbb\xbf" + t.encode("utf-8"),
+        lambda t: unicodedata.normalize("NFD", t).encode("utf-8"),
+        lambda t: b"\xef\xbb\xbf" + unicodedata.normalize("NFD", t).replace("\n", "\r\n").encode("utf-8"),
+    ],
+    ids=["crlf", "lone-cr", "bom", "nfd", "all"],
+)
+def test_input_normalised_on_read(
+    minimal_root: Path, tmp_path: Path, change: Callable[[str], bytes]
+) -> None:
+    """Controller ruling: BOM, CRLF / lone CR and NFD input load clean, same contract as LF NFC."""
+    expected = _contract_of(minimal_root)
+    other = tmp_path / "other"
+    shutil.copytree(minimal_root, other)
+    _rewrite_all(other, change)
+    assert _contract_of(other) == expected
+
+
+def test_normalise_text() -> None:
+    assert normalise_text("﻿a\r\nb\rc\n") == "a\nb\nc\n"
+    assert normalise_text(unicodedata.normalize("NFD", "Khái niệm")) == "Khái niệm"
+    assert normalise_text("a﻿b") == "a﻿b"  # only a leading BOM is stripped

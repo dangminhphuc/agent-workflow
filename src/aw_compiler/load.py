@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -19,6 +20,26 @@ STAGES = "stages"
 GENERATED = "generated/overview.md"
 
 _STAGE_NO = re.compile(r"^(\d{2})-")
+
+
+def normalise_text(text: str) -> str:
+    """Controller ruling (spec §11): a leading BOM is dropped, CRLF and lone CR become LF, NFC.
+    An editor's encoding choices then never change what the compiler sees."""
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return unicodedata.normalize("NFC", text)
+
+
+def decode_error_line(data: bytes, err: UnicodeDecodeError) -> int:
+    """1-based line of the first undecodable byte, counting line breaks like normalise_text."""
+    prefix = data[: err.start].replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return prefix.count(b"\n") + 1
+
+
+def read_text(path: Path) -> str:
+    """Bytes of `path` decoded as UTF-8 and normalised; raises OSError / UnicodeDecodeError."""
+    return normalise_text(path.read_bytes().decode("utf-8"))
 
 
 def load_interface(root: Path, display_root: str) -> Tuple[Optional[Interface], List[Diagnostic]]:
@@ -47,12 +68,15 @@ def load_interface(root: Path, display_root: str) -> Tuple[Optional[Interface], 
             diags.append(diag("P010", shown(rel), 1, detail="file " + rel))
             return None
         try:
-            return (root / rel).read_bytes().decode("utf-8")
-        except UnicodeDecodeError as e:
-            diags.append(diag("P001", shown(rel), 1, detail="không đọc được UTF-8 (%s)" % e.reason))
-            return None
+            data = (root / rel).read_bytes()
         except OSError as e:
             diags.append(diag("P001", shown(rel), 1, detail="không đọc được file (%s)" % e.strerror))
+            return None
+        try:
+            return normalise_text(data.decode("utf-8"))
+        except UnicodeDecodeError as e:
+            line = decode_error_line(data, e)
+            diags.append(diag("P001", shown(rel), line, detail="không đọc được UTF-8 (%s)" % e.reason))
             return None
 
     ok = True
