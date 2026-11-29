@@ -66,6 +66,16 @@ def test_overview_missing_diagram(minimal_root: Path) -> None:
     assert ("O004", 12) in at(minimal_root)
 
 
+def test_overview_empty_diagram(minimal_root: Path) -> None:
+    mutate(minimal_root, REL, "```\nstart ─▶ finish\n  ▲         │\n  └─────────┘\n```\n", "```\n```\n")
+    assert ("O004", 12) in at(minimal_root)
+
+
+def test_overview_blank_diagram(minimal_root: Path) -> None:
+    mutate(minimal_root, REL, "```\nstart ─▶ finish\n  ▲         │\n  └─────────┘\n```\n", "```\n  \n\n```\n")
+    assert ("O004", 12) in at(minimal_root)
+
+
 def test_overview_table_in_prose(minimal_root: Path) -> None:
     mutate(
         minimal_root,

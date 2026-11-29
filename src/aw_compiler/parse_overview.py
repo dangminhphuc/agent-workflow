@@ -120,6 +120,8 @@ def _flow(
             stray(path, b, where, diags)
     if diagram is None:
         diags.append(diag("O004", path, sec.heading.line, detail=where))
+    elif not diagram.text.strip():
+        diags.append(diag("O004", path, sec.heading.line, detail=where + ", khối code rỗng"))
     if found is None:
         diags.append(diag("P013", path, sec.heading.line, detail=where + ", bảng"))
         return diagram, []
