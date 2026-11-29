@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3a: người duyệt spec `docs/specs/SP3a-data.md` (quyết định nền D-073); duyệt xong thì quyết có cần plan cho 3a không, rồi sang SP3b. Còn nợ hai đề xuất sửa interface ở `docs/decisions.md` § SP3 — chờ trình (đầu vào thêm: § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+Spec SP3a đã duyệt (D-074). Bước tiếp theo: người quyết SP3a có cần plan riêng không (agent đề xuất không), rồi trình hai đề xuất sửa interface ở `docs/decisions.md` § SP3 — chờ trình, rồi brainstorm SP3b (đầu vào: `docs/specs/SP3a-data.md` §8, `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 
@@ -14,7 +14,7 @@ SP3a: người duyệt spec `docs/specs/SP3a-data.md` (quyết định nền D-0
 | SP7 | Chọn lại tính năng của v1        | xong | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
-| SP3a | ↳ Dữ liệu                       | spec chờ duyệt | `docs/specs/SP3a-data.md` | —    |
+| SP3a | ↳ Dữ liệu                       | đang làm     | `docs/specs/SP3a-data.md` | —    |
 | SP3b | ↳ Vòng chạy                     | chưa bắt đầu | —    | —    |
 | SP3c | ↳ Repo đích                     | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |

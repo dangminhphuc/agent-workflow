@@ -1,6 +1,6 @@
 # SP3a — Dữ liệu của quy trình trong repo đích
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-067…D-073 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-074). Quyết định nền: D-067…D-073 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 
 ## 1. Mục tiêu và vì sao
 

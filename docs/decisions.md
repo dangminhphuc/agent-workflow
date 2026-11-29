@@ -985,6 +985,12 @@ Phương án đầy đủ và cái giá từng mục: `docs/specs/SP3a-proposals
 - D8: phiên bản của thay đổi là dấu vân tay mọi file git theo dõi trừ thư mục artifact, kèm điểm xuất phát; work item
   ghi cả nhánh đích do người chọn; kéo nhánh đích vào nhánh của việc là đổi điểm xuất phát. Loại: mã commit đầu nhánh.
 
+### D-074 — Người duyệt spec SP3a (2026-11-29)
+- Duyệt `docs/specs/SP3a-data.md` nguyên văn, gồm 10 quyết định agent tự đặt ở §7.
+- Builder check do agent tự đọc (phiên không chạy thêm agent khi người không yêu cầu); không còn câu hỏi cho người. Đã
+  đối chiếu bằng máy: mọi mã capability và invariant của `interface/` đều được nhắc trong spec — phép đối chiếu này
+  không chứng minh dữ liệu cho từng luật đã đủ.
+
 ## Đang mở
 
 ### SP3 — chờ trình
