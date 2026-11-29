@@ -1114,6 +1114,13 @@ Người chốt theo đề xuất của agent. Phương án đã loại: `docs/s
 ### D-089 — Người duyệt plan SP4a (2026-11-29)
 - Duyệt `docs/plans/SP4a-core.md` ở commit `c0109a8`: 11 task. Cách chạy chưa chọn.
 
+### D-090 — Người chọn: nới bộ quét secret, che số điện thoại sau dấu phẩy (2026-11-29)
+- Chọn A: giá trị trần chứa `(` hoặc `[`, là tên nối bằng dấu chấm, hoặc chỉ gồm `_` và chữ cái một kiểu thì không
+  phải secret; thêm chỗ giữ chỗ `{tên}`, `$TÊN`, `%s`, `%(tên)s`. Lý do: luật cũ chặn nhầm mã bình thường mà không cho
+  bỏ qua. Cái giá: secret viết trần đúng các dạng đó sẽ lọt. Chuỗi băm dưới tên có `token` vẫn bị chặn.
+- Số điện thoại đứng sau `số,` được che; chấp nhận thỉnh thoảng che nhầm số thập phân viết bằng dấu phẩy.
+- Sửa spec 4a §5.4 và spec 3c §5.4.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

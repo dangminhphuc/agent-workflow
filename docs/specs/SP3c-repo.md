@@ -138,7 +138,8 @@ Bảng `Commands`: `Stage` (`implement`, `verify`, `deploy`), `Kind`, `Command`,
 `gitleaks:allow`, `trivy:ignore`, `checkov:skip`, `hadolint ignore`, `\.only\(`, `\.skip\(`, `\bf(it|describe)\(`,
 `\bx(it|describe|test)\(`, `@Disabled`, `@Ignore`, `pytest\.mark\.(skip|xfail)`, `t\.Skip\(`, `#\[ignore`.
 
-**Che dữ liệu cá nhân:** địa chỉ email; số điện thoại Việt Nam (`0` hoặc `+84` và 9 chữ số); số 12 chữ số (căn cước);
+**Che dữ liệu cá nhân:** địa chỉ email; số điện thoại Việt Nam (`0` hoặc `+84` và 9 chữ số; che cả khi đứng sau dấu phẩy
+sau một số, D-090); số 12 chữ số (căn cước);
 số thẻ 13–19 chữ số qua kiểm Luhn. Che thừa thì người sửa mẫu trong lời khai; agent vẫn tự đánh dấu chỗ khác.
 
 **Danh mục bảo mật** (từ v1):

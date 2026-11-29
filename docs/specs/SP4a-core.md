@@ -131,8 +131,12 @@ trần lỗi, commit: spec 3b §5.3, §5.7, §5.8.
 ### 5.4 Quét secret và che dữ liệu cá nhân
 
 - Mẫu secret: khối khoá riêng PEM/OpenSSH; mã truy cập có tiền tố rõ của AWS, GitHub, Slack, Google, Stripe; JWT; mật
-  khẩu nằm trong URL; phép gán cho tên chứa `password`, `passwd`, `secret`, `token`, `api_key` với giá trị từ 8 ký tự
-  và entropy từ 3,0 bit mỗi ký tự, trừ chỗ giữ chỗ (`<…>`, `${…}`, `***`, dấu che).
+  khẩu nằm trong URL; phép gán (`=` hay `:`, không tính phép so sánh) cho tên chứa `password`, `passwd`, `secret`,
+  `token`, `api_key` (cả `apikey`, `api-key`) với giá trị từ 8 ký tự và entropy từ 3,0 bit mỗi ký tự, trừ chỗ giữ chỗ
+  (`<…>`, `${…}`, `{tên}`, `$TÊN`, `%s`, `%(tên)s`, `***`, dấu che).
+- Giá trị **không đặt trong ngoặc kép hay nháy** không phải secret khi nó chứa `(` hoặc `[`, là các tên nối bằng dấu
+  chấm, hoặc chỉ gồm `_` và chữ cái một kiểu (toàn thường hoặc toàn hoa). Giá trị trong ngoặc không được miễn
+  (D-090). Chấp nhận lọt secret viết trần đúng các dạng đó.
 - Kết quả chỉ nêu file, dòng, loại; **không bao giờ** in giá trị, kể cả trong thông báo lỗi.
 - Bản chữ nguồn: bỏ cả đoạn, thêm `NOTICE`. File khác: không ghi gì, báo lỗi.
 - Che dữ liệu cá nhân: mẫu của lời khai (mặc định spec 3c §5.4) và chỗ `{{pii: …}}`; chỉ áp cho nguồn; theo `Masking`.
