@@ -1,6 +1,6 @@
 # SP2 — Trình biên dịch interface
 
-- Trạng thái: đã duyệt (2026-11-28, D-063)
+- Trạng thái: đã duyệt (2026-11-28, D-063); SP2 xong (2026-11-29, D-065)
 - Ngày: 2026-11-28
 - Quyết định liên quan: D-005, D-006, D-011…D-014, D-016 (khuôn và luật kiểm), D-061…D-063 trong `docs/decisions.md`;
   khuôn hiện hành ở `docs/specs/SP1-interface.md` §4–§5. File này là **bản hiện hành** cho SP2.

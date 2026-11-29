@@ -860,7 +860,23 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Duyệt: `docs/plans/SP2-compiler.md` (12 task, 46 mã lỗi), sau một lượt rà phiên trắng (4 MAJOR, 8 MINOR, agent đã sửa).
 - Thực thi: subagent-driven (mỗi task một agent mới làm, một agent mới rà).
 
+### D-065 — SP2 xong; hoãn lỗi chú thích `<!--` (2026-11-29)
+- Xong: `src/aw_compiler/` (12 task theo plan), `interface/generated/overview.md`, CI Python 3.9 và 3.x xanh (commit
+  `0f08304`). Đã rà từng task, rà toàn nhánh và một lượt sửa. Không file người viết nào trong `interface/` bị sửa.
+- Chọn (người quyết): đóng SP2 ngay, không sửa phát hiện còn lại. Đã loại: chặn mọi `<!--` ngoài khối code và cặp backtick
+  trước khi đóng (agent đề xuất).
+- Hệ quả: xem § Đang mở, "Còn lại của SP2". `ubuntu-latest` không còn Python 3.9 nên CI ghim `ubuntu-24.04`.
+- Agent quyết trong lúc làm, đã ghi ở spec §11 hoặc trình người: chuẩn hoá BOM/CRLF/NFC khi đọc; `—` bị chặn ở Artifact
+  (Input, capability) và `Checked at`; artifact lặp trong bảng Input là lỗi.
+- Tiếp: brainstorm SP3.
+
 ## Đang mở
+
+### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
+- Chú thích `<!-- … -->` thụt đầu dòng mở một khối mới, đứng đầu một gạch, nằm giữa dòng hay trong ô bảng vẫn qua `check`
+  và vào `contract.json`. `interface/` hiện không có trường hợp nào.
+- `derive.py` coi giá trị `Required` thứ ba là "không bắt buộc" trong `generated/` (luật X001 báo trước, `contract` dừng).
+- Test còn lỏng: một khẳng định dòng lỗi ở `test_cli`; test phủ mã lỗi đếm mọi lần nhắc; tất định chỉ thử một hash seed.
 
 ### Ứng viên SP7 (ghi khi viết trang, chưa quyết)
 - (→ D-031) Mode 2 chống neo của v1 (rủi ro cao → người duyệt phác quyết định trước, agent chỉ phản biện); cần thêm khái niệm mức rủi ro.

@@ -176,7 +176,7 @@ Mẫu thông báo nhận `**kw` tuỳ mã; test truyền thừa kw không lỗi 
 - [x] **Step 4: Viết** `codes.py`, `diagnostics.py`.
 - [x] **Step 5: Chạy** pytest → PASS; `.venv/bin/mypy` → `Success`.
 - [x] **Step 6: CI sớm.** Tạo `.github/workflows/compiler.yml`: `on: [push, pull_request]`; `ubuntu-latest`, matrix `python-version: ["3.9", "3.x"]`; bước checkout, setup-python, `pip install -r requirements-dev.txt -e .`, `pytest`, `mypy`. (Task 12 thêm bước `check`.)
-- [ ] **Step 7: Commit** `feat(compiler): khung gói, bảng mã lỗi, Diagnostic`, push, rồi `gh run watch` (hoặc `gh run list --branch v2 -L 1`) → cả hai job xanh. Job 3.9 đỏ vì phiên bản công cụ → sửa ghim trước khi sang Task 2.
+- [x] **Step 7: Commit** `feat(compiler): khung gói, bảng mã lỗi, Diagnostic`, push, rồi `gh run watch` (hoặc `gh run list --branch v2 -L 1`) → cả hai job xanh. Job 3.9 đỏ vì phiên bản công cụ → sửa ghim trước khi sang Task 2.
 
 ---
 
@@ -468,4 +468,4 @@ Mục trang stage theo thứ tự: `Definition` (chỉ đoạn văn), `Input` (m
 - [x] **Step 4: Test** `test_real_interface.py` (chạy trên `Path(__file__).parents[2] / "interface"`): `test_real_check_clean` (không lỗi chặn, kể cả G001); `test_real_counts` (hợp đồng có 8 stage, 18 invariant, 5 job type — số liệu lúc viết spec; người sửa interface thì sửa số này cùng commit); `test_real_deterministic` (hai lần `dump_json(build_contract)` và `render_overview` cùng byte).
 - [x] **Step 5: CI** thêm bước `python -m aw_compiler check --root interface` vào `.github/workflows/compiler.yml` (tạo ở Task 1).
 - [x] **Step 6: Kiểm xong (spec §13):** `.venv/bin/pytest` toàn bộ PASS; `.venv/bin/mypy` `Success`; `check` mã thoát 0; `contract --out /tmp/…/contract.json` sinh được.
-- [ ] **Step 7: Ghi nhận:** `docs/decisions.md` thêm D-NNN "SP2 xong" (liệt kê sửa đổi `interface/` nếu có); spec trạng thái `xong`; `PROGRESS.md` SP2 `xong`, Bước tiếp theo: brainstorm SP3. Commit `docs: SP2 xong`, push; xem CI trên GitHub chạy xanh (`gh run list --branch v2 -L 1`).
+- [x] **Step 7: Ghi nhận:** `docs/decisions.md` thêm D-NNN "SP2 xong" (liệt kê sửa đổi `interface/` nếu có); spec trạng thái `xong`; `PROGRESS.md` SP2 `xong`, Bước tiếp theo: brainstorm SP3. Commit `docs: SP2 xong`, push; xem CI trên GitHub chạy xanh (`gh run list --branch v2 -L 1`).

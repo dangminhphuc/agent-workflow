@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP2: 12 task xong, đã rà, CI xanh (Python 3.9 và 3.x, commit `0f08304`). Còn một lỗi để người quyết: dòng `<!--` thụt đầu mở một khối mới, hay gạch mở bằng `<!--`, vẫn lọt vào `contract.json`. Quyết xong → làm nốt Task 1 Step 7 và Task 12 Step 7 của `docs/plans/SP2-compiler.md` (ghi quyết định "SP2 xong", trạng thái spec, đánh dấu `xong`), rồi brainstorm SP3.
+SP2 đã xong (D-061…D-065). Bước tiếp theo: brainstorm SP3 (đầu vào: `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy mô tả ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 
@@ -12,7 +12,7 @@ SP2: 12 task xong, đã rà, CI xanh (Python 3.9 và 3.x, commit `0f08304`). Cò
 |-----|----------------------------------|--------------|------|------|
 | SP1 | Định nghĩa interface SDLC        | xong         | `docs/specs/SP1-interface.md` | `docs/plans/SP1-interface.md` |
 | SP7 | Chọn lại tính năng của v1        | xong | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
-| SP2 | Trình biên dịch interface        | đang làm | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
+| SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
 | SP3 | Mô hình làm việc của agent       | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
