@@ -1,7 +1,8 @@
 """Spec SP4a §5.1: every git operation of the engine goes through here.
 
-No repo hook and no fsmonitor program runs under these calls: the engine runs only declared commands
-and git (spec SP3b §5.9), and a hook script in the repo is a file the agent can edit.
+No hook (a script or one defined in config) and no fsmonitor program runs under these calls: the
+engine runs only declared commands and git (spec SP3b §5.9), and a hook in the repo is something the
+agent can edit. Replace refs are ignored: a commit holds what it holds.
 
 Paths given to and returned by `Git` are relative to the top of the working tree, use `/`, and are
 taken literally (no glob, no pathspec magic).
@@ -10,13 +11,16 @@ taken literally (no glob, no pathspec magic).
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import List, Optional, Sequence, Tuple
 
-# inherited from a hook or a shell, any of these would point git away from `root`
-_REDIRECTS = (
+# inherited from a hook or a shell, these would point git away from `root`, change how it reads
+# paths, or make `git config` read one other file
+_DROPPED = (
     "GIT_DIR",
     "GIT_WORK_TREE",
     "GIT_COMMON_DIR",
@@ -24,22 +28,73 @@ _REDIRECTS = (
     "GIT_OBJECT_DIRECTORY",
     "GIT_NAMESPACE",
     "GIT_PREFIX",
+    "GIT_LITERAL_PATHSPECS",
+    "GIT_GLOB_PATHSPECS",
+    "GIT_NOGLOB_PATHSPECS",
+    "GIT_ICASE_PATHSPECS",
+    "GIT_CONFIG",
 )
 _ENGINE_DIR = ".aw/"
+# githooks(5)
+_HOOK_EVENTS = """
+    applypatch-msg pre-applypatch post-applypatch pre-commit pre-merge-commit prepare-commit-msg commit-msg
+    post-commit pre-rebase post-checkout post-merge pre-push pre-receive update proc-receive post-receive
+    post-update reference-transaction push-to-checkout pre-auto-gc post-rewrite sendemail-validate
+    fsmonitor-watchman p4-changelist p4-prepare-changelist p4-post-changelist p4-pre-submit post-index-change
+""".split()
+_FALSE_VARIABLE = "AW_GIT_FALSE"
+_OBJECT_ID = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
+_PSEUDO_REF = re.compile(r"@|[A-Z_]*HEAD")
+_REF_SUFFIX = re.compile(r"[~^:]|@\{")
 
 
 class GitError(Exception):
     """git could not run, or refused."""
 
 
+@lru_cache(maxsize=None)
+def _program() -> str:
+    """The absolute path of git, looked up once.
+
+    Only absolute `PATH` entries count: Windows would otherwise run a `git.exe` lying in the current
+    directory, which in a repo is a file anyone working there can create.
+    """
+    name = "git.exe" if os.name == "nt" else "git"
+    for entry in os.environ.get("PATH", os.defpath).split(os.pathsep):
+        if os.name == "nt":
+            entry = entry.strip('"')
+            if not os.path.splitdrive(entry)[0]:  # `\dir` is relative to the current drive
+                continue
+        candidate = os.path.join(entry, name)
+        if os.path.isabs(entry) and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    raise GitError("không tìm thấy git trong các thư mục tuyệt đối của PATH")
+
+
 def _settings() -> List[str]:
-    """The `-c` options of every invocation; they win over any config file."""
+    """The options of every invocation; they win over any config file."""
     if not sys.executable:  # an empty hooksPath would send git looking for hooks in `/`
         raise GitError("không chạy được git: không biết đường dẫn trình thông dịch Python để tắt hook")
     # hooksPath is this interpreter: a regular file on every OS, so no hook can exist "inside" it and
     # nobody can create one (unlike a directory name, or `/dev/null` as Windows would read it)
-    settings = ("core.quotepath=off", "core.hooksPath=" + sys.executable, "core.fsmonitor=false")
-    return [arg for setting in settings for arg in ("-c", setting)]
+    settings = [
+        "core.quotepath=off",
+        "core.hooksPath=" + sys.executable,
+        "core.fsmonitor=false",
+        "gc.auto=0",
+        "maintenance.auto=false",
+    ]
+    # hooks defined in config, by event (git >= 2.55; older ones ignore this): a second net under
+    # the switching off by name, for a hook that the listing did not see
+    settings += ["hook.%s.enabled=false" % event for event in _HOOK_EVENTS]
+    return ["--no-replace-objects", *(arg for setting in settings for arg in ("-c", setting))]
+
+
+def _switch_off(hook: str) -> List[str]:
+    key = "hook.%s.enabled" % hook
+    if "=" in hook:  # `-c` cuts at the first `=`, `--config-env` at the last
+        return ["--config-env=%s=%s" % (key, _FALSE_VARIABLE)]
+    return ["-c", key + "=false"]
 
 
 def _literal(paths: Sequence[str]) -> List[str]:
@@ -56,11 +111,12 @@ class Git:
         """The standard output of `git <args>`; bytes that are not UTF-8 survive as surrogates."""
         return self._checked(args).decode("utf-8", "surrogateescape")
 
-    def _call(self, args: Sequence[str]) -> "subprocess.CompletedProcess[bytes]":
-        env = {k: v for k, v in os.environ.items() if k not in _REDIRECTS}
+    def _spawn(self, options: Sequence[str], args: Sequence[str]) -> "subprocess.CompletedProcess[bytes]":
+        env = {k: v for k, v in os.environ.items() if k not in _DROPPED}
+        env[_FALSE_VARIABLE] = "false"
         try:
             return subprocess.run(
-                ["git", *_settings(), *args],
+                [_program(), *_settings(), *options, *args],
                 cwd=str(self.root),
                 env=env,
                 stdin=subprocess.DEVNULL,  # git must not eat what the person is about to type
@@ -68,6 +124,19 @@ class Git:
             )
         except OSError as e:
             raise GitError("không chạy được git ở %s: %s" % (self.root, e)) from e
+
+    def _call(self, args: Sequence[str]) -> "subprocess.CompletedProcess[bytes]":
+        return self._spawn(self._configured_hooks_off(), args)
+
+    def _configured_hooks_off(self) -> List[str]:
+        """Switch off, by name, every hook the config defines now."""
+        args = ("config", "-z", "--name-only", "--get-regexp", r"^hook\..*\.(command|event)$")
+        proc = self._spawn((), args)
+        if proc.returncode not in (0, 1):  # 1: none
+            raise self._failure(args, proc)
+        keys = proc.stdout.decode("utf-8", "surrogateescape").split("\0")
+        names = {key[len("hook.") : key.rfind(".")] for key in keys if key}
+        return [option for name in sorted(names) for option in _switch_off(name)]
 
     def _failure(self, args: Sequence[str], proc: "subprocess.CompletedProcess[bytes]") -> GitError:
         said = (proc.stderr.strip() or proc.stdout.strip()).decode("utf-8", "replace")
@@ -83,11 +152,25 @@ class Git:
         """The entries of a `-z` listing."""
         return [name for name in self.run(*args).split("\0") if name]
 
+    def _full_name(self, ref: str) -> str:
+        """`ref` with a leading branch name spelled out, so that no tag or `refs/<name>` shadows it."""
+        suffix = _REF_SUFFIX.search(ref)
+        name = ref[: suffix.start()] if suffix else ref
+        if not name or name.startswith("refs/") or _OBJECT_ID.fullmatch(name) or _PSEUDO_REF.fullmatch(name):
+            return ref
+        args = ("show-ref", "--verify", "--quiet", "refs/heads/" + name)
+        proc = self._call(args)
+        if proc.returncode == 1:  # no such branch
+            return ref
+        if proc.returncode != 0:
+            raise self._failure(args, proc)
+        return "refs/heads/" + ref
+
     def head(self, ref: str) -> Optional[str]:
         """The commit `ref` points at; None when there is no such commit (an unborn HEAD included)."""
         if ref.startswith("-"):
             return None
-        args = ("rev-parse", "--verify", "--quiet", ref + "^{commit}")
+        args = ("rev-parse", "--verify", "--quiet", self._full_name(ref) + "^{commit}")
         proc = self._call(args)
         if proc.returncode == 1:
             return None
@@ -100,7 +183,7 @@ class Git:
         commit = self.head(ref)
         if commit is None or not path:
             return None
-        for entry in self._names("ls-tree", "-z", "--full-tree", commit, "--", path):
+        for entry in self._names("ls-tree", "-z", "--full-tree", commit, "--", *_literal([path])):
             meta, name = entry.split("\t", 1)
             _, kind, blob = meta.split(" ")
             if name == path and kind == "blob":
@@ -112,7 +195,7 @@ class Git:
         commit = self.head(ref)
         if commit is None:
             return []
-        only = ["--", prefix] if prefix else []
+        only = ["--", *_literal([prefix])] if prefix else []
         return sorted(self._names("ls-tree", "-r", "-z", "--name-only", "--full-tree", commit, *only))
 
     def branches(self, pattern: str) -> List[str]:
@@ -167,7 +250,15 @@ class Git:
 
     def add_worktree(self, path: Path, branch: str, start: str) -> None:
         """A new worktree at `path`, on the new branch `branch` made at `start`."""
-        self._checked(("worktree", "add", "--quiet", "--no-track", "-b", branch, "--", str(path), start))
+        start = self._full_name(start)
+        options = ("--quiet", "--no-checkout", "--no-track", "-b", branch)
+        self._checked(("worktree", "add", *options, "--", str(path), start))
+        try:
+            # filled from inside: config included only there may define hooks not visible from here
+            Git(self.root / path).run("reset", "--hard", "--quiet")
+        except GitError:
+            self._checked(("worktree", "remove", "--force", "--", str(path)))
+            raise
 
     def exclude(self, pattern: str) -> None:
         """Add `pattern` once to `info/exclude`, which all worktrees of the repo share."""

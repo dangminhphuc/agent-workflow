@@ -6,10 +6,11 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import List
+from typing import Any, Dict, Iterator, List, Tuple
 
 import pytest
 
+import aw.git
 from aw.git import Git, GitError
 
 from .conftest import init_repo
@@ -404,3 +405,251 @@ def test_unknown_interpreter_path_refuses(repo: Git, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(sys, "executable", "")
     with pytest.raises(GitError):
         repo.run("status")
+
+
+# --- hooks defined in config (git >= 2.54) ---
+
+# friendly names are free text: spaces, dots, non-ASCII and `=` (which `-c name=value` cannot carry)
+HOOK_NAMES = ("linter", "my hook.v2", "kiểm tra", "a=b")
+
+
+def record_git(monkeypatch: pytest.MonkeyPatch) -> List[Tuple[List[str], Dict[str, str]]]:
+    calls: List[Tuple[List[str], Dict[str, str]]] = []
+    real = subprocess.run
+
+    def run(argv: List[str], **kwargs: Any) -> "subprocess.CompletedProcess[bytes]":
+        calls.append((list(argv), dict(kwargs["env"])))
+        return real(argv, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    return calls
+
+
+def test_every_configured_hook_is_switched_off(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    included = repo.root / ".git" / "more"
+    included.write_bytes(b'[hook "included"]\n\tcommand = false\n')
+    repo.run("config", "include.path", "more")
+    for i, name in enumerate(HOOK_NAMES):
+        repo.run("config", "hook.%s.%s" % (name, "command" if i % 2 else "event"), "pre-commit")
+    calls = record_git(monkeypatch)
+    repo.run("status")
+    argv, env = calls[-1]
+    assert argv[-1] == "status"
+    for name in (*HOOK_NAMES, "included"):
+        key = "hook.%s.enabled" % name
+        if "=" in name:
+            option = next(a for a in argv if a.startswith("--config-env=" + key + "="))
+            assert env[option.rsplit("=", 1)[1]] == "false"
+        else:
+            assert argv[argv.index(key + "=false") - 1] == "-c"
+        # git itself reads the switch back as off
+        assert repo.run("config", "--get", key) == "false\n"
+
+
+@pytest.mark.parametrize("event", ["pre-commit", "post-checkout", "reference-transaction", "post-index-change"])
+def test_every_hook_event_is_switched_off(repo: Git, monkeypatch: pytest.MonkeyPatch, event: str) -> None:
+    # covers a hook that only a new worktree's config includes, which no listing made here can see
+    calls = record_git(monkeypatch)
+    repo.run("status")
+    assert "hook.%s.enabled=false" % event in calls[-1][0]
+
+
+def test_the_new_worktree_is_filled_with_its_own_hooks_off(
+    repo: Git, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # git 2.54 has no per-event switch, so the hooks must be listed from inside the new worktree
+    (repo.root / ".git" / "later.cfg").write_bytes(b'[hook "later"]\n\tevent = post-checkout\n\tcommand = false\n')
+    repo.run("config", "includeIf.onbranch:aw/x.path", "later.cfg")
+    calls = record_git(monkeypatch)
+    repo.add_worktree(tmp_path / "wt", "aw/x", "HEAD")
+    added = next(argv for argv, _ in calls if "worktree" in argv)
+    assert "--no-checkout" in added and "hook.later.enabled=false" not in added
+    filled = next(argv for argv, _ in calls if "reset" in argv)
+    assert "hook.later.enabled=false" in filled
+    assert (tmp_path / "wt" / "README.md").read_bytes() == b"repo\n"
+
+
+def test_a_worktree_that_cannot_be_filled_is_removed(repo: Git, tmp_path: Path) -> None:
+    put(repo, ".gitattributes", b"README.md filter=broken\n")
+    repo.commit([".gitattributes"], "attributes")
+    repo.run("config", "filter.broken.smudge", "false")
+    repo.run("config", "filter.broken.required", "true")
+    with pytest.raises(GitError):
+        repo.add_worktree(tmp_path / "wt", "aw/x", "HEAD")
+    assert not (tmp_path / "wt").exists()
+
+
+def git_version() -> Tuple[int, int]:
+    words = subprocess.run(["git", "--version"], capture_output=True, encoding="utf-8", check=True).stdout.split()
+    major, minor = words[2].split(".")[:2]
+    return int(major), int(minor)
+
+
+@pytest.mark.skipif(git_version() < (2, 54), reason="hook khai trong config có từ git 2.54")
+@pytest.mark.parametrize("where", ["config", "new-worktree-include"])
+def test_configured_hooks_do_not_run(repo: Git, tmp_path: Path, where: str) -> None:
+    marker = tmp_path / "ran"
+    config = repo.root / ".git" / "hooks.cfg"
+    sections = []
+    for i, name in enumerate((*HOOK_NAMES, "last")):
+        events = "".join("\tevent = %s\n" % e for e in HOOKS)
+        sections.append('[hook "%s"]\n\tcommand = "echo %d >> \'%s\'; :"\n%s' % (name, i, marker.as_posix(), events))
+    config.write_bytes("".join(sections).encode())
+    key = "include.path" if where == "config" else "includeIf.onbranch:aw/x.path"
+    repo.run("config", key, "hooks.cfg")
+    use_everything(repo, tmp_path / "wt")
+    assert not marker.exists(), marker.read_text()
+
+    plain_git(repo, "config", "include.path", "hooks.cfg")
+    plain_git(repo, "commit", "-q", "--allow-empty", "-m", "control")
+    assert marker.exists()
+
+
+# --- which git runs ---
+
+
+@pytest.fixture
+def fresh_git_lookup() -> Iterator[None]:
+    aw.git._program.cache_clear()
+    yield
+    aw.git._program.cache_clear()
+
+
+def fake_git(directory: Path) -> None:
+    for name in ("git", "git.exe"):
+        put(Git(directory), name, b"#!/bin/sh\nexit 99\n")
+        os.chmod(directory / name, 0o755)
+
+
+def test_git_is_never_taken_from_a_relative_path_entry(
+    repo: Git, monkeypatch: pytest.MonkeyPatch, fresh_git_lookup: None
+) -> None:
+    fake_git(repo.root)
+    fake_git(repo.root / "bin")
+    monkeypatch.chdir(repo.root)
+    monkeypatch.setenv("PATH", os.pathsep.join(["", ".", "bin", os.environ["PATH"]]))
+    calls = record_git(monkeypatch)
+    assert repo.head("HEAD") is not None
+    program = Path(calls[-1][0][0])
+    assert program.is_absolute()
+    assert repo.root not in program.parents
+
+
+def test_git_is_resolved_once(repo: Git, monkeypatch: pytest.MonkeyPatch, fresh_git_lookup: None) -> None:
+    calls = record_git(monkeypatch)
+    repo.run("status")
+    monkeypatch.setenv("PATH", "")
+    repo.run("status")
+    assert calls[0][0][0] == calls[-1][0][0]
+
+
+def test_no_git_on_an_absolute_path_raises(
+    repo: Git, monkeypatch: pytest.MonkeyPatch, fresh_git_lookup: None
+) -> None:
+    fake_git(repo.root)
+    monkeypatch.chdir(repo.root)
+    monkeypatch.setenv("PATH", os.pathsep.join(["", "."]))
+    with pytest.raises(GitError, match="không tìm thấy git"):
+        repo.run("status")
+
+
+# --- replace refs, shadowed branch names, inherited switches ---
+
+
+def test_replace_refs_are_ignored(repo: Git) -> None:
+    put(repo, "f", b"true\n")
+    real = repo.commit(["f"], "real")
+    put(repo, "f", b"forged\n")
+    put(repo, "g")
+    forged = repo.commit(["f", "g"], "forged")
+    plain_git(repo, "replace", real, forged)
+    shown = subprocess.run(["git", "show", real + ":f"], cwd=str(repo.root), capture_output=True, check=True)
+    assert shown.stdout == b"forged\n"
+    assert repo.show(real, "f") == b"true\n"
+    assert repo.ls(real, "") == ["README.md", "f"]
+
+
+def two_commits(repo: Git) -> Tuple[str, str]:
+    """(an old commit, a newer one that adds `f`)."""
+    old = repo.head("HEAD")
+    assert old is not None
+    put(repo, "f", b"branch\n")
+    return old, repo.commit(["f"], "new")
+
+
+@pytest.mark.parametrize("shadow", ["refs/tags/aw/x", "refs/aw/x", "refs/tags/aw/x refs/aw/x"])
+def test_a_branch_name_means_the_branch(repo: Git, tmp_path: Path, shadow: str) -> None:
+    old, new = two_commits(repo)
+    repo.run("branch", "aw/x")
+    for ref in shadow.split():
+        repo.run("update-ref", ref, old)
+    assert repo.head("aw/x") == new
+    assert repo.head("aw/x~1") == old
+    assert repo.head("aw/x^") == old
+    assert repo.show("aw/x", "f") == b"branch\n"
+    assert repo.ls("aw/x", "f") == ["f"]
+    repo.add_worktree(tmp_path / "wt", "next", "aw/x")
+    assert Git(tmp_path / "wt").head("HEAD") == new
+
+
+def test_full_refs_hashes_and_remotes_keep_their_meaning(repo: Git) -> None:
+    old, new = two_commits(repo)
+    repo.run("update-ref", "refs/remotes/origin/x", old)
+    repo.run("update-ref", "refs/tags/v1", old)
+    # branches named like other things must not capture them
+    for name in (new, "HEAD"):
+        repo.run("update-ref", "refs/heads/" + name, old)
+    assert repo.head(new) == new
+    assert repo.head(new + "~1") == old
+    assert repo.head("HEAD") == new
+    assert repo.head("origin/x") == old
+    assert repo.head("refs/remotes/origin/x") == old
+    assert repo.head("refs/tags/v1") == old
+    assert repo.head("v1") == old
+    assert repo.head("refs/heads/main") == new
+    assert repo.head("main@{0}") == new
+
+
+def test_a_branch_pointing_nowhere_is_not_replaced_by_its_tag(repo: Git) -> None:
+    repo.run("tag", "broken")
+    (repo.root / ".git" / "refs" / "heads" / "broken").write_bytes(b"1" * 40 + b"\n")
+    with pytest.raises(GitError):
+        repo.head("broken")
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS", "GIT_CONFIG"],
+)
+def test_inherited_switches_are_dropped(repo: Git, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    monkeypatch.setenv(name, str(tmp_path / "elsewhere") if name == "GIT_CONFIG" else "1")
+    calls = record_git(monkeypatch)
+    put(repo, "a")
+    repo.commit(["a"], "a")
+    assert repo.ls("HEAD", "a") == ["a"]
+    assert repo.user() == ("Người Thử", "thu@example.invalid")
+    assert all(name not in env for _, env in calls)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows không cho dấu : trong tên file")
+def test_a_leading_colon_is_part_of_the_name(repo: Git) -> None:
+    put(repo, ":d/:f", b"colon\n")
+    repo.commit([":d/:f"], "colon")
+    assert repo.show("HEAD", ":d/:f") == b"colon\n"
+    assert repo.ls("HEAD", ":d") == [":d/:f"]
+    assert repo.ls("HEAD", ":d/:f") == [":d/:f"]
+
+
+def test_a_leading_colon_is_not_magic(repo: Git) -> None:
+    assert repo.show("HEAD", ":(top)README.md") is None
+    assert repo.ls("HEAD", ":(top)README.md") == []
+    assert repo.ls("HEAD", ":/") == []
+
+
+@pytest.mark.parametrize("setting", ["gc.auto=0", "maintenance.auto=false"])
+def test_no_background_maintenance(repo: Git, monkeypatch: pytest.MonkeyPatch, setting: str) -> None:
+    calls = record_git(monkeypatch)
+    repo.run("status")
+    argv = calls[-1][0]
+    assert argv[argv.index(setting) - 1] == "-c"
+
