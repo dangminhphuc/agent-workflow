@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3 chia ba phần (D-072); hướng chung đã chốt ở D-066…D-071, vấn đề ở `docs/specs/SP3-problems.md`. Bước tiếp theo: brainstorm SP3a (dữ liệu); sau 3a còn nợ đề xuất sửa interface cho việc rà lại phần đổi (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3 và § SP3 — chờ trình; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+SP3 chia ba phần (D-072); hướng chung đã chốt ở D-066…D-071, vấn đề ở `docs/specs/SP3-problems.md`. Bước tiếp theo: người chốt D1–D8 trong `docs/specs/SP3a-proposals.md` (đề xuất, chưa quyết), rồi viết spec SP3a; sau 3a còn nợ đề xuất sửa interface cho việc rà lại phần đổi (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3 và § SP3 — chờ trình; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 
@@ -63,5 +63,6 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
 - `docs/specs/SPn-<tên>.md` — spec từng dự án con.
 - `docs/plans/SPn-<tên>.md` — plan từng dự án con.
 - `docs/specs/SP3-problems.md` — danh mục vấn đề của SP3, cái nào ưu tiên (tham chiếu).
+- `docs/specs/SP3a-proposals.md` — đề xuất cho 3a, chờ chốt.
 - `interface/` — interface SDLC (SP1 xong, D-029).
 - v1 (tham chiếu): nhánh `main`, `/home/dangminhphuc/github/agent-workflow`.
