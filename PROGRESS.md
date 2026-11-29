@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3b: spec đã duyệt (D-081). Bước tiếp theo: người quyết SP3b có cần plan không (3a không cần, D-075), rồi brainstorm SP3c (đầu vào: spec 3a §8, spec 3b, `docs/decisions.md` § Chuyển cho SP3).
+SP3b xong (D-082). Bước tiếp theo: brainstorm SP3c (đầu vào: spec 3a §8, spec 3b, `docs/decisions.md` § Chuyển cho SP3; vấn đề 5, 20 ở `docs/specs/SP3-problems.md`).
 
 ## Dự án con
 
@@ -15,7 +15,7 @@ SP3b: spec đã duyệt (D-081). Bước tiếp theo: người quyết SP3b có 
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
-| SP3b | ↳ Vòng chạy                     | đang làm      | `docs/specs/SP3b-run.md` | chờ quyết    |
+| SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |

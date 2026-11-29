@@ -1046,6 +1046,12 @@ Agent rà lại phần tự đặt ở D-077 theo yêu cầu của người; ng�
 - Duyệt ở commit `362207d`: `docs/specs/SP3b-run.md`, gồm tám điều agent tự đặt (§7); câu thêm ở mục “Quyền theo stage”.
 - Agent đưa phần dữ liệu thêm (§5.15) vào spec 3a.
 
+### D-082 — SP3b xong, không lập plan (2026-11-29)
+- Phương án: (A) không cần plan — spec là sản phẩm của 3b; (B) plan viết bản mẫu gói cho agent và cho người.
+- Chọn: A (người chọn, theo đề xuất của agent), như D-075: lệnh, gói và bộ máy thuộc SP4; 3c còn có thể sửa vòng chạy.
+- Chấp nhận: vòng chạy chỉ được thử khi làm SP4.
+- Tiếp: brainstorm SP3c.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
