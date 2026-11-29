@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4a: plan đã duyệt (D-089). Bước tiếp theo: người chọn cách chạy (subagent-driven hay native), rồi làm Task 1 của `docs/plans/SP4a-core.md`.
+SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1. Bước tiếp theo: Task 2 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
 
 ## Dự án con
 
