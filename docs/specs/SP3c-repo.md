@@ -179,7 +179,7 @@ số thẻ 13–19 chữ số qua kiểm Luhn. Che thừa thì người sửa m�
 - Repo chưa có commit nào: commit cài đặt là commit đầu.
 - Cài đặt không phải việc: không stage, không artifact; quyền theo stage không áp. PR được người review như mọi PR.
 - **Engine:** `Engine` ghi phiên bản và mã băm của file `.pyz`, đọc ở điểm xuất phát; wrapper chỉ chạy file khớp mã băm.
-   Nâng là sửa mục đầu file qua PR; việc đang làm giữ engine cũ tới khi
+  Nâng là sửa mục đầu file qua PR; việc đang làm giữ engine cũ tới khi
   `aw sync` đưa điểm xuất phát mới vào, lúc đó người thấy trong gói xác nhận `plan`. Engine mới phải đọc được dữ liệu
   việc do engine cũ ghi (SP4).
 - **`Stage documents`:** gói của stage (spec 3b §5.4) nêu đường dẫn các tài liệu đó, đọc ở điểm xuất phát. Chúng là
