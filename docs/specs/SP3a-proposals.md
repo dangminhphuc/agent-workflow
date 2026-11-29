@@ -79,9 +79,9 @@ docs/aw/2026-11-29-khoa-tai-khoan/
 `delivery` có phần trước merge (đường lui, quyết định phát hành) đi cùng nhánh của việc; người merge, phiên bản đã
 merge, kết quả phát hành và `operational-feedback` chỉ có sau merge.
 
-- A. Máy commit thẳng vào nhánh chính. Thường bị luật bảo vệ nhánh chặn, và đưa thứ chưa ai merge vào nhánh chính.
+- A. Máy commit thẳng vào nhánh đích. Thường bị luật bảo vệ nhánh chặn, và đưa thứ chưa ai merge vào nhánh đích.
 - B. Mỗi việc thêm một PR nhỏ chỉ để ghi. Thêm một lần dừng cho mọi việc (trái D-070).
-- C. Nhánh ghi chép riêng (ví dụ `aw-records`), cùng cấu trúc thư mục, máy ghi và đẩy; không đụng nhánh chính.
+- C. Nhánh ghi chép riêng (ví dụ `aw-records`), cùng cấu trúc thư mục, máy ghi và đẩy; không đụng nhánh đích.
 - **Đề xuất: C.** Không thêm lần dừng. Máy đẩy, không phải agent (bảng quyền).
 - Cái giá: hồ sơ một việc nằm ở hai nơi; đây là cơ chế nhánh riêng đã không chọn ở D-068, nay chỉ dùng cho phần sau
   merge.
@@ -91,7 +91,13 @@ merge, kết quả phát hành và `operational-feedback` chỉ có sau merge.
 - B. Dấu vân tay của toàn bộ file git theo dõi, **trừ thư mục artifact**.
 - **Đề xuất: B**, kèm điểm xuất phát. Test, quét và rà chỉ chạy trên nội dung đã commit. Trước merge máy so dấu vân tay
   của nhánh với bản đã rà; sau merge ghi commit merge.
-- Kéo nhánh chính vào nhánh của việc = đổi điểm xuất phát: xác nhận lại ở `plan`, chạy lại test và quét, rà lại; nếu
+- **Nhánh đích** là nhánh việc này sẽ merge vào (`main`, `develop`, `release/*`…), không cố định. Work item ghi điểm
+  xuất phát và nhánh đích; người chọn ở `plan`, máy gợi ý, agent không tự chọn. Đưa `develop` về `main` để phát hành
+  nằm ngoài work item (trang `deploy`: gộp nhiều thay đổi vào một bản phát hành là việc ngoài quy trình).
+- Chỗ hở: interface định nghĩa “nhánh chính” là nhánh sản phẩm được xây từ đó, nên repo tách `develop` và `main` cần sửa
+  câu đó thành “nhánh đích của việc” (sửa interface, trình riêng).
+- Kéo nhánh đích vào nhánh của việc = đổi điểm xuất phát: xác nhận lại ở `plan`, chạy lại test và quét, rà lại; nếu
   không làm vậy, việc của người khác bị tính vào thay đổi này.
-- Cái giá: chỉ cập nhật theo nhánh chính cũng phải đi một vòng. Chi tiết vòng đó thuộc 3b. Nhánh chính đi tiếp mà không
-  kéo vào thì máy không kiểm được kết quả sau khi ghép với việc khác; phần đó thuộc CI của repo.
+- Cái giá: chỉ cập nhật theo nhánh đích cũng phải đi một vòng; repo bật luật “nhánh phải cập nhật trước khi merge” thì
+  gặp việc này thường xuyên. Chi tiết vòng đó thuộc 3b. Nhánh đích đi tiếp mà không kéo vào thì máy không kiểm được kết
+  quả sau khi ghép với việc khác; phần đó thuộc CI của repo.
