@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–3. Bước tiếp theo: Task 4 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
+SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–4. Chờ người chọn A/B/C: nới luật quét secret (spec 4a §5.4) — A bỏ qua giá trị trần là biểu thức/tên chấm/chữ thường và chỗ giữ chỗ `{name}` `$NAME` `%s` (đề xuất), B giữ nguyên, C chỉ thêm chỗ giữ chỗ. Bước tiếp theo: Task 5 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
 
 ## Dự án con
 
