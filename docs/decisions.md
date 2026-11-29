@@ -897,6 +897,18 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Không chọn: đường tắt “sửa vặt chỉ cần test đạt là merge” — thay đổi chưa rà vào được nhánh chính.
 - Chưa chốt: artifact nằm ở đâu và đi theo PR thế nào (vấn đề 17).
 
+### D-068 — SP3: artifact nằm trong repo đích, merge cùng mã (2026-11-29)
+- Phương án: (A) commit vào nhánh của việc, merge luôn vào nhánh chính; (B) commit vào nhánh của việc, gỡ trước khi
+  merge (v1); (C) cất ở nhánh git riêng cùng repo, PR chỉ chứa link. Để ngoài git đã loại từ đầu (v1 từng làm, mất máy
+  hay gỡ worktree là mất).
+- Chọn: A (người chọn, theo đề xuất của agent). Hợp với mặc định một người (D-067), chỉ là file nên không cần cơ chế git
+  nào thêm, lịch sử còn sau squash và xoá nhánh, người review PR thấy ngay.
+- Chấp nhận: nhánh chính dày dần; chữ của nguồn (ticket) nằm trong repo vĩnh viễn — secret và dữ liệu cá nhân được
+  lọc theo interface, nội dung mật khác thì không, nên repo công khai hay ticket nhạy cảm là chỗ cách này yếu.
+- Hệ quả: agent chỉ đọc artifact của việc đang làm và tri thức bền vững, không coi artifact việc cũ là hiện hành.
+- Để spec: tên thư mục; phiên bản của `change` phải tính không gồm thư mục artifact (nếu không, ghi báo cáo rà làm đổi
+  phiên bản đã rà).
+
 ## Đang mở
 
 ### SP3 — chờ trình

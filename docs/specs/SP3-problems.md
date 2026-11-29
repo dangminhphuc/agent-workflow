@@ -33,7 +33,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | 14 | Lỗi đầu vào bị phát hiện muộn                | —        | chưa ưu tiên |
 | 15 | Vào giữa chừng                               | —        | chưa ưu tiên |
 | 16 | Đứt phiên giữa stage, test đỏ lặp mãi        | —        | chưa ưu tiên |
-| 17 | Artifact nằm ở đâu                           | ★        | ưu tiên      |
+| 17 | Artifact nằm ở đâu                           | ★        | đã chốt hướng |
 | 18 | Định dạng vừa dễ đọc vừa dễ cho máy          | ★        | chưa ưu tiên |
 | 19 | Nhiều việc song song đụng nhau               | —        | chưa ưu tiên |
 | 20 | Tri thức bền vững bị đọc cho có              | ★        | chưa ưu tiên |
@@ -122,7 +122,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 
 ## D. Artifact, git, tri thức
 
-### 17 — Artifact nằm ở đâu (★, ưu tiên)
+### 17 — Artifact nằm ở đâu (★, đã chốt hướng, D-068)
 - Trong repo đích hay ngoài; có đi theo PR không. v1 commit vào branch của việc rồi gỡ trước khi tạo MR: người
   review chỉ thấy code, squash-merge hay xoá branch là mất lịch sử trong git.
 - Nguồn: v1 điểm yếu 10 và mục "Artifact theo feature, worktree bắt buộc"; D-048.
