@@ -15,7 +15,7 @@ SP3b: spec đã duyệt (D-081). Bước tiếp theo: người quyết SP3b có 
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
-| SP3b | ↳ Vòng chạy                     | spec đã duyệt | `docs/specs/SP3b-run.md` | chờ quyết    |
+| SP3b | ↳ Vòng chạy                     | đang làm      | `docs/specs/SP3b-run.md` | chờ quyết    |
 | SP3c | ↳ Repo đích                     | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
