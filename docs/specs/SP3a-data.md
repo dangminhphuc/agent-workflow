@@ -1,6 +1,6 @@
 # SP3a — Dữ liệu của quy trình trong repo đích
 
-Trạng thái: **đã duyệt** (D-074). Quyết định nền: D-067…D-073 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-074), sửa theo D-077. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 
 ## 1. Mục tiêu và vì sao
 
@@ -55,7 +55,7 @@ docs/aw/2026-11-29-khoa-tai-khoan/
 ├── review/1.md, 2.md         mỗi lượt rà một file; file số lớn nhất là bản hiện hành
 ├── comments.md               góp ý của người review PR, nếu có (D-067)
 ├── delivery.md               phần trước merge
-├── evidence/                 test.json task.json security.json reproduction.json performance.json
+├── evidence/                 test.json task.json security.json reproduction.json performance.json review.json
 ├── judgements/               kết quả agent chấm (D-071)
 ├── approvals.json            dấu duyệt
 └── state.json                mã đã cấp, phiên bản, “dựng từ”, trạng thái task
@@ -173,14 +173,20 @@ cầu `met` (đạt) · `partial` (đạt một phần) · `not-met` (không đ�
 | Chỗ | Nội dung | Phục vụ |
 |---|---|---|
 | đầu file | `Change version`, `Base`, `Merge verdict` | CAP-verify-02 |
-| `## Verdicts` | bảng: `REQ-n`, phán quyết, con trỏ, câu hỏi đang chờ | CAP-verify-01; INV-007, 016 |
+| `## Verdicts` | bảng: `REQ-n`, phán quyết, con trỏ, câu hỏi đang chờ, `Kept from` | CAP-verify-01, 18; INV-007, 016 |
 | `## FIND-n` | `Level`, `Location`, `Requirement`, `By` (`agent`, `machine`), `Items` (mục máy gom), `Choice`† (mức `should-fix`), mô tả | CAP-verify-02, 08, 13 |
-| `## Security points` | bảng: loại điểm, con trỏ | CAP-verify-12 |
-| `## Security catalogue` | việc `high`: hạng mục, kết quả, con trỏ hay lý do | CAP-verify-12 |
-| `## Behaviour changes` | `bugfix`: thay đổi, con trỏ hành vi đã định nghĩa | CAP-verify-11 |
+| `## Security points` | bảng: loại điểm, con trỏ, `Kept from` | CAP-verify-12, 18 |
+| `## Security catalogue` | việc `high`: hạng mục, kết quả, con trỏ hay lý do, `Kept from` | CAP-verify-12, 18 |
+| `## Behaviour changes` | `bugfix`: thay đổi, con trỏ hành vi đã định nghĩa, `Kept from` | CAP-verify-11, 18 |
 | `## Machine results` | kiểm thử đầu-cuối, đo tải, quét động; chỉ máy ghi | CAP-verify-04, 05, 14 |
 | `## EXC-n` | mục đề nghị ngoại lệ, lý do | CAP-verify-16, 17 |
 | `## Sensitive code readers`†, `## Acceptance`† | tên người đọc mã nhạy cảm; tên và lời chấp nhận | CAP-verify-06, 07 |
+| `## Not kept` | bảng: kết luận, lượt, lý do agent bỏ nó khỏi danh sách được giữ | CAP-verify-18 |
+
+- `Kept from`: số lượt rà mà kết luận đến từ, hoặc `none` nếu làm mới ở lượt này. Máy tính danh sách được giữ và điền
+  sẵn vào khung; lệnh lưu từ chối dòng ghi giữ mà không có trong danh sách (CAP-verify-18).
+- Người đọc mã nhạy cảm và lời chấp nhận được giữ cũng có `Kept from`; dòng đó do máy ghi, dựa vào dấu của lượt
+  được giữ (§5.7), không cần dấu mới.
 
 **`comments.md`** (D-067) — `## CMT-n`: `Author`, `Link`, `Location`, `Proposed` (`question`, `code`, `requirement`),
 nguyên văn trong khối trích, `Decision`† (`fix`, `skip` kèm lý do, `reply`). Đây không phải artifact của interface;
@@ -205,6 +211,7 @@ máy ghi, trừ chỗ ghi khác.
 | `evidence/security.json` | từng nhóm quét (chạy, tắt kèm lời khai, không áp dụng, hỏng), phiên bản bộ quét và dữ liệu, phát hiện (nhóm, mức, vị trí, mới hay có sẵn, bị tắt, chặn), luật máy, kiểm danh tiếng, đề nghị ngoại lệ `EXC-n` với lý do do agent viết | CAP-implement-05, 06, 08, 13 |
 | `evidence/reproduction.json` | test tái hiện; lượt trên mã chưa sửa và trên thay đổi | INV-008 |
 | `evidence/performance.json` | cách đo; số trên điểm xuất phát và trên thay đổi | INV-011 |
+| `evidence/review.json` | mỗi lượt rà: số lượt, commit được rà, phiên bản thay đổi, dấu vân tay từng `REQ-n`; danh sách được giữ máy tính. Commit không còn đọc được thì không giữ gì từ lượt đó | CAP-verify-18, 19 |
 | `evidence/signals.json` | tín hiệu hệ thống giám sát báo về | CAP-operate-01 |
 | `judgements/<stage>-<n>.json` | phiên bản các artifact được chấm; agent chấm khởi bằng lệnh hay bằng tay; mỗi capability: `pass`/`fail`, con trỏ, ghi chú; câu nhắm vào agent tìm thấy kèm con trỏ đoạn. Agent chấm viết, máy kiểm rồi lưu | D-071; INV-016; CAP-require-09 |
 
@@ -306,6 +313,7 @@ Luật chưa nêu ở cột “Phục vụ” phía trên, và dữ liệu nó d
 | CAP-implement-10, 14 | bảng `New dependencies`, `EXC-n` và dấu `confirm` |
 | CAP-verify-09, 10 | `FIND-n` và con trỏ ở kết quả chấm |
 | CAP-verify-15; INV-018 | dấu `confirm` cho phần lời khai, file hàng rào bị đụng |
+| CAP-verify-19 | kết quả chấm ở `judgements/` |
 | CAP-deploy-01 | `Change version`, `Merge verdict` của lượt rà so với phiên bản hiện tại |
 | INV-014 | dấu duyệt lời khai (định dạng và bản được đọc: SP3c) |
 
@@ -333,7 +341,6 @@ Người chốt D1–D8; những điều dưới đây agent tự đặt khi vi�
   chép; nhật ký lệnh và quyền (`INV-017`); chống giả bằng chứng (vấn đề 8); thêm `.aw/` vào danh sách git bỏ qua.
 - **SP3c:** định dạng lời khai (gồm khoá chữ ký, lệnh chấm, chia phần để duyệt riêng), duyệt toàn bộ lời khai ở mức
   repo, tri thức bền vững.
-- **Sửa interface** (trình riêng): “nhánh chính” → “nhánh đích của việc” và work item ghi nhánh đích; rà lại phần đổi.
 
 ## 9. Xong SP3a khi
 - Người duyệt spec này.

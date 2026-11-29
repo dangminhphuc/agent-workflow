@@ -1007,11 +1007,13 @@ Phương án đầy đủ và cái giá từng mục: `docs/specs/SP3a-proposals
   agent đọc toàn bộ phần khác.
 - Chữ sửa trong `interface/` chờ người duyệt riêng.
 
-## Đang mở
+### D-077 — SP3: người duyệt chữ sửa `interface/` theo D-076 (2026-11-29)
+- Người duyệt chữ ở commit `90485c9`: nhánh đích; `CAP-verify-18`, `CAP-verify-19` và các chỗ sửa đi kèm.
+- Agent sửa `docs/specs/SP3a-data.md` cho khớp (D-075): `Kept from` ở các kết luận của báo cáo rà, `## Not kept`,
+  `evidence/review.json`. Loại: ghi commit ở đầu báo cáo (không đủ để biết yêu cầu nào đã đổi). Chấp nhận: rebase
+  làm mất commit đã rà thì lượt sau làm lại toàn bộ.
 
-### SP3 — chờ trình
-- Đề xuất sửa interface cho việc rà lại phần đổi (D-067 điểm 3), gồm định nghĩa xác nhận nào là “không bị đụng”.
-- Đề xuất sửa interface: “nhánh chính” thành “nhánh đích của việc”, và work item ghi nhánh đích (D-073 D8).
+## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
 - Chú thích `<!-- … -->` thụt đầu dòng mở một khối mới, đứng đầu một gạch, nằm giữa dòng hay trong ô bảng vẫn qua `check`
