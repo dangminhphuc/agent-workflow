@@ -1,0 +1,317 @@
+"""The secret scanner and PII masking (spec SP4a §5.4). Every fake secret is assembled at run time."""
+
+from __future__ import annotations
+
+import time
+from typing import List, Tuple
+
+import pytest
+
+from aw.secrets import DEFAULT_PII, SecretHit, mask_pii, scan_secrets
+
+B62 = "a1B2c3D4e5F6g7H8i9J0kLmNoPqRsTuVwXyZ"  # 36 characters
+UP16 = "IOSFODNN7EXAMPLE"
+VALUE = "x9K!" + "mQ2#vL7p"
+DASH = "-" * 5
+PII = "[redacted: pii]"
+
+
+def pem(label: str) -> str:
+    return DASH + "BEGIN " + label + DASH
+
+
+def fake_github() -> str:
+    return "ghp_" + "a1B2" * 9
+
+
+def fake_jwt(signature: str = "SflKxwRJSMeKKF2QT4fw") -> str:
+    return ".".join(["ey" + "JhbGciOiJIUzI1NiJ9", "ey" + "JzdWIiOiIxMjM0In0", signature])
+
+
+def url(password: str, user: str = "admin") -> str:
+    return "postgres" + "://" + user + ":" + password + "@db.local:5432/app"
+
+
+def assign(name: str, sep: str, value: str, quote: str = "") -> str:
+    return name + sep + quote + value + quote
+
+
+def kinds(text: str) -> List[str]:
+    return [h.kind for h in scan_secrets(text)]
+
+
+FOUND: List[Tuple[str, str]] = [
+    ("private-key", pem("PRIVATE KEY")),
+    ("private-key", pem("RSA PRIVATE KEY")),
+    ("private-key", pem("OPENSSH PRIVATE KEY")),
+    ("private-key", pem("ENCRYPTED PRIVATE KEY")),
+    ("private-key", pem("PGP PRIVATE KEY BLOCK")),
+    ("private-key", '  "key": "' + pem("EC PRIVATE KEY") + '\\nMIIB'),
+    ("aws", "AKIA" + UP16),
+    ("aws", "id=" + "ASIA" + UP16 + ";"),
+    ("github", fake_github()),
+    ("github", "gho_" + B62),
+    ("github", "ghs_" + B62),
+    ("github", "github_pat_" + "11ABCDEFG0" + "_" + B62),
+    ("github", "https://" + fake_github() + "@github.com/o/r.git"),
+    ("slack", "xoxb-" + "123456789012-" + B62[:24]),
+    ("slack", "xoxp-" + "1234567890-1234567890-" + B62[:24]),
+    ("slack", "xapp-" + "1-A012345-123456-" + B62[:24]),
+    ("slack", "https://hooks.slack.com/" + "services/T01234567/B01234567/" + B62[:24]),
+    ("google", "AIza" + B62[:35]),
+    ("google", "GOCSPX-" + B62[:28]),
+    ("google", "ya29." + B62),
+    ("stripe", "sk_live_" + B62[:24]),
+    ("stripe", "rk_test_" + B62[:24]),
+    ("stripe", "whsec_" + B62[:32]),
+    ("jwt", fake_jwt()),
+    ("jwt", "Authorization: Bearer " + fake_jwt()),
+    ("jwt", "v1." + fake_jwt()),
+    ("jwt", fake_jwt("") ),
+    ("url-password", url(VALUE.replace("#", "%23"))),
+    ("url-password", url("hunter2", user="")),
+    ("url-password", url("p@ss")),
+    ("url-password", "jdbc:" + url("abc?def")),
+    ("assignment", assign("password", "=", VALUE)),
+    ("assignment", assign("PASSWD", "=", VALUE)),
+    ("assignment", assign("export API_TOKEN", "=", VALUE)),
+    ("assignment", assign("export API_TOKEN", "=", VALUE, '"')),
+    ("assignment", assign("client_secret", ": ", VALUE)),
+    ("assignment", assign("client_secret", ": ", VALUE, "'")),
+    ("assignment", assign('  "apiKey"', ": ", VALUE, '"') + ","),
+    ("assignment", assign('{\\"api_key\\"', ": ", '\\"' + VALUE + '\\"') + "}"),
+    ("assignment", assign("DB_PASSWORD_PROD", " = ", VALUE, '"')),
+    ("assignment", assign('os.environ["SECRET_KEY"]', " = ", VALUE, '"')),
+    ("assignment", assign("password: str", " = ", VALUE, '"')),
+    ("assignment", assign("token" + ": Optional[str]", " = ", VALUE, '"')),
+    ("assignment", assign("var apiToken string", " = ", VALUE, '"')),
+    ("assignment", assign("secret", " := ", VALUE, '"')),
+    ("assignment", assign("'token'", " => ", VALUE, "'")),
+    ("assignment", assign("if password", " == ", VALUE, '"') + ":"),
+    ("assignment", assign("if password", " != ", VALUE, '"') + ":"),
+    ("assignment", assign("spring.secret.value", "=", VALUE)),
+    ("assignment", assign("**Password**", ": ", VALUE)),
+    ("assignment", assign("**Password:**", " ", VALUE)),
+    ("assignment", assign("- token", ": ", VALUE, "`")),
+    ("assignment", assign("SECRET_KEY", " = b", VALUE, "'")),
+    ("assignment", assign("aws_secret_access_key", "=", "wJalrXUtnFEMI/K7MDENG/" + B62[:18])),
+    ("assignment", assign("https://x.test/a?access_token", "=", VALUE) + "&b=1"),
+    ("assignment", assign("Server=x;Password", "=", VALUE) + ";Db=y"),
+    ("assignment", assign("--password", "=", VALUE)),
+    ("assignment", assign("> token", ": ", "abcdefgh")),  # exactly 8 characters, 3.0 bits
+]
+
+NOT_FOUND: List[str] = [
+    # private-key
+    pem("PUBLIC KEY"),
+    pem("CERTIFICATE"),
+    "Khoá riêng bắt đầu bằng dòng BEGIN PRIVATE KEY.",
+    # prefixed tokens
+    "AKIA" + UP16[:10],
+    "xAKIA" + UP16,
+    "AKIA" + UP16 + "MORE",
+    "ghp_" + "a1B2",
+    "gh_" + B62,
+    "xoxb-your-token-here",
+    "AIza" + B62[:10],
+    "pk_live_" + B62[:24],
+    "sk_live_xxx",
+    "task_test_" + B62[:24],
+    # jwt
+    "ey" + "JhbGciOiJIUzI1NiJ9",
+    "version 1.2.3 của aw.secrets.scan_secrets",
+    # url-password
+    "https://example.com:8080/a@b",
+    "http://localhost:3000?email=a@example.com",
+    "git+ssh://git@github.com/o/r.git",
+    url("<password>"),
+    url("${DB_PASSWORD}"),
+    url("****"),
+    # assignment: placeholders, short, low entropy
+    "password = ${DB_PASSWORD}",
+    "password: <mật-khẩu-của-bạn>",
+    'token: "<your-token-here>"',
+    "token: ${{ secrets.GITHUB_TOKEN }}",
+    "secret: [redacted: secret]",
+    "password: ********",
+    "password: **************.",
+    "password: abc123",
+    "token: aaaaaaaaaaaa",
+    "max_tokens: 4096",
+    "password:",
+    "password:" + "\nabcdefgh12345",
+    # ordinary engine files
+    "> [redacted: secret]",
+    "Người dùng quên password thì phải đặt lại qua email.",
+    "Password: người dùng tự đặt lại.",
+    "Secret: không được lưu ở đâu cả",
+    '  "src/auth/token.py": "sha256:' + "ab12" * 16 + '",',
+    '  "digest": "sha256:' + "ab12" * 16 + '",',
+    "Base: " + "0123456789abcdef" * 2 + "01234567",
+    "code:src/auth/token.py#L10-L20",
+    "test:tests/test_token.py::test_refresh_expired",
+    "test:tests/auth.py::TestToken::test_refresh_expired",
+    "doc:docs/secrets.md#rotating-secrets",
+    "| `Secrets / config` | secret ghi cứng; mặc định an toàn |",
+    "## NOTICE-1",
+]
+
+
+@pytest.mark.parametrize("kind,text", FOUND)
+def test_found(kind: str, text: str) -> None:
+    assert kind in kinds(text)
+
+
+@pytest.mark.parametrize("text", NOT_FOUND)
+def test_not_found(text: str) -> None:
+    assert scan_secrets(text) == []
+
+
+def test_placeholder_not_flagged() -> None:
+    assert scan_secrets("password = ${DB_PASSWORD}\n") == []
+
+
+def test_low_entropy_not_flagged() -> None:
+    assert scan_secrets("token: aaaaaaaaaaaa\n") == []
+
+
+def test_hit_has_no_value() -> None:
+    hits = scan_secrets(fake_github() + "\n" + assign("token", "=", fake_github()))
+    assert hits
+    assert "a1B2" not in repr(hits) and "a1B2" not in str(hits)
+
+
+def test_line_numbers_follow_newlines_only() -> None:
+    text = "a\r\nb c\x0c\r\n" + fake_github() + "\r\n\n" + assign("secret", "=", VALUE) + "\n"
+    assert scan_secrets(text) == [SecretHit(3, "github"), SecretHit(5, "assignment")]
+
+
+def test_several_secrets_on_one_line() -> None:
+    line = " ".join(["AKIA" + UP16, "sk_live_" + B62[:24], assign("token", "=", "gho_" + B62)])
+    assert kinds(line) == ["aws", "github", "stripe", "assignment"]
+
+
+def test_second_assignment_on_a_line_is_seen() -> None:
+    assert kinds("token=abc " + assign("password", "=", VALUE)) == ["assignment"]
+    assert kinds(url("<x>") + " " + url(VALUE.replace("#", ""))) == ["url-password"]
+
+
+def test_one_hit_per_line_and_kind() -> None:
+    assert scan_secrets(fake_github() + " " + fake_github()) == [SecretHit(1, "github")]
+
+
+@pytest.mark.parametrize(
+    "unit",
+    ["a", "token", "token=", "password: ", "secret.", "ey" + "J", "ey" + "J.", "-ey" + "J", "://a:", "://",
+     "x@", "a.", "a@a.", "1 ", "1", "1111 ", "{{pii:", "{{", "xoxb-", "ghp_", "-----BEGIN ", "*", " "],
+)
+def test_large_inputs_stay_fast(unit: str) -> None:
+    text = unit * (200_000 // len(unit))
+    start = time.perf_counter()
+    scan_secrets(text)
+    mask_pii(text, DEFAULT_PII, True)
+    mask_pii(text, [], False)
+    assert time.perf_counter() - start < 5.0
+
+
+def test_default_pii_value() -> None:
+    assert DEFAULT_PII == ("default",)
+
+
+def test_luhn() -> None:
+    assert mask_pii("4111 1111 1111 1111", ["default"], True) == PII
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nam.tran+aw@example.com.vn",
+        "nguyễn@ví-dụ.vn",
+        "0912345678",
+        "0912 345 678",
+        "091-234-5678",
+        "+84912345678",
+        "+84 91 234 5678",
+        "012345678901",
+        "4111111111111111",
+        "4111-1111-1111-1111",
+        "3782 822463 10005",
+        "4222222222222",
+    ],
+)
+def test_pii_masked(text: str) -> None:
+    assert mask_pii("a: " + text + ".", DEFAULT_PII, True) == "a: " + PII + "."
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "4111 1111 1111 1112",
+        "sha256:" + "ab12" * 16,
+        "a4111111111111111b",
+        "commit " + "0123456789abcdef" * 2 + "01234567",
+        "12345678901",
+        "1234567890123456789012",
+        "091234567",
+        "@types/node và aw@2.0.0",
+        "REQ-12 ở dòng L10-L20, ngày 2026-11-29",
+        PII,
+    ],
+)
+def test_pii_left_alone(text: str) -> None:
+    assert mask_pii(text, DEFAULT_PII, True) == text
+
+
+def test_card_next_to_other_numbers() -> None:
+    assert mask_pii("mã 123 4111 1111 1111 1111 456", DEFAULT_PII, True) == "mã 123 " + PII + " 456"
+
+
+def test_adjacent_matches_each_masked() -> None:
+    assert mask_pii("a@x.vn, 0912345678", DEFAULT_PII, True) == PII + ", " + PII
+
+
+def test_overlapping_matches_give_one_mark() -> None:
+    assert mask_pii("0912345678@x.vn", DEFAULT_PII, True) == PII
+
+
+def test_custom_patterns() -> None:
+    assert mask_pii("mã NV-0042, a@x.vn", [r"NV-\d{4}"], True) == "mã " + PII + ", a@x.vn"
+    assert mask_pii("NV-0042 a@x.vn", ["default", r"NV-\d{4}"], True) == PII + " " + PII
+
+
+def test_pattern_matching_nothing_inserts_nothing() -> None:
+    assert mask_pii("abc", ["z*"], True) == "abc"
+
+
+def test_bad_pattern() -> None:
+    with pytest.raises(ValueError, match="mẫu thứ 2"):
+        mask_pii("abc", ["default", "("], True)
+
+
+def test_agent_mark_masked() -> None:
+    assert mask_pii("gọi {{pii: anh Nam}} nhé", [], True) == "gọi [redacted: pii] nhé"
+
+
+@pytest.mark.parametrize(
+    "text,masked,plain",
+    [
+        ("{{pii: A}} và {{pii:B}}", PII + " và " + PII, "A và B"),
+        ("x {{pii: anh\nNam}} y", "x " + PII + " y", "x anh\nNam y"),
+        ("x {{pii: a {{pii: b}} c}} y", "x " + PII + " y", "x a b c y"),
+        ("x {{pii: a {{v}} c}} y", "x " + PII + " y", "x a {{v}} c y"),
+        ("{{ PII : Nam }}.", PII + ".", "Nam ."),
+        ("{{{pii: Nam}}}", "{" + PII + "}", "{Nam}"),
+        ("{{pii: a@x.vn}}", PII, "a@x.vn"),
+        ("giữ {{ biến }} này", "giữ {{ biến }} này", "giữ {{ biến }} này"),
+        # an unclosed mark hides the rest of its paragraph
+        ("x {{pii: anh Nam\nở Huế\n\nsau", "x " + PII + "\n\nsau", "x anh Nam\nở Huế\n\nsau"),
+        ("{{pii: Nam\r\n\r\nsau", PII + "\r\n\r\nsau", "Nam\r\n\r\nsau"),
+    ],
+)
+def test_marks(text: str, masked: str, plain: str) -> None:
+    assert mask_pii(text, [], True) == masked
+    assert mask_pii(text, [], False) == plain
+
+
+def test_disabled_keeps_pattern_matches() -> None:
+    assert mask_pii("a@x.vn {{pii: Nam}}", DEFAULT_PII, False) == "a@x.vn Nam"

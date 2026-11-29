@@ -1,0 +1,301 @@
+"""Spec SP4a §5.4: the secret scanner and the masking of personal data.
+
+Every durable write of the engine passes `scan_secrets`. Nothing here reads the environment, a flag or
+a file, so nothing can switch it off. A hit says the line and the kind, never the value.
+
+Every expression is written to stay linear on large input: repetitions are bounded, or one cannot
+start again inside the run it has just read.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter
+from dataclasses import dataclass
+from typing import Callable, Iterator, List, Pattern, Sequence, Set, Tuple
+
+
+@dataclass(frozen=True)
+class SecretHit:
+    line: int
+    kind: str
+
+
+# --- secrets with a shape of their own -------------------------------------------------------------
+
+_NOT_AFTER_WORD = r"(?<![A-Za-z0-9])"
+
+_SHAPES: Tuple[Tuple[str, Pattern[str]], ...] = (
+    ("private-key", re.compile(r"-{4,5} ?BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)? ?-{4,5}")),
+    ("aws", re.compile(_NOT_AFTER_WORD + r"(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])")),
+    ("github", re.compile(_NOT_AFTER_WORD + r"(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22})")),
+    (
+        "slack",
+        re.compile(
+            _NOT_AFTER_WORD + r"(?:xox[abeoprs]|xapp)-(?=[A-Za-z-]{0,100}[0-9])[A-Za-z0-9-]{10}"
+            r"|hooks\.slack\.com/services/T[A-Z0-9]{1,20}/B[A-Z0-9]{1,20}/[A-Za-z0-9]{20}"
+        ),
+    ),
+    (
+        "google",
+        re.compile(
+            _NOT_AFTER_WORD + r"(?:AIza[A-Za-z0-9_-]{35}|GOCSPX-[A-Za-z0-9_-]{28}|ya29\.[A-Za-z0-9_-]{30})"
+        ),
+    ),
+    (
+        "stripe",
+        re.compile(_NOT_AFTER_WORD + r"(?:(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16}|whsec_[A-Za-z0-9]{24})"),
+    ),
+)
+
+# --- JWT -------------------------------------------------------------------------------------------
+
+_DOTTED_RUN = re.compile(r"[A-Za-z0-9_.-]+")
+
+
+def _has_jwt(line: str) -> bool:
+    for run in _DOTTED_RUN.finditer(line):
+        parts = run.group().split(".")
+        for head, payload, signature in zip(parts, parts[1:], parts[2:]):
+            start = head.find("eyJ")
+            if start < 0 or len(head) - start < 10 or len(payload) < 8:
+                continue
+            # an unsigned token has an empty signature, but its payload is still encoded JSON
+            if len(signature) >= 8 or payload.startswith("eyJ"):
+                return True
+    return False
+
+
+# --- placeholders ----------------------------------------------------------------------------------
+
+
+def _is_placeholder(value: str) -> bool:
+    return value.startswith(("<", "${", "[redacted")) or value.strip("*") == ""
+
+
+# --- password in a URL -----------------------------------------------------------------------------
+
+_URL_USERINFO = re.compile(r"://[^/\s:@\"'`]{0,256}:(?P<userinfo>[^/\s\"'`]{1,2048})@")
+_PORT_THEN_QUERY = re.compile(r"[0-9]{1,5}[?#]")
+
+
+def _has_url_password(line: str) -> bool:
+    for match in _URL_USERINFO.finditer(line):
+        found = match.group("userinfo")
+        if not _is_placeholder(found) and not _PORT_THEN_QUERY.match(found):
+            return True
+    return False
+
+
+# --- assignment to a telling name ------------------------------------------------------------------
+
+_MIN_LENGTH = 8
+_MIN_ENTROPY = 3.0
+
+_KEYWORD = re.compile(r"password|passwd|secret|token|api_?key", re.IGNORECASE)
+_NAME_REST = r"[\w-]{0,100}"
+# what may stand between the name and the operator: closing quotes and brackets, Markdown emphasis
+_CLOSERS = r"(?:\\?[\"'`\])]|\*\*|__){0,4}[ \t]{0,200}"
+_AFTER_NAME: Tuple[Pattern[str], ...] = (
+    # `=`, `:`, `:=`, `==`, `!=`, `=>`; never `::`, which joins the names of a test or a symbol
+    re.compile(_NAME_REST + _CLOSERS + r"(?::=|=>|!==?|={1,3}|:(?!:))"),
+    # a type between the name and `=`: `name: Optional[str] = …`
+    re.compile(
+        _NAME_REST + _CLOSERS + r":[ \t]{0,20}[A-Za-z_][\w.]{0,60}(?:\[[\w.\[\], |]{0,60}\])?"
+        r"(?:[ \t]{0,4}\|[ \t]{0,4}[\w.]{1,40}){0,4}[ \t]{0,20}=(?!=)"
+    ),
+    # Go: `name string = …`
+    re.compile(_NAME_REST + r"[ \t]{1,20}string[ \t]{0,20}=(?!=)"),
+    # a dotted name, as in a properties file; only before `=`, so that `token.py: …` is not one
+    re.compile(_NAME_REST + r"(?:\.[\w-]{1,50}){1,6}" + _CLOSERS + r"(?::=|={1,3})"),
+)
+_BEFORE_VALUE = re.compile(
+    r"[ \t]{0,200}(?:(?:\*\*|__)[ \t]{1,20})?(?:[rbuf]{1,2}(?=[\"'`]))?(?:\\?(?P<quote>[\"'`]){1,3})?"
+)
+_VALUE_IN = {quote: re.compile(r"[^\s%s]{0,512}" % quote) for quote in "\"'`"}
+_BARE_VALUE = re.compile(r"[^\s\"`]{0,512}")
+
+
+def _entropy(value: str) -> float:
+    """Shannon entropy in bits per character."""
+    total = len(value)
+    return -sum(n / total * math.log2(n / total) for n in Counter(value).values())
+
+
+def _value_at(line: str, pos: int) -> str:
+    before = _BEFORE_VALUE.match(line, pos)
+    assert before is not None  # every part of it is optional
+    quote = before.group("quote")
+    value = (_VALUE_IN[quote] if quote else _BARE_VALUE).match(line, before.end())
+    assert value is not None
+    # the backslash of an escaped closing quote, or the punctuation that follows a bare value
+    return value.group().rstrip("\\" if quote else "\\,;.'")
+
+
+def _has_assignment(line: str) -> bool:
+    for keyword in _KEYWORD.finditer(line):
+        for pattern in _AFTER_NAME:
+            operator = pattern.match(line, keyword.end())
+            if operator is None:
+                continue
+            value = _value_at(line, operator.end())
+            if len(value) >= _MIN_LENGTH and not _is_placeholder(value) and _entropy(value) >= _MIN_ENTROPY:
+                return True
+    return False
+
+
+_CHECKS: Tuple[Tuple[str, Callable[[str], bool]], ...] = tuple(
+    [(kind, lambda line, p=pattern: p.search(line) is not None) for kind, pattern in _SHAPES]
+) + (("jwt", _has_jwt), ("url-password", _has_url_password), ("assignment", _has_assignment))
+
+
+def scan_secrets(text: str) -> List[SecretHit]:
+    """One hit for each line and kind, in line order. Lines end at `\\n` only."""
+    return [
+        SecretHit(number, kind)
+        for number, line in enumerate(text.split("\n"), start=1)
+        for kind, found in _CHECKS
+        if found(line)
+    ]
+
+
+# --- personal data ---------------------------------------------------------------------------------
+
+DEFAULT_PII: Tuple[str, ...] = ("default",)
+
+_REDACTED = "[redacted: pii]"
+
+# email, Vietnamese phone number, 12-digit identity number; card numbers need Luhn and come apart
+_BUILT_IN: Tuple[Pattern[str], ...] = (
+    re.compile(r"(?<![\w.%+-])[\w.%+-]{1,254}@(?:[\w-]{1,63}\.){1,20}[^\W\d_]{2,63}"),
+    re.compile(r"(?:\+84|\b0)(?:[ .-]?\d){9}\b"),
+    re.compile(r"\b\d{12}\b"),
+)
+_DIGIT_RUN = re.compile(r"\d+(?:[ -]\d+)*")
+_DIGITS = re.compile(r"\d+")
+_CARD_MIN, _CARD_MAX = 13, 19
+
+_MARK_BRACES = re.compile(r"(?P<pii>\{\{[ \t]{0,20}pii[ \t]{0,20}:[ \t]{0,200})|(?P<open>\{\{(?!\{))|\}\}", re.IGNORECASE)
+_BLANK_LINE = re.compile(r"\r?\n[ \t]*\r?\n")
+
+Span = Tuple[int, int]
+
+
+def _luhn(digits: str) -> bool:
+    total = 0
+    for index, char in enumerate(reversed(digits)):
+        number = int(char) * (2 if index % 2 else 1)
+        total += number - 9 if number > 9 else number
+    return total % 10 == 0
+
+
+def _is_word(char: str) -> bool:
+    return char.isalnum() or char == "_"
+
+
+def _card_spans(text: str) -> Iterator[Span]:
+    """Card numbers: a whole run of digit groups, or some neighbouring groups inside a longer run."""
+    for run in _DIGIT_RUN.finditer(text):
+        groups = [(m.start(), m.end()) for m in _DIGITS.finditer(text, run.start(), run.end())]
+        # a group glued to a word belongs to an identifier or a digest
+        if run.start() > 0 and _is_word(text[run.start() - 1]):
+            groups = groups[1:]
+        if groups and run.end() < len(text) and _is_word(text[run.end()]):
+            groups = groups[:-1]
+        if not groups:
+            continue
+        whole = "".join(text[a:b] for a, b in groups)
+        if _CARD_MIN <= len(whole) <= _CARD_MAX and _luhn(whole):
+            yield groups[0][0], groups[-1][1]
+            continue
+        first = 0
+        while first < len(groups):
+            digits = ""
+            last = -1
+            for index in range(first, len(groups)):
+                a, b = groups[index]
+                # printed card numbers have no group shorter than three digits
+                if b - a < 3 or len(digits) + b - a > _CARD_MAX:
+                    break
+                digits += text[a:b]
+                if len(digits) >= _CARD_MIN and _luhn(digits):
+                    last = index
+            if last < 0:
+                first += 1
+            else:
+                yield groups[first][0], groups[last][1]
+                first = last + 1
+
+
+def _marks(text: str) -> Tuple[List[Span], List[Span]]:
+    """The `{{pii: …}}` marks: what each covers, and the braces to drop when the text is kept.
+
+    Braces may nest. A mark that is never closed covers the rest of its paragraph.
+    """
+    covered: List[Span] = []
+    braces: List[Span] = []
+    opened: List[Tuple[bool, int, int]] = []  # is a mark, start, end of the opening braces
+    for brace in _MARK_BRACES.finditer(text):
+        if brace.group("pii") is not None:
+            opened.append((True, brace.start(), brace.end()))
+        elif brace.group("open") is not None:
+            if opened:
+                opened.append((False, brace.start(), brace.end()))
+        elif opened:
+            is_mark, start, end = opened.pop()
+            if is_mark:
+                covered.append((start, brace.end()))
+                braces += [(start, end), (brace.start(), brace.end())]
+    blank_start, blank_end = -1, -1
+    for is_mark, start, end in opened:  # in order of position, so one forward search is enough
+        if not is_mark:
+            continue
+        if blank_start < end:
+            blank = _BLANK_LINE.search(text, end)
+            blank_start, blank_end = (blank.start(), blank.end()) if blank else (len(text), len(text))
+        covered.append((start, blank_start))
+        braces.append((start, end))
+    return covered, braces
+
+
+def _replace(text: str, spans: Sequence[Span], with_: str) -> str:
+    """Replace each span; spans that overlap are replaced once, as one."""
+    merged: List[Span] = []
+    for start, end in sorted(spans):
+        if merged and start < merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    out: List[str] = []
+    done = 0
+    for start, end in merged:
+        out += [text[done:start], with_]
+        done = end
+    out.append(text[done:])
+    return "".join(out)
+
+
+def mask_pii(text: str, patterns: Sequence[str], enabled: bool) -> str:
+    """Hide what matches `patterns` and what is marked `{{pii: …}}`.
+
+    `patterns` are regular expressions; the entry `default` stands for the built-in set. With
+    `enabled` false only the braces of the marks are removed.
+    """
+    covered, braces = _marks(text)
+    if not enabled:
+        return _replace(text, braces, "")
+    spans: Set[Span] = set(covered)
+    for number, pattern in enumerate(patterns, start=1):
+        if pattern == "default":
+            expressions: Sequence[Pattern[str]] = _BUILT_IN
+            spans.update(_card_spans(text))
+        else:
+            try:
+                expressions = (re.compile(pattern),)
+            except re.error:
+                # the pattern itself may hold personal data, so only its place is named
+                raise ValueError(f"mẫu che dữ liệu cá nhân không hợp lệ: mẫu thứ {number}") from None
+        for expression in expressions:
+            spans.update(m.span() for m in expression.finditer(text) if m.end() > m.start())
+    return _replace(text, list(spans), _REDACTED)
