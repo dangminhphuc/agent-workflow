@@ -22,7 +22,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | 3  | Duyệt thành bấm cho qua                      | —        | chưa ưu tiên |
 | 4  | Không biết việc đang ở đâu                   | ★        | chưa ưu tiên |
 | 5  | Cài vào repo lần đầu nặng                    | —        | chưa ưu tiên |
-| 6  | "Agent khác phán" khó cưỡng chế              | ★        | ưu tiên      |
+| 6  | "Agent khác phán" khó cưỡng chế              | ★        | đã chốt hướng |
 | 7  | Máy không biết ai duyệt                      | ★        | chưa ưu tiên |
 | 8  | Bằng chứng "máy ghi" giả được                | ★        | chưa ưu tiên |
 | 9  | Quyền theo stage không giữ được              | ★        | chưa ưu tiên |
@@ -66,7 +66,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 
 ## B. Agent không bị giữ chặt
 
-### 6 — "Agent khác phán" khó cưỡng chế (★, ưu tiên)
+### 6 — "Agent khác phán" khó cưỡng chế (★, đã chốt hướng, D-071)
 - 19 capability `agent` đòi một agent khác agent đang làm việc. Agent không có subagent thì phải mở phiên mới.
   `CAP-require-09` còn đòi agent đó không viết yêu cầu và không có công cụ nào.
 - Nguồn: bảng "Giá trị" ở `interface/overview.md`; v1 điểm yếu 2 (ngữ cảnh trắng chỉ còn là lời dặn).

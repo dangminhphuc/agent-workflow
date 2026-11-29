@@ -940,6 +940,19 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Không chọn: B để dành, thêm sau nếu thời gian chờ thành vấn đề (cần sửa interface vì chạy trên bản chưa duyệt trái
   ý `INV-001`); C làm người đọc nhiều một lúc (vấn đề 3) và cũng cần sửa interface.
 
+### D-071 — SP3: máy gọi agent chấm, người mở phiên mới là đường dự phòng (2026-11-29)
+- Bối cảnh: 19 capability `agent` phải do agent khác với agent đang làm phán.
+- Phương án: (A) người mở phiên agent mới để chấm; (B) agent đang làm tự gọi subagent; (C) máy tự khởi một tiến trình
+  agent không giao diện theo lệnh khai trong repo.
+- Chọn: C, rơi về A khi agent không chạy được bằng lệnh (người chọn, theo đề xuất của agent):
+  - máy dựng gói chấm (luật cần phán, con trỏ tới artifact); agent chấm trả file kết quả; mỗi stage chấm gộp một lượt;
+  - C và A dùng cùng gói chấm và cùng file kết quả, chỉ khác ai khởi động.
+- Không chọn B: bên bị chấm lại soạn lời giao cho bên chấm.
+- Chấp nhận: tốn thêm lượt agent; cùng một mô hình thì ngữ cảnh độc lập nhưng điểm mù giống nhau (lệnh chấm cho cấu
+  hình mô hình khác); máy vẫn kiểm con trỏ của mọi phán “đạt” (`INV-016`).
+- Để spec (ghi chú của agent): lệnh chấm thuộc lời khai của repo nên đọc ở điểm xuất phát và phải được duyệt
+  (`INV-014`); `CAP-require-09` cần một lượt riêng vì agent đó không được có công cụ nào.
+
 ## Đang mở
 
 ### SP3 — chờ trình
