@@ -1,0 +1,28 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # ubuntu pinned: setup-python has no 3.9 build for ubuntu-latest (26.04); 3.9.25 is listed for 24.04.
+        # On macos-latest (arm64) and windows-latest (x64), "3.9" resolves to 3.9.13, the last release
+        # with a build for them.
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+        python-version: ["3.9", "3.x"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # one command per step: the Windows shell does not stop at the first failing line
+      - run: pip install -r requirements-dev.txt -e .
+      - run: pytest
+      - run: mypy
+      - run: python -m aw_compiler check --root interface
+      - run: python tools/build.py --out dist/aw.pyz
+      - run: python tools/build.py --out dist/again.pyz
+      - name: two builds give the same sha256
+        run: python -c "import hashlib, pathlib, sys; h = [hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in ('dist/aw.pyz', 'dist/again.pyz')]; print(*h); sys.exit(h[0] != h[1])"
+      - run: python -I -S dist/aw.pyz --version

@@ -19,7 +19,7 @@ testpaths = ["tests"]
 [tool.mypy]
 strict = true
 python_version = "3.9"
-files = ["src", "tests"]
+files = ["src", "tests", "tools"]
 
 [[tool.mypy.overrides]]
 # pytest imports packaging; the venv's packaging may use syntax newer than python_version
