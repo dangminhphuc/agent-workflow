@@ -1111,6 +1111,9 @@ Người chốt theo đề xuất của agent. Phương án đã loại: `docs/s
 - Builder check do agent tự đọc (như D-074).
 - Tiếp: viết plan `docs/plans/SP4a-core.md`.
 
+### D-089 — Người duyệt plan SP4a (2026-11-29)
+- Duyệt `docs/plans/SP4a-core.md` ở commit `c0109a8`: 11 task. Cách chạy chưa chọn.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
