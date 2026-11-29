@@ -135,7 +135,7 @@ trần lỗi, commit: spec 3b §5.3, §5.7, §5.8.
   `token`, `api_key` (cả `apikey`, `api-key`) với giá trị từ 8 ký tự và entropy từ 3,0 bit mỗi ký tự, trừ chỗ giữ chỗ
   (`<…>`, `${…}`, `{tên}`, `$TÊN`, `%s`, `%(tên)s`, `***`, dấu che).
 - Giá trị **không đặt trong ngoặc kép hay nháy** không phải secret khi nó chứa `(` hoặc `[`, là các tên nối bằng dấu
-  chấm, hoặc chỉ gồm `_` và chữ cái một kiểu (toàn thường hoặc toàn hoa). Giá trị trong ngoặc không được miễn
+  chấm, hoặc chỉ gồm `_` và chữ cái thường. Giá trị trong ngoặc không được miễn
   (D-090). Chấp nhận lọt secret viết trần đúng các dạng đó.
 - Kết quả chỉ nêu file, dòng, loại; **không bao giờ** in giá trị, kể cả trong thông báo lỗi.
 - Bản chữ nguồn: bỏ cả đoạn, thêm `NOTICE`. File khác: không ghi gì, báo lỗi.
