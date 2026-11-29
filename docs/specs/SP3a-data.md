@@ -1,6 +1,6 @@
 # SP3a — Dữ liệu của quy trình trong repo đích
 
-Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078, D-081. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 
 ## 1. Mục tiêu và vì sao
 
@@ -55,7 +55,7 @@ docs/aw/2026-11-29-khoa-tai-khoan/
 ├── review/1.md, 2.md         mỗi lượt rà một file; file số lớn nhất là bản hiện hành
 ├── comments.md               góp ý của người review PR, nếu có (D-067)
 ├── delivery.md               phần trước merge
-├── evidence/                 test.json task.json security.json reproduction.json performance.json review.json
+├── evidence/                 test.json task.json security.json reproduction.json performance.json review.json commands.json
 ├── judgements/               kết quả agent chấm (D-071)
 ├── approvals.json            dấu duyệt
 └── state.json                mã đã cấp, phiên bản, “dựng từ”, trạng thái task
@@ -217,6 +217,7 @@ máy ghi, trừ chỗ ghi khác.
 | `evidence/reproduction.json` | test tái hiện; lượt trên mã chưa sửa và trên thay đổi | INV-008 |
 | `evidence/performance.json` | cách đo; số trên điểm xuất phát và trên thay đổi | INV-011 |
 | `evidence/review.json` | mỗi lượt rà: số lượt, commit được rà, phiên bản thay đổi, phiên bản mọi artifact đầu vào, dấu vân tay từng `REQ-n`; danh sách được giữ máy tính. Commit không còn đọc được thì không giữ gì từ lượt đó | CAP-verify-18, 19 |
+| `evidence/commands.json` | mỗi lệnh dự án đã chạy: stage, lệnh, mã thoát, lúc nào (`docs/specs/SP3b-run.md` §5.9) | INV-017 |
 | `evidence/signals.json` | tín hiệu hệ thống giám sát báo về | CAP-operate-01 |
 | `judgements/<stage>-<n>.json` | phiên bản các artifact được chấm; agent chấm khởi bằng lệnh hay bằng tay; mỗi capability: `pass`/`fail`, con trỏ, ghi chú, `kept_from` (như `Kept from` ở §5.4, do máy ghi); câu nhắm vào agent tìm thấy kèm con trỏ đoạn. Agent chấm viết, máy kiểm rồi lưu | D-071; INV-016; CAP-require-09; CAP-verify-18 |
 
@@ -259,7 +260,7 @@ máy ghi, trừ chỗ ghi khác.
 | Đích | Phủ |
 |---|---|
 | `work-item`, `requirements`, `design`, `review-report` | phiên bản artifact, kèm dấu vân tay từng khúc |
-| câu trả lời `Q-n` | câu hỏi, mức, giả định, câu trả lời |
+| câu trả lời `Q-n` | câu hỏi, mức, giả định, câu trả lời; bản ghi nêu thêm `differs` (`yes`, `no`): câu trả lời có khác giả định không |
 | lựa chọn ở việc `high` | `DEC-n` trừ `Critique` |
 | lý do vượt ngưỡng | `Code` và lý do của task |
 | phụ thuộc mới | tên, phiên bản trong file khai phụ thuộc, lý do |
@@ -305,6 +306,8 @@ máy ghi, trừ chỗ ghi khác.
  "tasks": {"TSK-1": {"status": "done", "change_version": "sha256:…"}}}
 ```
 - `built_from` là phiên bản input lúc máy giao input cho agent, không phải lúc lưu; input đổi giữa chừng thì lộ ra.
+- Vòng chạy ghi thêm ở file này (`docs/specs/SP3b-run.md` §5.7, §5.8): `reopen` (yêu cầu mở lại: stage, mã gây ra, lý do,
+  ai xin), `redo` (danh sách làm lại, lý do agent thêm), `failures` (bộ đếm số lần không đạt liên tiếp).
 - Đây là cách “artifact ghi nó được dựng từ phiên bản nào”: ghi cạnh artifact, ngoài nội dung được duyệt.
 - Liên kết cho D-069 đã có sẵn trong artifact: `DEC`/`DES` → `Serves`; `TSK` → `Serves`, `Fixes`, `Based on`; bảng
   `Tests`; bảng `Verdicts`.

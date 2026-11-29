@@ -1042,6 +1042,10 @@ Agent rà lại phần tự đặt ở D-077 theo yêu cầu của người; ng�
   rà phần đổi; (B) cho merge khi không xung đột. Chọn A (người chọn, theo đề xuất của agent). Loại B: kết quả merge
   chưa được rà. Chấp nhận: repo đông người lặp vòng này thường xuyên, lời chấp nhận thường phải làm lại.
 
+### D-081 — Người duyệt spec SP3b và chữ sửa `interface/` theo D-080 (2026-11-29)
+- Duyệt ở commit `362207d`: `docs/specs/SP3b-run.md`, gồm tám điều agent tự đặt (§7); câu thêm ở mục “Quyền theo stage”.
+- Agent đưa phần dữ liệu thêm (§5.15) vào spec 3a.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

@@ -1,6 +1,6 @@
 # SP3b — Vòng chạy
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-067, D-069…D-072, D-079, D-080
+Trạng thái: **đã duyệt** (D-081). Quyết định nền: D-067, D-069…D-072, D-079, D-080
 (`docs/decisions.md`). Luật của quy trình: `interface/`. Dữ liệu: `docs/specs/SP3a-data.md`.
 
 ## 1. Mục tiêu và vì sao
@@ -206,9 +206,9 @@ chứng và dấu duyệt không nhập được.
 ### 5.15 Dữ liệu thêm so với spec 3a
 - `state.json`: `reopen` (các yêu cầu mở lại), `redo` (danh sách làm lại, lý do agent thêm), `failures` (bộ đếm).
 - `evidence/commands.json`: stage, lệnh, mã thoát, lúc nào.
-- Dấu `answer` ghi thêm `differs: yes|no`.
+- Dấu của câu trả lời `Q-n` ghi thêm `differs: yes|no`.
 
-Khi spec này được duyệt, sửa spec 3a cho khớp.
+Các mục này đã đưa vào spec 3a (D-081).
 
 ## 6. Để người làm (SP4) quyết
 Tên lệnh và tham số; chữ in của gói; cách khởi và giới hạn thời gian của lệnh chấm, lệnh rà; cách nhận ra commit merge
