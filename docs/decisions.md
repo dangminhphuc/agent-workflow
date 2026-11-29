@@ -870,6 +870,15 @@ tham chiếu, không phải thứ v2 phải tương thích.
   (Input, capability) và `Checked at`; artifact lặp trong bảng Input là lỗi.
 - Tiếp: brainstorm SP3.
 
+### D-066 — SP3: ghi danh mục vấn đề, ưu tiên 2, 6, 13, 17 (2026-11-29)
+- Bối cảnh: phạm vi SP3 rộng; người yêu cầu agent đưa ra các vấn đề có thể gặp để chọn. Agent liệt kê 20 vấn đề.
+- Chọn (người quyết, theo đề xuất của agent): định hình SP3 quanh bốn vấn đề — 2 (dừng chờ người quá nhiều), 6
+  (“agent khác phán” khó cưỡng chế), 13 (sửa một mục làm cũ phần sau), 17 (artifact nằm ở đâu) — vì cách giải chúng
+  quyết định phần lớn các cái còn lại.
+- Các vấn đề còn lại giữ ở `docs/specs/SP3-problems.md` làm tham chiếu. Vấn đề ★ (interface bắt buộc) chưa ưu tiên
+  thì sau làm theo cách đơn giản nhất, không bỏ.
+- Chưa chốt: chia SP3 thành phần nhỏ hơn.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

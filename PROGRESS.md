@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP2 đã xong (D-061…D-065). Bước tiếp theo: brainstorm SP3 (đầu vào: `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy mô tả ở `docs/specs/SP2-compiler.md` §7).
+Đang brainstorm SP3: ưu tiên vấn đề 2, 6, 13, 17 của `docs/specs/SP3-problems.md` (D-066). Bước tiếp theo: làm rõ ai duyệt và đọc artifact ở đâu, rồi trình các phương án (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 
@@ -13,7 +13,7 @@ SP2 đã xong (D-061…D-065). Bước tiếp theo: brainstorm SP3 (đầu vào:
 | SP1 | Định nghĩa interface SDLC        | xong         | `docs/specs/SP1-interface.md` | `docs/plans/SP1-interface.md` |
 | SP7 | Chọn lại tính năng của v1        | xong | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
-| SP3 | Mô hình làm việc của agent       | chưa bắt đầu | —    | —    |
+| SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
@@ -56,5 +56,6 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
 - `docs/decisions.md` — quyết định đã chốt và câu hỏi đang mở.
 - `docs/specs/SPn-<tên>.md` — spec từng dự án con.
 - `docs/plans/SPn-<tên>.md` — plan từng dự án con.
+- `docs/specs/SP3-problems.md` — danh mục vấn đề của SP3, cái nào ưu tiên (tham chiếu).
 - `interface/` — interface SDLC (SP1 xong, D-029).
 - v1 (tham chiếu): nhánh `main`, `/home/dangminhphuc/github/agent-workflow`.
