@@ -926,6 +926,20 @@ tham chiếu, không phải thứ v2 phải tương thích.
   lại không làm mất dấu duyệt; xác nhận phần đổi tính là duyệt cả khối chỉ khi máy thấy phần còn lại đúng là phần đã
   được duyệt.
 
+### D-070 — SP3: gọn từng lần dừng, tự chạy giữa các lần (2026-11-29)
+- Bối cảnh: việc `feature` rủi ro thường, không có gì bất thường, một người làm, dừng chờ người khoảng sáu lần (nhận
+  việc; trả lời câu chặn; duyệt yêu cầu; duyệt quyết định; chấp nhận và xác nhận báo cáo rà; xác nhận đường lui và
+  merge); việc `high` và các trường hợp bất thường thêm nữa.
+- Phương án: (A) giữ thứ tự stage, gọn từng lần dừng và tự chạy giữa các lần; (B) A cộng chạy trước — soạn nháp stage
+  sau trong lúc chờ duyệt; (C) gộp điểm duyệt, ví dụ duyệt yêu cầu và thiết kế một lượt.
+- Chọn: A (người chọn, theo đề xuất của agent):
+  - mỗi lần dừng, máy bày một gói gồm mọi thứ cần người lúc đó; duyệt lại thì chỉ hiện phần đổi (D-069);
+  - người trả lời xong thì quy trình tự chạy tiếp tới chỗ cần người kế tiếp hoặc chỗ không đạt, người không phải gõ
+    lệnh chạy stage sau;
+  - việc xin ngoại lệ và phụ thuộc mới gom về cuối `implement`.
+- Không chọn: B để dành, thêm sau nếu thời gian chờ thành vấn đề (cần sửa interface vì chạy trên bản chưa duyệt trái
+  ý `INV-001`); C làm người đọc nhiều một lúc (vấn đề 3) và cũng cần sửa interface.
+
 ## Đang mở
 
 ### SP3 — chờ trình

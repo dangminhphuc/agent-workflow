@@ -18,7 +18,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | Số | Vấn đề                                       | Bắt buộc | Trạng thái   |
 |----|----------------------------------------------|----------|--------------|
 | 1  | Việc nhỏ vẫn đi cả chuỗi                     | —        | chưa ưu tiên |
-| 2  | Dừng chờ người quá nhiều                     | ★        | ưu tiên      |
+| 2  | Dừng chờ người quá nhiều                     | ★        | đã chốt hướng |
 | 3  | Duyệt thành bấm cho qua                      | —        | chưa ưu tiên |
 | 4  | Không biết việc đang ở đâu                   | ★        | chưa ưu tiên |
 | 5  | Cài vào repo lần đầu nặng                    | —        | chưa ưu tiên |
@@ -46,7 +46,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
   luôn với việc lớn.
 - Nguồn: v1 SP10 (mỗi việc nhiều phiên, ít nhất ba lần người can thiệp).
 
-### 2 — Dừng chờ người quá nhiều (★, ưu tiên)
+### 2 — Dừng chờ người quá nhiều (★, đã chốt hướng, D-070)
 - Interface có 17 capability `human`. Riêng `design` của việc `high`: người chọn phương án, ghi lý do, nghe phản
   biện, rồi duyệt từng quyết định.
 - Nguồn: `CAP-design-04`, `CAP-design-07`, `CAP-design-08`; các trang `interface/stages/`.

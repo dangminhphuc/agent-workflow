@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-Đang brainstorm SP3 (D-066…D-069; vấn đề ở `docs/specs/SP3-problems.md`). Bước tiếp theo: người chọn phương án cho vấn đề 2 (dừng chờ người quá nhiều), rồi làm 6; còn nợ đề xuất sửa interface cho việc rà lại phần đổi (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+Đang brainstorm SP3 (D-066…D-070; vấn đề ở `docs/specs/SP3-problems.md`). Bước tiếp theo: người chọn phương án cho vấn đề 6 (“agent khác phán” khó cưỡng chế), rồi trình phạm vi spec và cách chia SP3; còn nợ đề xuất sửa interface cho việc rà lại phần đổi (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 
