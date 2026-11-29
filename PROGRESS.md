@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–2 (CI xanh ba hệ điều hành). Bước tiếp theo: Task 3 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
+SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–3. Bước tiếp theo: Task 4 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
 
 ## Dự án con
 
