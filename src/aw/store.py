@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from aw.formats import ARTIFACT_FILES, SOURCE, WORK_ITEM, source_path, spec_for
-from aw.formats.read import HEAD, Doc, Problem, link_definition_at, parse, render
+from aw.formats.read import HEAD, Doc, Problem, html_start_at, link_definition_at, parse, render
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.git import Git, GitError
 from aw.markdown import lex_blocks
@@ -499,12 +499,13 @@ def _join_keys(chunks: List[str]) -> List[str]:
 
 
 def _visible(text: str) -> str:
-    """Source text unchanged to the eye, but unable to hide anything: no HTML comment opens, no line is
-    a link reference definition."""
+    """Source text unchanged to the eye, but unable to hide anything: no HTML comment opens, no line
+    opens HTML or is a link reference definition."""
     lines = []
     for line in text.replace("<!--", "<\\!--").split("\n"):
-        at = link_definition_at(line)
-        lines.append(line[:at] + "\\" + line[at:] if at >= 0 else line)
+        for at in sorted({link_definition_at(line), html_start_at(line)} - {-1}, reverse=True):
+            line = line[:at] + "\\" + line[at:]
+        lines.append(line)
     return "\n".join(lines)
 
 

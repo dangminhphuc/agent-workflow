@@ -15,7 +15,7 @@ from aw.state import Reopen, State
 from aw.store import WorkDir, save_files, save_json, save_sources, tampered
 from aw.text import digest, normalise, set_digest
 
-from .test_formats import HIDDEN, OPEN_QUESTIONS_TEXT, REQUIREMENTS_TEXT, WORK_ITEM_TEXT
+from .test_formats import HIDDEN, HTML_HIDING, OPEN_QUESTIONS_TEXT, REQUIREMENTS_TEXT, WORK_ITEM_TEXT
 
 NAME = "2026-11-29-khoa tài khoản"  # a space and Vietnamese in the path, on purpose
 MASK_ON = (True, DEFAULT_PII)
@@ -434,12 +434,13 @@ def test_adjacent_private_keys_redacted_whole(work: WorkDir) -> None:
     assert src == "# Source 1\n\n## P1\n> trước\n\n## P2\n> [redacted: secret]\n\n## P3\n> sau\n"
 
 
-@pytest.mark.parametrize("snippet", HIDDEN)
+@pytest.mark.parametrize("snippet", HIDDEN + HTML_HIDING)
 def test_source_with_hiding_text_saves_visible(work: WorkDir, snippet: str) -> None:
     result = save_sources(work, {1: snippet + "\n"}, MASK_OFF)
     assert result.ok, result.problems
-    src = work.read("sources/1.md") or ""
-    assert "u" in src or "x" in src
+    shown = (work.read("sources/1.md") or "").replace("\\", "")
+    for line in snippet.replace("\\", "").split("\n"):
+        assert line.strip() in shown, line
 
 
 @pytest.mark.parametrize("rel", ["./approvals.json", "State.json", "APPROVALS.JSON", "a//b.json", "a/./b.json"])

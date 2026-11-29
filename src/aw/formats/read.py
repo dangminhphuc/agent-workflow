@@ -23,6 +23,8 @@ _COMMENT = "<!--"
 # What may open a line before a link reference definition: indentation of any depth (list continuation),
 # `>` markers with or without a space, list markers
 _LINK_PREFIX = re.compile(r"(?:[ \t]|>|[-*+](?=[ \t]|$)|[0-9]{1,9}[.)](?=[ \t]|$))*")
+# the start of an HTML construct (autolinks such as `<https://…>` are not one)
+_HTML_START = re.compile(r"<(?:[!?]|/?[A-Za-z][A-Za-z0-9-]*(?=[ \t/>]|$))")
 _ESCAPED = re.compile(r"\\.")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 _DASH = " — "
@@ -188,6 +190,15 @@ def link_definition_at(line: str) -> int:
     return start if "]:" in rest or "]" not in rest else -1
 
 
+def html_start_at(line: str) -> int:
+    """Where the `<` of an HTML construct opening `line` stands (after the same prefixes as a link
+    definition), or -1. HTML can hide text, and a fence inside it is no fence: nothing after it is
+    trusted, so it is refused wherever it stands."""
+    prefix = _LINK_PREFIX.match(line)
+    start = prefix.end() if prefix else 0
+    return start if _HTML_START.match(line, start) else -1
+
+
 def _fenced(lines: List[str]) -> Set[int]:
     """The lines CommonMark reads as fenced code (fences included)."""
     code: Set[int] = set()
@@ -222,6 +233,8 @@ def _scan_lines(reader: _Reader, lines: List[str], blocks: Sequence[Block], lexe
             continue
         if _COMMENT in line and number not in lexed:
             reader.problem(number, "chú thích HTML không được dùng trong artifact")
+        if number not in lexed and html_start_at(line) >= 0:
+            reader.problem(number, "khối HTML không được dùng trong artifact")
         if link_definition_at(line) >= 0:
             reader.problem(number, "định nghĩa liên kết tham chiếu (`[nhãn]: …`) ẩn chữ khỏi người đọc, không được dùng")
         if number not in quoted and _TODO.search(line):

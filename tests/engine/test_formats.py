@@ -429,3 +429,29 @@ def test_fence_with_backtick_in_info_is_not_code() -> None:
     assert not any(isinstance(b, CodeBlock) for b in blocks)
     blocks, _ = lex_blocks("```python\nx\n```\n")
     assert [type(b).__name__ for b in blocks] == ["CodeBlock"]
+
+
+# --- fix round 3 -----------------------------------------------------------------------------------
+
+HTML_HIDING = [
+    " <div>\n```\n\n[//]: # (x)\n```",
+    " <pre>\n```\n</pre>\n[a]: u\n```",
+    " <!X\n```\n>\n[//]: # (x)\n```",
+    " <div>\n```\n\n<!-- hidden -->\n```",
+    " <div hidden>",
+    "   </div>",
+    "> <span>",
+    "- <?php",
+    "  <br/>",
+]
+
+
+@pytest.mark.parametrize("snippet", HTML_HIDING)
+def test_indented_html_is_reported(snippet: str) -> None:
+    found = problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n")
+    assert any("HTML" in p.message for p in found), found
+
+
+@pytest.mark.parametrize("snippet", ["xem <https://x.invalid>", " <https://x.invalid>", "a < b và c > d", " <3 nhé"])
+def test_text_with_angle_brackets_is_fine(snippet: str) -> None:
+    assert problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n") == []
