@@ -132,7 +132,8 @@ _BARE_VALUE = re.compile(r"[^\s\"`]{0,512}")
 _BARE_END = re.compile(r"[\\,;:.'\"`)\]}]{0,8}(?=\s|$)")
 # bare values that are code rather than a secret (D-090): dotted names, or lower-case letters and `_`
 _NAMES = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+|[a-z_]+")
-# a bare value is judged up to the first of these: what follows may be another field, option or comment
+# the `(`/`[` test reads a bare value up to the first of these: what follows may be another field,
+# option or comment
 _BARE_CUT = re.compile(r"[;&,#'|]")
 _OPENER_OF = {")": "(", "]": "[", "}": "{"}
 # an escaped character is consumed whole, so a quote matched on its own is not escaped
@@ -196,7 +197,7 @@ def _is_secret_at(line: _Line, pos: int) -> bool:
         if "(" in head or "[" in head:
             return False
         whole = _BARE_END.match(text, end) is not None
-        if (cut or whole) and _NAMES.fullmatch(line.without_closers(head, start)):
+        if whole and _NAMES.fullmatch(line.without_closers(value, start)):
             return False
     return not _is_placeholder(value, whole)
 

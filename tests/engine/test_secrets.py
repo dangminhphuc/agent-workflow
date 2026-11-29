@@ -150,7 +150,7 @@ FOUND: List[Tuple[str, str]] = [
     ("url-password", url("Qm7vL" + "{x}")),
     ("url-password", url("{x}{y}")),
     ("url-password", url("$1abc")),
-    # the exemptions read a bare value only up to the first `;` `&` `,` `#` `'` or `|`
+    # the `(`/`[` test reads a bare value only up to the first `;` `&` `,` `#` `'` or `|`
     ("assignment", assign("Server=db;Password", "=", VALUE) + ";Options=(ssl)"),
     ("assignment", assign("password", "=", VALUE) + ";x=f(y)"),
     ("assignment", assign("https://x/?password", "=", VALUE) + "&cb=f(x)"),
@@ -161,6 +161,14 @@ FOUND: List[Tuple[str, str]] = [
     ("assignment", assign("token", "=", VALUE) + "#[x]"),
     ("assignment", assign("password", " = ", VALUE) + "'("),
     *[("assignment", assign("password", "=", "Qm7vLpXk2a" + mark + "f(x)")) for mark in ";&,#'|"],
+    # the cut serves the `(`/`[` test only: dotted and lower-case exemptions need the whole value
+    *[
+        ("assignment", assign("password", "=", head + mark + VALUE))
+        for head in ("correct_horse", "config.value")
+        for mark in ";&,#'|"
+    ],
+    ("assignment", assign("password", "=", "new_password)") + ",x=" + VALUE + " ("),
+    ("assignment", assign("f(password", "=", "new_password),x=" + VALUE)),
     # a quote still open at the value makes it a quoted one
     ("assignment", assign('docker run -e "DB_PASSWORD', "=", VALUE) + '(x"'),
     ("assignment", assign('cmd: "mysql --password', "=", VALUE) + '[1"'),
@@ -314,6 +322,7 @@ NOT_FOUND: List[str] = [
     "d = {password" + ": new_password}",
     "run(f(password" + "=self.config.password))",
     "connect(password" + "=new_password, host=h)",
+    "password" + "=ab(;" + VALUE,  # an accepted miss
     'docker run -e "DB_PASSWORD' + '=$DB_PASSWORD"',
 ]
 
