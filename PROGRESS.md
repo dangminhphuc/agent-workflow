@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-Spec SP3c đã duyệt (D-084). Còn chốt: 3c có cần plan không (đề xuất: không, như D-075, D-082); chốt xong thì SP3c và SP3 `xong`, tiếp theo là brainstorm SP4.
+SP3 xong (D-085). Bước tiếp theo: brainstorm SP4 (đầu vào: spec 3a §6, 3b §6, 3c §6; `docs/decisions.md` các mục chuyển cho SP4).
 
 ## Dự án con
 
@@ -13,10 +13,10 @@ Spec SP3c đã duyệt (D-084). Còn chốt: 3c có cần plan không (đề xu�
 | SP1 | Định nghĩa interface SDLC        | xong         | `docs/specs/SP1-interface.md` | `docs/plans/SP1-interface.md` |
 | SP7 | Chọn lại tính năng của v1        | xong | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
-| SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
+| SP3 | Mô hình làm việc của agent       | xong         | —    | —    |
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
-| SP3c | ↳ Repo đích                     | plan chờ duyệt | `docs/specs/SP3c-repo.md` | —    |
+| SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
