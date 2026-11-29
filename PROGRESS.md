@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3b xong (D-082). Bước tiếp theo: brainstorm SP3c (đầu vào: spec 3a §8, spec 3b, `docs/decisions.md` § Chuyển cho SP3; vấn đề 5, 20 ở `docs/specs/SP3-problems.md`).
+SP3c: spec `docs/specs/SP3c-repo.md` chờ người duyệt (gồm §7). Duyệt xong: ghi quyết định, sửa spec 3a, 3b theo §5.9.
 
 ## Dự án con
 
@@ -16,7 +16,7 @@ SP3b xong (D-082). Bước tiếp theo: brainstorm SP3c (đầu vào: spec 3a §
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
-| SP3c | ↳ Repo đích                     | chưa bắt đầu | —    | —    |
+| SP3c | ↳ Repo đích                     | spec chờ duyệt | `docs/specs/SP3c-repo.md` | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |

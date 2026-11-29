@@ -22,7 +22,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | 2  | Dừng chờ người quá nhiều                     | ★        | đã chốt hướng | 3b      |
 | 3  | Duyệt thành bấm cho qua                      | —        | chưa ưu tiên | để sau  |
 | 4  | Không biết việc đang ở đâu                   | ★        | chưa ưu tiên | 3b      |
-| 5  | Cài vào repo lần đầu nặng                    | —        | chưa ưu tiên | 3c      |
+| 5  | Cài vào repo lần đầu nặng                    | —        | đã chốt hướng | 3c      |
 | 6  | "Agent khác phán" khó cưỡng chế              | ★        | đã chốt hướng | 3b      |
 | 7  | Máy không biết ai duyệt                      | ★        | đã chốt hướng | 3a      |
 | 8  | Bằng chứng "máy ghi" giả được                | ★        | chưa ưu tiên | 3b      |
@@ -37,7 +37,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | 17 | Artifact nằm ở đâu                           | ★        | đã chốt hướng | 3a      |
 | 18 | Định dạng vừa dễ đọc vừa dễ cho máy          | ★        | đã chốt hướng | 3a      |
 | 19 | Nhiều việc song song đụng nhau               | —        | chưa ưu tiên | 3b      |
-| 20 | Tri thức bền vững bị đọc cho có              | ★        | chưa ưu tiên | 3c      |
+| 20 | Tri thức bền vững bị đọc cho có              | ★        | đã chốt hướng | 3c      |
 | 21 | Góp ý trên PR và giá của mỗi vòng sửa       | —        | đã chốt hướng | 3b      |
 
 ## A. Người dùng mệt
@@ -61,7 +61,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 - Chưa có gì nói ai tuyên bố một stage xong, ai khởi động stage tiếp theo, và việc nào đang chờ người.
 - Nguồn: `docs/decisions.md` § Chuyển cho SP3.
 
-### 5 — Cài vào repo lần đầu nặng
+### 5 — Cài vào repo lần đầu nặng (đã chốt hướng, D-083)
 - Lời khai của repo có nhiều mục và phải được duyệt trước khi việc đầu tiên chạy.
 - Nguồn: `INV-014`; mục "Lời khai của repo" ở `interface/overview.md`.
 
@@ -137,6 +137,6 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 - Worktree, số ADR trùng, lời khai đổi giữa chừng.
 - Nguồn: v1 điểm yếu 15–18.
 
-### 20 — Tri thức bền vững bị đọc cho có (★)
+### 20 — Tri thức bền vững bị đọc cho có (★, đã chốt hướng, D-083)
 - Phạm vi thô nên đòi đọc cả tài liệu không liên quan; người hay agent ghi "đạt" mà không đọc.
 - Nguồn: v1 điểm yếu 21; `CAP-implement-12`, `CAP-verify-09`; D-030.

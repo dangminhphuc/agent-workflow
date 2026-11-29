@@ -1052,6 +1052,20 @@ Agent rà lại phần tự đặt ở D-077 theo yêu cầu của người; ng�
 - Chấp nhận: vòng chạy chỉ được thử khi làm SP4.
 - Tiếp: brainstorm SP3c.
 
+### D-083 — SP3c: chốt C1–C8 về repo đích (2026-11-29)
+Người chốt cả tám theo đề xuất của agent. Phương án đã loại: `docs/specs/SP3c-repo.md` §4.
+- C1 lời khai là một file `aw/repo.md`, Markdown khuôn cố định.
+- C2 chỉ bắt buộc mã production, lệnh test và lệnh cho `implement`, `verify`; còn lại có mặc định; bỏ profile của v1.
+- C3 lệnh test khai kèm báo cáo JUnit XML. Chấp nhận: dự án không xuất được JUnit phải thêm bộ chuyển.
+- C4 cài bằng `aw init` và một PR riêng, ngoài chuỗi stage.
+- C5 dấu duyệt cấp repo theo từng phần; phiên bản engine khai trong lời khai, đọc ở điểm xuất phát.
+- C6 giữ tài liệu nạp theo stage; gọi skill, subagent (`uses_<phase>`) sang SP5.
+- C7 tri thức mỗi tài liệu một file, phạm vi bằng mẫu đường dẫn, không chỉ mục sinh ra.
+- C8 phán “tài liệu còn đúng” phải trỏ cả tài liệu lẫn mã. Chấp nhận: máy không chứng minh được agent đọc kỹ.
+- Chọn công cụ quét secret, SAST, SCA chuyển SP4; `/aw-bootstrap` ở SP4/SP5.
+- Khi viết spec, agent đổi chỗ để dấu duyệt lời khai sang `docs/aw/repo/approvals/` (spec §7 mục 1), chờ người duyệt
+  cùng spec.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
@@ -1132,6 +1146,11 @@ Agent rà lại phần tự đặt ở D-077 theo yêu cầu của người; ng�
 
 ### Chuyển cho SP4 (từ SP3)
 - Kiểm input chưa duyệt ngay khi bắt đầu stage, không đợi cuối stage (vấn đề 14, D-072).
+
+### Chuyển từ SP3c
+- **SP4**: công cụ quét từng nhóm và bộ quét secret; dữ liệu, ngưỡng danh tiếng gói; dò hệ sinh thái cho `aw init`.
+- **SP5**: gọi skill, subagent theo stage (`uses_<phase>` của v1).
+- **SP6**: đọc kết quả phát hành và tín hiệu giám sát.
 
 ### Chuyển cho SP5 (từ SP7)
 - **SP5**: hook dấu duyệt; `/aw-approvals`; `/aw-bootstrap` và lệnh chung theo job type cho từng agent; nối hệ thống
