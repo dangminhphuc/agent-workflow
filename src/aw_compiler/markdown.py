@@ -57,7 +57,9 @@ class Section:
 
 _HEADING = re.compile(r"^(#+)[ \t]+(.*?)[ \t]*$")
 _ITEM = re.compile(r"^(- |\d+\. )")
-_HTML = re.compile(r"^<[A-Za-z]")
+_HTML = re.compile(r"^<(?:[A-Za-z]|!--)")
+# an HTML comment anywhere in prose hides text from the reader but not from the contract
+_COMMENT = re.compile(r"^[ \t]*<!--")
 _SEP_CELL = re.compile(r"^:?-+:?$")
 
 
@@ -154,6 +156,7 @@ def lex(text: str, path: str) -> Tuple[List[Block], List[Diagnostic]]:
             if cont:
                 common = min(_indent(c) for c in cont)
                 cont = [c[common:].rstrip() for c in cont]
+            _comments(lines, i + 1, j, path, diags)
             blocks.append(ListItem(ordered, "\n".join([first.rstrip()] + cont), no, j))
             i = j
             continue
@@ -162,9 +165,17 @@ def lex(text: str, path: str) -> Tuple[List[Block], List[Diagnostic]]:
         j = i + 1
         while j < n and lines[j].strip() and not _starts_block(lines[j]):
             j += 1
+        _comments(lines, i + 1, j, path, diags)
         blocks.append(Paragraph("\n".join(s.rstrip() for s in lines[i:j]), no, j))
         i = j
     return blocks, diags
+
+
+def _comments(lines: List[str], start: int, end: int, path: str, diags: List[Diagnostic]) -> None:
+    """P001 for an (indented) `<!--` continuation line of a list item or paragraph."""
+    for k in range(start, end):
+        if _COMMENT.match(lines[k]):
+            diags.append(diag("P001", path, k + 1, detail="chú thích HTML"))
 
 
 def _lex_table(

@@ -85,6 +85,22 @@ def test_html_block_rejected() -> None:
     assert codes("<div>\n") == [("P001", 1)]
 
 
+def test_html_comment_rejected() -> None:
+    """Hidden text must not reach the contract."""
+    assert codes("<!-- ẩn -->\n") == [("P001", 1)]
+    assert codes("đoạn văn\n<!-- ẩn\nnữa -->\n") == [("P001", 2)]
+    assert codes("- gạch\n  <!-- ẩn -->\n") == [("P001", 2)]
+    assert codes("đoạn văn\n   <!-- ẩn -->\n") == [("P001", 2)]
+
+
+def test_html_comment_in_code_block_ok() -> None:
+    assert codes("```\n<!-- trong code -->\n```\n") == []
+
+
+def test_inline_comment_marker_ok() -> None:
+    assert codes("văn bản có `<!--` ở giữa\n") == []
+
+
 def test_inline_angle_ok() -> None:
     assert codes("CAP-<stage>-NN là mẫu\n") == []
 
