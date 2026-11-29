@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any, Iterator
 
+import pytest
+
 from conftest import FIXTURES, mutate
 
 from aw_compiler.checks import run_checks
@@ -160,3 +162,13 @@ def test_contract_real_interface() -> None:
 def test_contract_prose_stripped(minimal_root: Path) -> None:
     for s in strings(build_contract(load(minimal_root))):
         assert s == s.strip(), s
+
+
+def test_third_yes_no_value_fails_loudly(minimal_root: Path) -> None:
+    """Giá trị may grow a third Approval value that X001 then accepts; the contract has only
+    true/false, so building it must not silently map the new value to false."""
+    mutate(minimal_root, "overview.md", "| `yes` / `no` | Approval (Output) ", "| `yes` / `no` / `later` | Approval (Output) ")
+    mutate(minimal_root, START, "| brief    | yes ", "| brief    | later ")
+    itf = load(minimal_root)
+    with pytest.raises(ValueError, match="later"):
+        build_contract(itf)

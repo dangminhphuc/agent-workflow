@@ -17,7 +17,13 @@ def dump_json(obj: Any) -> str:
 
 
 def _yes(cell: str) -> bool:
-    return bare(cell) == "yes"
+    """Required / Approval as a boolean. X001 only checks the cell against the Giá trị table,
+    which a human may extend with a third value; such a value must not silently become
+    false in the contract, so anything but yes / no fails loudly."""
+    value = bare(cell)
+    if value not in ("yes", "no"):
+        raise ValueError("Required/Approval %r không phải yes/no: hợp đồng chỉ có true/false" % value)
+    return value == "yes"
 
 
 def _values(ov: Overview) -> List[Dict[str, Any]]:
