@@ -1,7 +1,6 @@
-# SP3a (dữ liệu) — đề xuất chờ chốt
+# SP3a (dữ liệu) — đề xuất (đã chốt, D-073)
 
-**Chưa phải quyết định, chưa phải spec.** Người chốt cả D1–D8 một lượt; chốt xong ghi vào `docs/decisions.md` rồi viết
-spec 3a. Nền: D-067 (một người giữ mọi vai), D-068 (artifact trong repo, merge cùng mã), D-069 (làm lại theo mục),
+**Tài liệu lịch sử.** Người đã chốt cả D1–D8 theo mục “Đề xuất” (D-073); thiết kế hiện hành ở `docs/specs/SP3a-data.md`. Nền: D-067 (một người giữ mọi vai), D-068 (artifact trong repo, merge cùng mã), D-069 (làm lại theo mục),
 D-070 (gọn lần dừng, tự chạy), D-071 (máy gọi agent chấm).
 
 Tên file, lệnh và trường dưới đây là ví dụ để hình dung; spec chốt chính xác.

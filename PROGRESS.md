@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3 chia ba phần (D-072); hướng chung đã chốt ở D-066…D-071, vấn đề ở `docs/specs/SP3-problems.md`. Bước tiếp theo: người chốt D1–D8 trong `docs/specs/SP3a-proposals.md` (đề xuất, chưa quyết), rồi viết spec SP3a; sau 3a còn nợ đề xuất sửa interface cho việc rà lại phần đổi (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3 và § SP3 — chờ trình; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+SP3a: người duyệt spec `docs/specs/SP3a-data.md` (quyết định nền D-073); duyệt xong thì quyết có cần plan cho 3a không, rồi sang SP3b. Còn nợ hai đề xuất sửa interface ở `docs/decisions.md` § SP3 — chờ trình (đầu vào thêm: § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 
@@ -14,7 +14,7 @@ SP3 chia ba phần (D-072); hướng chung đã chốt ở D-066…D-071, vấn 
 | SP7 | Chọn lại tính năng của v1        | xong | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
-| SP3a | ↳ Dữ liệu                       | brainstorm   | —    | —    |
+| SP3a | ↳ Dữ liệu                       | spec chờ duyệt | `docs/specs/SP3a-data.md` | —    |
 | SP3b | ↳ Vòng chạy                     | chưa bắt đầu | —    | —    |
 | SP3c | ↳ Repo đích                     | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
@@ -63,6 +63,6 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
 - `docs/specs/SPn-<tên>.md` — spec từng dự án con.
 - `docs/plans/SPn-<tên>.md` — plan từng dự án con.
 - `docs/specs/SP3-problems.md` — danh mục vấn đề của SP3, cái nào ưu tiên (tham chiếu).
-- `docs/specs/SP3a-proposals.md` — đề xuất cho 3a, chờ chốt.
+- `docs/specs/SP3a-proposals.md` — phương án D1–D8 của 3a (đã chốt, D-073; giữ để tra).
 - `interface/` — interface SDLC (SP1 xong, D-029).
 - v1 (tham chiếu): nhánh `main`, `/home/dangminhphuc/github/agent-workflow`.

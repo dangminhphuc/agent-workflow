@@ -24,10 +24,10 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | 4  | Không biết việc đang ở đâu                   | ★        | chưa ưu tiên | 3b      |
 | 5  | Cài vào repo lần đầu nặng                    | —        | chưa ưu tiên | 3c      |
 | 6  | "Agent khác phán" khó cưỡng chế              | ★        | đã chốt hướng | 3b      |
-| 7  | Máy không biết ai duyệt                      | ★        | chưa ưu tiên | 3a      |
+| 7  | Máy không biết ai duyệt                      | ★        | đã chốt hướng | 3a      |
 | 8  | Bằng chứng "máy ghi" giả được                | ★        | chưa ưu tiên | 3b      |
 | 9  | Quyền theo stage không giữ được              | ★        | chưa ưu tiên | 3b      |
-| 10 | Secret phải được quét trước khi lưu          | ★        | chưa ưu tiên | 3a      |
+| 10 | Secret phải được quét trước khi lưu          | ★        | đã chốt hướng | 3a      |
 | 11 | Agent nạp quá nhiều, viết sai khuôn          | —        | chưa ưu tiên | 3b      |
 | 12 | Câu trả lời đến muộn, khác giả định          | ★        | chưa ưu tiên | 3b      |
 | 13 | Sửa một mục làm cũ phần sau                  | ★        | đã chốt hướng | 3a, 3b  |
@@ -35,7 +35,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | 15 | Vào giữa chừng                               | —        | chưa ưu tiên | 3b      |
 | 16 | Đứt phiên giữa stage, test đỏ lặp mãi        | —        | chưa ưu tiên | 3b      |
 | 17 | Artifact nằm ở đâu                           | ★        | đã chốt hướng | 3a      |
-| 18 | Định dạng vừa dễ đọc vừa dễ cho máy          | ★        | chưa ưu tiên | 3a      |
+| 18 | Định dạng vừa dễ đọc vừa dễ cho máy          | ★        | đã chốt hướng | 3a      |
 | 19 | Nhiều việc song song đụng nhau               | —        | chưa ưu tiên | 3b      |
 | 20 | Tri thức bền vững bị đọc cho có              | ★        | chưa ưu tiên | 3c      |
 | 21 | Góp ý trên PR và giá của mỗi vòng sửa       | —        | đã chốt hướng | 3b      |
@@ -72,7 +72,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
   `CAP-require-09` còn đòi agent đó không viết yêu cầu và không có công cụ nào.
 - Nguồn: bảng "Giá trị" ở `interface/overview.md`; v1 điểm yếu 2 (ngữ cảnh trắng chỉ còn là lời dặn).
 
-### 7 — Máy không biết ai duyệt (★)
+### 7 — Máy không biết ai duyệt (★, đã chốt hướng, D-073)
 - Agent tự đánh dấu duyệt được; không có hook thì không gì phát hiện.
 - Nguồn: v1 điểm yếu 7.
 
@@ -84,7 +84,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 - Agent không có hook thì không ai chặn trước, cũng không ai ghi nhật ký lệnh để đối chiếu.
 - Nguồn: `INV-017`, mục "Quyền theo stage", D-046.
 
-### 10 — Secret phải được quét trước khi lưu (★)
+### 10 — Secret phải được quét trước khi lưu (★, đã chốt hướng, D-073)
 - Agent ghi thẳng ra file thì có thể đã lưu bền trước khi quét. SP3 phải định nghĩa chỗ nháp và lúc nào là lưu.
 - Nguồn: `INV-015`.
 
@@ -128,7 +128,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
   review chỉ thấy code, squash-merge hay xoá branch là mất lịch sử trong git.
 - Nguồn: v1 điểm yếu 10 và mục "Artifact theo feature, worktree bắt buộc"; D-048.
 
-### 18 — Định dạng vừa dễ đọc vừa dễ cho máy (★)
+### 18 — Định dạng vừa dễ đọc vừa dễ cho máy (★, đã chốt hướng, D-073)
 - Người đọc và duyệt được, máy phân tích chắc chắn, gồm cả đoạn nguồn và con trỏ. v1 dùng tập con YAML dễ vỡ
   (sai cú pháp trả về rỗng, phải thêm lớp kiểm).
 - Nguồn: v1 điểm yếu 6; `CAP-require-01`, `INV-016`.

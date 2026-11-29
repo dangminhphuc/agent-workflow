@@ -966,12 +966,30 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Mục chuyển giao nào của SP3 hợp với SP4 hơn (công cụ quét, khớp phát hiện, dữ liệu danh tiếng gói) thì đề xuất chuyển
   khi tới phần đó.
 
+### D-073 — SP3a: chốt D1–D8 về dữ liệu (2026-11-29)
+Phương án đầy đủ và cái giá từng mục: `docs/specs/SP3a-proposals.md`. Người chốt cả tám theo đề xuất của agent.
+- D1 định dạng: Markdown theo khuôn cố định cho artifact người đọc và duyệt, JSON cho bằng chứng máy ghi. Loại: YAML
+  hay JSON cho mọi thứ; Markdown kèm khối YAML.
+- D2 dấu duyệt: người duyệt bằng lệnh `aw` trong terminal, máy ghi vào file dấu duyệt riêng; chữ ký bằng khoá bật được
+  trong lời khai. Loại làm mặc định: ô đánh dấu trong artifact; bắt buộc chữ ký. Chấp nhận: mặc định không chặn được
+  agent cố ý giả.
+- D3 secret: agent ghi nháp (git bỏ qua), lệnh lưu quét đạt mới đưa vào thư mục artifact; “lưu bền” là nằm trong thư
+  mục artifact hoặc trong git. Loại: ghi thẳng rồi quét lúc commit.
+- D4: mã mục theo việc, không dùng lại; dấu vân tay SHA-256 do máy tính; “dựng từ phiên bản nào” ở file trạng thái chỉ
+  máy ghi. Loại: ghi ở đầu artifact.
+- D5: mỗi nguồn một file chia đoạn; con trỏ dạng `src:1.3`, `code:<file>#L10-L20`, `test:<file>::<tên>`; liên kết test ↔
+  yêu cầu là bảng trong lời khai của thay đổi. Loại: chú thích trong mã test; trỏ theo tên hàm.
+- D6: `docs/aw/<ngày>-<tên ngắn>/`, đường dẫn cố định, mỗi artifact một file, báo cáo rà mỗi lượt một file. Loại: cấu
+  hình đường dẫn.
+- D7: phần ghi sau merge vào nhánh ghi chép riêng, máy đẩy. Loại: commit thẳng vào nhánh đích; mỗi việc thêm một PR.
+- D8: phiên bản của thay đổi là dấu vân tay mọi file git theo dõi trừ thư mục artifact, kèm điểm xuất phát; work item
+  ghi cả nhánh đích do người chọn; kéo nhánh đích vào nhánh của việc là đổi điểm xuất phát. Loại: mã commit đầu nhánh.
+
 ## Đang mở
 
 ### SP3 — chờ trình
 - Đề xuất sửa interface cho việc rà lại phần đổi (D-067 điểm 3), gồm định nghĩa xác nhận nào là “không bị đụng”.
-- Phần của `delivery` ghi sau merge (người merge, kết quả phát hành) và `operational-feedback` không đi cùng lượt merge
-  được (D-068): spec phải nói chúng được ghi và commit ở đâu.
+- Đề xuất sửa interface: “nhánh chính” thành “nhánh đích của việc”, và work item ghi nhánh đích (D-073 D8).
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
 - Chú thích `<!-- … -->` thụt đầu dòng mở một khối mới, đứng đầu một gạch, nằm giữa dòng hay trong ô bảng vẫn qua `check`
