@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import math
 import re
+from bisect import bisect_left
 from collections import Counter
 from dataclasses import dataclass
-from typing import Callable, Iterator, List, Match, Pattern, Sequence, Set, Tuple
+from typing import Callable, Dict, Iterator, List, Match, Pattern, Sequence, Set, Tuple
 
 
 @dataclass(frozen=True)
@@ -70,8 +71,9 @@ def _has_jwt(line: str) -> bool:
 # --- placeholders ----------------------------------------------------------------------------------
 
 
-# `{name}`, `$NAME`, `%s`, `%(name)s`: a placeholder only when it is the whole value
-_NAMED_PLACEHOLDER = re.compile(r"\{[A-Za-z_]\w*\}|\$[A-Za-z_]\w*|%s|%\([A-Za-z_]\w*\)s", re.ASCII)
+# `{name}`, `$NAME`, `%s`, `%(name)s`: a placeholder only when it is the whole value, and only in the
+# letter case such names are written in
+_NAMED_PLACEHOLDER = re.compile(r"\{[a-z_][a-z0-9_]*\}|\$[A-Z_][A-Z0-9_]*|%s|%\([a-z_][a-z0-9_]*\)s")
 
 
 def _is_placeholder(value: str, whole: bool = True) -> bool:
@@ -130,6 +132,11 @@ _BARE_VALUE = re.compile(r"[^\s\"`]{0,512}")
 _BARE_END = re.compile(r"[\\,;:.'\"`)\]}]{0,8}(?=\s|$)")
 # bare values that are code rather than a secret (D-090): dotted names, or lower-case letters and `_`
 _NAMES = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+|[a-z_]+")
+# a bare value is judged up to the first of these: what follows may be another field, option or comment
+_BARE_CUT = re.compile(r"[;&,#'|]")
+_OPENER_OF = {")": "(", "]": "[", "}": "{"}
+# an escaped character is consumed whole, so a quote matched on its own is not escaped
+_QUOTE_OR_ESCAPE = re.compile(r"\\.|[\"`]")
 
 
 def _entropy(value: str) -> float:
@@ -138,25 +145,58 @@ def _entropy(value: str) -> float:
     return -sum(n / total * math.log2(n / total) for n in Counter(value).values())
 
 
-def _is_secret_at(line: str, pos: int) -> bool:
+class _Line:
+    """One line, with what the assignment rule asks about the text before a value."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+        # found once, so that a line with many names is still read in linear time
+        self._quotes: Dict[str, List[int]] = {'"': [], "`": []}
+        for match in _QUOTE_OR_ESCAPE.finditer(text):
+            if match.group() in self._quotes:
+                self._quotes[match.group()].append(match.start())
+        self._openers = {opener: text.find(opener) for opener in _OPENER_OF.values()}
+
+    def open_quote(self, pos: int) -> str:
+        """The `"` or backtick still open at `pos`, or nothing."""
+        for quote, places in self._quotes.items():
+            if bisect_left(places, pos) % 2:
+                return quote
+        return ""
+
+    def without_closers(self, value: str, pos: int) -> str:
+        """`value`, which starts at `pos`, less the brackets at its end that close one opened before."""
+        end = len(value)
+        while end and value[end - 1] in _OPENER_OF and 0 <= self._openers[_OPENER_OF[value[end - 1]]] < pos:
+            end -= 1
+        return value[:end]
+
+
+def _is_secret_at(line: _Line, pos: int) -> bool:
     """Is what starts at `pos`, read as the value of a telling name, a secret?"""
-    before = _BEFORE_VALUE.match(line, pos)
+    text = line.text
+    before = _BEFORE_VALUE.match(text, pos)
     assert before is not None  # every part of it is optional
+    start = before.end()
     quote = before.group("quote")
-    found = (_VALUE_IN[quote] if quote else _BARE_VALUE).match(line, before.end())
+    found = (_VALUE_IN[quote] if quote else _BARE_VALUE).match(text, start)
     assert found is not None
+    # a value inside a quote opened earlier on the line is quoted too
+    quote = quote or line.open_quote(start)
     # the backslash of an escaped closing quote, or the punctuation that follows a bare value
     value = found.group().rstrip("\\" if quote else "\\,;.'")
     if len(value) < _MIN_LENGTH or _entropy(value) < _MIN_ENTROPY:
         return False
-    end = before.end() + len(value)
+    end = start + len(value)
     if quote:
-        whole = line[end:].lstrip("\\").startswith(quote)
+        whole = text[end:].lstrip("\\").startswith(quote)
     else:
-        if "(" in value or "[" in value:
+        cut = _BARE_CUT.search(value)
+        head = value[: cut.start()] if cut else value
+        if "(" in head or "[" in head:
             return False
-        whole = _BARE_END.match(line, end) is not None
-        if whole and _NAMES.fullmatch(value):
+        whole = _BARE_END.match(text, end) is not None
+        if (cut or whole) and _NAMES.fullmatch(line.without_closers(head, start)):
             return False
     return not _is_placeholder(value, whole)
 
@@ -175,11 +215,15 @@ def _operators(line: str, pos: int) -> Iterator[Match[str]]:
             yield found
 
 
-def _has_assignment(line: str) -> bool:
+def _has_assignment(text: str) -> bool:
+    keywords = list(_KEYWORD.finditer(text))
+    if not keywords:
+        return False
+    line = _Line(text)
     return any(
         _is_secret_at(line, operator.end())
-        for keyword in _KEYWORD.finditer(line)
-        for operator in _operators(line, keyword.end())
+        for keyword in keywords
+        for operator in _operators(text, keyword.end())
     )
 
 

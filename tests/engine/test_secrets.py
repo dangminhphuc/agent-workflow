@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import List, Tuple
 
 import pytest
@@ -149,6 +150,39 @@ FOUND: List[Tuple[str, str]] = [
     ("url-password", url("Qm7vL" + "{x}")),
     ("url-password", url("{x}{y}")),
     ("url-password", url("$1abc")),
+    # the exemptions read a bare value only up to the first `;` `&` `,` `#` `'` or `|`
+    ("assignment", assign("Server=db;Password", "=", VALUE) + ";Options=(ssl)"),
+    ("assignment", assign("password", "=", VALUE) + ";x=f(y)"),
+    ("assignment", assign("https://x/?password", "=", VALUE) + "&cb=f(x)"),
+    ("assignment", assign('curl -d "password', "=", VALUE) + '&next=[1]"'),
+    ("assignment", assign("curl -d password", "=", VALUE) + "&next=[1]"),
+    ("assignment", assign("password", "=", VALUE) + ",opts=[1]"),
+    ("assignment", assign("export PASSWORD", "=", VALUE) + "&&run(x)"),
+    ("assignment", assign("token", "=", VALUE) + "#[x]"),
+    ("assignment", assign("password", " = ", VALUE) + "'("),
+    *[("assignment", assign("password", "=", "Qm7vLpXk2a" + mark + "f(x)")) for mark in ";&,#'|"],
+    # a quote still open at the value makes it a quoted one
+    ("assignment", assign('docker run -e "DB_PASSWORD', "=", VALUE) + '(x"'),
+    ("assignment", assign('cmd: "mysql --password', "=", VALUE) + '[1"'),
+    ("assignment", assign('ConnectionString: "Password', "=", VALUE) + ';Server=(local)"'),
+    ("assignment", assign('run "x --password', "=", "Qm7vL(Xk2aZ") + '"'),
+    ("assignment", assign("run `x --password", "=", "Qm7vL(Xk2aZ") + "`"),
+    ("assignment", assign('say \\" then "password', "=", "correct_horse_battery") + '"'),
+    ("assignment", assign('"a" "password', "=", "Qm7vLp.Xk2aZ") + '"'),
+    ("assignment", 'url = "https://x.test/?access_token' + '=refresh_token"'),
+    # placeholders keep their own letter case
+    ("assignment", assign("password", "=", "$Qm7vLpXk2a")),
+    ("assignment", assign("password", ": ", "$DB_Password2", '"')),
+    ("assignment", assign("password", ": ", "{Qm7vLpXk2a}", '"')),
+    ("assignment", assign("password", ": ", "%(Qm7vLpXk)s", '"')),
+    ("url-password", url("$Qm7vLpXk2a")),
+    ("url-password", url("{Qm7vLpXk2a}")),
+    ("url-password", url("%(Qm7vLpXk)s")),
+    # a closing bracket is set aside only when something on the line opened it
+    ("assignment", assign("password", "=", "new_password)")),
+    ("assignment", assign("login[password", "=", "new_password)")),
+    ("assignment", assign("password", "=", "new_password]") + " ("),
+    ("assignment", assign("login(password", "=", VALUE) + ")"),
     # a prefixed token is found whatever the assignment rule says
     ("jwt", assign("token", "=", fake_jwt())),
     ("github", assign("token", "=", "get(" + fake_github())),
@@ -253,18 +287,34 @@ NOT_FOUND: List[str] = [
     "password" + " = new_password;",
     "Password: " + "authentication bắt buộc",
     "Token: " + "refresh_token.",
-    'url = "https://x.test/?access_token' + '=refresh_token"',
+    "https://x.test/?access_token" + "=refresh_token",
     # D-090: bare or quoted placeholders
     "password" + " = {password}",
     "password" + ': "{db_password}"',
     "password" + " = $DB_PASSWORD",
-    "password" + ' = "$DB_Password2";',
+    "password" + ' = "$DB_PASSWORD2";',
     "password" + ' = "%(password)s"',
     "password" + " = %(password)s",
     url("{password}", user="{user}"),
     url("$DB_PASS2", user="deploy"),
     url("%s", user="%s"),
     url("%(password)s"),
+    # code stays clean
+    "token" + " = get(key)",
+    "token" + ' = headers["x"]',
+    "token" + " = os.environ[name]",
+    "token" + ' = os.environ["OPENAI_API_KEY"]',
+    '{"password": get_secret(name)}',
+    '"password": settings.auth.password,',
+    '{"user": "a", "token": os.environ[name]}',
+    '"a \\" b" token' + " = get(key)",
+    "login(password" + "=new_password)",
+    "login(user, password" + "=new_password);",
+    "items[password" + "=new_password]",
+    "d = {password" + ": new_password}",
+    "run(f(password" + "=self.config.password))",
+    "connect(password" + "=new_password, host=h)",
+    'docker run -e "DB_PASSWORD' + '=$DB_PASSWORD"',
 ]
 
 
@@ -279,8 +329,12 @@ def test_not_found(text: str) -> None:
 
 
 def test_a_telling_user_name_is_still_read_as_an_assignment() -> None:
-    # the URL rule accepts the placeholder; the assignment rule reads `token:$TOKEN2@host…` as one value
+    # the URL rule accepts the placeholder; the assignment rule reads the user name and what follows
     assert kinds(url("$TOKEN2", user="x-access-token")) == ["assignment"]
+
+
+def test_this_file_holds_nothing_the_scanner_finds() -> None:
+    assert scan_secrets(Path(__file__).read_text(encoding="utf-8")) == []
 
 
 def test_placeholder_not_flagged() -> None:
