@@ -991,6 +991,12 @@ Phương án đầy đủ và cái giá từng mục: `docs/specs/SP3a-proposals
   đối chiếu bằng máy: mọi mã capability và invariant của `interface/` đều được nhắc trong spec — phép đối chiếu này
   không chứng minh dữ liệu cho từng luật đã đủ.
 
+### D-075 — SP3a xong, không lập plan (2026-11-29)
+- Phương án: (A) không cần plan — spec là sản phẩm của 3a; (B) plan ngắn viết khung mẫu cho từng artifact.
+- Chọn: A (người chọn, theo đề xuất của agent). 3a không có mã để hiện thực: bộ đọc, lệnh, khung mẫu thuộc SP4, và 3b,
+  3c còn có thể sửa dữ liệu — khi đó ghi quyết định mới rồi sửa spec.
+- Tiếp: hai đề xuất sửa interface (§ SP3 — chờ trình), rồi brainstorm SP3b.
+
 ## Đang mở
 
 ### SP3 — chờ trình
