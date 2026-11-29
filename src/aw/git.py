@@ -1,5 +1,8 @@
 """Spec SP4a §5.1: every git operation of the engine goes through here.
 
+No repo hook and no fsmonitor program runs under these calls: the engine runs only declared commands
+and git (spec SP3b §5.9), and a hook script in the repo is a file the agent can edit.
+
 Paths given to and returned by `Git` are relative to the top of the working tree, use `/`, and are
 taken literally (no glob, no pathspec magic).
 """
@@ -8,6 +11,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path, PurePosixPath
 from typing import List, Optional, Sequence, Tuple
 
@@ -28,8 +32,18 @@ class GitError(Exception):
     """git could not run, or refused."""
 
 
+def _settings() -> List[str]:
+    """The `-c` options of every invocation; they win over any config file."""
+    if not sys.executable:  # an empty hooksPath would send git looking for hooks in `/`
+        raise GitError("không chạy được git: không biết đường dẫn trình thông dịch Python để tắt hook")
+    # hooksPath is this interpreter: a regular file on every OS, so no hook can exist "inside" it and
+    # nobody can create one (unlike a directory name, or `/dev/null` as Windows would read it)
+    settings = ("core.quotepath=off", "core.hooksPath=" + sys.executable, "core.fsmonitor=false")
+    return [arg for setting in settings for arg in ("-c", setting)]
+
+
 def _literal(paths: Sequence[str]) -> List[str]:
-    # per path rather than --literal-pathspecs, which the repo's hooks would inherit
+    # per path rather than --literal-pathspecs, so that callers of `run` keep ordinary pathspecs
     return [":(top,literal)" + p for p in paths]
 
 
@@ -46,7 +60,7 @@ class Git:
         env = {k: v for k, v in os.environ.items() if k not in _REDIRECTS}
         try:
             return subprocess.run(
-                ["git", "-c", "core.quotepath=off", *args],
+                ["git", *_settings(), *args],
                 cwd=str(self.root),
                 env=env,
                 stdin=subprocess.DEVNULL,  # git must not eat what the person is about to type

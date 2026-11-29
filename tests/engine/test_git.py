@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import List
@@ -242,9 +243,8 @@ def test_failed_commit_leaves_the_index_as_before(repo: Git) -> None:
     put(repo, "README.md", b"edited\n")
     put(repo, "new")
     before = repo.run("status", "--porcelain=v1", "-z")
-    hook(repo, "pre-commit", "exit 1\n")
     with pytest.raises(GitError):
-        repo.commit(["README.md", "new"], "refused by the hook")
+        repo.commit(["README.md", "new"], "")  # git refuses an empty message
     assert repo.run("status", "--porcelain=v1", "-z") == before
 
 
@@ -320,3 +320,87 @@ def test_non_utf8_file_name_round_trips(repo: Git) -> None:
     repo.commit([name], "bytes")
     assert repo.ls("HEAD", name) == [name]
     assert repo.show("HEAD", name) == b"x\n"
+
+
+HOOKS = (
+    "pre-commit",
+    "prepare-commit-msg",
+    "commit-msg",
+    "post-commit",
+    "post-checkout",
+    "post-index-change",
+    "reference-transaction",
+)
+
+
+def plain_git(git: Git, *args: str) -> None:
+    """git without the wrapper: the control showing that the traps below are live."""
+    subprocess.run(["git", *args], cwd=str(git.root), check=True, capture_output=True)
+
+
+def trap_hooks(git: Git, directory: str, marker: Path) -> None:
+    for name in HOOKS:
+        target = git.root / directory / name
+        put(git, directory + "/" + name, ("#!/bin/sh\necho %s >> '%s'\n" % (name, marker.as_posix())).encode())
+        os.chmod(target, 0o755)
+
+
+def use_everything(git: Git, tree: Path) -> None:
+    """Every method of the wrapper."""
+    put(git, "a")
+    git.commit(["a"], "a")
+    git.head("HEAD")
+    git.show("HEAD", "a")
+    git.ls("HEAD", "")
+    git.branches("*")
+    git.dirty()
+    git.user()
+    git.exclude("*.tmp")
+    git.run("update-ref", "refs/heads/side", "HEAD")
+    git.add_worktree(tree, "aw/x", "HEAD")
+
+
+@pytest.mark.parametrize("configured", [False, True], ids=["git-dir-hooks", "tracked-hooksPath"])
+def test_no_hook_runs(repo: Git, tmp_path: Path, configured: bool) -> None:
+    marker = tmp_path / "ran"
+    if configured:
+        trap_hooks(repo, "tracked-hooks", marker)
+        repo.run("config", "core.hooksPath", "tracked-hooks")
+    else:
+        trap_hooks(repo, ".git/hooks", marker)
+    use_everything(repo, tmp_path / "wt")
+    assert not marker.exists(), marker.read_text()
+
+    put(repo, "control")
+    plain_git(repo, "add", "control")
+    plain_git(repo, "commit", "-q", "-m", "control")
+    plain_git(repo, "worktree", "add", "-q", "-b", "control", str(tmp_path / "wt2"))
+    ran = set(marker.read_text().split())
+    assert {"pre-commit", "prepare-commit-msg", "commit-msg", "post-commit", "post-checkout"} <= ran
+
+
+def test_fsmonitor_program_does_not_run(repo: Git, tmp_path: Path) -> None:
+    marker = tmp_path / "ran"
+    put(repo, ".git/fsm", ("#!/bin/sh\necho fsm >> '%s'\nexit 1\n" % marker.as_posix()).encode())
+    os.chmod(repo.root / ".git" / "fsm", 0o755)
+    repo.run("config", "core.fsmonitor", ".git/fsm")
+    use_everything(repo, tmp_path / "wt")
+    assert not marker.exists()
+
+    plain_git(repo, "status")
+    assert marker.exists()
+
+
+@pytest.mark.parametrize("name", ["pre-commit", "prepare-commit-msg"])
+def test_a_hook_cannot_add_files_to_the_commit(repo: Git, name: str) -> None:
+    hook(repo, name, "echo x > extra && git add extra\n")
+    put(repo, "a")
+    repo.commit(["a"], "a")
+    assert in_commit(repo) == ["a"]
+    assert not (repo.root / "extra").exists()
+
+
+def test_unknown_interpreter_path_refuses(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "executable", "")
+    with pytest.raises(GitError):
+        repo.run("status")
