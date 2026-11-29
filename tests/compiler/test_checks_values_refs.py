@@ -142,6 +142,23 @@ def test_input_artifact_dash_rejected(minimal_root: Path) -> None:
     assert ("X002", FINISH, 9) in codes_at(check(minimal_root))
 
 
+def test_cap_artifact_dash_rejected(minimal_root: Path) -> None:
+    """Spec §11: a capability's Artifact `—` would silently drop the artifact from the contract."""
+    mutate(minimal_root, FINISH, "- Artifact: result", "- Artifact: —")
+    assert ("X002", FINISH, 22) in codes_at(check(minimal_root))
+
+
+def test_checked_at_dash_rejected(minimal_root: Path) -> None:
+    """Spec §11: `Checked at: —` would silently give an invariant checked nowhere."""
+    mutate(minimal_root, "invariants.md", "- Checked at: finish", "- Checked at: —")
+    assert ("X002", "invariants.md", 12) in codes_at(check(minimal_root))
+
+
+def test_warned_from_dash_still_ok(minimal_root: Path) -> None:
+    mutate(minimal_root, "invariants.md", "- Warned from: start", "- Warned from: —")
+    assert "X002" not in codes(minimal_root)
+
+
 def test_cap_artifact_field_prose(minimal_root: Path) -> None:
     mutate(minimal_root, FINISH, "- Artifact: result", "- Artifact: result và brief")
     assert ("X002", FINISH, 22) in codes_at(check(minimal_root))

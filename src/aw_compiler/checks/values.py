@@ -78,17 +78,18 @@ def check_cell_shapes(iface: Interface) -> List[Diagnostic]:
     """X002: a cell of a name column (or a capability's Artifact field) that is not names."""
     out: List[Diagnostic] = []
 
-    def need(cell: str, path: str, line: int, column: str, single: bool = False) -> None:
-        if not (single_name_ok(cell) if single else name_cell_ok(cell)):
+    def need(
+        cell: str, path: str, line: int, column: str, single: bool = False, dash: bool = True
+    ) -> None:
+        if not dash and cell.strip() == "—":
+            # spec §11: `—` here would silently drop content from the contract
+            out.append(diag("X002", path, line, detail="cột %s không được là '—'" % column))
+        elif not (single_name_ok(cell) if single else name_cell_ok(cell)):
             out.append(diag("X002", path, line, detail="cột %s: %r" % (column, cell)))
 
     for st in iface.stages:
         for i in st.inputs:
-            if i.artifact.strip() == "—":
-                # spec §11: such a row cannot be represented in the contract
-                out.append(diag("X002", st.path, i.line, detail="cột Artifact (Input) không được là '—'"))
-            else:
-                need(i.artifact, st.path, i.line, "Artifact (Input)")
+            need(i.artifact, st.path, i.line, "Artifact (Input)", dash=False)
             need(i.required, st.path, i.line, "Required")
         for o in st.outputs:
             need(o.artifact, st.path, o.line, "Artifact (Output)", single=True)
@@ -96,13 +97,13 @@ def check_cell_shapes(iface: Interface) -> List[Diagnostic]:
         for cap in st.capabilities:
             for f in cap.fields:
                 if f.name in ("Artifact", "Judged by"):
-                    need(f.value, st.path, f.line, "%s %s" % (cap.id, f.name))
+                    need(f.value, st.path, f.line, "%s %s" % (cap.id, f.name), dash=f.name != "Artifact")
 
     inv_path = iface.invariants.path
     for inv in iface.invariants.invariants:
         for f in inv.fields:
             if f.name in ("Checked at", "Warned from", "Only for"):
-                need(f.value, inv_path, f.line, "%s %s" % (inv.id, f.name))
+                need(f.value, inv_path, f.line, "%s %s" % (inv.id, f.name), dash=f.name != "Checked at")
 
     jt = iface.job_types
     for t in jt.types:
