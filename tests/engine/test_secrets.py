@@ -110,6 +110,21 @@ FOUND: List[Tuple[str, str]] = [
     ("assignment", assign("password", "=", "Optional" + "[str]")),
     ("assignment", assign("password", ": ", "Optional" + "[str]", '"')),
     ("url-password", url("${" + VALUE.replace("#", ""))),
+    # a value followed by `=` is read as a value too, unless what stands there can only be a type
+    ("assignment", assign("password", ": ", VALUE.replace("!", "").replace("#", "")) + " => rotated"),
+    ("assignment", assign("password", ": ", "Qm7vLpXk2aZ") + " => rotated"),
+    ("assignment", assign("password", ": ", "QmzvLpXkwaZ") + " => rotated"),
+    ("assignment", assign("password", ": ", "Qm7vLpXk2aZ") + " = old"),
+    ("assignment", assign("password", ": ", VALUE) + " = old"),
+    ("assignment", assign("token", ": ", "Qm7vLpXk2aZ") + " ="),
+    ("assignment", assign("token", ": ", "QmzvLpXkwaZ") + " =   "),
+    ("assignment", assign("token", ": ", "QmzvLpXkwaZ") + " == old"),
+    ("assignment", assign("secret", ": ", "dGhpcyBzZWNyZXQ" + "=") + " # base64"),
+    ("assignment", assign("secret", ": ", "dGhpcyBzZWNyZXQ" + "==")),
+    # only a whole value is a type annotation
+    *[("assignment", assign("password", ": ", "Ab1[x]" + mark + "Qm7vL9")) for mark in "#,;:)"],
+    ("assignment", assign("password", ": ", "Ab1[x]" + "),;:" + "Qm7vL9")),
+    ("assignment", assign("password", ": ", "Ab1[x]" + "Qm7#vL9")),
     ("assignment", assign("> token", ": ", "abcdefgh")),  # exactly 8 characters, 3.0 bits
 ]
 
@@ -180,6 +195,11 @@ NOT_FOUND: List[str] = [
     "    token" + ": Optional[str] = None",
     "    password" + ": SecretStr[Any] = field()",
     "    token" + ": VeryLongTypeName = None",
+    "    token" + ": Optional[str]=None",
+    "    token" + ": Optional[str] | None = None",
+    "def f(password" + ": Optional[str], other: int):",
+    "def f(password" + ": Optional[str]):",
+    "password" + ": Optional[str];  ",
 ]
 
 
@@ -287,6 +307,7 @@ def test_pii_masked(text: str) -> None:
         PII,
         "tỉ lệ 0.123456789",
         "giá 1,0123456789",
+        "giá 12.0912345678",
         "id 550e8400-e29b-41d4-a716-446655440000",
         "run-123456789012",
         "123456789012-abc",
@@ -294,6 +315,12 @@ def test_pii_masked(text: str) -> None:
 )
 def test_pii_left_alone(text: str) -> None:
     assert mask_pii(text, DEFAULT_PII, True) == text
+
+
+@pytest.mark.parametrize("before", ["name,", "name.", ",", "."])
+@pytest.mark.parametrize("number", ["0912345678", "+84912345678"])
+def test_phone_after_punctuation_is_masked(before: str, number: str) -> None:
+    assert mask_pii(before + number, DEFAULT_PII, True) == before + PII
 
 
 def test_card_next_to_other_numbers() -> None:

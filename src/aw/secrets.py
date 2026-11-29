@@ -99,25 +99,25 @@ _KEYWORD = re.compile(r"password|passwd|secret|token|api[_-]?key", re.IGNORECASE
 _NAME_REST = r"[\w-]{0,100}"
 # what may stand between the name and the operator: closing quotes and brackets, Markdown emphasis
 _CLOSERS = r"(?:\\?[\"'`\])]|\*\*|__){0,4}[ \t]{0,200}"
-# a type between the name and `=`: `name: Optional[str] = …`
-_TYPE = (
-    _NAME_REST + _CLOSERS + r":[ \t]{0,20}[A-Za-z_][\w.]{0,60}(?:\[[\w.\[\], |]{0,60}\])?"
-    r"(?:[ \t]{0,4}\|[ \t]{0,4}[\w.]{1,40}){0,4}"
+# A type between the name and a lone `=` that has something after it: `name: Optional[str] = …`
+_TYPED = re.compile(
+    _NAME_REST + _CLOSERS + r":[ \t]{0,20}(?P<type>[A-Za-z_][\w.]{0,60}(?:\[[\w.\[\], |]{0,60}\])?"
+    r"(?:[ \t]{0,4}\|[ \t]{0,4}[\w.]{1,40}){0,4})(?P<gap>[ \t]{0,20})=(?![=>])(?=[ \t]{0,200}\S)"
 )
-# When `=` stands apart from the type, the line is a typed assignment: only what follows `=` is a value.
-_TYPED = re.compile(_TYPE + r"(?:[ \t]{1,20}|(?<=\]))=(?!=)")
+# the shapes that can only be a type: a subscripted one, or a name without digits
+_SUBSCRIPTED = r"[A-Za-z_][\w.]{0,100}\[[\w., \[\]|]{0,200}\]"
+_ONLY_TYPE = re.compile(_SUBSCRIPTED + r"|[A-Za-z_.]+")
 # `=`, `:`, `:=`, `=>`. Not `==` or `!=`, which compare; not `::`, which joins the names of a test.
 _AFTER_NAME: Tuple[Pattern[str], ...] = (
     re.compile(_NAME_REST + _CLOSERS + r"(?::=|=>|=(?!=)|:(?!:))"),
-    # `=` glued to the word before it may also be the padding of a value, so both readings are tried
-    re.compile(_TYPE + r"=(?!=)"),
     # Go: `name string = …`
     re.compile(_NAME_REST + r"[ \t]{1,20}string[ \t]{0,20}=(?!=)"),
     # a dotted name, as in a properties file; only before `=`, so that `token.py: …` is not one
     re.compile(_NAME_REST + r"(?:\.[\w-]{1,50}){1,6}" + _CLOSERS + r"(?::=|=(?!=))"),
 )
-# a bare value after `:` that is a subscripted type, such as `Dict[str, int]`
-_ANNOTATION = re.compile(r"[A-Za-z_][\w.]{0,100}\[[\w., \[\]|]{0,200}\](?=$|[\s),;:=#])")
+# a whole bare value after `:` that is a subscripted type, such as `Dict[str, int]`, with at most the
+# punctuation that closes it
+_ANNOTATION = re.compile(_SUBSCRIPTED + r"(?=[),;:]{0,3}(?:\s|$))")
 _BEFORE_VALUE = re.compile(
     r"[ \t]{0,200}(?:(?:\*\*|__)[ \t]{1,20})?(?:[rbuf]{1,2}(?=[\"'`]))?(?:\\?(?P<quote>[\"'`]){1,3})?"
 )
@@ -149,7 +149,10 @@ def _operators(line: str, pos: int) -> Iterator[Match[str]]:
     typed = _TYPED.match(line, pos)
     if typed is not None:
         yield typed
-        return
+        # `=` glued to a bare word may be the padding of a value, and a word with digits may be a value
+        apart = typed.group("gap") != "" or typed.group("type").endswith("]")
+        if apart and _ONLY_TYPE.fullmatch(typed.group("type")):
+            return
     for pattern in _AFTER_NAME:
         found = pattern.match(line, pos)
         if found is not None:
@@ -190,7 +193,7 @@ _REDACTED = "[redacted: pii]"
 # email, Vietnamese phone number, 12-digit identity number; card numbers need Luhn and come apart
 _BUILT_IN: Tuple[Pattern[str], ...] = (
     re.compile(r"(?<![\w.%+-])[\w.%+-]{1,254}@(?:[\w-]{1,63}\.){1,20}[^\W\d_]{2,63}"),
-    re.compile(r"(?<![\d.,])(?:\+84[ .-]?|\b0)\d(?:[ .-]?\d){8}\b"),
+    re.compile(r"(?<!\d)(?<!\d[.,])(?:\+84[ .-]?|\b0)\d(?:[ .-]?\d){8}\b"),
     re.compile(r"(?<![\w-])\d{12}(?![\w-])"),
 )
 _DIGIT_RUN = re.compile(r"\d+(?:[ -]\d+)*")
