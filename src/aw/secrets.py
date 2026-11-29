@@ -13,7 +13,7 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass
-from typing import Callable, Iterator, List, Pattern, Sequence, Set, Tuple
+from typing import Callable, Iterator, List, Match, Pattern, Sequence, Set, Tuple
 
 
 @dataclass(frozen=True)
@@ -71,7 +71,9 @@ def _has_jwt(line: str) -> bool:
 
 
 def _is_placeholder(value: str) -> bool:
-    return value.startswith(("<", "${", "[redacted")) or value.strip("*") == ""
+    if value.startswith("${"):
+        return "}" in value
+    return value.startswith(("<", "[redacted")) or value.strip("*") == ""
 
 
 # --- password in a URL -----------------------------------------------------------------------------
@@ -93,23 +95,29 @@ def _has_url_password(line: str) -> bool:
 _MIN_LENGTH = 8
 _MIN_ENTROPY = 3.0
 
-_KEYWORD = re.compile(r"password|passwd|secret|token|api_?key", re.IGNORECASE)
+_KEYWORD = re.compile(r"password|passwd|secret|token|api[_-]?key", re.IGNORECASE)
 _NAME_REST = r"[\w-]{0,100}"
 # what may stand between the name and the operator: closing quotes and brackets, Markdown emphasis
 _CLOSERS = r"(?:\\?[\"'`\])]|\*\*|__){0,4}[ \t]{0,200}"
+# a type between the name and `=`: `name: Optional[str] = …`
+_TYPE = (
+    _NAME_REST + _CLOSERS + r":[ \t]{0,20}[A-Za-z_][\w.]{0,60}(?:\[[\w.\[\], |]{0,60}\])?"
+    r"(?:[ \t]{0,4}\|[ \t]{0,4}[\w.]{1,40}){0,4}"
+)
+# When `=` stands apart from the type, the line is a typed assignment: only what follows `=` is a value.
+_TYPED = re.compile(_TYPE + r"(?:[ \t]{1,20}|(?<=\]))=(?!=)")
+# `=`, `:`, `:=`, `=>`. Not `==` or `!=`, which compare; not `::`, which joins the names of a test.
 _AFTER_NAME: Tuple[Pattern[str], ...] = (
-    # `=`, `:`, `:=`, `==`, `!=`, `=>`; never `::`, which joins the names of a test or a symbol
-    re.compile(_NAME_REST + _CLOSERS + r"(?::=|=>|!==?|={1,3}|:(?!:))"),
-    # a type between the name and `=`: `name: Optional[str] = …`
-    re.compile(
-        _NAME_REST + _CLOSERS + r":[ \t]{0,20}[A-Za-z_][\w.]{0,60}(?:\[[\w.\[\], |]{0,60}\])?"
-        r"(?:[ \t]{0,4}\|[ \t]{0,4}[\w.]{1,40}){0,4}[ \t]{0,20}=(?!=)"
-    ),
+    re.compile(_NAME_REST + _CLOSERS + r"(?::=|=>|=(?!=)|:(?!:))"),
+    # `=` glued to the word before it may also be the padding of a value, so both readings are tried
+    re.compile(_TYPE + r"=(?!=)"),
     # Go: `name string = …`
     re.compile(_NAME_REST + r"[ \t]{1,20}string[ \t]{0,20}=(?!=)"),
     # a dotted name, as in a properties file; only before `=`, so that `token.py: …` is not one
-    re.compile(_NAME_REST + r"(?:\.[\w-]{1,50}){1,6}" + _CLOSERS + r"(?::=|={1,3})"),
+    re.compile(_NAME_REST + r"(?:\.[\w-]{1,50}){1,6}" + _CLOSERS + r"(?::=|=(?!=))"),
 )
+# a bare value after `:` that is a subscripted type, such as `Dict[str, int]`
+_ANNOTATION = re.compile(r"[A-Za-z_][\w.]{0,100}\[[\w., \[\]|]{0,200}\](?=$|[\s),;:=#])")
 _BEFORE_VALUE = re.compile(
     r"[ \t]{0,200}(?:(?:\*\*|__)[ \t]{1,20})?(?:[rbuf]{1,2}(?=[\"'`]))?(?:\\?(?P<quote>[\"'`]){1,3})?"
 )
@@ -123,23 +131,36 @@ def _entropy(value: str) -> float:
     return -sum(n / total * math.log2(n / total) for n in Counter(value).values())
 
 
-def _value_at(line: str, pos: int) -> str:
+def _value_at(line: str, pos: int, after_colon: bool) -> str:
+    """The value that starts at `pos`, or nothing when a type annotation stands there."""
     before = _BEFORE_VALUE.match(line, pos)
     assert before is not None  # every part of it is optional
     quote = before.group("quote")
+    if after_colon and not quote and _ANNOTATION.match(line, before.end()):
+        return ""
     value = (_VALUE_IN[quote] if quote else _BARE_VALUE).match(line, before.end())
     assert value is not None
     # the backslash of an escaped closing quote, or the punctuation that follows a bare value
     return value.group().rstrip("\\" if quote else "\\,;.'")
 
 
+def _operators(line: str, pos: int) -> Iterator[Match[str]]:
+    """The ways to read what follows a name ending at `pos` as an assignment."""
+    typed = _TYPED.match(line, pos)
+    if typed is not None:
+        yield typed
+        return
+    for pattern in _AFTER_NAME:
+        found = pattern.match(line, pos)
+        if found is not None:
+            yield found
+
+
 def _has_assignment(line: str) -> bool:
     for keyword in _KEYWORD.finditer(line):
-        for pattern in _AFTER_NAME:
-            operator = pattern.match(line, keyword.end())
-            if operator is None:
-                continue
-            value = _value_at(line, operator.end())
+        for operator in _operators(line, keyword.end()):
+            text = operator.group()
+            value = _value_at(line, operator.end(), text.endswith(":"))
             if len(value) >= _MIN_LENGTH and not _is_placeholder(value) and _entropy(value) >= _MIN_ENTROPY:
                 return True
     return False
@@ -169,8 +190,8 @@ _REDACTED = "[redacted: pii]"
 # email, Vietnamese phone number, 12-digit identity number; card numbers need Luhn and come apart
 _BUILT_IN: Tuple[Pattern[str], ...] = (
     re.compile(r"(?<![\w.%+-])[\w.%+-]{1,254}@(?:[\w-]{1,63}\.){1,20}[^\W\d_]{2,63}"),
-    re.compile(r"(?:\+84|\b0)(?:[ .-]?\d){9}\b"),
-    re.compile(r"\b\d{12}\b"),
+    re.compile(r"(?<![\d.,])(?:\+84[ .-]?|\b0)\d(?:[ .-]?\d){8}\b"),
+    re.compile(r"(?<![\w-])\d{12}(?![\w-])"),
 )
 _DIGIT_RUN = re.compile(r"\d+(?:[ -]\d+)*")
 _DIGITS = re.compile(r"\d+")

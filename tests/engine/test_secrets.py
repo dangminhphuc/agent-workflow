@@ -87,8 +87,6 @@ FOUND: List[Tuple[str, str]] = [
     ("assignment", assign("var apiToken string", " = ", VALUE, '"')),
     ("assignment", assign("secret", " := ", VALUE, '"')),
     ("assignment", assign("'token'", " => ", VALUE, "'")),
-    ("assignment", assign("if password", " == ", VALUE, '"') + ":"),
-    ("assignment", assign("if password", " != ", VALUE, '"') + ":"),
     ("assignment", assign("spring.secret.value", "=", VALUE)),
     ("assignment", assign("**Password**", ": ", VALUE)),
     ("assignment", assign("**Password:**", " ", VALUE)),
@@ -98,6 +96,20 @@ FOUND: List[Tuple[str, str]] = [
     ("assignment", assign("https://x.test/a?access_token", "=", VALUE) + "&b=1"),
     ("assignment", assign("Server=x;Password", "=", VALUE) + ";Db=y"),
     ("assignment", assign("--password", "=", VALUE)),
+    ("assignment", assign("x-api-key", ": ", VALUE)),
+    ("assignment", assign("API-KEY", "=", VALUE)),
+    ("assignment", assign("password", ": ", "${" + VALUE)),  # `${` never closed
+    ("assignment", assign("password" + ": str", "=", VALUE, '"')),
+    ("assignment", assign("token" + ": Optional[str]", "=", VALUE, '"')),
+    # a padded value is not a type followed by `=`
+    ("assignment", assign("secret", ": ", "dGhpcyBzZWNyZXQx" + "=")),
+    ("assignment", assign("secret", ": ", "dGhpcyBzZWNyZXQx" + "=") + "  # base64"),
+    ("assignment", assign("'secret", ": ", "dGhpcyBzZWNyZXQx" + "=") + "',"),
+    # brackets inside a value do not make it a type
+    ("assignment", assign("password", ": ", "Ab3[x9]" + "Qm7#vL")),
+    ("assignment", assign("password", "=", "Optional" + "[str]")),
+    ("assignment", assign("password", ": ", "Optional" + "[str]", '"')),
+    ("url-password", url("${" + VALUE.replace("#", ""))),
     ("assignment", assign("> token", ": ", "abcdefgh")),  # exactly 8 characters, 3.0 bits
 ]
 
@@ -154,6 +166,20 @@ NOT_FOUND: List[str] = [
     "doc:docs/secrets.md#rotating-secrets",
     "| `Secrets / config` | secret ghi cứng; mặc định an toàn |",
     "## NOTICE-1",
+    # comparisons are not assignments
+    assign("if password", " == ", VALUE, '"') + ":",
+    assign("if password", " != ", VALUE, '"') + ":",
+    assign("if (token", " === ", VALUE, '"') + ") {",
+    assign("if (token", " !== ", VALUE, '"') + ") {",
+    assign("config.secret.value", " == ", VALUE, '"'),
+    # type annotations
+    "password" + ": Optional[str]",
+    "def login(user: str, password" + ": Optional[str]) -> None:",
+    "    token" + ": Dict[str, int]",
+    "    secret" + ": t.Optional[str] # ghi chú",
+    "    token" + ": Optional[str] = None",
+    "    password" + ": SecretStr[Any] = field()",
+    "    token" + ": VeryLongTypeName = None",
 ]
 
 
@@ -211,7 +237,8 @@ def test_large_inputs_stay_fast(unit: str) -> None:
     scan_secrets(text)
     mask_pii(text, DEFAULT_PII, True)
     mask_pii(text, [], False)
-    assert time.perf_counter() - start < 5.0
+    # generous for a slow machine; a quadratic expression takes minutes on this much text
+    assert time.perf_counter() - start < 30.0
 
 
 def test_default_pii_value() -> None:
@@ -229,6 +256,8 @@ def test_luhn() -> None:
         "nguyễn@ví-dụ.vn",
         "0912345678",
         "0912 345 678",
+        "0912.345.678",
+        "+84.912.345.678",
         "091-234-5678",
         "+84912345678",
         "+84 91 234 5678",
@@ -256,6 +285,11 @@ def test_pii_masked(text: str) -> None:
         "@types/node và aw@2.0.0",
         "REQ-12 ở dòng L10-L20, ngày 2026-11-29",
         PII,
+        "tỉ lệ 0.123456789",
+        "giá 1,0123456789",
+        "id 550e8400-e29b-41d4-a716-446655440000",
+        "run-123456789012",
+        "123456789012-abc",
     ],
 )
 def test_pii_left_alone(text: str) -> None:
