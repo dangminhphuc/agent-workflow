@@ -1,6 +1,6 @@
 # SP3b — Vòng chạy
 
-Trạng thái: **đã duyệt** (D-081), sửa theo D-084. Quyết định nền: D-067, D-069…D-072, D-079, D-080
+Trạng thái: **đã duyệt** (D-081), sửa theo D-084, D-088. Quyết định nền: D-067, D-069…D-072, D-079, D-080
 (`docs/decisions.md`). Luật của quy trình: `interface/`. Dữ liệu: `docs/specs/SP3a-data.md`.
 
 ## 1. Mục tiêu và vì sao
@@ -57,6 +57,7 @@ Tên lệnh là tên tạm; SP4 chốt.
 | người | `aw show` | in gói đang chờ (§5.5) |
 | người | `aw approve` `answer` `confirm` `set` `reject` | đóng dấu (spec 3a §5.7) |
 | người | `aw reopen`, `aw continue`, `aw comment` | mở lại; cho chạy tiếp sau trần lỗi; đưa góp ý PR vào |
+| người | `aw source add <việc>` | người gõ lời của mình; máy quét, che và ghi thành nguồn `Kind: person` (spec 3a §5.4) |
 | người | `aw init`, `aw approve declaration` | cài lần đầu; duyệt lời khai (`docs/specs/SP3c-repo.md` §5.5, §5.6) |
 | ai cũng được | `aw declaration check`, `aw knowledge <đường dẫn…>` | kiểm khuôn lời khai; liệt kê tri thức liên quan (`docs/specs/SP3c-repo.md` §5.7) |
 | ai cũng được | `aw status` | mọi việc đang mở, stage, đang chờ ai, chờ gì |
@@ -116,7 +117,7 @@ Máy ghi `built_from` lúc phát gói (spec 3a §5.9). Agent không phải đọ
 
 ### 5.6 Chấm, rà, và phiên mới
 - Agent chấm (D-071): máy dựng gói chấm, khởi lệnh chấm khai trong lời khai, kiểm file kết quả rồi lưu. Mỗi stage một
-  lượt; `CAP-require-09` một lượt riêng, gói chứa sẵn chữ các đoạn `untrusted`. Việc agent chấm không có công cụ do cấu
+  lượt; `CAP-require-09` một lượt riêng bằng lệnh `Judge isolated`, gói chứa sẵn chữ các đoạn `untrusted`. Việc agent chấm không có công cụ do cấu
   hình lệnh chấm bảo đảm; máy không kiểm được.
 - Agent rà ở `verify` và agent đọc tín hiệu ở `operate`: máy khởi bằng lệnh rà khai trong lời khai; nó đi cùng vòng
   `next` / `save` trong phiên của nó. Capability `agent` của `verify` do chính nó phán, không có lượt chấm thêm.

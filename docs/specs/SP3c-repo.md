@@ -1,6 +1,6 @@
 # SP3c — Repo đích: lời khai, cài đặt, tri thức bền vững
 
-Trạng thái: **đã duyệt** (D-084), sửa theo D-086. Quyết định nền: D-036, D-040, D-072, D-083 (`docs/decisions.md`). Luật của quy trình:
+Trạng thái: **đã duyệt** (D-084), sửa theo D-086, D-088. Quyết định nền: D-036, D-040, D-072, D-083 (`docs/decisions.md`). Luật của quy trình:
 `interface/`. Dữ liệu: `docs/specs/SP3a-data.md`. Vòng chạy: `docs/specs/SP3b-run.md`.
 
 ## 1. Mục tiêu và vì sao
@@ -86,7 +86,7 @@ Theo khuôn Markdown của spec 3a §5.3: heading, tên trường tiếng Anh; s
 | `Sensitive code` | mẫu | `none` | CAP-require-08, CAP-verify-06 |
 | `Fence files` | mẫu | `none` (nháp của `aw init` điền sẵn) | INV-014, 018 |
 | `Commands` | bảng §5.3 | **bắt buộc** | INV-017 |
-| `Agent commands` | `Judge`, `Review`: lệnh | `none`: người mở phiên mới (spec 3b §5.6) | D-071 |
+| `Agent commands` | `Judge`, `Judge isolated` (lệnh chấm không có công cụ, cho `CAP-require-09`), `Review`: lệnh | `none`: người mở phiên mới (spec 3b §5.6) | D-071 |
 | `Limits` | bảng §5.4 | từng dòng `default` | CAP-breakdown-04, CAP-implement-05, CAP-verify-13 |
 | `Inline suppressions` | mỗi dòng một biểu thức chính quy; dòng `default` gồm cả bộ mặc định | bộ mặc định | CAP-implement-07 |
 | `PII masking` | `Masking` (`on`, `off` kèm lý do); mẫu, dòng `default` như trên | bật, mẫu mặc định | CAP-plan-07 |
@@ -121,7 +121,7 @@ Bảng `Commands`: `Stage` (`implement`, `verify`, `deploy`), `Kind`, `Command`,
   số tuỳ ý. Giới hạn: dòng rộng (như `make *`) mở quyền rộng, người duyệt chịu khi duyệt.
 - `Repository rules`: lệnh in mỗi vi phạm một dòng `<file>:<dòng>: <thông điệp>`; mã thoát 0 hoặc 1 là chạy được, khác
   là hỏng. So mới/có sẵn như phát hiện quét.
-- `Judge`, `Review`, lệnh của luật repo và nhóm quét khai thêm là lệnh của công cụ; agent không chạy được qua `aw run`
+- `Judge`, `Judge isolated`, `Review`, lệnh của luật repo và nhóm quét khai thêm là lệnh của công cụ; agent không chạy được qua `aw run`
   trừ khi cũng có trong `Commands`.
 
 ### 5.4 Giá trị mặc định (đóng trong engine)

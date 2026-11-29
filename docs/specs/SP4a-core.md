@@ -1,6 +1,6 @@
 # SP4a — Nền engine: `aw`, lõi dữ liệu, `plan`, `require`
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-007, D-086, D-087 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-088). Quyết định nền: D-007, D-086, D-087 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 Dữ liệu: `docs/specs/SP3a-data.md`. Vòng chạy: `docs/specs/SP3b-run.md`. Repo đích: `docs/specs/SP3c-repo.md`.
 
 ## 1. Mục tiêu và vì sao

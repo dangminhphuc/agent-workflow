@@ -1105,6 +1105,12 @@ Người chốt theo đề xuất của agent. Phương án đã loại: `docs/s
 - F6 bộ quét secret theo mẫu chắc, không cho bỏ qua.
 - F7 chữ ký dấu duyệt hoãn sang 4d; bật sớm thì chặn.
 
+### D-088 — Người duyệt spec SP4a (2026-11-29)
+- Duyệt ở commit `4528165`: `docs/specs/SP4a-core.md`, gồm tám điều agent tự đặt (§7), trong đó hai chỗ sửa spec:
+  lệnh `Judge isolated` (3c §5.2) và `aw source add` (3b §5.1).
+- Builder check do agent tự đọc (như D-074).
+- Tiếp: viết plan `docs/plans/SP4a-core.md`.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
