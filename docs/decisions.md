@@ -1013,6 +1013,17 @@ Phương án đầy đủ và cái giá từng mục: `docs/specs/SP3a-proposals
   `evidence/review.json`. Loại: ghi commit ở đầu báo cáo (không đủ để biết yêu cầu nào đã đổi). Chấp nhận: rebase
   làm mất commit đã rà thì lượt sau làm lại toàn bộ.
 
+### D-078 — SP3a: vá bảy chỗ hổng của phần dữ liệu giữ kết luận (2026-11-29)
+Agent rà lại phần tự đặt ở D-077 theo yêu cầu của người; người đồng ý cả bảy đề xuất.
+1. Máy được chép kết luận của người sang lượt mới khi dấu lượt gốc còn khớp: ngoại lệ duy nhất của luật trường †.
+2. `evidence/review.json` lưu thêm phiên bản mọi artifact đầu vào.
+3. Dòng được giữ giống hệt bản gốc; mục trong danh sách hoặc được giữ, hoặc nằm ở `## Not kept`.
+4. Kết luận của agent không có con trỏ thì không được giữ.
+5. Kết quả chấm ở `judgements/` có `kept_from`.
+6. `Kept from` là lượt làm ra kết luận; chỉ lấy kết luận đang có ở báo cáo đã xác nhận gần nhất.
+7. Phát hiện chưa sửa chép nguyên mục, giữ mã; dấu của `Choice` phủ mục phát hiện.
+- Nói rõ cái giá ở D-077: rebase không tự làm mất kết luận; chỉ khi máy không đọc được commit cũ.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

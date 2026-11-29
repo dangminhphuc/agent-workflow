@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3a xong (D-075); sửa `interface/` đã duyệt (D-077). Bước tiếp theo: brainstorm SP3b (đầu vào: spec 3a §8, `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+SP3a xong (D-075); sửa `interface/` đã duyệt (D-077, spec vá theo D-078). Bước tiếp theo: brainstorm SP3b (đầu vào: spec 3a §8, `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 

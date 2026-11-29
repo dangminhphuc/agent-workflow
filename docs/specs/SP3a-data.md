@@ -1,6 +1,6 @@
 # SP3a — Dữ liệu của quy trình trong repo đích
 
-Trạng thái: **đã duyệt** (D-074), sửa theo D-077. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 
 ## 1. Mục tiêu và vì sao
 
@@ -183,10 +183,15 @@ cầu `met` (đạt) · `partial` (đạt một phần) · `not-met` (không đ�
 | `## Sensitive code readers`†, `## Acceptance`† | tên người đọc mã nhạy cảm; tên và lời chấp nhận | CAP-verify-06, 07 |
 | `## Not kept` | bảng: kết luận, lượt, lý do agent bỏ nó khỏi danh sách được giữ | CAP-verify-18 |
 
-- `Kept from`: số lượt rà mà kết luận đến từ, hoặc `none` nếu làm mới ở lượt này. Máy tính danh sách được giữ và điền
-  sẵn vào khung; lệnh lưu từ chối dòng ghi giữ mà không có trong danh sách (CAP-verify-18).
-- Người đọc mã nhạy cảm và lời chấp nhận được giữ cũng có `Kept from`; dòng đó do máy ghi, dựa vào dấu của lượt
-  được giữ (§5.7), không cần dấu mới.
+- `Kept from`: số lượt đã **làm ra** kết luận (giữ qua nhiều lượt vẫn là số đó), hoặc `none` nếu làm mới ở lượt này.
+  Máy so phiên bản hiện tại với phiên bản của lượt đó.
+- Máy chỉ xét kết luận đang có trong báo cáo đã xác nhận gần nhất; kết luận đã bị lượt sau thay không được lấy lại.
+- Kết luận của agent không có con trỏ nào thì không được giữ.
+- Máy tính danh sách được giữ và điền sẵn vào khung. Lệnh lưu đòi: mỗi mục trong danh sách hoặc được giữ, hoặc nằm ở
+  `## Not kept` kèm lý do; dòng được giữ giống hệt dòng gốc trừ `Kept from`; dòng ghi giữ ngoài danh sách bị từ chối
+  (CAP-verify-18).
+- Người đọc mã nhạy cảm và lời chấp nhận cũng có `Kept from`; việc máy chép dòng giữ lại theo §5.7.
+- Phát hiện chưa được sửa được chép nguyên mục sang file lượt mới, giữ mã `FIND-n` và `Choice`.
 
 **`comments.md`** (D-067) — `## CMT-n`: `Author`, `Link`, `Location`, `Proposed` (`question`, `code`, `requirement`),
 nguyên văn trong khối trích, `Decision`† (`fix`, `skip` kèm lý do, `reply`). Đây không phải artifact của interface;
@@ -211,9 +216,9 @@ máy ghi, trừ chỗ ghi khác.
 | `evidence/security.json` | từng nhóm quét (chạy, tắt kèm lời khai, không áp dụng, hỏng), phiên bản bộ quét và dữ liệu, phát hiện (nhóm, mức, vị trí, mới hay có sẵn, bị tắt, chặn), luật máy, kiểm danh tiếng, đề nghị ngoại lệ `EXC-n` với lý do do agent viết | CAP-implement-05, 06, 08, 13 |
 | `evidence/reproduction.json` | test tái hiện; lượt trên mã chưa sửa và trên thay đổi | INV-008 |
 | `evidence/performance.json` | cách đo; số trên điểm xuất phát và trên thay đổi | INV-011 |
-| `evidence/review.json` | mỗi lượt rà: số lượt, commit được rà, phiên bản thay đổi, dấu vân tay từng `REQ-n`; danh sách được giữ máy tính. Commit không còn đọc được thì không giữ gì từ lượt đó | CAP-verify-18, 19 |
+| `evidence/review.json` | mỗi lượt rà: số lượt, commit được rà, phiên bản thay đổi, phiên bản mọi artifact đầu vào, dấu vân tay từng `REQ-n`; danh sách được giữ máy tính. Commit không còn đọc được thì không giữ gì từ lượt đó | CAP-verify-18, 19 |
 | `evidence/signals.json` | tín hiệu hệ thống giám sát báo về | CAP-operate-01 |
-| `judgements/<stage>-<n>.json` | phiên bản các artifact được chấm; agent chấm khởi bằng lệnh hay bằng tay; mỗi capability: `pass`/`fail`, con trỏ, ghi chú; câu nhắm vào agent tìm thấy kèm con trỏ đoạn. Agent chấm viết, máy kiểm rồi lưu | D-071; INV-016; CAP-require-09 |
+| `judgements/<stage>-<n>.json` | phiên bản các artifact được chấm; agent chấm khởi bằng lệnh hay bằng tay; mỗi capability: `pass`/`fail`, con trỏ, ghi chú, `kept_from` (như `Kept from` ở §5.4, do máy ghi); câu nhắm vào agent tìm thấy kèm con trỏ đoạn. Agent chấm viết, máy kiểm rồi lưu | D-071; INV-016; CAP-require-09; CAP-verify-18 |
 
 - Phát hiện secret chỉ ghi vị trí. Đầu ra dài chỉ giữ phần trích đã quét.
 - Kết quả chấm chỉ được tính khi phiên bản nó ghi còn là hiện hành, và `pass` có con trỏ giải được.
@@ -263,6 +268,12 @@ máy ghi, trừ chỗ ghi khác.
 | đọc mã nhạy cảm, chấp nhận | phiên bản thay đổi; chấp nhận phủ thêm phiên bản `requirements` |
 | đường lui hay “không phát hành” | phần đó của `delivery.md` |
 | quyết định ở `operate`, `comments.md` | mục đó |
+| `Choice` của `FIND-n` | mục phát hiện đó; còn hiệu lực ở lượt sau khi nội dung mục không đổi |
+
+- **Kết luận của người được giữ** (CAP-verify-18, 19): máy được chép dòng người đọc mã nhạy cảm hay lời chấp nhận
+  sang lượt mới mà không có dấu mới, chỉ khi dấu của lượt gốc còn trong `approvals.json` và khớp phiên bản của lượt
+  đó. Đây là ngoại lệ duy nhất của luật “trường † chỉ lệnh của người ghi”. Người đọc phần khác, hay lời chấp nhận
+  mới, thì đóng dấu mới cho phiên bản đang rà.
 
 - **Duyệt phần đổi** (D-069): máy so khúc hiện tại với `parts` của dấu cũ, chỉ trình khúc khác; người đồng ý thì ghi
   một dấu `approve` mới cho cả artifact. Khúc “không đổi” là khúc trùng dấu vân tay, nên không lọt nội dung chưa duyệt.
