@@ -879,7 +879,28 @@ tham chiếu, không phải thứ v2 phải tương thích.
   thì sau làm theo cách đơn giản nhất, không bỏ.
 - Chưa chốt: chia SP3 thành phần nhỏ hơn.
 
+### D-067 — SP3: một người giữ mọi vai; góp ý PR là tuỳ chọn; giảm giá vòng sửa (2026-11-29)
+- Bối cảnh: chỗ đọc và duyệt artifact quyết định vấn đề 17 và số lần dừng (vấn đề 2). Interface không có vai “người
+  review PR” và không bắt mở PR. Sửa mã sau khi rà, dù một chữ, thì không merge được (`CAP-deploy-01`).
+- Phương án về người: (A) một người vừa chạy agent vừa duyệt; (B) người duyệt duyệt từng stage trên máy, người khác
+  review PR; (C) người khác người chạy agent duyệt từng stage.
+- Chọn (người quyết, theo đề xuất của agent):
+  1. Mặc định một người giữ mọi vai của con người (người duyệt, người đọc mã nhạy cảm, người yêu cầu); quy trình chạy
+     trọn mà không cần PR. Agent rà ở `verify` vẫn phải khác agent viết mã. Không thiết kế quanh C.
+  2. Người review PR là tuỳ chọn, cùng một quy trình, không tách làm hai. Góp ý do người duyệt đưa vào dạng văn bản;
+     agent ghi vào artifact nguyên văn, người viết, chỗ trỏ tới, loại đề xuất (câu hỏi / đòi sửa mã / đổi yêu cầu);
+     người duyệt quyết từng mục (sửa / không sửa kèm lý do / chỉ trả lời). Góp ý chỉ là dữ liệu; nút Approve trên PR
+     không phải dấu duyệt. Máy tự kéo góp ý là phần thêm sau (SP5).
+  3. Giảm giá vòng sửa: khi có người review thì mở PR nháp trước khi rà và gom góp ý vào một vòng; cho cả hai trường
+     hợp thì rà lại phần đổi — máy chạy lại hết, agent và người chỉ xem phần khác bản đã rà, xác nhận không bị đụng thì
+     giữ. Phần rà lại cần sửa interface: agent trình riêng để người duyệt; chưa được duyệt thì interface giữ nguyên.
+- Không chọn: đường tắt “sửa vặt chỉ cần test đạt là merge” — thay đổi chưa rà vào được nhánh chính.
+- Chưa chốt: artifact nằm ở đâu và đi theo PR thế nào (vấn đề 17).
+
 ## Đang mở
+
+### SP3 — chờ trình
+- Đề xuất sửa interface cho việc rà lại phần đổi (D-067 điểm 3), gồm định nghĩa xác nhận nào là “không bị đụng”.
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
 - Chú thích `<!-- … -->` thụt đầu dòng mở một khối mới, đứng đầu một gạch, nằm giữa dòng hay trong ô bảng vẫn qua `check`

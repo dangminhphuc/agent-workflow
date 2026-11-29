@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-Đang brainstorm SP3: ưu tiên vấn đề 2, 6, 13, 17 của `docs/specs/SP3-problems.md` (D-066). Bước tiếp theo: làm rõ ai duyệt và đọc artifact ở đâu, rồi trình các phương án (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+Đang brainstorm SP3 (D-066, D-067; vấn đề ở `docs/specs/SP3-problems.md`). Bước tiếp theo: người chọn phương án cho vấn đề 17 (artifact nằm ở đâu), rồi làm 13, 2, 6; còn nợ đề xuất sửa interface cho việc rà lại phần đổi (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 

@@ -7,6 +7,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 - **★** — interface bắt buộc giải. Không được ưu tiên thì làm theo cách đơn giản nhất, không bỏ.
 - Không ★ — được hoãn hoặc bỏ.
 - **Chưa ưu tiên** — chưa quyết cách giải; để tham chiếu cho sau này.
+- **Đã chốt hướng** — hướng giải đã quyết ở mục D-NNN ghi kèm; chi tiết vào spec.
 - **Ưu tiên** — chọn để định hình thiết kế SP3 trước. Số của vấn đề là cố định, thêm mới thì đánh số tiếp.
 - "v1 điểm yếu N" trỏ tới mục "Những chỗ thiết kế này yếu" của `docs/kien-truc.md` trên nhánh `main`; "v1 SPn"
   trỏ tới `docs/superpowers/2026-10-22-roadmap-cai-thien.md` cùng nhánh. Đó là điểm yếu và đề xuất đã ghi,
@@ -36,6 +37,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 | 18 | Định dạng vừa dễ đọc vừa dễ cho máy          | ★        | chưa ưu tiên |
 | 19 | Nhiều việc song song đụng nhau               | —        | chưa ưu tiên |
 | 20 | Tri thức bền vững bị đọc cho có              | ★        | chưa ưu tiên |
+| 21 | Góp ý trên PR và giá của mỗi vòng sửa       | —        | đã chốt hướng |
 
 ## A. Người dùng mệt
 
@@ -112,6 +114,11 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 ### 16 — Đứt phiên giữa stage, test đỏ lặp mãi
 - Phiên mới tiếp tục từ đâu; chạy đỏ bao nhiêu lần thì dừng hỏi người.
 - Nguồn: D-004; `MAX_RED_RUNS` của v1 (D-048).
+
+### 21 — Góp ý trên PR và giá của mỗi vòng sửa (đã chốt hướng, D-067)
+- Interface chưa nói góp ý trên PR đi vào quy trình bằng đường nào. Sửa mã sau khi rà, dù đổi một tên biến, thì
+  phải rà lại cả vòng: test, quét, phán mọi yêu cầu, kiểm thử đầu-cuối, các xác nhận của người.
+- Nguồn: `CAP-deploy-01`, `CAP-verify-01`, `CAP-verify-04`, `CAP-verify-08`; brainstorm SP3.
 
 ## D. Artifact, git, tri thức
 
