@@ -105,9 +105,53 @@ FOUND: List[Tuple[str, str]] = [
     ("assignment", assign("secret", ": ", "dGhpcyBzZWNyZXQx" + "=")),
     ("assignment", assign("secret", ": ", "dGhpcyBzZWNyZXQx" + "=") + "  # base64"),
     ("assignment", assign("'secret", ": ", "dGhpcyBzZWNyZXQx" + "=") + "',"),
-    # brackets inside a value do not make it a type
-    ("assignment", assign("password", ": ", "Ab3[x9]" + "Qm7#vL")),
-    ("assignment", assign("password", "=", "Optional" + "[str]")),
+    # D-090 exempts bare values only: in quotes the same shapes stay secrets
+    ("assignment", assign("password", ": ", "Ab3[x9]" + "Qm7#vL", '"')),
+    ("assignment", assign("password", "=", "Ab3(x9)" + "Qm7#vL", "'")),
+    ("assignment", assign("password", "=", "Qm7vLp.Xk2aZ", '"')),
+    ("assignment", assign("password", "=", "correct_horse_battery", '"')),
+    ("assignment", assign("password", ": ", "correct_horse_battery", "'")),
+    ("assignment", assign("password", ": ", "correct_horse_battery", "`")),
+    ("assignment", assign('{\\"token\\"', ": ", '\\"correct_horse_battery\\"') + "}"),
+    # D-090: all capitals, digits and mixed case are not exempt
+    ("assignment", assign("password", "=", "QMZVLPXKWAZRT")),
+    ("assignment", assign("password", "=", "CORRECT_HORSE_BATTERY")),
+    ("assignment", assign("password", "=", "correctHorseBattery")),
+    ("assignment", assign("password", "=", "correct_horse_9")),
+    ("assignment", assign("password", "=", "correct-horse-battery")),
+    ("assignment", assign("password", "=", "người_dùng_đặt")),
+    # a dotted chain is names only
+    ("assignment", assign("password", "=", "config.9Qm7vLpXk")),
+    ("assignment", assign("password", "=", "config..Qm7vLpXk")),
+    ("assignment", assign("password", "=", ".Qm7vLpXk2aZ")),
+    ("assignment", assign("password", "=", "config.value-" + "Qm7vL")),
+    ("assignment", assign("password", "=", "config.value." + VALUE)),
+    # an exempt beginning does not cover a secret that follows it
+    ("assignment", assign("password", "=", "correct_horse" + VALUE)),
+    ("assignment", assign("password", "=", "correct_horse_battery" + '"' + VALUE)),
+    ("assignment", assign("password", "=", "config.value" + "`" + VALUE)),
+    ("assignment", assign("password", "=", "abcdefgh" * 70 + VALUE)),
+    # the new placeholders are whole values
+    ("assignment", assign("password", "=", "{x}" + VALUE)),
+    ("assignment", assign("password", "=", "{password}" + "Qm7vL")),
+    ("assignment", assign("password", "=", "$A" + VALUE)),
+    ("assignment", assign("password", "=", "$ABCDEFGH" + '"' + VALUE)),
+    ("assignment", assign("password", "=", "%s" + VALUE)),
+    ("assignment", assign("password", ": ", "{x}" + VALUE, '"')),
+    ("assignment", assign("password", ": ", "$A" + VALUE, '"')),
+    ("assignment", assign("password", ": ", "%(name)s" + VALUE, '"')),
+    ("assignment", assign("password", ": ", "$ABCDEFGH1 " + VALUE, '"')),
+    ("assignment", assign("password", ": ", "{abcdefgh1} " + VALUE, '"')),
+    ("url-password", url("{x}" + VALUE.replace("#", ""))),
+    ("url-password", url("$A" + VALUE.replace("#", ""))),
+    ("url-password", url("%s" + "Qm7vL")),
+    ("url-password", url("%(name)s" + "Qm7vL")),
+    ("url-password", url("Qm7vL" + "{x}")),
+    ("url-password", url("{x}{y}")),
+    ("url-password", url("$1abc")),
+    # a prefixed token is found whatever the assignment rule says
+    ("jwt", assign("token", "=", fake_jwt())),
+    ("github", assign("token", "=", "get(" + fake_github())),
     ("assignment", assign("password", ": ", "Optional" + "[str]", '"')),
     ("url-password", url("${" + VALUE.replace("#", ""))),
     # a value followed by `=` is read as a value too, unless what stands there can only be a type
@@ -121,11 +165,7 @@ FOUND: List[Tuple[str, str]] = [
     ("assignment", assign("token", ": ", "QmzvLpXkwaZ") + " == old"),
     ("assignment", assign("secret", ": ", "dGhpcyBzZWNyZXQ" + "=") + " # base64"),
     ("assignment", assign("secret", ": ", "dGhpcyBzZWNyZXQ" + "==")),
-    # only a whole value is a type annotation
-    *[("assignment", assign("password", ": ", "Ab1[x]" + mark + "Qm7vL9")) for mark in "#,;:)"],
-    ("assignment", assign("password", ": ", "Ab1[x]" + "),;:" + "Qm7vL9")),
-    ("assignment", assign("password", ": ", "Ab1[x]" + "Qm7#vL9")),
-    ("assignment", assign("> token", ": ", "abcdefgh")),  # exactly 8 characters, 3.0 bits
+    ("assignment", assign("> token", ": ", "abcdefg1")),  # exactly 8 characters, 3.0 bits
 ]
 
 NOT_FOUND: List[str] = [
@@ -200,6 +240,31 @@ NOT_FOUND: List[str] = [
     "def f(password" + ": Optional[str], other: int):",
     "def f(password" + ": Optional[str]):",
     "password" + ": Optional[str];  ",
+    # D-090: a bare value that is code
+    "token" + " = request.headers.get(key)",
+    "token" + ' = request.headers["Authorization"]',
+    "token" + " = os.environ[name]",
+    "password" + " = hash_password(raw)",
+    assign("password", ": ", "Ab1[x]" + "#Qm7vL9"),  # an accepted miss
+    assign("password", "=", "Qm7vL(" + VALUE),  # an accepted miss
+    "token" + " = self.config.refresh_token",
+    "token" + ": settings.Auth.TokenV2,",
+    "password" + " = new_password",
+    "password" + " = new_password;",
+    "Password: " + "authentication bắt buộc",
+    "Token: " + "refresh_token.",
+    'url = "https://x.test/?access_token' + '=refresh_token"',
+    # D-090: bare or quoted placeholders
+    "password" + " = {password}",
+    "password" + ': "{db_password}"',
+    "password" + " = $DB_PASSWORD",
+    "password" + ' = "$DB_Password2";',
+    "password" + ' = "%(password)s"',
+    "password" + " = %(password)s",
+    url("{password}", user="{user}"),
+    url("$DB_PASS2", user="deploy"),
+    url("%s", user="%s"),
+    url("%(password)s"),
 ]
 
 
@@ -211,6 +276,11 @@ def test_found(kind: str, text: str) -> None:
 @pytest.mark.parametrize("text", NOT_FOUND)
 def test_not_found(text: str) -> None:
     assert scan_secrets(text) == []
+
+
+def test_a_telling_user_name_is_still_read_as_an_assignment() -> None:
+    # the URL rule accepts the placeholder; the assignment rule reads `token:$TOKEN2@host…` as one value
+    assert kinds(url("$TOKEN2", user="x-access-token")) == ["assignment"]
 
 
 def test_placeholder_not_flagged() -> None:
@@ -306,7 +376,6 @@ def test_pii_masked(text: str) -> None:
         "REQ-12 ở dòng L10-L20, ngày 2026-11-29",
         PII,
         "tỉ lệ 0.123456789",
-        "giá 1,0123456789",
         "giá 12.0912345678",
         "id 550e8400-e29b-41d4-a716-446655440000",
         "run-123456789012",
@@ -317,7 +386,7 @@ def test_pii_left_alone(text: str) -> None:
     assert mask_pii(text, DEFAULT_PII, True) == text
 
 
-@pytest.mark.parametrize("before", ["name,", "name.", ",", "."])
+@pytest.mark.parametrize("before", ["name,", "name.", ",", ".", "1,", "giá 12,"])
 @pytest.mark.parametrize("number", ["0912345678", "+84912345678"])
 def test_phone_after_punctuation_is_masked(before: str, number: str) -> None:
     assert mask_pii(before + number, DEFAULT_PII, True) == before + PII

@@ -70,7 +70,14 @@ def _has_jwt(line: str) -> bool:
 # --- placeholders ----------------------------------------------------------------------------------
 
 
-def _is_placeholder(value: str) -> bool:
+# `{name}`, `$NAME`, `%s`, `%(name)s`: a placeholder only when it is the whole value
+_NAMED_PLACEHOLDER = re.compile(r"\{[A-Za-z_]\w*\}|\$[A-Za-z_]\w*|%s|%\([A-Za-z_]\w*\)s", re.ASCII)
+
+
+def _is_placeholder(value: str, whole: bool = True) -> bool:
+    """Does `value` only hold a place? `whole` is false when more is glued to what was read of it."""
+    if whole and _NAMED_PLACEHOLDER.fullmatch(value):
+        return True
     if value.startswith("${"):
         return "}" in value
     return value.startswith(("<", "[redacted")) or value.strip("*") == ""
@@ -104,9 +111,8 @@ _TYPED = re.compile(
     _NAME_REST + _CLOSERS + r":[ \t]{0,20}(?P<type>[A-Za-z_][\w.]{0,60}(?:\[[\w.\[\], |]{0,60}\])?"
     r"(?:[ \t]{0,4}\|[ \t]{0,4}[\w.]{1,40}){0,4})(?P<gap>[ \t]{0,20})=(?![=>])(?=[ \t]{0,200}\S)"
 )
-# the shapes that can only be a type: a subscripted one, or a name without digits
-_SUBSCRIPTED = r"[A-Za-z_][\w.]{0,100}\[[\w., \[\]|]{0,200}\]"
-_ONLY_TYPE = re.compile(_SUBSCRIPTED + r"|[A-Za-z_.]+")
+# a type name without digits cannot be taken for a value
+_ONLY_TYPE = re.compile(r"[A-Za-z_.]+")
 # `=`, `:`, `:=`, `=>`. Not `==` or `!=`, which compare; not `::`, which joins the names of a test.
 _AFTER_NAME: Tuple[Pattern[str], ...] = (
     re.compile(_NAME_REST + _CLOSERS + r"(?::=|=>|=(?!=)|:(?!:))"),
@@ -115,14 +121,15 @@ _AFTER_NAME: Tuple[Pattern[str], ...] = (
     # a dotted name, as in a properties file; only before `=`, so that `token.py: …` is not one
     re.compile(_NAME_REST + r"(?:\.[\w-]{1,50}){1,6}" + _CLOSERS + r"(?::=|=(?!=))"),
 )
-# a whole bare value after `:` that is a subscripted type, such as `Dict[str, int]`, with at most the
-# punctuation that closes it
-_ANNOTATION = re.compile(_SUBSCRIPTED + r"(?=[),;:]{0,3}(?:\s|$))")
 _BEFORE_VALUE = re.compile(
     r"[ \t]{0,200}(?:(?:\*\*|__)[ \t]{1,20})?(?:[rbuf]{1,2}(?=[\"'`]))?(?:\\?(?P<quote>[\"'`]){1,3})?"
 )
 _VALUE_IN = {quote: re.compile(r"[^\s%s]{0,512}" % quote) for quote in "\"'`"}
 _BARE_VALUE = re.compile(r"[^\s\"`]{0,512}")
+# what may follow a bare value that has been read in full
+_BARE_END = re.compile(r"[\\,;:.'\"`)\]}]{0,8}(?=\s|$)")
+# bare values that are code rather than a secret (D-090): dotted names, or lower-case letters and `_`
+_NAMES = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+|[a-z_]+")
 
 
 def _entropy(value: str) -> float:
@@ -131,17 +138,27 @@ def _entropy(value: str) -> float:
     return -sum(n / total * math.log2(n / total) for n in Counter(value).values())
 
 
-def _value_at(line: str, pos: int, after_colon: bool) -> str:
-    """The value that starts at `pos`, or nothing when a type annotation stands there."""
+def _is_secret_at(line: str, pos: int) -> bool:
+    """Is what starts at `pos`, read as the value of a telling name, a secret?"""
     before = _BEFORE_VALUE.match(line, pos)
     assert before is not None  # every part of it is optional
     quote = before.group("quote")
-    if after_colon and not quote and _ANNOTATION.match(line, before.end()):
-        return ""
-    value = (_VALUE_IN[quote] if quote else _BARE_VALUE).match(line, before.end())
-    assert value is not None
+    found = (_VALUE_IN[quote] if quote else _BARE_VALUE).match(line, before.end())
+    assert found is not None
     # the backslash of an escaped closing quote, or the punctuation that follows a bare value
-    return value.group().rstrip("\\" if quote else "\\,;.'")
+    value = found.group().rstrip("\\" if quote else "\\,;.'")
+    if len(value) < _MIN_LENGTH or _entropy(value) < _MIN_ENTROPY:
+        return False
+    end = before.end() + len(value)
+    if quote:
+        whole = line[end:].lstrip("\\").startswith(quote)
+    else:
+        if "(" in value or "[" in value:
+            return False
+        whole = _BARE_END.match(line, end) is not None
+        if whole and _NAMES.fullmatch(value):
+            return False
+    return not _is_placeholder(value, whole)
 
 
 def _operators(line: str, pos: int) -> Iterator[Match[str]]:
@@ -150,8 +167,7 @@ def _operators(line: str, pos: int) -> Iterator[Match[str]]:
     if typed is not None:
         yield typed
         # `=` glued to a bare word may be the padding of a value, and a word with digits may be a value
-        apart = typed.group("gap") != "" or typed.group("type").endswith("]")
-        if apart and _ONLY_TYPE.fullmatch(typed.group("type")):
+        if typed.group("gap") and _ONLY_TYPE.fullmatch(typed.group("type")):
             return
     for pattern in _AFTER_NAME:
         found = pattern.match(line, pos)
@@ -160,13 +176,11 @@ def _operators(line: str, pos: int) -> Iterator[Match[str]]:
 
 
 def _has_assignment(line: str) -> bool:
-    for keyword in _KEYWORD.finditer(line):
-        for operator in _operators(line, keyword.end()):
-            text = operator.group()
-            value = _value_at(line, operator.end(), text.endswith(":"))
-            if len(value) >= _MIN_LENGTH and not _is_placeholder(value) and _entropy(value) >= _MIN_ENTROPY:
-                return True
-    return False
+    return any(
+        _is_secret_at(line, operator.end())
+        for keyword in _KEYWORD.finditer(line)
+        for operator in _operators(line, keyword.end())
+    )
 
 
 _CHECKS: Tuple[Tuple[str, Callable[[str], bool]], ...] = tuple(
@@ -193,7 +207,7 @@ _REDACTED = "[redacted: pii]"
 # email, Vietnamese phone number, 12-digit identity number; card numbers need Luhn and come apart
 _BUILT_IN: Tuple[Pattern[str], ...] = (
     re.compile(r"(?<![\w.%+-])[\w.%+-]{1,254}@(?:[\w-]{1,63}\.){1,20}[^\W\d_]{2,63}"),
-    re.compile(r"(?<!\d)(?<!\d[.,])(?:\+84[ .-]?|\b0)\d(?:[ .-]?\d){8}\b"),
+    re.compile(r"(?<!\d)(?<!\d\.)(?:\+84[ .-]?|\b0)\d(?:[ .-]?\d){8}\b"),
     re.compile(r"(?<![\w-])\d{12}(?![\w-])"),
 )
 _DIGIT_RUN = re.compile(r"\d+(?:[ -]\d+)*")
