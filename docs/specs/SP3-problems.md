@@ -8,6 +8,7 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 - Không ★ — được hoãn hoặc bỏ.
 - **Chưa ưu tiên** — chưa quyết cách giải; để tham chiếu cho sau này.
 - **Đã chốt hướng** — hướng giải đã quyết ở mục D-NNN ghi kèm; chi tiết vào spec.
+- **Phần** — phần của SP3 giải nó (3a dữ liệu, 3b vòng chạy, 3c repo đích), hoặc để sau, hoặc giao SP4 (D-072).
 - **Ưu tiên** — chọn để định hình thiết kế SP3 trước. Số của vấn đề là cố định, thêm mới thì đánh số tiếp.
 - "v1 điểm yếu N" trỏ tới mục "Những chỗ thiết kế này yếu" của `docs/kien-truc.md` trên nhánh `main`; "v1 SPn"
   trỏ tới `docs/superpowers/2026-10-22-roadmap-cai-thien.md` cùng nhánh. Đó là điểm yếu và đề xuất đã ghi,
@@ -15,29 +16,29 @@ cái nào đang được ưu tiên, cái nào để sau. Danh sách đầu vào 
 
 ## Bảng tóm tắt
 
-| Số | Vấn đề                                       | Bắt buộc | Trạng thái   |
-|----|----------------------------------------------|----------|--------------|
-| 1  | Việc nhỏ vẫn đi cả chuỗi                     | —        | chưa ưu tiên |
-| 2  | Dừng chờ người quá nhiều                     | ★        | đã chốt hướng |
-| 3  | Duyệt thành bấm cho qua                      | —        | chưa ưu tiên |
-| 4  | Không biết việc đang ở đâu                   | ★        | chưa ưu tiên |
-| 5  | Cài vào repo lần đầu nặng                    | —        | chưa ưu tiên |
-| 6  | "Agent khác phán" khó cưỡng chế              | ★        | đã chốt hướng |
-| 7  | Máy không biết ai duyệt                      | ★        | chưa ưu tiên |
-| 8  | Bằng chứng "máy ghi" giả được                | ★        | chưa ưu tiên |
-| 9  | Quyền theo stage không giữ được              | ★        | chưa ưu tiên |
-| 10 | Secret phải được quét trước khi lưu          | ★        | chưa ưu tiên |
-| 11 | Agent nạp quá nhiều, viết sai khuôn          | —        | chưa ưu tiên |
-| 12 | Câu trả lời đến muộn, khác giả định          | ★        | chưa ưu tiên |
-| 13 | Sửa một mục làm cũ phần sau                  | ★        | đã chốt hướng |
-| 14 | Lỗi đầu vào bị phát hiện muộn                | —        | chưa ưu tiên |
-| 15 | Vào giữa chừng                               | —        | chưa ưu tiên |
-| 16 | Đứt phiên giữa stage, test đỏ lặp mãi        | —        | chưa ưu tiên |
-| 17 | Artifact nằm ở đâu                           | ★        | đã chốt hướng |
-| 18 | Định dạng vừa dễ đọc vừa dễ cho máy          | ★        | chưa ưu tiên |
-| 19 | Nhiều việc song song đụng nhau               | —        | chưa ưu tiên |
-| 20 | Tri thức bền vững bị đọc cho có              | ★        | chưa ưu tiên |
-| 21 | Góp ý trên PR và giá của mỗi vòng sửa       | —        | đã chốt hướng |
+| Số | Vấn đề                                       | Bắt buộc | Trạng thái   | Phần    |
+|----|----------------------------------------------|----------|--------------|---------|
+| 1  | Việc nhỏ vẫn đi cả chuỗi                     | —        | chưa ưu tiên | để sau  |
+| 2  | Dừng chờ người quá nhiều                     | ★        | đã chốt hướng | 3b      |
+| 3  | Duyệt thành bấm cho qua                      | —        | chưa ưu tiên | để sau  |
+| 4  | Không biết việc đang ở đâu                   | ★        | chưa ưu tiên | 3b      |
+| 5  | Cài vào repo lần đầu nặng                    | —        | chưa ưu tiên | 3c      |
+| 6  | "Agent khác phán" khó cưỡng chế              | ★        | đã chốt hướng | 3b      |
+| 7  | Máy không biết ai duyệt                      | ★        | chưa ưu tiên | 3a      |
+| 8  | Bằng chứng "máy ghi" giả được                | ★        | chưa ưu tiên | 3b      |
+| 9  | Quyền theo stage không giữ được              | ★        | chưa ưu tiên | 3b      |
+| 10 | Secret phải được quét trước khi lưu          | ★        | chưa ưu tiên | 3a      |
+| 11 | Agent nạp quá nhiều, viết sai khuôn          | —        | chưa ưu tiên | 3b      |
+| 12 | Câu trả lời đến muộn, khác giả định          | ★        | chưa ưu tiên | 3b      |
+| 13 | Sửa một mục làm cũ phần sau                  | ★        | đã chốt hướng | 3a, 3b  |
+| 14 | Lỗi đầu vào bị phát hiện muộn                | —        | chưa ưu tiên | SP4     |
+| 15 | Vào giữa chừng                               | —        | chưa ưu tiên | 3b      |
+| 16 | Đứt phiên giữa stage, test đỏ lặp mãi        | —        | chưa ưu tiên | 3b      |
+| 17 | Artifact nằm ở đâu                           | ★        | đã chốt hướng | 3a      |
+| 18 | Định dạng vừa dễ đọc vừa dễ cho máy          | ★        | chưa ưu tiên | 3a      |
+| 19 | Nhiều việc song song đụng nhau               | —        | chưa ưu tiên | 3b      |
+| 20 | Tri thức bền vững bị đọc cho có              | ★        | chưa ưu tiên | 3c      |
+| 21 | Góp ý trên PR và giá của mỗi vòng sửa       | —        | đã chốt hướng | 3b      |
 
 ## A. Người dùng mệt
 

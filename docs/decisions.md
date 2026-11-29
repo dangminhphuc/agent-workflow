@@ -953,6 +953,19 @@ tham chiếu, không phải thứ v2 phải tương thích.
 - Để spec (ghi chú của agent): lệnh chấm thuộc lời khai của repo nên đọc ở điểm xuất phát và phải được duyệt
   (`INV-014`); `CAP-require-09` cần một lượt riêng vì agent đó không được có công cụ nào.
 
+### D-072 — SP3 chia ba phần: dữ liệu, vòng chạy, repo đích (2026-11-29)
+- Chọn (người duyệt đề xuất của agent), mỗi phần spec riêng, làm lần lượt 3a → 3b → 3c:
+  - **3a — Dữ liệu:** artifact và định dạng, mã và dấu vân tay từng mục, đoạn nguồn, con trỏ, dấu duyệt, chỗ nháp trước
+    khi quét secret. Vấn đề 7, 10, 18; dựng nền cho 13, 17.
+  - **3b — Vòng chạy:** agent đọc gì ở mỗi stage; khởi động, dừng, kết thúc; chấm; làm lại; tiếp tục khi đứt phiên; vào
+    giữa chừng; worktree; quyền; bằng chứng. Vấn đề 4, 8, 9, 11, 12, 15, 16, 19.
+  - **3c — Repo đích:** lời khai và giá trị mặc định, cài lần đầu, tri thức bền vững. Vấn đề 5, 20.
+- Đề xuất sửa interface cho việc rà lại phần đổi (D-067) trình sau 3a, vì cần mã và dấu vân tay từng mục.
+- Không đưa vào SP3 (theo đề xuất, người duyệt không đổi): vấn đề 1 (đo khi chạy thật rồi quyết), 3 (D-069 và D-070 đã
+  giảm lượng phải đọc), 14 (tối ưu của engine, giao SP4).
+- Mục chuyển giao nào của SP3 hợp với SP4 hơn (công cụ quét, khớp phát hiện, dữ liệu danh tiếng gói) thì đề xuất chuyển
+  khi tới phần đó.
+
 ## Đang mở
 
 ### SP3 — chờ trình
@@ -1035,6 +1048,9 @@ tham chiếu, không phải thứ v2 phải tương thích.
   giữa hai lần (kể cả DAST); nhận ra repo có IaC/container; kiểm danh tiếng gói (nguồn dữ liệu, ngưỡng N); đọc file khai
   phụ thuộc từng hệ sinh thái; nhật ký lệnh và đối chiếu quyền; nhật ký và gom số liệu tự động (gồm số liệu D-035 C);
   ghim phiên bản, sha256; trạng thái sạch; `aw init`; `/aw-bootstrap` (logic).
+
+### Chuyển cho SP4 (từ SP3)
+- Kiểm input chưa duyệt ngay khi bắt đầu stage, không đợi cuối stage (vấn đề 14, D-072).
 
 ### Chuyển cho SP5 (từ SP7)
 - **SP5**: hook dấu duyệt; `/aw-approvals`; `/aw-bootstrap` và lệnh chung theo job type cho từng agent; nối hệ thống

@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-Đang brainstorm SP3 (D-066…D-071; vấn đề ở `docs/specs/SP3-problems.md`). Bốn vấn đề ưu tiên đã chốt hướng. Bước tiếp theo: người duyệt cách chia SP3 và phạm vi từng phần; còn nợ đề xuất sửa interface cho việc rà lại phần đổi (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+SP3 chia ba phần (D-072); hướng chung đã chốt ở D-066…D-071, vấn đề ở `docs/specs/SP3-problems.md`. Bước tiếp theo: brainstorm SP3a (dữ liệu); sau 3a còn nợ đề xuất sửa interface cho việc rà lại phần đổi (đầu vào thêm: `docs/decisions.md` § Chuyển cho SP3 và § SP3 — chờ trình; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 
@@ -14,13 +14,16 @@
 | SP7 | Chọn lại tính năng của v1        | xong | `docs/specs/SP7-v1-features.md` | `docs/plans/SP7-v1-features.md` |
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
+| SP3a | ↳ Dữ liệu                       | brainstorm   | —    | —    |
+| SP3b | ↳ Vòng chạy                     | chưa bắt đầu | —    | —    |
+| SP3c | ↳ Repo đích                     | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
 
-Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008).
+Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072).
 
 Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` → `plan chờ duyệt` → `đang làm` → `xong`.
 
@@ -36,6 +39,9 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
 - **SP3 — Mô hình làm việc của agent.** Agent chạy một stage thế nào: đọc gì, ghi gì, dừng chờ người ở
   đâu, checker nào chạy; cấu trúc artifact ở repo đích; vào giữa chừng; mở lại quyết định. Hợp đồng
   agent-agnostic.
+  - 3a — dữ liệu: artifact, định dạng, mã và con trỏ, dấu duyệt, chỗ nháp.
+  - 3b — vòng chạy: đọc gì, dừng, chấm, làm lại, tiếp tục, vào giữa chừng, quyền, bằng chứng.
+  - 3c — repo đích: lời khai, mặc định, cài lần đầu, tri thức bền vững.
 - **SP4 — Runtime engine.** CLI `aw`, checker máy từng stage, đóng gói `.pyz`, wrapper tải theo phiên bản
   kiểm sha256, CI Linux/macOS/Windows.
 - **SP5 — Adapter.** Sinh lệnh/skill/hook cho từng agent; Claude Code trước; tăng tốc không đổi kết quả.
