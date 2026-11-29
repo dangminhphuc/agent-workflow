@@ -1072,6 +1072,13 @@ Người chốt cả tám theo đề xuất của agent. Phương án đã loạ
 - Builder check do agent tự đọc (như D-074).
 - Agent đưa các mục §5.9 vào spec 3a, 3b.
 
+### D-085 — SP3c và SP3 xong, không lập plan (2026-11-29)
+- Phương án: (A) không cần plan — spec là sản phẩm của 3c; (B) plan ngắn viết khung mẫu lời khai và thử điền cho một
+  repo thật.
+- Chọn: A (người chọn, theo đề xuất của agent), như D-075, D-082: lệnh, bộ đọc, khung mẫu thuộc SP4.
+- Chấp nhận: khuôn lời khai chỉ được thử khi làm SP4.
+- 3a, 3b, 3c đều xong nên SP3 xong. Tiếp: brainstorm SP4.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
