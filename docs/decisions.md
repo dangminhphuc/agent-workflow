@@ -1079,6 +1079,21 @@ Người chốt cả tám theo đề xuất của agent. Phương án đã loạ
 - Chấp nhận: khuôn lời khai chỉ được thử khi làm SP4.
 - 3a, 3b, 3c đều xong nên SP3 xong. Tiếp: brainstorm SP4.
 
+### D-086 — SP4 chia bốn lát dọc; chốt E1–E7 (2026-11-29)
+Người chốt theo đề xuất của agent.
+- E1 chia theo lát dọc, mỗi lát chạy được, có spec và plan riêng; làm lần lượt. Loại: chia theo lớp (tới cuối mới chạy
+  được một việc).
+  - 4a: khung `aw`, `.pyz`, CI ba hệ điều hành, lõi dữ liệu, `aw init`, chạy được `plan` và `require`.
+  - 4b: `design`, `breakdown`, `implement`. 4c: `verify`, `deploy`, `aw sync`.
+  - 4d: quét bảo mật đầy đủ, danh tiếng phụ thuộc, `operate`, wrapper và phát hành.
+- E2 thử bằng repo mẫu nhỏ trong test tự động; từ 4b thêm một repo thật (repo nào: chưa chọn).
+- E3 bộ quét secret viết bằng Python trong engine; nhóm khác gọi công cụ cài sẵn, đọc SARIF; thiếu thì không đạt. Chấp
+  nhận: bộ quét tự viết bắt ít hơn công cụ chuyên.
+- E4 phần chưa làm thì chặn và nói rõ, không coi là đạt.
+- E5 hỗ trợ trước hệ sinh thái của repo thật và Python.
+- E6 lời khai ghi `Engine: <phiên bản> sha256:<hex>`; phát hành qua GitHub Releases. Sửa spec 3c §5.2, §5.6 theo.
+- E7 chỉ thư viện chuẩn; package `aw` cạnh `aw_compiler`; hợp đồng máy sinh và đóng vào `.pyz` lúc build.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

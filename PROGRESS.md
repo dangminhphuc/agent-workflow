@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3 xong (D-085). Bước tiếp theo: brainstorm SP4 (đầu vào: spec 3a §6, 3b §6, 3c §6; `docs/decisions.md` các mục chuyển cho SP4).
+SP4 chia bốn lát (D-086). Bước tiếp theo: brainstorm SP4a (đầu vào: spec 3a, 3b, 3c; D-086).
 
 ## Dự án con
 
@@ -17,13 +17,17 @@ SP3 xong (D-085). Bước tiếp theo: brainstorm SP4 (đầu vào: spec 3a §6,
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
-| SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
+| SP4 | Runtime engine                   | brainstorm   | —    | —    |
+| SP4a | ↳ Nền, `plan`, `require`        | brainstorm   | —    | —    |
+| SP4b | ↳ `design` … `implement`        | chưa bắt đầu | —    | —    |
+| SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
+| SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
 
-Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072).
+Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b → 4c → 4d (D-086).
 
 Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` → `plan chờ duyệt` → `đang làm` → `xong`.
 
