@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3a xong (D-075); sửa `interface/` đã duyệt (D-077, spec vá theo D-078). Bước tiếp theo: brainstorm SP3b (đầu vào: spec 3a §8, `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+SP3b: nháp spec `docs/specs/SP3b-run.md` (D-079). Bước tiếp theo: người trả lời hai câu ở §8, agent sửa spec rồi trình duyệt.
 
 ## Dự án con
 
@@ -15,7 +15,7 @@ SP3a xong (D-075); sửa `interface/` đã duyệt (D-077, spec vá theo D-078).
 | SP2 | Trình biên dịch interface        | xong | `docs/specs/SP2-compiler.md` | `docs/plans/SP2-compiler.md` |
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
-| SP3b | ↳ Vòng chạy                     | chưa bắt đầu | —    | —    |
+| SP3b | ↳ Vòng chạy                     | brainstorm | `docs/specs/SP3b-run.md` | —    |
 | SP3c | ↳ Repo đích                     | chưa bắt đầu | —    | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |

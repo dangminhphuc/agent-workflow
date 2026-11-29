@@ -1024,6 +1024,15 @@ Agent rà lại phần tự đặt ở D-077 theo yêu cầu của người; ng�
 7. Phát hiện chưa sửa chép nguyên mục, giữ mã; dấu của `Choice` phủ mục phát hiện.
 - Nói rõ cái giá ở D-077: rebase không tự làm mất kết luận; chỉ khi máy không đọc được commit cũ.
 
+### D-079 — SP3b: agent lái vòng chạy; chốt B2–B10 (2026-11-29)
+- Phương án ai lái: (A) agent hỏi máy bước kế rồi làm; (B) máy tự khởi agent cho từng bước; (C) A và duyệt xong máy tự
+  khởi agent. Chọn A (người chọn, theo đề xuất của agent). Chấp nhận: duyệt xong người nhắn “tiếp” (coi là đạt D-070).
+- Chọn theo đề xuất: B2 máy phát gói đúng bước; B3 chạy liền được, agent rà và chấm là phiên mới; B4 trạng thái suy từ
+  file; B5 commit mỗi lần lưu, 3 lần không đạt liên tiếp thì dừng; B6 người đánh dấu câu trả lời khớp hay khác giả
+  định; B7 mỗi việc một nhánh, một worktree ngoài repo; B8 lệnh qua `aw run`, hook thuộc SP5, chấp nhận lọt khi không
+  có hook; B9 bằng chứng không ký, CI chạy lại tuỳ chọn; B10 nhập artifact thành nháp, bằng chứng không nhập.
+- Chi tiết: `docs/specs/SP3b-run.md`.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
