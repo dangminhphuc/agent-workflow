@@ -133,6 +133,7 @@ def test_contract_has_eight_stages_from_pyz_and_source():
 - `class Git(root: Path)`: `run(*args) -> str` (lỗi ném `GitError`), `head(ref) -> Optional[str]`, `show(ref, path) -> Optional[bytes]`, `ls(ref, prefix) -> List[str]`, `branches(pattern) -> List[str]`, `dirty() -> List[str]` (đường dẫn đổi hay chưa theo dõi, bỏ `.aw/`), `commit(paths: Sequence[str], message: str) -> str` (chỉ đúng các path đó), `user() -> Optional[Tuple[str, str]]`, `add_worktree(path, branch, start)`, `exclude(pattern)` (ghi `.git/info/exclude` chung, không trùng).
 - `class Console(Protocol)`: `interactive() -> bool`, `write(text: str)`, `ask(prompt: str) -> str`.
 - `TtyConsole`: `interactive()` = `sys.stdin.isatty() and sys.stdout.isatty()`.
+- `cli.main` thêm tham số `console` (mặc định `TtyConsole()`).
 - `require_human(console) -> None`: ném `Refused("lệnh này chỉ chạy trong terminal tương tác của bạn")` khi không tương tác.
 - Fixtures trong `conftest.py`: `repo: Git` (repo tạm đã có một commit, user cấu hình), `FakeConsole(answers: List[str], interactive=True)` ghi lại `output`.
 
@@ -235,6 +236,8 @@ def test_hand_edit_is_tampered(work): ...
 - Khuôn `aw/repo.md`: mục, thứ tự, `default (<giá trị>)` theo spec 3c §5.2–§5.4 và `Judge isolated`; hằng `DEFAULTS` chứa mọi giá trị §5.4. `Signature: Required: yes` → `Refused("chữ ký chưa làm, thuộc lát SP4d")`. `Engine` phiên bản khác `__version__` → `Refused`.
 - `init.run(git) -> List[str]` (việc người cần làm tiếp): nhánh `aw/setup`, ghi `aw/repo.md` nếu chưa có, `exclude(".aw/")`. Dò Python: có `pyproject.toml`/`setup.py`/`requirements*.txt` → `Production code` = thư mục `src/**` nếu có, không thì `TODO`; thấy chữ `pytest` trong các file đó → dòng `| implement | test | python -m pytest --junitxml=.aw/junit.xml | .aw/junit.xml |`. `Fence files`: những mẫu có thật trong `.github/workflows/**`, `pytest.ini`, `tox.ini`, `mypy.ini`, `ruff.toml`, `.pre-commit-config.yaml`. `Engine`: khi chạy từ `.pyz` ghi `<version> sha256:<hex của file>`, không thì `TODO`.
 
+Thêm vào `conftest.py` fixture `declared_repo`: `repo` có `aw/repo.md` hợp lệ đã đóng dấu đủ phần và đã commit.
+
 - [ ] **Step 1: Test**
 
 ```python
@@ -328,6 +331,7 @@ Mỗi hàng của bảng spec §5.3: một test đạt và một test không đ�
 - `packages.human(ctx)`: câu chờ trả lời, artifact chờ duyệt (yêu cầu cạnh đoạn nguồn, đoạn `untrusted` ghi rõ, `ALERT` cạnh đoạn), kết quả chấm, lệnh cho từng việc; duyệt lại chỉ in khúc khác `parts` của dấu cũ.
 - Lệnh người (mỗi lệnh: `require_human`, in thứ sắp duyệt, `stamp`, ghi qua đường lưu, commit): `approve <work-item|requirements>` (từ chối khi checker `pre` hay chấm chưa đạt); `answer Q-n` (hỏi câu trả lời, rồi `Khác giả định? (yes/no)`; `extra={"differs":…}`; `yes` và `require` đã xong → thêm `reopen`); `set <mã|head> <trường> <giá trị>` (`Risk`, `Durable`, `Resolution`); `confirm <đích>` (4a không có đích hợp lệ → `Refused`); `reject <artifact> <lý do>` (bản ghi `reject`; bước kế `work` kèm lý do).
 - `reopen <stage> --because <mã> <lý do>`: terminal tương tác → `by` là người, stage bất kỳ; không thì `by: agent`, chỉ stage đứng trước stage hiện tại.
+- `save <file>` (agent): `work-item.md` lưu cùng mọi nháp `sources/` (`save_sources`); `requirements.md`, `open-questions.md` qua `save_files` với `human_values` và `built_from` = `State.pending[stage]`; file `*.result.json` qua `judge.record(…, by="manual")`. `show` (ai cũng được) in `packages.human`.
 - `--json` cho `next`, `status`: `{"format":1,"work","stage","step","items"}`.
 
 - [ ] **Step 1: Test** (dùng `declared_repo`, `FakeConsole`)
