@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from aw.formats import ARTIFACT_FILES, SOURCE, WORK_ITEM, source_path, spec_for
-from aw.formats.read import HEAD, Doc, Problem, html_start_at, link_definition_at, parse, render
+from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.git import Git, GitError
 from aw.markdown import lex_blocks
@@ -499,14 +499,9 @@ def _join_keys(chunks: List[str]) -> List[str]:
 
 
 def _visible(text: str) -> str:
-    """Source text unchanged to the eye, but unable to hide anything: no HTML comment opens, no line
-    opens HTML or is a link reference definition."""
-    lines = []
-    for line in text.replace("<!--", "<\\!--").split("\n"):
-        for at in sorted({link_definition_at(line), html_start_at(line)} - {-1}, reverse=True):
-            line = line[:at] + "\\" + line[at:]
-        lines.append(line)
-    return "\n".join(lines)
+    """Source text unchanged to the eye, but unable to hide anything: a backslash goes before each
+    place where a renderer would hide text (HTML, link reference definitions), read as quoted."""
+    return visible(_quote(text.replace("<!--", "<\\!--")))
 
 
 def _quote(text: str) -> str:
@@ -580,7 +575,7 @@ def save_sources(
                     chunk = mask_pii(chunk, patterns, enabled)
                 except ValueError as e:
                     return SaveResult(False, [Problem(rel, 0, str(e))], [])
-                body = _quote(_visible(chunk))
+                body = _visible(chunk)
             out.append("## P%d\n%s" % (m, body))
         outputs[rel] = normalise_str("\n\n".join(out))
         used_drafts.append(rel)

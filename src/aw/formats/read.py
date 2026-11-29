@@ -19,14 +19,29 @@ TODO = "TODO"
 
 _FIELD = re.compile(r"([A-Z][A-Za-z -]*?):(?:[ \t]+(.*))?")
 _TODO = re.compile(r"\bTODO\b")
-_COMMENT = "<!--"
 # What may open a line before a link reference definition: indentation of any depth (list continuation),
 # `>` markers with or without a space, list markers
 _LINK_PREFIX = re.compile(r"(?:[ \t]|>|[-*+](?=[ \t]|$)|[0-9]{1,9}[.)](?=[ \t]|$))*")
-# the start of an HTML construct (autolinks such as `<https://…>` are not one)
-_HTML_START = re.compile(r"<(?:[!?]|/?[A-Za-z][A-Za-z0-9-]*(?=[ \t/>]|$))")
 _ESCAPED = re.compile(r"\\.")
-_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+# CommonMark: blank means spaces and tabs only; a fence is indented at most 3 spaces
+_BLANK = re.compile(r"[ \t]*")
+_FENCE = re.compile(r"( {0,3})(`{3,}|~{3,})(.*)")
+# every `<` that may open raw HTML (a tag, `</`, `<!--`, `<!X`, `<![CDATA[`, `<?`)
+_RAW_HTML = re.compile(r"<[A-Za-z!?/]")
+# CommonMark autolinks, which cannot be HTML; one holding a backtick is refused (it would hide that
+# backtick from the code span reading below)
+_AUTOLINK = re.compile(
+    r"<(?:[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\x00-\x20<>`\x7f]*"
+    r"|[A-Za-z0-9.!#$%&'*+/=?^_{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>"
+)
+_RUN = re.compile(r"`+")
+# a link destination that surely ends at its `)`: no space, parenthesis, quote, `<`, backslash, backtick
+_PLAIN_DESTINATION = re.compile(r"[^\s()<>`\"'\\]*\)")
+_HTML_MESSAGE = (
+    "HTML (thẻ, `<!--`, `<!`, `<?`) bị trình hiển thị Markdown ẩn đi, không được dùng trong artifact; "
+    "nếu chỉ là chữ (như `List<String>`) thì đặt trong backtick trên cùng một dòng, hoặc viết `\\<`"
+)
 _DASH = " — "
 
 
@@ -190,52 +205,164 @@ def link_definition_at(line: str) -> int:
     return start if "]:" in rest or "]" not in rest else -1
 
 
-def html_start_at(line: str) -> int:
-    """Where the `<` of an HTML construct opening `line` stands (after the same prefixes as a link
-    definition), or -1. HTML can hide text, and a fence inside it is no fence: nothing after it is
-    trusted, so it is refused wherever it stands."""
-    prefix = _LINK_PREFIX.match(line)
-    start = prefix.end() if prefix else 0
-    return start if _HTML_START.match(line, start) else -1
+def _fences(lines: List[str]) -> Set[Tuple[int, int]]:
+    """The top-level fenced code blocks CommonMark reads, as (opening line, closing line); an unclosed
+    one closes at the last line.
 
-
-def _fenced(lines: List[str]) -> Set[int]:
-    """The lines CommonMark reads as fenced code (fences included)."""
-    code: Set[int] = set()
-    opened = ""
+    A fence indented 1–3 spaces outside a fence may belong to a list item, and then which fences are
+    open after it is unknown: no block from there on is returned (fail closed). A fence at column 0 is
+    never inside a list item, a quote or a paragraph, so up to there the reading is exact.
+    """
+    found: Set[Tuple[int, int]] = set()
+    opened: Optional[Tuple[int, str]] = None
     for number, line in enumerate(lines, start=1):
         m = _FENCE.fullmatch(line)
-        if not opened:
-            if m and not (m.group(1)[0] == "`" and "`" in m.group(2)):
-                opened = m.group(1)
-                code.add(number)
-            continue
-        code.add(number)
-        if m and m.group(1)[0] == opened[0] and len(m.group(1)) >= len(opened) and not m.group(2).strip():
-            opened = ""
+        if opened is None:
+            if m is None:
+                continue
+            indent, run, info = m.groups()
+            if run[0] == "`" and "`" in info:
+                continue  # no fence: paragraph text
+            if indent:
+                return found
+            opened = (number, run)
+        elif m and m.group(2)[0] == opened[1][0] and len(m.group(2)) >= len(opened[1]) and _BLANK.fullmatch(m.group(3)):
+            found.add((opened[0], number))
+            opened = None
+    if opened is not None:
+        found.add((opened[0], len(lines)))
+    return found
+
+
+def _agreed_code(lines: List[str], blocks: Sequence[Block]) -> Set[int]:
+    """The lines of fenced code blocks that this reader and CommonMark see with the same two fences."""
+    fences = _fences(lines)
+    code: Set[int] = set()
+    for block in blocks:
+        if isinstance(block, CodeBlock) and (block.line, block.end_line) in fences:
+            code.update(range(block.line, block.end_line + 1))
     return code
 
 
+def _code_spans(line: str) -> Optional[List[Tuple[int, int]]]:
+    """The code spans of `line` read as CommonMark pairs backtick runs, or None if a run stays unpaired."""
+    runs = [(m.start(), m.end()) for m in _RUN.finditer(line)]
+    spans: List[Tuple[int, int]] = []
+    i = 0
+    while i < len(runs):
+        start, end = runs[i]
+        closer = next((k for k in range(i + 1, len(runs)) if runs[k][1] - runs[k][0] == end - start), None)
+        if closer is None:
+            return None
+        spans.append((start, runs[closer][1]))
+        i = closer + 1
+    return spans
+
+
+def _trusted_spans(chunk: List[str]) -> Optional[List[List[Tuple[int, int]]]]:
+    """The code spans of each line of `chunk` (lines with no blank line between them), or None
+    whenever a renderer might pair the backticks otherwise.
+
+    Each line pairing all its own runs makes the pairing the same however the lines group into
+    paragraphs. It may still differ where something before a backtick takes it as plain text: a
+    backslash, a cell border `|`, a link destination or title, an extended autolink (`www.`, `x:`);
+    raw HTML and autolinks holding a backtick are refused anyway.
+    """
+    out: List[List[Tuple[int, int]]] = []
+    for line in chunk:
+        spans = _code_spans(line)
+        if spans is None or "\\`" in line:
+            return None
+        for start, end in spans:
+            if "|" in line[start:end]:
+                return None
+            token = re.search(r"[^ \t]*$", line[:start])
+            word = token.group(0).lower() if token else ""
+            if ":" in word or "www." in word:
+                return None
+        out.append(spans)
+    joined = "\n".join(chunk)
+    for m in re.finditer(r"\]\(", joined):
+        if "`" in joined[m.end() :] and not _PLAIN_DESTINATION.match(joined, m.end()):
+            return None
+    return out
+
+
+def _raw_html(line: str, spans: Sequence[Tuple[int, int]]) -> List[int]:
+    """Where in `line` a `<` may open raw HTML: outside code spans, not escaped, not an autolink."""
+    found = []
+    for m in _RAW_HTML.finditer(line):
+        at = m.start()
+        if any(start <= at < end for start, end in spans):
+            continue
+        backslashes = at - len(line[:at].rstrip("\\"))
+        if backslashes % 2 or _AUTOLINK.match(line, at):
+            continue
+        found.append(at)
+    return found
+
+
+def hidden_text(lines: List[str], code: Set[int]) -> Dict[int, List[Tuple[int, str]]]:
+    """Line -> (column, `html` | `link`) for each place outside `code` where a renderer may hide text.
+
+    Fail-closed: any `<` that may open raw HTML outside a code span this reader is sure of; any line
+    that may be a link reference definition.
+    """
+    found: Dict[int, List[Tuple[int, str]]] = {}
+    chunk: List[int] = []
+    for number in range(1, len(lines) + 2):
+        line = lines[number - 1] if number <= len(lines) else ""
+        if number not in code and not _BLANK.fullmatch(line):
+            chunk.append(number)
+            continue
+        if chunk:
+            texts = [lines[n - 1] for n in chunk]
+            spans = _trusted_spans(texts) or [[] for _ in texts]
+            for n, text, line_spans in zip(chunk, texts, spans):
+                marks = [(at, "html") for at in _raw_html(text, line_spans)]
+                at = link_definition_at(text)
+                if at >= 0:
+                    marks.append((at, "link"))
+                if marks:
+                    found[n] = sorted(marks)
+            chunk = []
+    return found
+
+
+def visible(text: str) -> str:
+    """`text` as shown, but with a backslash before each place where a renderer may hide text."""
+    for _ in range(3):
+        lines = text.split("\n")
+        blocks, _ = lex_blocks(text)
+        marks = hidden_text(lines, _agreed_code(lines, blocks))
+        if not marks:
+            break
+        for number, places in marks.items():
+            line = lines[number - 1]
+            for at, _kind in sorted(places, reverse=True):
+                line = line[:at] + "\\" + line[at:]
+            lines[number - 1] = line
+        text = "\n".join(lines)
+    return text
+
+
 def _scan_lines(reader: _Reader, lines: List[str], blocks: Sequence[Block], lexed: Set[int]) -> None:
-    """HTML comments hide text from a reader (even inside a quote); `TODO` marks a blank left unfilled."""
-    code: Set[int] = set()
-    quoted: Set[int] = set()
-    for block in blocks:
-        if isinstance(block, CodeBlock):
-            code.update(range(block.line, block.end_line + 1))
+    """Text a renderer hides (HTML, link definitions), even inside a quote; `TODO` marks a blank left unfilled."""
     # code only where this reader and CommonMark agree: nothing a renderer hides goes unchecked
-    code &= _fenced(lines)
+    code = _agreed_code(lines, blocks)
+    quoted: Set[int] = set()
     for block in blocks:
         if isinstance(block, Quote):
             quoted.update(range(block.line, block.end_line + 1))
+    hidden = hidden_text(lines, code)
     for number, line in enumerate(lines, start=1):
         if number in code:
             continue
-        if _COMMENT in line and number not in lexed:
-            reader.problem(number, "chú thích HTML không được dùng trong artifact")
-        if number not in lexed and html_start_at(line) >= 0:
-            reader.problem(number, "khối HTML không được dùng trong artifact")
-        if link_definition_at(line) >= 0:
+        kinds = {kind for _, kind in hidden.get(number, [])}
+        # one problem a line: a definition's `<destination>` is not reported again as HTML
+        if "html" in kinds and "link" not in kinds and number not in lexed:
+            reader.problem(number, _HTML_MESSAGE)
+        if "link" in kinds:
             reader.problem(number, "định nghĩa liên kết tham chiếu (`[nhãn]: …`) ẩn chữ khỏi người đọc, không được dùng")
         if number not in quoted and _TODO.search(line):
             reader.problem(number, "còn chỗ `TODO` chưa điền")

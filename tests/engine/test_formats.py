@@ -455,3 +455,62 @@ def test_indented_html_is_reported(snippet: str) -> None:
 @pytest.mark.parametrize("snippet", ["xem <https://x.invalid>", " <https://x.invalid>", "a < b và c > d", " <3 nhé"])
 def test_text_with_angle_brackets_is_fine(snippet: str) -> None:
     assert problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n") == []
+
+
+# --- fix round 4: any `<` that may open HTML is refused outside code ---------------------------------
+
+RAW_HTML = [
+    " <div\x0c>\n```\n\n[//]: # (x)\n```",
+    " <div\x0b>",
+    " <div\xa0hidden>",
+    "xem <?x S ?>",
+    "xem <!X S>",
+    "xem <![CDATA[S]]>",
+    'xem <a title="S"></a>',
+    "xem <span hidden>S</span>",
+    "xem <span\nhidden>S</span>",
+    "1.<div>",
+    "List<String>",
+    "xem `x` rồi <b>",
+    # spans the renderer pairs differently from a line-by-line reading
+    "a `x\n`<b>`",
+    '[a](/u "`") <b>`',
+    "www.x.invalid/`a <b>`",
+    "http://x.invalid/`a <b>`",
+    "\\`x <b>`",
+    "| a | b |\n|---|---|\n| `x|<b>` | y |",
+    "<http://x.invalid`> <b>`",
+    # fences the renderer reads differently
+    "- a\n  ```\n```\nx\n  ```\n<!-- h\n```",
+    "    ```\n<b>\n```",
+]
+
+
+@pytest.mark.parametrize("snippet", RAW_HTML)
+def test_raw_html_anywhere_outside_code_is_refused(snippet: str) -> None:
+    found = problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n")
+    assert any("HTML" in p.message for p in found), found
+
+
+VISIBLE_ANGLES = [
+    "`List<String>`",
+    "xem `<div>` và `<!-- x -->` nhé",
+    "``a ` <b>``",
+    "- mục `Map<K, V>` (`<T>`)",
+    "xem <https://x.invalid/a?b=c> và <ai@x.invalid>",
+    "\\<div> và \\\\\\<b>",
+    "a < b, c<3, x <= y",
+    "```\n<div hidden>\n<!-- x -->\n```",
+    "```python\nif a<b>c: pass\n```",
+    "[nhãn](http://x.invalid) rồi `<b>` trước",
+]
+
+
+@pytest.mark.parametrize("snippet", VISIBLE_ANGLES)
+def test_angles_a_renderer_shows_are_fine(snippet: str) -> None:
+    assert problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + snippet + "\n") == []
+
+
+def test_raw_html_message_points_to_backticks() -> None:
+    p = only(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\nkiểu List<String>\n")
+    assert p.line == 11 and "HTML" in p.message and "backtick" in p.message

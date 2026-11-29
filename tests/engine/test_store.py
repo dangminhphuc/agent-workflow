@@ -15,7 +15,7 @@ from aw.state import Reopen, State
 from aw.store import WorkDir, save_files, save_json, save_sources, tampered
 from aw.text import digest, normalise, set_digest
 
-from .test_formats import HIDDEN, HTML_HIDING, OPEN_QUESTIONS_TEXT, REQUIREMENTS_TEXT, WORK_ITEM_TEXT
+from .test_formats import HIDDEN, HTML_HIDING, RAW_HTML, OPEN_QUESTIONS_TEXT, REQUIREMENTS_TEXT, WORK_ITEM_TEXT
 
 NAME = "2026-11-29-khoa tài khoản"  # a space and Vietnamese in the path, on purpose
 MASK_ON = (True, DEFAULT_PII)
@@ -446,3 +446,21 @@ def test_source_with_hiding_text_saves_visible(work: WorkDir, snippet: str) -> N
 @pytest.mark.parametrize("rel", ["./approvals.json", "State.json", "APPROVALS.JSON", "a//b.json", "a/./b.json"])
 def test_save_json_needs_a_plain_path(work: WorkDir, rel: str) -> None:
     assert not save_json(work, rel, {"a": 1}, "m").ok
+
+
+# --- fix round 4 -----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("snippet", RAW_HTML)
+def test_source_with_raw_html_saves_visible(work: WorkDir, snippet: str) -> None:
+    result = save_sources(work, {1: snippet + "\n"}, MASK_OFF)
+    assert result.ok, result.problems
+    shown = (work.read("sources/1.md") or "").replace("\\", "")
+    for line in snippet.replace("\\", "").split("\n"):
+        assert line.strip() in shown, line
+
+
+def test_source_code_span_kept_as_written(work: WorkDir) -> None:
+    assert save_sources(work, {1: "kiểu `List<String>` và <b>đậm</b>\n"}, MASK_OFF).ok
+    src = work.read("sources/1.md") or ""
+    assert "> kiểu `List<String>` và \\<b>đậm\\</b>" in src
