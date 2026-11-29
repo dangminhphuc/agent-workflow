@@ -1031,6 +1031,8 @@ Agent rà lại phần tự đặt ở D-077 theo yêu cầu của người; ng�
   file; B5 commit mỗi lần lưu, 3 lần không đạt liên tiếp thì dừng; B6 người đánh dấu câu trả lời khớp hay khác giả
   định; B7 mỗi việc một nhánh, một worktree ngoài repo; B8 lệnh qua `aw run`, hook thuộc SP5, chấp nhận lọt khi không
   có hook; B9 bằng chứng không ký, CI chạy lại tuỳ chọn; B10 nhập artifact thành nháp, bằng chứng không nhập.
+- Nội dung `untrusted` còn trong ngữ cảnh khi tới `implement`: máy chỉ **khuyên** mở phiên mới (người chọn). Loại:
+  ép, vì thêm một lần dừng và máy khó kiểm phiên có thật sự mới.
 - Chi tiết: `docs/specs/SP3b-run.md`.
 
 ## Đang mở

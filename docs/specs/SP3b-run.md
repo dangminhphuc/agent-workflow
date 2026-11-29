@@ -120,6 +120,8 @@ Máy ghi `built_from` lúc phát gói (spec 3a §5.9). Agent không phải đọ
   phiên đó mới; kết quả ghi là khởi bằng tay.
 - Bản ghi kiểm tay “bởi agent khác” đi cùng đường này.
 - Các stage còn lại được chạy liền trong một phiên; mở phiên mới lúc nào cũng được.
+- Việc có nguồn `untrusted`: gói bước đầu của `implement` khuyên mở phiên mới, vì nội dung đó còn trong ngữ cảnh khi
+  agent bắt đầu được chạy lệnh. Máy chỉ khuyên, không ép (D-079).
 
 ### 5.7 Quay lại và làm lại
 Một cơ chế cho mọi đường quay lại. `reopen` ghi vào `state.json`: stage, mã gây ra (`Q-n`, `FIND-n`, `CMT-n`, `TSK-n`),
