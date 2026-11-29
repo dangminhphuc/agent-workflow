@@ -1,6 +1,6 @@
 # SP3b — Vòng chạy
 
-Trạng thái: **đã duyệt** (D-081). Quyết định nền: D-067, D-069…D-072, D-079, D-080
+Trạng thái: **đã duyệt** (D-081), sửa theo D-084. Quyết định nền: D-067, D-069…D-072, D-079, D-080
 (`docs/decisions.md`). Luật của quy trình: `interface/`. Dữ liệu: `docs/specs/SP3a-data.md`.
 
 ## 1. Mục tiêu và vì sao
@@ -16,7 +16,7 @@ Mục tiêu:
 - Mỗi lần dừng, người thấy đủ thứ cần quyết trong một gói; giữa hai lần dừng agent tự chạy.
 - Thứ tự và điều kiện xong do máy quyết, không do agent nhớ.
 
-Không mục tiêu: định dạng lời khai, giá trị mặc định, cài đặt, tri thức bền vững (SP3c); hiện thực lệnh, bộ quét (SP4);
+Không mục tiêu: định dạng lời khai, giá trị mặc định, cài đặt, tri thức bền vững (`docs/specs/SP3c-repo.md`); hiện thực lệnh, bộ quét (SP4);
 hook, lệnh gõ trong chat, tự kéo góp ý PR (SP5); việc nhỏ đi đường ngắn (vấn đề 1, để sau).
 
 Phản mục tiêu:
@@ -57,6 +57,8 @@ Tên lệnh là tên tạm; SP4 chốt.
 | người | `aw show` | in gói đang chờ (§5.5) |
 | người | `aw approve` `answer` `confirm` `set` `reject` | đóng dấu (spec 3a §5.7) |
 | người | `aw reopen`, `aw continue`, `aw comment` | mở lại; cho chạy tiếp sau trần lỗi; đưa góp ý PR vào |
+| người | `aw init`, `aw approve declaration` | cài lần đầu; duyệt lời khai (`docs/specs/SP3c-repo.md` §5.5, §5.6) |
+| ai cũng được | `aw declaration check`, `aw knowledge <đường dẫn…>` | kiểm khuôn lời khai; liệt kê tri thức liên quan (`docs/specs/SP3c-repo.md` §5.7) |
 | ai cũng được | `aw status` | mọi việc đang mở, stage, đang chờ ai, chờ gì |
 
 ### 5.2 Bắt đầu việc, nhánh, worktree
@@ -90,6 +92,7 @@ Máy tự chạy trong `next` những gì không cần agent đang làm: kiểm 
 Gói `work` và `fix` gồm đúng những thứ của bước đó, lấy từ `contract.json` đóng trong engine:
 - định nghĩa stage, capability, invariant phải đúng và được báo sớm (đã lọc theo loại việc), `Not in this stage`;
 - quyền của stage; hai nguyên tắc nội dung không tin cậy, đoạn nguồn `untrusted` được đánh dấu;
+- tài liệu theo stage của lời khai; ở `implement` và gói rà thêm quy ước; tri thức liên quan (`docs/specs/SP3c-repo.md` §5.6, §5.7);
 - đường dẫn input, khung trống của output, danh sách làm lại (§5.7), lời từ chối của người duyệt.
 
 Máy ghi `built_from` lúc phát gói (spec 3a §5.9). Agent không phải đọc `interface/`.
@@ -149,7 +152,7 @@ xong lại, với dấu duyệt mới nếu artifact đã đổi.
   không tự commit.
 - Phiên mới gọi `next`. Task đang mở mà cây làm việc còn sửa dở thì gói nêu các file đó.
 - Cùng một chỗ (cách chứng minh của một task, một kiểm của máy, một capability chấm) không đạt **3 lần liên tiếp** thì
-  `stuck`. `aw continue` của người đặt lại bộ đếm. Số 3 là mặc định, lời khai đổi được (SP3c), agent không đổi được.
+  `stuck`. `aw continue` của người đặt lại bộ đếm. Số 3 là mặc định, lời khai đổi được (`Failure limit`), agent không đổi được.
 
 ### 5.9 Quyền (`INV-017`)
 - Lệnh của dự án đi qua `aw run`: ngoài danh sách của stage thì từ chối; mọi lệnh chạy ghi vào `evidence/commands.json`.

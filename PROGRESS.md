@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3c: spec `docs/specs/SP3c-repo.md` chờ người duyệt (gồm §7). Duyệt xong: ghi quyết định, sửa spec 3a, 3b theo §5.9.
+Spec SP3c đã duyệt (D-084). Còn chốt: 3c có cần plan không (đề xuất: không, như D-075, D-082); chốt xong thì SP3c và SP3 `xong`, tiếp theo là brainstorm SP4.
 
 ## Dự án con
 
@@ -16,7 +16,7 @@ SP3c: spec `docs/specs/SP3c-repo.md` chờ người duyệt (gồm §7). Duyệt
 | SP3 | Mô hình làm việc của agent       | brainstorm   | —    | —    |
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
-| SP3c | ↳ Repo đích                     | spec chờ duyệt | `docs/specs/SP3c-repo.md` | —    |
+| SP3c | ↳ Repo đích                     | plan chờ duyệt | `docs/specs/SP3c-repo.md` | —    |
 | SP4 | Runtime engine                   | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |

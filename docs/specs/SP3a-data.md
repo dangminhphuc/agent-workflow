@@ -1,6 +1,6 @@
 # SP3a — Dữ liệu của quy trình trong repo đích
 
-Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078, D-081. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078, D-081, D-084. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 
 ## 1. Mục tiêu và vì sao
 
@@ -18,7 +18,7 @@ Mục tiêu:
 
 Không mục tiêu:
 - Vòng chạy stage (khi nào lưu, commit, chấm, làm lại, tiếp tục) → SP3b.
-- Định dạng lời khai của repo, tri thức bền vững, giá trị mặc định → SP3c.
+- Định dạng lời khai của repo, tri thức bền vững, giá trị mặc định → `docs/specs/SP3c-repo.md`.
 - Hiện thực lệnh, bộ đọc, bộ quét → SP4. Tự kéo góp ý PR, duyệt trong khung chat → SP5.
 
 Phản mục tiêu:
@@ -68,6 +68,7 @@ docs/aw/2026-11-29-khoa-tai-khoan/
 ├── evidence/signals.json
 ├── approvals.json, state.json
 ```
+- Ngoài thư mục việc, `docs/aw/repo/approvals/` giữ dấu duyệt lời khai, mỗi dấu một file (`docs/specs/SP3c-repo.md` §5.1, §5.5).
 - Đường dẫn gốc `docs/aw/` và tên nhánh `aw-records` cố định, không cấu hình.
 - Tên việc `<YYYY-MM-DD>-<tên ngắn a-z0-9->`; máy từ chối tên đã có trên nhánh đích hay nhánh ghi chép.
 - Artifact `delivery` = `delivery.md` + `delivery-result.md`.
@@ -219,7 +220,7 @@ máy ghi, trừ chỗ ghi khác.
 | `evidence/review.json` | mỗi lượt rà: số lượt, commit được rà, phiên bản thay đổi, phiên bản mọi artifact đầu vào, dấu vân tay từng `REQ-n`; danh sách được giữ máy tính. Commit không còn đọc được thì không giữ gì từ lượt đó | CAP-verify-18, 19 |
 | `evidence/commands.json` | mỗi lệnh dự án đã chạy: stage, lệnh, mã thoát, lúc nào (`docs/specs/SP3b-run.md` §5.9) | INV-017 |
 | `evidence/signals.json` | tín hiệu hệ thống giám sát báo về | CAP-operate-01 |
-| `judgements/<stage>-<n>.json` | phiên bản các artifact được chấm; agent chấm khởi bằng lệnh hay bằng tay; mỗi capability: `pass`/`fail`, con trỏ, ghi chú, `kept_from` (như `Kept from` ở §5.4, do máy ghi); câu nhắm vào agent tìm thấy kèm con trỏ đoạn. Agent chấm viết, máy kiểm rồi lưu | D-071; INV-016; CAP-require-09; CAP-verify-18 |
+| `judgements/<stage>-<n>.json` | phiên bản các artifact được chấm; agent chấm khởi bằng lệnh hay bằng tay; mỗi capability: `pass`/`fail`, con trỏ, ghi chú, `kept_from` (như `Kept from` ở §5.4, do máy ghi); câu nhắm vào agent tìm thấy kèm con trỏ đoạn; mục `CAP-verify-09` ghi theo từng tài liệu liên quan (`docs/specs/SP3c-repo.md` §5.8). Agent chấm viết, máy kiểm rồi lưu | D-071; INV-016; CAP-require-09; CAP-verify-18 |
 
 - Phát hiện secret chỉ ghi vị trí. Đầu ra dài chỉ giữ phần trích đã quét.
 - Kết quả chấm chỉ được tính khi phiên bản nó ghi còn là hiện hành, và `pass` có con trỏ giải được.
@@ -246,7 +247,8 @@ máy ghi, trừ chỗ ghi khác.
   terminal tương tác.
 - Trường † nằm trong artifact nhưng chỉ lệnh `aw` đó ghi, kèm một bản ghi dấu; lệnh đi cùng đường lưu ở §5.8 (kiểm
   khuôn, quét secret, cập nhật `state.json`). Trường † khác với bản ghi thì không hợp lệ.
-- `approvals.json` chỉ thêm, không sửa bản ghi cũ:
+- `approvals.json` chỉ thêm, không sửa bản ghi cũ. Dấu cho phần lời khai không nằm ở đây mà ở
+  `docs/aw/repo/approvals/`, cùng hình bản ghi, `target: "declaration:<phần>"` (`docs/specs/SP3c-repo.md` §5.5):
 
 ```json
 {"kind": "approve", "target": "requirements", "digest": "sha256:…",
@@ -265,7 +267,7 @@ máy ghi, trừ chỗ ghi khác.
 | lý do vượt ngưỡng | `Code` và lý do của task |
 | phụ thuộc mới | tên, phiên bản trong file khai phụ thuộc, lý do |
 | ngoại lệ | việc này, mục, lý do, và mã tại chỗ hoặc tên cùng hai phiên bản |
-| phần lời khai, file hàng rào bị đụng | đường dẫn và nội dung phần đó (chia phần của lời khai: SP3c) |
+| phần lời khai, file hàng rào bị đụng | đường dẫn và nội dung phần đó (lời khai: mỗi mục `##` và phần đầu file là một phần) |
 | đọc mã nhạy cảm, chấp nhận | phiên bản thay đổi; chấp nhận phủ thêm phiên bản `requirements` |
 | đường lui hay “không phát hành” | phần đó của `delivery.md` |
 | quyết định ở `operate`, `comments.md` | mục đó |
@@ -321,7 +323,7 @@ Luật chưa nêu ở cột “Phục vụ” phía trên, và dữ liệu nó d
 | CAP-plan-03; INV-001 | dấu `approve` của artifact (§5.7) |
 | CAP-plan-06 | dấu che trong `sources/`, đoạn giữ mã (§5.4) |
 | CAP-require-05, CAP-verify-03 | con trỏ `Q-n` trong `Sources` của yêu cầu và `Answer` |
-| CAP-require-08 | `Risk reason` và lời khai (mã nhạy cảm: SP3c) |
+| CAP-require-08 | `Risk reason` và lời khai (mục `Sensitive code`) |
 | CAP-design-02, 10; CAP-breakdown-02, 03 | kết quả chấm ở `judgements/` |
 | CAP-breakdown-04, 05, 06 | `Code`, `Over threshold reason` và dấu `confirm` của task |
 | CAP-implement-10, 14 | bảng `New dependencies`, `EXC-n` và dấu `confirm` |
@@ -329,11 +331,11 @@ Luật chưa nêu ở cột “Phục vụ” phía trên, và dữ liệu nó d
 | CAP-verify-15; INV-018 | dấu `confirm` cho phần lời khai, file hàng rào bị đụng |
 | CAP-verify-19 | kết quả chấm ở `judgements/` |
 | CAP-deploy-01 | `Change version`, `Merge verdict` của lượt rà so với phiên bản hiện tại |
-| INV-014 | dấu duyệt lời khai (định dạng và bản được đọc: SP3c) |
+| INV-014 | dấu duyệt lời khai (`docs/specs/SP3c-repo.md` §5.5) |
 
 ## 6. Để người làm (SP4) quyết
 Tên lệnh và tham số; mã lỗi; cấu trúc bộ đọc; trường JSON phụ ngoài các trường đã nêu; độ dài phần trích đầu ra; cách
-xử lý khi hai lần đẩy nhánh ghi chép đụng nhau. Công cụ quét secret và mẫu dữ liệu cá nhân (mặc định: SP3c).
+xử lý khi hai lần đẩy nhánh ghi chép đụng nhau. Công cụ quét secret. Mẫu dữ liệu cá nhân mặc định: `docs/specs/SP3c-repo.md` §5.4.
 
 ## 7. Quyết định của agent (người đọc lại khi duyệt)
 
@@ -353,8 +355,7 @@ Người chốt D1–D8; những điều dưới đây agent tự đặt khi vi�
 - **SP3b:** lúc nào lưu và commit; work item nằm đâu trước khi có nhánh; luồng góp ý PR; danh sách làm lại (D-069);
   vòng chấm; gói trình người duyệt, gồm hiện đoạn nguồn cạnh yêu cầu (D-032); cách đọc kết hợp nhánh đích và nhánh ghi
   chép; nhật ký lệnh và quyền (`INV-017`); chống giả bằng chứng (vấn đề 8); thêm `.aw/` vào danh sách git bỏ qua.
-- **SP3c:** định dạng lời khai (gồm khoá chữ ký, lệnh chấm, chia phần để duyệt riêng), duyệt toàn bộ lời khai ở mức
-  repo, tri thức bền vững.
+- **SP3c:** đã giải ở `docs/specs/SP3c-repo.md`.
 
 ## 9. Xong SP3a khi
 - Người duyệt spec này.

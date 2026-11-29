@@ -1066,6 +1066,12 @@ Người chốt cả tám theo đề xuất của agent. Phương án đã loạ
 - Khi viết spec, agent đổi chỗ để dấu duyệt lời khai sang `docs/aw/repo/approvals/` (spec §7 mục 1), chờ người duyệt
   cùng spec.
 
+### D-084 — Người duyệt spec SP3c (2026-11-29)
+- Duyệt ở commit `cf5fde9`: `docs/specs/SP3c-repo.md`, gồm tám điều agent tự đặt (§7), trong đó có chỗ để dấu duyệt
+  lời khai khác với đề xuất C5.
+- Builder check do agent tự đọc (như D-074).
+- Agent đưa các mục §5.9 vào spec 3a, 3b.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

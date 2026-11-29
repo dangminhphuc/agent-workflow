@@ -1,6 +1,6 @@
 # SP3c — Repo đích: lời khai, cài đặt, tri thức bền vững
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-036, D-040, D-072, D-083 (`docs/decisions.md`). Luật của quy trình:
+Trạng thái: **đã duyệt** (D-084). Quyết định nền: D-036, D-040, D-072, D-083 (`docs/decisions.md`). Luật của quy trình:
 `interface/`. Dữ liệu: `docs/specs/SP3a-data.md`. Vòng chạy: `docs/specs/SP3b-run.md`.
 
 ## 1. Mục tiêu và vì sao
@@ -221,7 +221,7 @@ Tài liệu của quy trình, `aw/knowledge/<ngày>-<tên a-z0-9->.md`:
 - **Giới hạn:** máy chỉ kiểm con trỏ có thật, không chứng minh agent đã hiểu. Phạm vi rộng vẫn đòi đọc thừa; người sửa
   `Covers`.
 
-### 5.9 Sửa spec 3a, 3b khi spec này được duyệt
+### 5.9 Chỗ spec 3a, 3b sửa theo spec này
 - 3a §5.1: thêm `docs/aw/repo/approvals/`; §5.5: mục `CAP-verify-09` ở `judgements/` ghi theo từng tài liệu; §5.7:
   dấu phần lời khai ở thư mục cấp repo.
 - 3b §5.1: thêm `aw init`, `aw declaration check`, `aw approve declaration`, `aw knowledge`; §5.4: gói thêm tài liệu
@@ -242,6 +242,8 @@ dữ liệu giữa các phiên bản.
 6. Ngưỡng 30 / 10 / `high` / 3; bộ mẫu tắt tại chỗ và che dữ liệu (§5.4).
 7. Tri thức không có trường thay thế hay trạng thái; sai thì sửa hay xoá (§5.7).
 8. Bỏ `high_risk_keywords` và profile của v1.
+
+Các mục ở §5.9 đã đưa vào spec 3a, 3b (D-084).
 
 ## 8. Xong SP3c khi
 - Người duyệt spec này.
