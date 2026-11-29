@@ -997,6 +997,16 @@ Phương án đầy đủ và cái giá từng mục: `docs/specs/SP3a-proposals
   3c còn có thể sửa dữ liệu — khi đó ghi quyết định mới rồi sửa spec.
 - Tiếp: hai đề xuất sửa interface (§ SP3 — chờ trình), rồi brainstorm SP3b.
 
+### D-076 — SP3: hướng sửa interface cho nhánh đích và rà lại phần đổi (2026-11-29)
+- Đề xuất 1: “nhánh chính” thành “nhánh đích của việc”; work item ghi thêm nhánh đích, người duyệt xác nhận.
+- Đề xuất 2: máy luôn chạy lại hết; kết luận của agent và người được giữ khi phần nó dựa vào không đổi; máy tính danh
+  sách được giữ, agent chỉ được bớt; báo cáo ghi giữ từ lượt nào. Riêng lời chấp nhận của người yêu cầu: (A) luôn làm
+  lại; (B) giữ được khi yêu cầu không đổi và agent rà không thấy hành vi nào đổi, người duyệt vẫn đòi làm lại được.
+- Chọn (người, theo đề xuất của agent): đồng ý đề xuất 1; đề xuất 2 chọn B.
+- Chấp nhận: sửa chỗ dùng chung có thể ảnh hưởng yêu cầu mà file của nó không đổi; bù bằng test chạy lại toàn bộ và
+  agent đọc toàn bộ phần khác.
+- Chữ sửa trong `interface/` chờ người duyệt riêng.
+
 ## Đang mở
 
 ### SP3 — chờ trình

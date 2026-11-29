@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP3a xong (D-075). Bước tiếp theo: trình và chốt hai đề xuất sửa interface ở `docs/decisions.md` § SP3 — chờ trình (nhánh đích; rà lại phần đổi), rồi brainstorm SP3b (đầu vào: `docs/specs/SP3a-data.md` §8, `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
+SP3a xong (D-075). Bước tiếp theo: người duyệt chữ sửa trong `interface/` theo D-076 (commit ghi “chờ duyệt”); duyệt xong thì ghi quyết định, sửa `docs/specs/SP3a-data.md` cho khớp (trường kết luận được giữ ở báo cáo rà), rồi brainstorm SP3b (đầu vào: spec 3a §8, `docs/decisions.md` § Chuyển cho SP3; hợp đồng máy ở `docs/specs/SP2-compiler.md` §7).
 
 ## Dự án con
 

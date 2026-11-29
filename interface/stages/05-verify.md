@@ -27,7 +27,7 @@ Thiếu stage này thì chính agent làm ra thay đổi tự chấm bài của 
 ## Capabilities
 
 ### CAP-verify-01 — Một agent không làm thay đổi cho phán quyết từng yêu cầu
-- Rule: một agent chạy ở phiên làm việc mới, không phải agent đã làm thay đổi, đọc thay đổi và cho phán quyết cho mọi yêu cầu, ghi mỗi phát hiện kèm mức, mô tả và vị trí, rồi cho phán quyết merge. Phán quyết "đạt" chỉ khi agent thấy yêu cầu đạt trong thay đổi — có test đạt kiểm nó, hoặc bản ghi kiểm tay mà agent thấy là đúng — không chỉ vì task của yêu cầu đã xong. Điều người duyệt đã xác nhận riêng — phụ thuộc mới (`CAP-implement-10`), ngoại lệ (`CAP-implement-13`, `CAP-verify-16`), task vượt ngưỡng (`CAP-breakdown-05`) — không phải phát hiện lệch thiết kế hay kế hoạch.
+- Rule: một agent chạy ở phiên làm việc mới, không phải agent đã làm thay đổi, đọc thay đổi và cho phán quyết cho mọi yêu cầu — phán mới, hoặc giữ từ lượt trước theo `CAP-verify-18`; ở lượt có giữ kết luận, agent đọc toàn bộ phần khác giữa phiên bản của lượt được giữ và phiên bản đang rà, cùng những chỗ các phán quyết phải phán lại cần tới —, ghi mỗi phát hiện kèm mức, mô tả và vị trí, rồi cho phán quyết merge. Phán quyết "đạt" chỉ khi agent thấy yêu cầu đạt trong thay đổi — có test đạt kiểm nó, hoặc bản ghi kiểm tay mà agent thấy là đúng — không chỉ vì task của yêu cầu đã xong. Điều người duyệt đã xác nhận riêng — phụ thuộc mới (`CAP-implement-10`), ngoại lệ (`CAP-implement-13`, `CAP-verify-16`), task vượt ngưỡng (`CAP-breakdown-05`) — không phải phát hiện lệch thiết kế hay kế hoạch.
 - Judged by: agent
 - Artifact: review-report
 - Fail example: yêu cầu "khoá tài khoản sau 5 lần sai" được phán "đạt" vì task "đếm lần sai" xong, nhưng thay đổi không khoá tài khoản ở đâu.
@@ -57,13 +57,13 @@ Thiếu stage này thì chính agent làm ra thay đổi tự chấm bài của 
 - Fail example: thay đổi thêm một truy vấn vào mỗi lần đăng nhập, yêu cầu nêu "trả kết quả trong 2 giây", nhưng không có số đo nào.
 
 ### CAP-verify-06 — Mã nhạy cảm được một người đọc
-- Rule: nếu người duyệt đã khai một phần mã là nhạy cảm (khai ở đâu thuộc cách agent làm việc, ngoài interface), và thay đổi đụng tới phần đó, thì một người, có tên ghi trong báo cáo và không phải agent, đọc phần đó trước khi merge. Máy chỉ kiểm có tên người; người đó đọc kỹ hay không do chính người đó chịu.
+- Rule: nếu người duyệt đã khai một phần mã là nhạy cảm (khai ở đâu thuộc cách agent làm việc, ngoài interface), và thay đổi đụng tới phần đó, thì một người, có tên ghi trong báo cáo và không phải agent, đọc phần đó trước khi merge. Lượt sau được giữ việc đã đọc, hoặc người đó chỉ đọc phần khác, theo `CAP-verify-18`. Máy chỉ kiểm có tên người; người đó đọc kỹ hay không do chính người đó chịu.
 - Judged by: human
 - Artifact: review-report
 - Fail example: thay đổi sửa mô-đun xác thực, được khai là nhạy cảm, nhưng chỗ ghi người đọc bảo mật để trống.
 
 ### CAP-verify-07 — Người yêu cầu chấp nhận thay đổi (UAT)
-- Rule: những người đã yêu cầu thay đổi chấp nhận nó so với các yêu cầu trước khi merge. Người yêu cầu là người đặt ra việc, có thể trùng với người duyệt; có tên và lời chấp nhận trong báo cáo là đủ. Chỉ bắt buộc ở lượt rà cho phán quyết "nên merge"; lượt cho "không nên merge" không cần.
+- Rule: những người đã yêu cầu thay đổi chấp nhận nó so với các yêu cầu trước khi merge. Người yêu cầu là người đặt ra việc, có thể trùng với người duyệt; có tên và lời chấp nhận trong báo cáo là đủ. Lời chấp nhận ở lượt trước được giữ khi `CAP-verify-18` và `CAP-verify-19` cho phép. Chỉ bắt buộc ở lượt rà cho phán quyết "nên merge"; lượt cho "không nên merge" không cần.
 - Judged by: human
 - Artifact: review-report
 - Fail example: người đặt yêu cầu chưa xem thay đổi lần nào, nhưng phán quyết merge đã là "nên merge" và được xác nhận.
@@ -131,6 +131,25 @@ Thiếu stage này thì chính agent làm ra thay đổi tự chấm bài của 
 - Artifact: review-report
 - Fail example: người duyệt xác nhận ngoại lệ cho một phát hiện quét động, sau đó mã ở chỗ đó đổi mà dấu duyệt cũ vẫn được tính.
 
+### CAP-verify-18 — Kết luận chỉ được giữ từ lượt trước khi phần nó dựa vào không đổi
+- Rule: một lượt rà được giữ một kết luận của agent rà hay của người từ một lượt trước có báo cáo người duyệt đã xác nhận, thay vì làm lại, chỉ khi phần kết luận đó dựa vào không đổi giữa phiên bản thay đổi của lượt đó và phiên bản đang rà:
+  - phán quyết "đạt" của một yêu cầu: yêu cầu không đổi, và không file nào đổi trong số các file mà con trỏ của phán quyết trỏ tới cùng các file thuộc phần mã của task phục vụ yêu cầu đó hay sửa phát hiện nêu yêu cầu đó;
+  - việc người đọc mã nhạy cảm (`CAP-verify-06`): mỗi file mã nhạy cảm mà thay đổi đụng tới giữ nội dung như lúc người đó đọc; file đã đổi thì người đó đọc phần khác và được ghi tên cho phiên bản đang rà, còn người khác thì đọc như ở lượt đầu;
+  - lời chấp nhận (`CAP-verify-07`): không yêu cầu nào đổi, và `CAP-verify-19` đạt;
+  - kết luận khác của agent rà: không file hay artifact nào mà con trỏ của nó trỏ tới đã đổi; hạng mục bảo mật ghi không áp dụng thì được xét lại với phần khác. Phát hiện chưa được sửa vẫn nằm trong báo cáo.
+  - Trong các phán quyết yêu cầu, chỉ "đạt" được giữ; phán quyết khác luôn phán lại. Kết quả do máy chạy ở stage này (`CAP-verify-04`, `CAP-verify-05`, `CAP-verify-14`) không bao giờ được giữ.
+  - Giữ kết luận cũ không thay cho việc xét phần mới: mọi capability agent của stage này vẫn áp cho phần khác.
+  - Máy tính danh sách được giữ; agent rà được bỏ mục khỏi danh sách kèm lý do, không được thêm. Báo cáo ghi mỗi kết luận được giữ kèm lượt nó đến từ, và con trỏ của nó vẫn giải được trên phiên bản đang rà.
+- Judged by: machine
+- Artifact: review-report
+- Fail example: lượt 2 giữ phán quyết "đạt" của yêu cầu khoá tài khoản, dù file khoá tài khoản đã đổi sau lượt 1.
+
+### CAP-verify-19 — Lời chấp nhận được giữ khi không hành vi nào đổi
+- Rule: khi lượt rà giữ lời chấp nhận của một lượt trước (`CAP-verify-18`), agent rà đọc phần khác giữa hai phiên bản và không thấy hành vi nào người dùng hay hệ thống bên ngoài quan sát được đã đổi; thấy đổi hay không chắc thì lời chấp nhận cũ không được giữ. Người duyệt vẫn đòi được lời chấp nhận mới khi đọc báo cáo (`CAP-verify-08`).
+- Judged by: agent
+- Artifact: review-report
+- Fail example: lượt 2 giữ lời chấp nhận của lượt 1, dù thay đổi đã đổi câu thông báo người bị khoá nhìn thấy.
+
 ## Not in this stage
 - Sửa mã, hay thêm luật máy được gợi ý vào lời khai của repo — `verify` chỉ rà; phát hiện cần sửa quay lại `breakdown` (trực tiếp, hoặc qua `design` hay `require` nếu đụng quyết định hay yêu cầu, hay qua `plan` nếu phải đổi loại việc).
 - Chạy lại test của task hay quét bảo mật để thay bằng chứng của `implement` — bằng chứng đó do máy ghi ở `implement`; stage này chỉ đọc chúng (kiểm thử đầu-cuối, đo tải và quét động ở `CAP-verify-04`, `CAP-verify-05` và `CAP-verify-14` là kiểm thêm, không thay chúng).
@@ -143,4 +162,4 @@ Thiếu stage này thì chính agent làm ra thay đổi tự chấm bài của 
 - Đã loại: để `verify` quét lại mã hay chạy lại test — lỗi quét ra là việc sửa mã, mà `verify` không sửa mã; kết quả đã có từ `implement`. Riêng quét động cần hệ thống đã ghép, nên chạy ở đây.
 - Đã loại: phán quyết merge không có luật máy, hay mọi phát hiện đều chặn merge — người duyệt dễ chỉ đọc dòng cuối, nên máy chặn "nên merge" khi báo cáo tự nó nêu lý do không merge; nhưng trái quy ước, phần mã khai rộng, phát hiện quét có sẵn thường nhỏ hay không sửa được lúc này, chặn thì người duyệt quen cho qua, nên chúng ở mức nên sửa.
 - Đã loại: phán "đạt" cho yêu cầu chỉ vì task của nó xong, hay đẩy mọi phán quyết cho người duyệt — task xong là điều `implement` đã bảo đảm, điều `verify` phải trả lời là yêu cầu có đạt không; người duyệt không đọc nổi từng yêu cầu của thay đổi lớn, nên agent rà trước, người duyệt xác nhận và chỉ đọc kỹ chỗ agent nêu.
-- Đã loại: đọc bảo mật đủ danh mục cho mọi thay đổi — bảng "không áp dụng" thành thói quen gõ cho qua; hay chỉ đọc khi rủi ro cao — lọt lỗi ở mã chưa khai nhạy cảm.
+- Đã loại: đọc bảo mật đủ danh mục cho mọi thay đổi — bảng "không áp dụng" thành thói quen gõ cho qua; hay chỉ đọc khi rủi ro cao — lọt lỗi ở mã chưa khai nhạy cảm. Cũng đã loại: rà lại toàn bộ sau mỗi lần sửa — đổi một tên biến tốn như một lượt mới, người dễ né việc sửa nhỏ; hay để agent tự chọn kết luận nào còn đúng — máy tính danh sách được giữ, agent chỉ được bớt.

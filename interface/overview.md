@@ -13,7 +13,7 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 |------------|-------|
 | Stage      | Một bước của quy trình. Có 8 stage, chạy theo thứ tự ở mục Luồng; job type có thể cho bỏ một số stage (job-types.md). |
 | Artifact   | Thứ một stage tạo ra để stage sau dùng, ví dụ danh sách yêu cầu, thiết kế, kế hoạch. Tên viết thường, nối bằng gạch ngang, ví dụ `work-item`. Mỗi artifact ghi phiên bản của các input nó được dựng từ (`INV-005`). |
-| Work item  | Một việc đã được nhận vào quy trình, kèm loại việc, điểm xuất phát và các nguồn mô tả nó: ticket (một mục trong hệ thống theo dõi công việc), tài liệu, lời người duyệt chép nguyên văn. Là artifact đầu tiên, do `plan` tạo. |
+| Work item  | Một việc đã được nhận vào quy trình, kèm loại việc, điểm xuất phát, nhánh đích và các nguồn mô tả nó: ticket (một mục trong hệ thống theo dõi công việc), tài liệu, lời người duyệt chép nguyên văn. Là artifact đầu tiên, do `plan` tạo. |
 | Bản chữ nguồn | Chữ của mọi nguồn, được ghi vào work item — kể cả lời người duyệt nói miệng, ghi lại thành chữ. Từ khi người duyệt xác nhận work item, bản đã ghi không sửa; nguồn đổi thì thêm bản mới (`CAP-plan-05`). |
 | Đoạn       | Một phần của bản chữ nguồn, đủ riêng để trỏ tới được; bản chữ nguồn được chia thành các đoạn. |
 | Nhãn tin cậy | Ghi trong work item cho mỗi nguồn: `trusted` hay `untrusted` (nghĩa ở mục Giá trị). |
@@ -37,7 +37,8 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 | Agent      | Trợ lý AI thực hiện các stage. |
 | Người duyệt | Người chịu trách nhiệm về việc: trả lời câu hỏi mở, duyệt artifact, merge. |
 | Dấu duyệt  | Bằng chứng người duyệt đã duyệt một artifact, lời khai của repo hay file hàng rào — cả khối hoặc một phần bị đụng —, gắn với nội dung lúc duyệt: nội dung đổi thì dấu duyệt mất hiệu lực đối với nội dung mới, chỉ còn hiệu lực cho đúng nội dung đã được duyệt. Người duyệt "xác nhận" một điều cụ thể (phán quyết, đường lui, một ngoại lệ, hay một phần của artifact) là duyệt điều đó, có dấu duyệt gắn với nội dung của điều đó; với artifact Approval `yes`, xác nhận cũng là duyệt cả khối. |
-| Merge      | Người duyệt đưa thay đổi đã duyệt vào nhánh chính — nhánh mã nguồn mà sản phẩm được xây từ đó. Agent không bao giờ merge. |
+| Merge      | Người duyệt đưa thay đổi đã duyệt vào nhánh đích của việc. Agent không bao giờ merge. |
+| Nhánh đích | Nhánh mã nguồn mà thay đổi của việc này sẽ được merge vào, ghi trong work item. Mỗi việc có nhánh đích của nó. |
 | Phát hành  | Đưa phiên bản đã merge tới môi trường chạy (ví dụ môi trường chính thức). Hệ thống triển khai bên ngoài làm việc này và báo kết quả về. |
 | Đường lui  | Cách hoàn tác một bản phát hành — đưa môi trường chạy về bản trước, kể cả xử lý dữ liệu đã đổi. Người duyệt xác nhận nó ở `deploy`, trước khi merge. |
 | Capability | Một điều phải đúng để coi một stage là làm đủ. Mã có dạng CAP-<stage>-NN, ví dụ `CAP-require-01`. |
@@ -59,7 +60,7 @@ plan ─▶ require ─▶ design ─▶ breakdown ─▶ implement ─▶ verif
 
 | Stage       | Một câu |
 |-------------|---------|
-| `plan`      | Nhận một việc vào quy trình thành work item: loại việc, nguồn, điểm xuất phát; người duyệt xác nhận. |
+| `plan`      | Nhận một việc vào quy trình thành work item: loại việc, nguồn, điểm xuất phát, nhánh đích; người duyệt xác nhận. |
 | `require`   | Biến work item thành yêu cầu kiểm chứng được và câu hỏi mở; người duyệt trả lời câu `blocking` và duyệt yêu cầu. |
 | `design`    | Chọn cách làm; mỗi lựa chọn đáng kể là một quyết định được người duyệt duyệt. |
 | `breakdown` | Chia thiết kế đã duyệt thành các task nhỏ có thứ tự, mỗi task truy về một yêu cầu hay một phát hiện; người duyệt xác nhận lý do riêng nếu task vượt ngưỡng. |
@@ -154,7 +155,7 @@ Một việc `feature` nhỏ: "khoá tài khoản sau 5 lần đăng nhập sai"
 
 | Stage | Nhận | Trả | Người duyệt làm gì | Nội dung ví dụ |
 |---|---|---|---|---|
-| `plan` | ticket từ bên ngoài | `work-item` | xác nhận loại việc, nguồn, điểm xuất phát | loại `feature`; nguồn: ticket PROJ-77, nhãn `untrusted`, đoạn 1 có câu "khoá tài khoản sau 5 lần đăng nhập sai"; điểm xuất phát: phiên bản hiện tại của nhánh chính |
+| `plan` | ticket từ bên ngoài | `work-item` | xác nhận loại việc, nguồn, điểm xuất phát, nhánh đích | loại `feature`; nguồn: ticket PROJ-77, nhãn `untrusted`, đoạn 1 có câu "khoá tài khoản sau 5 lần đăng nhập sai"; nhánh đích: nhánh develop; điểm xuất phát: phiên bản hiện tại của nhánh đó |
 | `require` | `work-item` | `requirements`, `open-questions` | trả lời câu `blocking`, duyệt danh sách yêu cầu | mức rủi ro: agent đề xuất `high` vì việc đụng mô-đun xác thực khai là nhạy cảm; người duyệt chốt `high`. Câu hỏi mở mức `blocking` về tình huống lạm dụng: "người lạ cố ý đoán mật khẩu của một tài khoản bằng nhiều lần đăng nhập sai?", giả định "từ chối"; người duyệt trả lời trước khi `require` kết thúc. Yêu cầu (1) trỏ tới câu này và đoạn 1 của ticket PROJ-77. Yêu cầu: (1) sau 5 lần sai liên tiếp, tài khoản bị khoá; (2) khoá có thời hạn rồi tự mở; (3) người bị khoá thấy thông báo "tài khoản tạm khoá"; (4) đăng nhập vẫn trả kết quả trong 1 giây. Câu hỏi `blocking` "khoá bao lâu?", giả định 15 phút; người duyệt trả lời "30 phút", yêu cầu (2) được sửa theo rồi mới duyệt. Câu `non-blocking` "có gửi email báo khoá không?", giả định không |
 | `design` | `work-item`, `requirements`, `open-questions` | `design` | người duyệt chọn phương án rủi ro cao, agent phản biện, rồi duyệt từng quyết định | agent trình hai phương án lưu số lần sai: trong bảng người dùng (giữ được qua lần khởi động lại) hoặc bộ nhớ đệm (nhanh hơn, mất khi khởi động lại); người duyệt chọn bảng người dùng và ghi lý do; agent phản biện, người duyệt giữ lựa chọn, rồi agent hoàn tất thiết kế |
 | `breakdown` | `work-item`, `requirements`, `design` | `task-plan` | — | task 1 đếm lần sai, giữ đăng nhập trong 1 giây (yêu cầu 1, 4); task 2 khoá và tự mở sau 30 phút (yêu cầu 2); task 3 thông báo (yêu cầu 3); mỗi task ghi phần mã được đụng và test chứng minh xong |

@@ -1,7 +1,7 @@
 # Stage: plan
 
 ## Definition
-Nhận một việc từ bên ngoài quy trình vào làm, và ghi lại thành work item: loại việc, các nguồn mô tả nó cùng bản chữ của chúng, điểm xuất phát.
+Nhận một việc từ bên ngoài quy trình vào làm, và ghi lại thành work item: loại việc, các nguồn mô tả nó cùng bản chữ của chúng, điểm xuất phát, nhánh đích.
 Thiếu stage này thì mọi yêu cầu về sau không có chung một gốc, và việc chạy theo luật của loại việc sai.
 
 ## Input
@@ -12,15 +12,15 @@ Thiếu stage này thì mọi yêu cầu về sau không có chung một gốc, 
 ## Output
 | Artifact  | Approval | Description                                                                 |
 |-----------|----------|-----------------------------------------------------------------------------|
-| work-item | yes      | một việc đã được nhận: loại việc; các nguồn của nó, mỗi nguồn kèm nhãn tin cậy; bản chữ nguồn chia thành đoạn, với dấu che ở chỗ đã bỏ hay che; lời báo cho người duyệt nếu nguồn có secret; điểm xuất phát |
+| work-item | yes      | một việc đã được nhận: loại việc; các nguồn của nó, mỗi nguồn kèm nhãn tin cậy; bản chữ nguồn chia thành đoạn, với dấu che ở chỗ đã bỏ hay che; lời báo cho người duyệt nếu nguồn có secret; điểm xuất phát; nhánh đích |
 
 ## Capabilities
 
-### CAP-plan-01 — Work item ghi đủ loại việc, nguồn và điểm xuất phát
-- Rule: mọi work item ghi một loại việc có trong danh sách job type (xem overview), ít nhất một nguồn, và một điểm xuất phát — một phiên bản mã nguồn có thật, hoặc "chưa có mã" nếu là dự án mới.
+### CAP-plan-01 — Work item ghi đủ loại việc, nguồn, điểm xuất phát và nhánh đích
+- Rule: mọi work item ghi một loại việc có trong danh sách job type (xem overview), ít nhất một nguồn, một điểm xuất phát — một phiên bản mã nguồn có thật, hoặc "chưa có mã" nếu là dự án mới —, và một nhánh đích.
 - Judged by: machine
 - Artifact: work-item
-- Fail example: work item ghi loại việc là "cải tiến" — không có trong danh sách — và không ghi điểm xuất phát.
+- Fail example: work item ghi loại việc là "cải tiến" — không có trong danh sách — và không ghi điểm xuất phát hay nhánh đích.
 
 ### CAP-plan-02 — Nguồn chỉ là tham chiếu hoặc lời người duyệt nguyên văn
 - Rule: mỗi nguồn là một tham chiếu tới tài liệu có định danh (mã ticket, địa chỉ tài liệu), hoặc lời người duyệt nói với agent, chép nguyên văn; không có nguồn nào là bản tóm tắt hay điều agent tự suy ra. Trong bản chữ của mọi nguồn, kể cả lời người duyệt, chỗ đã thay bằng dấu che (`CAP-plan-06`) không làm mất tính nguyên văn.
@@ -29,8 +29,8 @@ Thiếu stage này thì mọi yêu cầu về sau không có chung một gốc, 
 - Fail example: nguồn ghi "khách hàng muốn đăng nhập nhanh hơn" — không trỏ tới tài liệu nào, và không phải câu người duyệt đã nói.
 - Pass example: nguồn là ticket PROJ-42, và câu của người duyệt chép nguyên văn: "Đăng nhập chậm quá, sửa đi."
 
-### CAP-plan-03 — Người duyệt xác nhận loại việc, nguồn và điểm xuất phát
-- Rule: người duyệt xác nhận loại việc, danh sách nguồn, nhãn tin cậy của từng nguồn và điểm xuất phát; cùng lúc đó duyệt các chỗ đã che dữ liệu cá nhân (`CAP-plan-07`) nếu có; sự xác nhận này là việc nhận việc vào quy trình, và có trước khi yêu cầu nào được viết.
+### CAP-plan-03 — Người duyệt xác nhận loại việc, nguồn, điểm xuất phát và nhánh đích
+- Rule: người duyệt xác nhận loại việc, danh sách nguồn, nhãn tin cậy của từng nguồn, điểm xuất phát và nhánh đích; cùng lúc đó duyệt các chỗ đã che dữ liệu cá nhân (`CAP-plan-07`) nếu có; sự xác nhận này là việc nhận việc vào quy trình, và có trước khi yêu cầu nào được viết.
 - Judged by: human
 - Artifact: work-item
 - Fail example: agent ghi work item, đặt loại việc là sửa lỗi, rồi chuyển sang `require` khi người duyệt chưa xác nhận.

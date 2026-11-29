@@ -2,7 +2,7 @@
 
 ## Definition
 Người duyệt merge đúng phiên bản thay đổi mà `verify` đã rà và cho "nên merge", rồi — nếu người duyệt quyết việc này cần phát hành — thay đổi được hệ thống triển khai bên ngoài đưa tới môi trường chạy, sau khi người duyệt đã xác nhận cách hoàn tác.
-Thiếu stage này thì thứ vào nhánh chính có thể không phải thứ đã được rà, và một bản phát hành hỏng không có đường lui đã được ai nghĩ trước.
+Thiếu stage này thì thứ vào nhánh đích có thể không phải thứ đã được rà, và một bản phát hành hỏng không có đường lui đã được ai nghĩ trước.
 
 ## Input
 | Artifact      | Required | Used for                                                                                     |
