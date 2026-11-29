@@ -957,6 +957,8 @@ tham chiếu, không phải thứ v2 phải tương thích.
 
 ### SP3 — chờ trình
 - Đề xuất sửa interface cho việc rà lại phần đổi (D-067 điểm 3), gồm định nghĩa xác nhận nào là “không bị đụng”.
+- Phần của `delivery` ghi sau merge (người merge, kết quả phát hành) và `operational-feedback` không đi cùng lượt merge
+  được (D-068): spec phải nói chúng được ghi và commit ở đâu.
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
 - Chú thích `<!-- … -->` thụt đầu dòng mở một khối mới, đứng đầu một gạch, nằm giữa dòng hay trong ô bảng vẫn qua `check`
