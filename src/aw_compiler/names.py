@@ -5,6 +5,9 @@ from typing import List, Tuple
 
 _NAME = re.compile(r"[a-z0-9-]+")
 _SPAN = re.compile(r"`([^`]*)`")
+# lines that are a block on their own, and lines that open a new block (backtick_spans)
+_OWN_BLOCK = re.compile(r"^(#|\|)")
+_NEW_BLOCK = re.compile(r"^[ \t]*(- |\d+\. |<)")
 # sentence end: . ! ? (optionally followed by closing quotes/brackets) then whitespace or end
 _SENTENCE_END = re.compile(r"[.!?][\"')\]”’»]*(?=\s|$)")
 
@@ -26,16 +29,41 @@ def is_name(s: str) -> bool:
 
 
 def backtick_spans(text: str) -> List[Tuple[str, int]]:
-    """(text inside backticks, 1-based line) for every inline span outside code blocks."""
+    """(text inside backticks, 1-based line where it opens) for every inline span outside code
+    blocks. A span may wrap onto following lines of the same paragraph or list item (the line
+    end reads as a space); never across a blank line, code block, heading, table row or a new
+    list item."""
     out: List[Tuple[str, int]] = []
+    run: List[str] = []
+    run_start = 0
+
+    def flush() -> None:
+        joined = "\n".join(run)
+        for m in _SPAN.finditer(joined):
+            span = m.group(1)
+            if "\n" in span:
+                span = " ".join(span.split())
+            out.append((span, run_start + joined.count("\n", 0, m.start())))
+        del run[:]
+
     in_code = False
     for no, line in enumerate(text.split("\n"), start=1):
         if line.startswith("```"):
+            flush()
             in_code = not in_code
             continue
         if in_code:
             continue
-        out.extend((m.group(1), no) for m in _SPAN.finditer(line))
+        if not line.strip() or _OWN_BLOCK.match(line) or _NEW_BLOCK.match(line):
+            flush()
+        if not line.strip():
+            continue
+        if not run:
+            run_start = no
+        run.append(line)
+        if _OWN_BLOCK.match(line):
+            flush()  # one line on its own: heading, table row
+    flush()
     return out
 
 

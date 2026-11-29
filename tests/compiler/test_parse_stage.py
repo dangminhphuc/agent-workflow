@@ -274,6 +274,21 @@ def test_backtick_spans_skip_code() -> None:
     assert backtick_spans(text) == [("x", 1), ("y-1", 1), ("w", 6)]
 
 
+def test_backtick_spans_wrapped() -> None:
+    """A span wrapping onto the next line is found at the line it opens (line end = space)."""
+    assert backtick_spans("a `fo\n  o` b `x`\n") == [("fo o", 1), ("x", 2)]
+    assert backtick_spans("- gạch `a\n  b`\n") == [("a b", 1)]
+
+
+def test_backtick_spans_wrap_stops_at_blocks() -> None:
+    # never across a blank line, a code block, a heading, a table row or a new list item
+    assert backtick_spans("a `x\n\ny` b\n") == []
+    assert backtick_spans("a `x\n```\n`z`\n```\ny` b\n") == []
+    assert backtick_spans("a `x\n## H `y\n") == []
+    assert backtick_spans("a `x\n| `y | z |\n") == []
+    assert backtick_spans("- a `x\n- b `y\n") == []
+
+
 def test_count_sentences_ignores_backtick_dots() -> None:
     assert count_sentences("Dùng `a.b` ở đây. Câu hai.") == 2
     assert count_sentences("Một câu.\nHai câu!\nBa câu? Bốn") == 4

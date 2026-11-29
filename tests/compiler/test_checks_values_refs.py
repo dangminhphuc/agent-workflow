@@ -318,6 +318,17 @@ def test_backtick_unknown(minimal_root: Path) -> None:
     assert ("X005", FINISH, 29) in codes_at(check(minimal_root))
 
 
+def test_backtick_wrapped_unknown(minimal_root: Path) -> None:
+    """A span wrapping across two lines is checked, at the line it opens."""
+    mutate(
+        minimal_root,
+        FINISH,
+        "- Sửa mô tả việc — quay lại `start`, người duyệt xác nhận lại.",
+        "- Sửa mô tả việc — quay lại `extra-\n  evidence`, người duyệt xác nhận lại.",
+    )
+    assert ("X005", FINISH, 26) in codes_at(check(minimal_root))
+
+
 def test_backtick_missing_cap(minimal_root: Path) -> None:
     mutate(minimal_root, FINISH, "việc nhỏ.", "việc nhỏ (`CAP-start-09`).")
     assert ("X005", FINISH, 29) in codes_at(check(minimal_root))
