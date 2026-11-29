@@ -4,13 +4,7 @@
 
 ## Bước tiếp theo
 
-SP2: code và kiểm trên máy đã xong (kể cả các sửa sau lượt rà cả nhánh), đang chờ push nhánh `v2` và CI xanh (cả Python 3.9 lẫn 3.x) rồi mới đánh dấu SP2 `xong`.
-
-- Trên máy mới chạy Python 3.12; Python 3.9 chỉ được kiểm qua CI. CI chưa từng xanh: lần chạy đầu hỏng job 3.9 vì
-  `ubuntu-latest` (26.04) không có bản 3.9, đã ghim `ubuntu-24.04`.
-- Push thay đổi `.github/workflows/` cần quyền `workflow`: `gh auth refresh -h github.com -s workflow`.
-- Sau khi CI xanh, còn: plan Task 1 Step 7 và Task 12 Step 7 — ghi mục quyết định vào `docs/decisions.md`, đổi trạng
-  thái spec, đánh dấu SP2 `xong` ở bảng dưới.
+SP2: 12 task xong, đã rà, CI xanh (Python 3.9 và 3.x, commit `0f08304`). Còn một lỗi để người quyết: dòng `<!--` thụt đầu mở một khối mới, hay gạch mở bằng `<!--`, vẫn lọt vào `contract.json`. Quyết xong → làm nốt Task 1 Step 7 và Task 12 Step 7 của `docs/plans/SP2-compiler.md` (ghi quyết định "SP2 xong", trạng thái spec, đánh dấu `xong`), rồi brainstorm SP3.
 
 ## Dự án con
 
