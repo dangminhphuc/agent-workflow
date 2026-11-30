@@ -1,0 +1,218 @@
+"""Pointers (spec SP3a §5.6): what they point at, and whether it is there.
+
+`resolve` gives the reason a pointer does not resolve, or None when it does. Every pointer comes from
+an agent: anything unreadable, unknown or ambiguous does not resolve. `code:`, `test:`, `doc:` read
+the file as committed at the base of the work (`ctx.base`); a work with no base has no such file.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from pathlib import PurePosixPath
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
+
+from aw.formats import source_path
+from aw.secrets import scan_secrets
+
+if TYPE_CHECKING:
+    from aw.checks import Context
+
+SOURCE = re.compile(r"src:([1-9][0-9]{0,5})\.([1-9][0-9]{0,8})")
+ITEM = re.compile(r"([A-Z]+)-([1-9][0-9]{0,8})")
+_CODE_LINES = re.compile(r"L([1-9][0-9]{0,8})(?:-L([1-9][0-9]{0,8}))?")
+_SHOWN = 80
+
+# item prefix -> the file of the work that holds it; None: its artifact is not read by this slice
+ITEM_FILES: Dict[str, Optional[str]] = {
+    "REQ": "requirements.md",
+    "ALERT": "requirements.md",
+    "Q": "open-questions.md",
+    "NOTICE": "work-item.md",
+    "DEC": None,
+    "DES": None,
+    "TSK": None,
+    "FIND": None,
+    "EXC": None,
+    "CMT": None,
+    "OPS": None,
+}
+_LATER = {"DEC": "SP4b", "DES": "SP4b", "TSK": "SP4b", "FIND": "SP4c", "EXC": "SP4b", "CMT": "SP4c", "OPS": "SP4c"}
+
+
+def shown(value: str) -> str:
+    """`value` for a message: never a secret, never long."""
+    if scan_secrets(value):
+        return "(giá trị bị ẩn: giống secret)"
+    value = "".join(c if c.isprintable() else "?" for c in value)
+    return value if len(value) <= _SHOWN else value[: _SHOWN - 1] + "…"
+
+
+def _plain_path(path: str) -> bool:
+    """A path of the repo as git names it: relative, `/`, no `.` or `..`, no drive."""
+    if not path or path.startswith("/") or "\\" in path or ":" in path:
+        return False
+    if PurePosixPath(path).as_posix() != path:
+        return False
+    return all(part not in (".", "..") for part in path.split("/"))
+
+
+def _base_text(path: str, ctx: "Context") -> Tuple[Optional[str], Optional[str]]:
+    """(text, None) of `path` at the base, or (None, why not)."""
+    if not _plain_path(path):
+        return None, "đường dẫn `%s` không phải đường dẫn trong repo dạng `a/b.py`" % shown(path)
+    if ctx.base is None:
+        return None, "việc không có điểm xuất phát (`Base: none`) nên không có file `%s`" % shown(path)
+    text = ctx.base_file(path)
+    if text is None:
+        return None, "không có file `%s` ở điểm xuất phát %s (hoặc file không phải UTF-8)" % (shown(path), ctx.base[:12])
+    return text, None
+
+
+def slug(heading: str) -> str:
+    """The anchor GitHub gives a heading: lower case, punctuation dropped, spaces to `-`."""
+    text = unicodedata.normalize("NFC", heading.strip().lower())
+    kept = "".join(c for c in text if c.isalnum() or c in " -_")
+    return kept.replace(" ", "-")
+
+
+_ATX = re.compile(r" {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*")
+_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+
+
+def anchors(text: str) -> List[str]:
+    """The anchors of the headings of a Markdown file outside fenced code (duplicates numbered `-1`…),
+    and each heading's text as written."""
+    found: List[str] = []
+    seen: Dict[str, int] = {}
+    fence: Optional[str] = None
+    for line in text.split("\n"):
+        m = _FENCE.match(line)
+        if m:
+            run = m.group(1)
+            if fence is None:
+                fence = run
+                continue
+            if run[0] == fence[0] and len(run) >= len(fence) and not line.strip().strip(run[0]):
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        h = _ATX.fullmatch(line)
+        if h is None:
+            continue
+        title = h.group(2).strip()
+        base = slug(title)
+        count = seen.get(base, 0)
+        seen[base] = count + 1
+        found.append(base if count == 0 else "%s-%d" % (base, count))
+        found.append(title)
+    return found
+
+
+def _source(ref: str, ctx: "Context") -> Optional[str]:
+    m = SOURCE.fullmatch(ref)
+    if m is None:
+        return "con trỏ đoạn phải có dạng `src:<nguồn>.<đoạn>`, như `src:1.3`"
+    rel = source_path(int(m.group(1)))
+    parsed = ctx.parsed(rel)
+    if parsed.doc is None:
+        return "không có nguồn %s (`%s`)" % (m.group(1), rel) if parsed.missing else parsed.error
+    if parsed.error is not None:
+        return parsed.error
+    if parsed.doc.item("P" + m.group(2)) is None:
+        return "nguồn %s không có đoạn %s" % (m.group(1), m.group(2))
+    return None
+
+
+def _item(ref: str, ctx: "Context") -> Optional[str]:
+    m = ITEM.fullmatch(ref)
+    if m is None or m.group(1) not in ITEM_FILES:
+        known = ", ".join("`%s-n`" % p for p in ITEM_FILES)
+        return "con trỏ `%s` không thuộc dạng nào: %s, `src:`, `code:`, `test:`, `doc:`, `artifact:`" % (shown(ref), known)
+    rel = ITEM_FILES[m.group(1)]
+    if rel is None:
+        return "mục `%s-n` thuộc artifact chưa đọc được ở lát này (lát %s)" % (m.group(1), _LATER[m.group(1)])
+    parsed = ctx.parsed(rel)
+    if parsed.doc is None:
+        return "chưa có `%s` để tìm `%s`" % (rel, ref) if parsed.missing else parsed.error
+    if parsed.error is not None:
+        return parsed.error
+    if parsed.doc.item(ref) is None:
+        return "`%s` không có mục `%s`" % (rel, ref)
+    return None
+
+
+def _code(rest: str, ctx: "Context") -> Optional[str]:
+    path, sep, lines = rest.rpartition("#")
+    m = _CODE_LINES.fullmatch(lines) if sep else None
+    if m is None:
+        return "con trỏ mã phải có dạng `code:<file>#L<từ>-L<tới>`, như `code:src/a.py#L10-L20`"
+    text, error = _base_text(path, ctx)
+    if text is None:
+        return error
+    first = int(m.group(1))
+    last = int(m.group(2) or first)
+    count = len(text.split("\n")) - (1 if text.endswith("\n") else 0)
+    if last < first:
+        return "dải dòng `%s` ngược" % lines
+    if last > count:
+        return "`%s` chỉ có %d dòng ở điểm xuất phát, không có dòng %d" % (shown(path), count, last)
+    return None
+
+
+def _test(rest: str, ctx: "Context") -> Optional[str]:
+    path, sep, name = rest.partition("::")
+    if not sep or not name:
+        return "con trỏ test phải có dạng `test:<file>::<tên>`"
+    text, error = _base_text(path, ctx)
+    if text is None:
+        return error
+    if name not in text:
+        return "`%s` ở điểm xuất phát không chứa `%s`" % (shown(path), shown(name))
+    return None
+
+
+def _doc(rest: str, ctx: "Context") -> Optional[str]:
+    path, sep, anchor = rest.partition("#")
+    if not sep or not anchor:
+        return "con trỏ tài liệu phải có dạng `doc:<file>#<neo>`"
+    text, error = _base_text(path, ctx)
+    if text is None:
+        return error
+    if anchor not in anchors(text):
+        return "`%s` ở điểm xuất phát không có heading `%s`" % (shown(path), shown(anchor))
+    return None
+
+
+def _artifact(name: str, ctx: "Context") -> Optional[str]:
+    if name not in ctx.artifact_names():
+        return "không có artifact tên `%s`" % shown(name)
+    if ctx.work.version(name) is None:
+        return "việc này chưa có artifact `%s`" % name
+    return None
+
+
+def resolve(ref: str, ctx: "Context") -> Optional[str]:
+    """Why `ref` does not resolve in this work; None when it does."""
+    ref = ref.strip()
+    if not ref:
+        return "con trỏ rỗng"
+    kind, sep, rest = ref.partition(":")
+    if sep and kind == "src":
+        return _source(ref, ctx)
+    if sep and kind == "code":
+        return _code(rest, ctx)
+    if sep and kind == "test":
+        return _test(rest, ctx)
+    if sep and kind == "doc":
+        return _doc(rest, ctx)
+    if sep and kind == "artifact":
+        return _artifact(rest, ctx)
+    return _item(ref, ctx)
+
+
+def split_list(value: str) -> List[str]:
+    """The pointers of a field such as `Sources: src:1.3, Q-1`, as written (empty ones kept, so that
+    `src:1.1,,` is seen to be wrong)."""
+    return [part.strip() for part in value.split(",")]

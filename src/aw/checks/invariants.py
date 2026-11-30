@@ -1,0 +1,206 @@
+"""The invariants `plan` and `require` check (spec SP4a §5.3; `interface/invariants.md`)."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, List, Mapping, Optional, Sequence
+
+from aw.checks import Context, Finding, approval_problem
+from aw.git import GitError
+from aw.pointers import resolve, shown
+from aw.secrets import scan_secrets
+from aw.state import StateError
+from aw.store import tampered
+from aw.work import target_refs
+
+JUDGEMENT = re.compile(r"judgements/[^/]+\.json")
+_SHOWN_PATHS = 10
+# stages whose agent runs no command of the project (permission `run: không`)
+_NO_COMMANDS = ("plan", "require")
+
+
+def _approved_outputs(ctx: Context, stages: Sequence[str]) -> List[str]:
+    return [
+        o["artifact"] for s in stages for o in ctx.contract.stage(s)["outputs"] if o.get("approval")
+    ]
+
+
+def _before(ctx: Context, stage: str) -> List[str]:
+    order = ctx.contract.stage_ids()
+    return order[: order.index(stage)]
+
+
+def inv_001_inputs(ctx: Context, stage: str) -> List[Finding]:
+    """Every artifact of an earlier stage that needs approval and exists is approved as it is now."""
+    findings = []
+    for artifact in _approved_outputs(ctx, _before(ctx, stage)):
+        if ctx.work.version(artifact) is None:
+            continue
+        problem = approval_problem(ctx, artifact)
+        if problem is not None:
+            findings.append(Finding("INV-001", problem))
+    return findings
+
+
+def inv_001_outputs(ctx: Context, stage: str) -> List[Finding]:
+    """Every output of `stage` that needs approval is there and approved as it is now."""
+    problems = [approval_problem(ctx, a) for a in _approved_outputs(ctx, [stage])]
+    return [Finding("INV-001", p) for p in problems if p is not None]
+
+
+def inv_014(ctx: Context) -> List[Finding]:
+    """The declaration is read at the base and every part of it is approved."""
+    if ctx.declaration is None:
+        why = ctx.problems.get("declaration") or ctx.problems.get("base") or "chưa đọc lời khai"
+        return [Finding("INV-014", "không có lời khai đã duyệt để đọc: %s" % why)]
+    if ctx.declaration.unapproved_parts:
+        parts = ", ".join(ctx.declaration.unapproved_parts)
+        return [Finding("INV-014", "lời khai còn phần chưa duyệt: %s; người chạy `aw approve declaration`" % parts)]
+    return []
+
+
+def inv_015(ctx: Context) -> List[Finding]:
+    """Nothing saved in the work holds a secret, and every file went through the save path."""
+    findings: List[Finding] = []
+    root = ctx.work.path
+    if root.is_dir():
+        for path in sorted(root.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(root).as_posix()
+            try:
+                text = path.read_bytes().decode("utf-8")
+            except (OSError, UnicodeDecodeError):
+                findings.append(Finding("INV-015", "không đọc được để quét secret (không phải UTF-8?)", rel))
+                continue
+            for hit in scan_secrets(text):
+                findings.append(Finding("INV-015", "có secret (%s); bỏ nó ra và lưu lại" % hit.kind, rel, hit.line))
+    try:
+        changed = tampered(ctx.work)
+    except StateError as e:
+        return findings + [Finding("INV-015", str(e))]
+    for rel in changed:
+        findings.append(Finding("INV-015", "file không đi qua đường lưu (khác bản ghi ở state.json); lưu nó bằng `aw save`", rel))
+    return findings
+
+
+def unresolved_passes(ctx: Context, result: Any, path: Optional[str] = None) -> List[Finding]:
+    """INV-016 over one judgement: every `pass` has pointers and each of them resolves.
+
+    For `aw.judge` (Task 9) too. A result of the wrong shape is a finding, not a pass.
+    """
+    capabilities = result.get("capabilities") if isinstance(result, Mapping) else None
+    if not isinstance(capabilities, list):
+        return [Finding("INV-016", "kết quả chấm không có danh sách `capabilities`", path)]
+    findings: List[Finding] = []
+    for entry in capabilities:
+        if not isinstance(entry, Mapping) or not isinstance(entry.get("id"), str):
+            findings.append(Finding("INV-016", "kết quả chấm có mục sai hình", path))
+            continue
+        if entry.get("verdict") != "pass":
+            continue
+        name = shown(entry["id"])
+        pointers = entry.get("pointers")
+        if not isinstance(pointers, list) or not pointers or not all(isinstance(p, str) for p in pointers):
+            findings.append(Finding("INV-016", "`%s` phán đạt mà không có con trỏ" % name, path))
+            continue
+        for pointer in pointers:
+            error = resolve(pointer, ctx)
+            if error is not None:
+                findings.append(Finding("INV-016", "`%s` phán đạt với con trỏ không giải được: %s" % (name, error), path))
+    return findings
+
+
+def current(ctx: Context, result: Any) -> bool:
+    """A judgement counts only while every artifact version it names is the one saved now."""
+    versions = result.get("versions") if isinstance(result, Mapping) else None
+    if not isinstance(versions, Mapping) or not versions:
+        return False
+    return all(isinstance(v, str) and ctx.work.version(str(a)) == v for a, v in versions.items())
+
+
+def inv_016(ctx: Context) -> List[Finding]:
+    """Over `judgements/*.json`: each judgement still current has every `pass` resolved."""
+    findings: List[Finding] = []
+    folder = ctx.work.path / "judgements"
+    if not folder.is_dir():
+        return findings
+    for path in sorted(folder.iterdir()):
+        rel = path.relative_to(ctx.work.path).as_posix()
+        if not JUDGEMENT.fullmatch(rel) or not path.is_file():
+            findings.append(Finding("INV-016", "`judgements/` chỉ chứa file `.json` của kết quả chấm", rel))
+            continue
+        try:
+            result = json.loads(path.read_bytes().decode("utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+            findings.append(Finding("INV-016", "kết quả chấm không đọc được", rel))
+            continue
+        if not isinstance(result, Mapping) or "versions" not in result:
+            findings.append(Finding("INV-016", "kết quả chấm sai hình (thiếu `versions`)", rel))
+            continue
+        if current(ctx, result):
+            findings += unresolved_passes(ctx, result, rel)
+    return findings
+
+
+def _outside(ctx: Context, paths: Sequence[str]) -> List[str]:
+    inside = ctx.work.rel + "/"
+    return sorted(p for p in set(paths) if not p.startswith(inside))
+
+
+def _fork(ctx: Context) -> Optional[str]:
+    """Where the work branch left its target."""
+    target = ctx.state.other.get("target")
+    if not isinstance(target, str):
+        return None
+    for ref in target_refs(ctx.git, target):
+        try:
+            return ctx.git.run("merge-base", "HEAD", ref).strip() or None
+        except GitError:
+            continue
+    return None
+
+
+def _listed(paths: Sequence[str]) -> str:
+    more = " (và %d file khác)" % (len(paths) - _SHOWN_PATHS) if len(paths) > _SHOWN_PATHS else ""
+    return ", ".join("`%s`" % shown(p) for p in paths[:_SHOWN_PATHS]) + more
+
+
+def inv_017(ctx: Context, stage: str) -> List[Finding]:
+    """`plan`, `require` write only the work directory and run no command of the project: nothing is
+    changed outside `docs/aw/<work>/` (but `.aw/`), in the worktree or in commits since the branch
+    left its target, and no command of the project is recorded for them."""
+    findings: List[Finding] = []
+    try:
+        dirty = _outside(ctx, ctx.git.dirty())
+        fork = _fork(ctx)
+        committed = (
+            _outside(ctx, [p for p in ctx.git.run("diff", "--name-only", "-z", "--no-renames", fork, "HEAD").split("\0") if p])
+            if fork
+            else []
+        )
+    except GitError as e:
+        return [Finding("INV-017", "không đọc được git: %s" % e)]
+    if dirty:
+        findings.append(Finding("INV-017", "stage `%s` chỉ được ghi thư mục việc; file đổi ngoài nó: %s" % (stage, _listed(dirty))))
+    if fork is None:
+        findings.append(Finding("INV-017", "không tìm được chỗ nhánh việc rẽ khỏi nhánh đích, nên không kiểm được commit"))
+    if committed:
+        findings.append(
+            Finding("INV-017", "nhánh việc có commit đổi file ngoài thư mục việc: %s; bỏ các thay đổi đó" % _listed(committed))
+        )
+    if stage in _NO_COMMANDS:
+        log = ctx.work.path / "evidence" / "commands.json"
+        if log.exists():
+            try:
+                data = json.loads(log.read_bytes().decode("utf-8"))
+                entries = data.get("commands") if isinstance(data, Mapping) else None
+                ran = [e for e in entries if isinstance(e, Mapping) and e.get("stage") in _NO_COMMANDS] if isinstance(entries, list) else None
+            except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+                ran = None
+            if ran is None:
+                findings.append(Finding("INV-017", "nhật ký lệnh không đọc được", "evidence/commands.json"))
+            elif ran:
+                findings.append(Finding("INV-017", "`plan`, `require` không được chạy lệnh dự án; nhật ký ghi %d lệnh" % len(ran), "evidence/commands.json"))
+    return findings

@@ -166,22 +166,53 @@ def stamp(
     return record(kind, target, digest, confirm(console, git), parts, note, extra)
 
 
-def valid(records: Sequence[Record], target: str, digest: str) -> Optional[Record]:
-    """The last record about this content of `target`; None when there is none or it is a `reject`."""
-    for found in reversed(records):
-        if found.target == target and found.digest == digest:
-            return None if found.kind == "reject" else found
-    return None
+def by_time(records: Sequence[Record]) -> List[Record]:
+    """The records whose `at` can be read, oldest first (list order among equal times)."""
+    timed = [(at, k, r) for k, r in enumerate(records) for at in [moment(r.at)] if at is not None]
+    return [r for _, _, r in sorted(timed, key=lambda t: (t[0], t[1]))]
+
+
+def in_force(records: Sequence[Record], target: str, kinds: Sequence[str] = KINDS) -> Optional[Record]:
+    """The newest record (by `at`) about `target` among `kinds`.
+
+    None when there is none, or the newest ones disagree (same time, other digest or kind). A record
+    whose time cannot be read does not count. By time, not by place in the file: a person's newer
+    word supersedes the older one, so content brought back to a version approved before is not
+    approved again by that old record (spec SP3a §5.7, as D-093 for the declaration).
+    """
+    newest: List[Record] = []
+    newest_at = None
+    for found in records:
+        at = moment(found.at)
+        if found.target != target or found.kind not in kinds or at is None:
+            continue
+        if newest_at is None or at > newest_at:
+            newest, newest_at = [found], at
+        elif at == newest_at:
+            newest.append(found)
+    if not newest or len({(r.digest, r.kind) for r in newest}) != 1:
+        return None
+    return newest[0]
+
+
+def valid(records: Sequence[Record], target: str, digest: str, kinds: Sequence[str] = KINDS) -> Optional[Record]:
+    """The record in force for `target` (`in_force` among `kinds`) when it is about exactly this
+    content and is no `reject`; None otherwise."""
+    found = in_force(records, target, kinds)
+    if found is None or found.kind == "reject" or found.digest != digest:
+        return None
+    return found
 
 
 def human_values(records: Sequence[Record], doc: Doc) -> Dict[str, str]:
-    """The † fields of this kind of file as recorded (`<id|head>.<Field>` -> value), later records winning.
+    """The † fields of this kind of file as recorded (`<id|head>.<Field>` -> value), newer records
+    (by `at`) winning; a record whose time cannot be read does not count.
 
     This is what the fields must hold, for the save path. Whether the person's word still covers the
     content around them is a matter of `valid`.
     """
     values: Dict[str, str] = {}
-    for found in records:
+    for found in by_time(records):
         if found.kind not in VALUE_KINDS or found.extra.get("artifact") != doc.spec.kind:
             continue
         written = found.extra.get("values")

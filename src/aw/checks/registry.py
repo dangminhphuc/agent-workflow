@@ -1,0 +1,217 @@
+"""The checker registry (spec SP4a §5.3, F2): every `machine` capability and every invariant of the
+contract has exactly one entry, a checker or a line "not done yet, slice X"; the `human` capabilities
+have theirs in `HUMAN` (their mark or † field still matches the content).
+
+A checker runs `pre` (before the agent judges and the person decides) and/or `post` (after them: what
+the person must have done). A code that is `Pending` at the stage being run is a blocking finding: a
+stage never ends on a rule that is not kept (E4).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple, Union
+
+from aw.checks import Context, Finding
+from aw.checks import invariants as inv
+from aw.checks import plan, require
+from aw.contract import Contract
+from aw.secrets import scan_secrets
+
+CheckFn = Callable[[Context], List[Finding]]
+PRE, POST = "pre", "post"
+IMPLEMENTED = ("plan", "require")
+# the slice that implements each later stage
+SLICE: Dict[str, str] = {
+    "design": "SP4b",
+    "breakdown": "SP4b",
+    "implement": "SP4b",
+    "verify": "SP4c",
+    "deploy": "SP4c",
+    "operate": "SP4c",
+}
+
+
+@dataclass(frozen=True)
+class Check:
+    """`stages`: where it runs; `pending_stages`: stage -> slice, where the code applies too but is not
+    done yet."""
+
+    stages: Tuple[str, ...]
+    pre: Optional[CheckFn] = None
+    post: Optional[CheckFn] = None
+    pending_stages: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Pending:
+    slice: str
+
+
+Entry = Union[Check, Pending]
+
+
+def _later(stages: Tuple[str, ...]) -> Dict[str, str]:
+    return {s: SLICE[s] for s in stages}
+
+
+_ALL_LATER = _later(tuple(SLICE))
+
+
+def _per_stage(fn: Callable[[Context, str], List[Finding]], stage: str) -> CheckFn:
+    return lambda ctx: fn(ctx, stage)
+
+
+@dataclass(frozen=True)
+class _Staged(Check):
+    """A check whose functions take the stage: `run` hands it."""
+
+    staged_pre: Optional[Callable[[Context, str], List[Finding]]] = None
+    staged_post: Optional[Callable[[Context, str], List[Finding]]] = None
+
+
+def _staged(
+    pre: Optional[Callable[[Context, str], List[Finding]]] = None,
+    post: Optional[Callable[[Context, str], List[Finding]]] = None,
+) -> Check:
+    return _Staged(IMPLEMENTED, pending_stages=_ALL_LATER, staged_pre=pre, staged_post=post)
+
+
+def _invariant(fn: CheckFn) -> Check:
+    return Check(IMPLEMENTED, pre=fn, pending_stages=_ALL_LATER)
+
+
+REGISTRY: Dict[str, Entry] = {
+    # plan
+    "CAP-plan-01": Check(("plan",), pre=plan.plan_01),
+    "CAP-plan-04": Check(("plan",), pre=plan.plan_04),
+    "CAP-plan-05": Check(("plan",), pre=plan.plan_05),
+    "CAP-plan-06": Check(("plan",), pre=plan.plan_06),
+    "CAP-plan-07": Check(("plan",), pre=plan.plan_07),
+    "CAP-plan-08": Check(("plan",), pre=plan.plan_08),
+    # require
+    "CAP-require-01": Check(("require",), pre=require.require_01),
+    "CAP-require-03": Check(("require",), pre=require.require_03, post=require.require_03_answered),
+    "CAP-require-06": Check(("require",), pre=require.require_06),
+    "CAP-require-07": Check(("require",), pre=require.require_07),
+    "CAP-require-10": Check(("require",), pre=require.require_10),
+    "CAP-require-12": Check(("require",), pre=require.require_12),
+    # later stages
+    **{
+        code: Pending(SLICE[stage])
+        for stage, codes in {
+            "design": ("01", "08", "09"),
+            "breakdown": ("01", "04", "06"),
+            "implement": ("01", "02", "03", "04", "05", "06", "07", "08", "09", "11", "12", "14"),
+            "verify": ("02", "04", "05", "13", "14", "17", "18"),
+            "deploy": ("01", "04"),
+            "operate": ("01",),
+        }.items()
+        for code in ("CAP-%s-%s" % (stage, n) for n in codes)
+    },
+    # invariants
+    "INV-001": _staged(pre=inv.inv_001_inputs, post=inv.inv_001_outputs),
+    "INV-002": Pending("SP4c"),
+    "INV-003": Pending("SP4b"),
+    "INV-004": Pending("SP4b"),
+    "INV-005": Pending("SP4b"),
+    "INV-006": Pending("SP4b"),
+    "INV-007": Pending("SP4c"),
+    "INV-008": Pending("SP4b"),
+    "INV-009": Check(("require",), pre=require.inv_009, pending_stages={"implement": "SP4b"}),
+    "INV-010": Pending("SP4b"),
+    "INV-011": Pending("SP4b"),
+    "INV-012": Pending("SP4b"),
+    "INV-013": Pending("SP4b"),
+    "INV-014": _invariant(inv.inv_014),
+    "INV-015": _invariant(inv.inv_015),
+    "INV-016": _invariant(inv.inv_016),
+    "INV-017": _staged(pre=inv.inv_017),
+    "INV-018": Pending("SP4b"),
+}
+
+# capabilities judged by a person: their mark or † field still matches the content
+HUMAN: Dict[str, Entry] = {
+    "CAP-plan-03": Check(("plan",), post=plan.plan_03),
+    "CAP-require-04": Check(("require",), pre=require.require_04_alerts, post=require.require_04),
+    "CAP-require-11": Check(("require",), post=require.require_11),
+    **{
+        code: Pending(SLICE[stage])
+        for stage, codes in {
+            "design": ("04", "06", "07"),
+            "breakdown": ("05",),
+            "implement": ("10", "13"),
+            "verify": ("06", "07", "08", "15", "16"),
+            "deploy": ("02", "03"),
+            "operate": ("03",),
+        }.items()
+        for code in ("CAP-%s-%s" % (stage, n) for n in codes)
+    },
+}
+
+
+def stages_of(contract: Contract, code: str) -> Tuple[Set[str], Set[str]]:
+    """(stages where the contract checks `code`, stages where it only warns)."""
+    for stage in contract.stage_ids():
+        if any(c["id"] == code for c in contract.capabilities(stage)):
+            return {stage}, set()
+    for found in contract.invariants():
+        if found["id"] == code:
+            warned = {found["warned_from"]} if found.get("warned_from") else set()
+            return set(found["checked_at"]), warned - set(found["checked_at"])
+    return set(), set()
+
+
+def _applies(ctx: Context, code: str) -> bool:
+    """False for an invariant `Only for` other job types (an unknown job type: it applies)."""
+    for found in ctx.contract.invariants():
+        if found["id"] == code and found.get("only_for"):
+            job = ctx.job_type()
+            return job is None or job in found["only_for"]
+    return True
+
+
+def _function(entry: Check, phase: str, stage: str) -> Optional[CheckFn]:
+    if isinstance(entry, _Staged):
+        staged = entry.staged_pre if phase == PRE else entry.staged_post
+        return _per_stage(staged, stage) if staged is not None else None
+    return entry.pre if phase == PRE else entry.post
+
+
+def _call(code: str, fn: CheckFn, ctx: Context) -> List[Finding]:
+    """A checker that fails is a finding, never a pass nor a traceback; its message names no content.
+
+    No message carries what looks like a secret: one that would is replaced (a hand-edited file may
+    hold one the save path never scanned).
+    """
+    try:
+        found = fn(ctx)
+    except Exception as e:  # noqa: BLE001 — fail closed on whatever the input made the checker do
+        return [Finding(code, "kiểm không chạy được (%s); sửa chỗ sai khuôn rồi chạy lại" % type(e).__name__)]
+    return [
+        replace(f, message="chỗ sai có chữ giống secret nên không in ra; xem file và dòng") if scan_secrets(f.message) else f
+        for f in found
+    ]
+
+
+def run(stage: str, phase: str, ctx: Context) -> Tuple[List[Finding], List[Finding]]:
+    """(blocking, warnings) of every rule of `stage` in `phase` (`pre` or `post`), in code order."""
+    if phase not in (PRE, POST):
+        raise ValueError("phase phải là pre hay post")
+    blocking: List[Finding] = []
+    warnings: List[Finding] = []
+    for code, entry in sorted({**REGISTRY, **HUMAN}.items()):
+        checked, warned = stages_of(ctx.contract, code)
+        if stage not in checked | warned or not _applies(ctx, code):
+            continue
+        pending = entry.slice if isinstance(entry, Pending) else (None if stage in entry.stages else entry.pending_stages.get(stage))
+        if isinstance(entry, Pending) or stage not in entry.stages:
+            if phase == PRE:
+                blocking.append(Finding(code, "chưa làm, thuộc lát %s" % (pending or SLICE.get(stage, "sau"))))
+            continue
+        fn = _function(entry, phase, stage)
+        if fn is None:
+            continue
+        found = _call(code, fn, ctx)
+        (warnings if stage in warned else blocking).extend(found)
+    return blocking, warnings

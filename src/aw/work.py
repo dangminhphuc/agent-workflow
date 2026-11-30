@@ -97,7 +97,7 @@ def _refuse_link(path: Path) -> None:
 # --- target ----------------------------------------------------------------------------------------
 
 
-def _target_refs(git: Git, target: str) -> List[str]:
+def target_refs(git: Git, target: str) -> List[str]:
     """The full refs of the branch `target`: the local one, then origin's. Compared as whole names."""
     existing = set(git.run("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").splitlines())
     if target == "HEAD" or target.startswith(("-", BRANCH_PREFIX)):
@@ -122,7 +122,7 @@ def target_notes(git: Git, target: str) -> List[str]:
     else:
         at = datetime.fromtimestamp(when, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         notes = ["lần fetch cuối: %s" % at]
-    refs = _target_refs(git, target)
+    refs = target_refs(git, target)
     if len(refs) == 2 and git.head(refs[0]) != git.head(refs[1]):
         notes.append("lưu ý: `origin/%s` khác `%s` cục bộ; đã lấy đầu nhánh cục bộ" % (target, target))
     return notes
@@ -172,7 +172,7 @@ def start(git: Git, name: str, target: str) -> Path:
             "tên việc phải là `<YYYY-MM-DD>-<tên ngắn a-z0-9->`, tối đa %d ký tự; không nhận %s"
             % (_NAME_LIMIT, ascii(name[:_NAME_LIMIT]))
         )
-    refs = _target_refs(git, target)
+    refs = target_refs(git, target)
     head = git.head(refs[0]) if refs else None
     if head is None:
         raise Refused(
@@ -261,7 +261,7 @@ def _declaration(item: WorkDir, state: State) -> declaration.Declaration:
     if base is None or not (base == NO_BASE or _OBJECT_ID.fullmatch(base)):
         raise Refused("`proposed_base` trong state.json phải là mã commit hoặc `%s`; việc tạo bằng `aw start`" % NO_BASE)
     target = state.other.get("target")
-    refs = _target_refs(item.git, target) if isinstance(target, str) else []
+    refs = target_refs(item.git, target) if isinstance(target, str) else []
     refs.append("refs/heads/" + BRANCH_PREFIX + item.name)
     loaded = declaration.load_at(item.git, None if base == NO_BASE else base, refs)
     return loaded.approved_or_raise()
@@ -449,7 +449,7 @@ def status(git: Git) -> List[Status]:
         if target is not None:
             targets.add(target)
     targets.add(git.run("branch", "--show-current").strip())
-    refs = {ref for target in targets if target for ref in _target_refs(git, target)}
+    refs = {ref for target in targets if target for ref in target_refs(git, target)}
     refs.add("refs/remotes/origin/HEAD")
     for ref in sorted(refs):
         for path in git.ls(ref, ROOT):

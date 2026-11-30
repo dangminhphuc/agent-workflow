@@ -1,0 +1,113 @@
+"""Pointers (spec SP3a §5.6): one that resolves and ones that do not, for each of the six forms."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Iterator, Optional
+
+import pytest
+
+from aw.git import Git
+from aw.pointers import anchors, resolve, shown, slug, split_list
+
+from .checks_data import context, no_git_config
+from .conftest import init_repo
+
+APP = "".join("line %d\n" % n for n in range(1, 31))
+TEST = "def test_lock_after_five_failures():\n    pass\n"
+GUIDE = "# Hướng dẫn\n\n## Khoá tài khoản\n\n```\n# không phải heading\n```\n\n## Khoá tài khoản\n"
+
+
+@pytest.fixture(scope="module")
+def base(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Git]:
+    """One repo for the module: `src/app.py`, `tests/test_app.py`, `docs/guide.md`, a file not UTF-8."""
+    tmp = tmp_path_factory.mktemp("pointers")
+    with no_git_config(tmp):
+        git = init_repo(tmp / "repo")
+        files = {"src/app.py": APP, "tests/test_app.py": TEST, "docs/guide.md": GUIDE}
+        for rel, text in files.items():
+            (git.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (git.root / rel).write_bytes(text.encode("utf-8"))
+        (git.root / "latin1.txt").write_bytes(b"caf\xe9\n")
+        git.commit([*files, "latin1.txt"], "base")
+        yield git
+
+
+def why(ref: str, tmp_path: Path, git: Optional[Git] = None, with_base: bool = True) -> Optional[str]:
+    head = git.head("main") if git is not None and with_base else None
+    return resolve(ref, context(tmp_path, git=git, base=head))
+
+
+def test_source_paragraph(tmp_path: Path) -> None:
+    assert why("src:1.2", tmp_path) is None
+    for ref, said in [("src:1.3", "không có đoạn 3"), ("src:2.1", "không có nguồn 2"), ("src:1", "dạng"), ("src:01.1", "dạng")]:
+        error = why(ref, tmp_path)
+        assert error is not None and said in error, (ref, error)
+
+
+def test_item_of_the_work(tmp_path: Path) -> None:
+    assert why("REQ-1", tmp_path) is None and why("Q-1", tmp_path) is None
+    assert "không có mục `REQ-9`" in (why("REQ-9", tmp_path) or "")
+    assert "lát SP4b" in (why("DEC-3", tmp_path) or "")
+    assert "lát SP4c" in (why("FIND-4", tmp_path) or "")
+    assert "không thuộc dạng nào" in (why("PROJ-42", tmp_path) or "")
+
+
+def test_item_in_a_file_that_is_missing_or_wrong(tmp_path: Path) -> None:
+    ctx = context(tmp_path, {"open-questions.md": None, "requirements.md": "# Requirements\n"})
+    assert "chưa có `open-questions.md`" in (resolve("Q-1", ctx) or "")
+    assert "sai khuôn" in (resolve("REQ-1", ctx) or "")
+
+
+def test_code_lines(tmp_path: Path, base: Git) -> None:
+    assert why("code:src/app.py#L10-L20", tmp_path, base) is None
+    assert why("code:src/app.py#L30", tmp_path, base) is None
+    for ref, said in [
+        ("code:src/app.py#L10-L31", "chỉ có 30 dòng"),
+        ("code:src/app.py#L20-L10", "ngược"),
+        ("code:src/gone.py#L1", "không có file"),
+        ("code:src/app.py", "dạng"),
+        ("code:../app.py#L1", "đường dẫn"),
+        ("code:/etc/passwd#L1", "đường dẫn"),
+        ("code:src\\app.py#L1", "đường dẫn"),
+        ("code:latin1.txt#L1", "không phải UTF-8"),
+    ]:
+        error = why(ref, tmp_path, base)
+        assert error is not None and said in error, (ref, error)
+    # no base: nothing of the code exists
+    assert "Base: none" in (why("code:src/app.py#L1", tmp_path, base, with_base=False) or "")
+
+
+def test_test_name(tmp_path: Path, base: Git) -> None:
+    assert why("test:tests/test_app.py::test_lock_after_five_failures", tmp_path, base) is None
+    assert "không chứa" in (why("test:tests/test_app.py::test_unlock", tmp_path, base) or "")
+    assert "dạng" in (why("test:tests/test_app.py", tmp_path, base) or "")
+
+
+def test_doc_heading(tmp_path: Path, base: Git) -> None:
+    assert why("doc:docs/guide.md#khoá-tài-khoản", tmp_path, base) is None
+    assert why("doc:docs/guide.md#khoá-tài-khoản-1", tmp_path, base) is None
+    assert why("doc:docs/guide.md#Khoá tài khoản", tmp_path, base) is None
+    assert "không có heading" in (why("doc:docs/guide.md#không-phải-heading", tmp_path, base) or "")
+    assert "không có heading" in (why("doc:docs/guide.md#khoá-tài-khoản-2", tmp_path, base) or "")
+
+
+def test_whole_artifact(tmp_path: Path) -> None:
+    assert why("artifact:work-item", tmp_path) is None
+    assert "chưa có artifact `design`" in (why("artifact:design", tmp_path) or "")
+    assert "không có artifact tên" in (why("artifact:ticket", tmp_path) or "")
+
+
+def test_no_secret_in_a_message(tmp_path: Path) -> None:
+    secret = "gh" + "p_" + "aB3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0eF3hJ6"
+    for ref in (secret, "test:a.py::" + secret, "artifact:" + secret):
+        error = why(ref, tmp_path)
+        assert error is not None and secret not in error
+    assert shown("x" * 200).endswith("…") and len(shown("x" * 200)) == 80
+
+
+def test_helpers() -> None:
+    assert slug("Khoá tài khoản (mới)!") == "khoá-tài-khoản-mới"
+    assert anchors("# A\n# A\n")[::2] == ["a", "a-1"]
+    assert split_list("src:1.1, Q-1,") == ["src:1.1", "Q-1", ""]
+    assert resolve("  ", None) == "con trỏ rỗng"  # type: ignore[arg-type]

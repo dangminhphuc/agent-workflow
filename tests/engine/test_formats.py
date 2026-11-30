@@ -289,6 +289,18 @@ def test_table_columns() -> None:
     assert p.line == 27 and "Reason" in p.message
 
 
+@pytest.mark.parametrize("cell", ["`a|b`", "a \\| b", "`x` | `y|z`"])
+def test_table_row_that_a_renderer_splits_otherwise(cell: str) -> None:
+    # GFM splits at `|` inside backticks and keeps `\\|`; the engine does the opposite
+    text = REQUIREMENTS_TEXT.replace("| src:1.2 | không liên quan |", "| src:1.2 | %s |" % cell)
+    assert any("trình hiển thị chia ô khác" in p.message and p.line == 29 for p in problems(REQUIREMENTS, text))
+
+
+def test_table_row_with_code_span_and_no_pipe_is_fine() -> None:
+    text = REQUIREMENTS_TEXT.replace("| src:1.2 | không liên quan |", "| src:1.2 | `a b` không liên quan |")
+    assert problems(REQUIREMENTS, text) == []
+
+
 def test_strange_content_in_head() -> None:
     p = only(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT.replace("# Open questions\n", "# Open questions\nlời dẫn\n"))
     assert p.line == 2

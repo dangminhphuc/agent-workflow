@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+from aw import approvals
+from aw.console import Refused
 from aw.formats import ARTIFACT_FILES, SOURCE, WORK_ITEM, source_path, spec_for
 from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
 from aw.formats.schema import FieldSpec, FileSpec
@@ -234,6 +236,30 @@ def _check_human(doc: Doc, human_values: Mapping[str, str], rel: str) -> List[Pr
         section = doc.sections.get(section_spec.name)
         if section is not None:
             check(section.id, section_spec.fields, section.fields, section.field_lines, section.line)
+    return problems + _deleted_human(doc, human_values, rel)
+
+
+def _deleted_human(doc: Doc, human_values: Mapping[str, str], rel: str) -> List[Problem]:
+    """An item that holds what a person wrote (an answer, `Durable: yes`, a resolution) is not deleted:
+    only a person takes their word back."""
+    present = {i.id for i in doc.items}
+    problems: List[Problem] = []
+    for key, value in sorted(human_values.items()):
+        owner, _, name = key.rpartition(".")
+        if owner in present:
+            continue
+        for item_spec in doc.spec.items:
+            spec = next((f for f in item_spec.fields if f.human and f.name == name), None)
+            if spec is None or _number(owner, item_spec.prefix) is None or value == spec.default:
+                continue
+            problems.append(
+                Problem(
+                    rel,
+                    1,
+                    "`%s` giữ `%s` do người ghi bằng lệnh `aw`; không xoá được mục này, chỉ người rút lời mình"
+                    % (owner, name),
+                )
+            )
     return problems
 
 
@@ -696,6 +722,15 @@ def _save_sources(
         used_drafts.append(rel)
     if not source_only:
         outputs[WORK_ITEM_FILE] = render(item)
+    try:
+        approved = approved_sources(work)
+    except Refused as e:
+        return SaveResult(False, [Problem(APPROVALS_FILE, 0, str(e))], [])
+    for rel in sorted(outputs):
+        if rel in approved and approved[rel] != {digest(outputs[rel])}:
+            problems.append(
+                Problem(rel, 0, "nguồn này đã nằm trong dấu xác nhận work item nên không sửa được; nguồn đổi thì thêm nguồn mới có `Replaces`")
+            )
 
     docs: Dict[str, Doc] = {}
     for rel, text in sorted(outputs.items()):
@@ -708,6 +743,27 @@ def _save_sources(
     if problems:
         return SaveResult(False, problems, [])
     return _save(work, state, outputs, docs, message, built_from, used_drafts, person)
+
+
+def approved_sources(work: WorkDir) -> Dict[str, Set[str]]:
+    """`sources/<n>.md` -> the digests the `approve` records of the work item hold for it (CAP-plan-05).
+
+    Every approval counts, not only the one in force: a source once confirmed is never rewritten.
+    Raises Refused when `approvals.json` cannot be read.
+    """
+    return sources_in(approvals.load(work.path / APPROVALS_FILE))
+
+
+def sources_in(records: Sequence[approvals.Record]) -> Dict[str, Set[str]]:
+    """`approved_sources` of these records."""
+    found: Dict[str, Set[str]] = {}
+    for record in records:
+        if record.kind != "approve" or record.target != WORK_ITEM.kind or not record.parts:
+            continue
+        for rel, value in record.parts.items():
+            if isinstance(rel, str) and _SOURCE_FILE.fullmatch(rel):
+                found.setdefault(rel, set()).add(str(value))
+    return found
 
 
 def save_json(work: WorkDir, rel: str, obj: Any, message: str) -> SaveResult:

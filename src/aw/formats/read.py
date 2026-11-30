@@ -551,6 +551,18 @@ def _read_item(
     return Item(id, title, found, subsections, _span(lines, body_blocks), heading.line, field_lines)
 
 
+def _ambiguous_cells(line: str) -> bool:
+    """A table line whose cells GFM splits otherwise than `aw.markdown`: the engine keeps a `|` inside
+    backticks in its cell, GFM splits there (it only keeps an escaped `\\|`, which the engine splits)."""
+    in_tick = False
+    for k, ch in enumerate(line):
+        if ch == "`":
+            in_tick = not in_tick
+        elif ch == "|" and (in_tick or (k > 0 and line[k - 1] == "\\")):
+            return True
+    return False
+
+
 def _read_section(
     reader: _Reader, doc: Doc, spec: SectionSpec, heading: Heading, inner: List[Block], lines: List[str]
 ) -> Item:
@@ -571,6 +583,13 @@ def _read_section(
             reader.problem(table.line, "%s chỉ được có một bảng" % owner)
         if tables:
             table = tables[0]
+            for number in range(table.line, table.end_line + 1):
+                if _ambiguous_cells(lines[number - 1]):
+                    reader.problem(
+                        number,
+                        "dòng bảng có `|` trong backtick hay viết `\\|`: trình hiển thị chia ô khác máy đọc; "
+                        "bỏ ký tự `|` đó khỏi ô",
+                    )
             if table.header != spec.columns:
                 reader.problem(table.line, "cột của %s phải là `| %s |`" % (owner, " | ".join(spec.columns)))
             else:

@@ -1,0 +1,206 @@
+"""What the machine checks (spec SP4a §5.3): the context a checker reads, and what it reports.
+
+A checker reads the work as saved (never a draft), the approval records, the declaration at the base,
+and git. It never raises on what an agent wrote: unreadable, unknown or ambiguous input is a finding.
+Messages hold no secret (`aw.pointers.shown`).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
+
+from aw import approvals
+from aw.console import Refused
+from aw.contract import Contract, load_contract
+from aw.declaration import Loaded, load_at
+from aw.formats import spec_for
+from aw.formats.read import Doc, parse
+from aw.git import Git, GitError
+from aw.state import State
+from aw.store import APPROVALS_FILE, WORK_ITEM_FILE, WorkDir
+from aw.text import normalise
+from aw.work import BRANCH_PREFIX, target_refs
+
+NO_BASE = "none"
+_OBJECT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+_SOURCE_FILE = re.compile(r"([1-9][0-9]{0,5})\.md")
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One rule not kept: the code of the capability or invariant, why, and where if known."""
+
+    code: str
+    message: str
+    path: Optional[str] = None
+    line: Optional[int] = None
+
+    def __str__(self) -> str:
+        where = ""
+        if self.path:
+            where = "%s:%d: " % (self.path, self.line) if self.line else "%s: " % self.path
+        return "%s: %s%s" % (self.code, where, self.message)
+
+
+@dataclass(frozen=True)
+class Parsed:
+    """A saved file of the work, read: `doc` None when it is missing or unreadable; `error` the first
+    reason it cannot be trusted (missing, not UTF-8, wrong format)."""
+
+    doc: Optional[Doc]
+    error: Optional[str]
+    missing: bool = False
+
+
+@dataclass
+class Context:
+    contract: Contract
+    git: Git
+    work: WorkDir
+    declaration: Optional[Loaded]
+    state: State
+    records: List[approvals.Record]
+    base: Optional[str]  # the commit `code:`, `test:`, `doc:` are read at; None: no base
+    # what could not be read, by what: "declaration", "approvals", "base"
+    problems: Dict[str, str] = field(default_factory=dict)
+    _parsed: Dict[str, Parsed] = field(default_factory=dict, repr=False)
+    _base_files: Dict[str, Optional[str]] = field(default_factory=dict, repr=False)
+
+    # --- the work --------------------------------------------------------------------------------
+
+    def parsed(self, rel: str) -> Parsed:
+        """A saved Markdown file of the work (path in the work directory), read once."""
+        if rel not in self._parsed:
+            self._parsed[rel] = self._parse(rel)
+        return self._parsed[rel]
+
+    def _parse(self, rel: str) -> Parsed:
+        spec = spec_for(rel)
+        if spec is None:
+            return Parsed(None, "`%s` không phải file có khuôn" % rel)
+        try:
+            raw = self.work.path.joinpath(*rel.split("/")).read_bytes()
+        except (FileNotFoundError, NotADirectoryError):
+            return Parsed(None, "chưa có `%s`" % rel, missing=True)
+        except OSError as e:
+            return Parsed(None, "không đọc được `%s`: %s" % (rel, e.strerror))
+        try:
+            text = normalise(raw)
+        except UnicodeDecodeError:
+            return Parsed(None, "`%s` không phải UTF-8" % rel)
+        doc, problems = parse(spec, text, rel)
+        if problems:
+            more = " (và %d chỗ khác)" % (len(problems) - 1) if len(problems) > 1 else ""
+            return Parsed(doc, "`%s` sai khuôn: %s%s; lưu lại bằng `aw save`" % (rel, problems[0], more))
+        return Parsed(doc, None)
+
+    def source_numbers(self) -> List[int]:
+        """The numbers of the files in `sources/`, sorted; a file of another name is not one."""
+        folder = self.work.path / "sources"
+        if not folder.is_dir():
+            return []
+        found = []
+        for path in folder.iterdir():
+            m = _SOURCE_FILE.fullmatch(path.name)
+            if m and path.is_file():
+                found.append(int(m.group(1)))
+        return sorted(found)
+
+    def job_type(self) -> Optional[str]:
+        doc = self.parsed("work-item.md").doc
+        return doc.head.get("Job type") if doc is not None else None
+
+    def artifact_names(self) -> List[str]:
+        """Every artifact the contract names (outputs of all stages)."""
+        return [o["artifact"] for s in self.contract.stage_ids() for o in self.contract.stage(s)["outputs"]]
+
+    # --- the base --------------------------------------------------------------------------------
+
+    def base_file(self, path: str) -> Optional[str]:
+        """A file as committed at the base, normalised; None when there is none or it is not UTF-8."""
+        if self.base is None:
+            return None
+        if path not in self._base_files:
+            try:
+                raw = self.git.show(self.base, path)
+                self._base_files[path] = normalise(raw) if raw is not None else None
+            except (GitError, UnicodeDecodeError):
+                self._base_files[path] = None
+        return self._base_files[path]
+
+
+def need(ctx: Context, rel: str, code: str) -> Tuple[Optional[Doc], List[Finding]]:
+    """The saved file `rel` for the checker of `code`: the doc, or a finding saying why it cannot be read.
+
+    A file with format problems is not read further: what it says is not to be trusted.
+    """
+    parsed = ctx.parsed(rel)
+    if parsed.error is None:
+        return parsed.doc, []
+    return None, [Finding(code, parsed.error, rel)]
+
+
+def base_of(git: Git, value: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """(commit, None), (None, None) for `none`, or (None, why it is no base)."""
+    if value == NO_BASE:
+        return None, None
+    if value is None or not _OBJECT_ID.fullmatch(value):
+        return None, "điểm xuất phát phải là mã commit đầy đủ hoặc `none`"
+    try:
+        found = git.head(value)
+    except GitError as e:
+        return None, str(e)
+    if found != value:
+        return None, "không có commit %s trong repo" % value[:12]
+    return value, None
+
+
+def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
+    """The context of `work` as saved now. StateError when `state.json` cannot be read.
+
+    The base is the `Base` of the saved work item, else the proposed one in `state.json`. The
+    declaration is the one at that base (spec SP3c §5.5); what cannot be read is in `problems`.
+    """
+    state = work.state()
+    ctx = Context(contract or load_contract(), work.git, work, None, state, [], None)
+    try:
+        ctx.records = approvals.load(work.path / APPROVALS_FILE)
+    except Refused as e:
+        ctx.problems["approvals"] = str(e)
+    item = ctx.parsed(WORK_ITEM_FILE).doc
+    written = item.head.get("Base") if item is not None else None
+    ctx.base, problem = base_of(work.git, written if written is not None else state.proposed_base)
+    if problem is not None:
+        ctx.problems["base"] = problem
+        return ctx  # no base, no declaration read at it
+    target = state.other.get("target")
+    try:
+        refs = target_refs(work.git, target) if isinstance(target, str) else []
+        refs.append("refs/heads/" + BRANCH_PREFIX + work.name)
+        ctx.declaration = load_at(work.git, ctx.base, refs)
+    except (Refused, GitError) as e:
+        ctx.problems["declaration"] = str(e)
+    return ctx
+
+
+ARTIFACT_KINDS = ("approve", "reject")  # the records about a whole artifact (spec SP3a §5.7)
+
+
+def approval_problem(ctx: Context, artifact: str) -> Optional[str]:
+    """Why `artifact` as saved now has no approval in force (newest `approve`/`reject` by `at`, its
+    digest the current version); None when it has one."""
+    version = ctx.work.version(artifact)
+    if version is None:
+        return "chưa có `%s`" % artifact
+    if "approvals" in ctx.problems:
+        return ctx.problems["approvals"]
+    if approvals.valid(ctx.records, artifact, version, ARTIFACT_KINDS) is not None:
+        return None
+    newest = approvals.in_force(ctx.records, artifact, ARTIFACT_KINDS)
+    if newest is None:
+        return "`%s` chưa được người duyệt" % artifact
+    if newest.kind == "reject":
+        return "người duyệt đã từ chối `%s`" % artifact
+    return "`%s` đã đổi sau lần duyệt gần nhất; người duyệt lại" % artifact

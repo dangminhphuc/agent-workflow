@@ -61,14 +61,35 @@ def test_answer_not_yes_refuses(repo: Git, answer: str) -> None:
         approvals.stamp(FakeConsole([answer]), repo, "approve", "requirements", DIGEST)
 
 
-def test_valid_takes_the_last_record_of_this_content() -> None:
-    first, second = make(), make("confirm")
-    other = make(digest="sha256:" + "b" * 64)
-    assert approvals.valid([first, second, other], "requirements", DIGEST) is second
+def at(record: Record, when: str) -> Record:
+    record.at = when
+    return record
+
+
+def test_valid_takes_the_newest_record_of_the_target_by_time() -> None:
+    first, second = at(make(), "2026-11-30T10:00:00Z"), at(make("confirm"), "2026-11-30T11:00:00Z")
+    other = at(make(digest="sha256:" + "b" * 64), "2026-11-30T12:00:00Z")
+    assert approvals.valid([first, second], "requirements", DIGEST) is second
     assert approvals.valid([first], "design", DIGEST) is None
     assert approvals.valid([other], "requirements", DIGEST) is None
-    assert approvals.valid([first, make("reject")], "requirements", DIGEST) is None
-    assert approvals.valid([make("reject"), first], "requirements", DIGEST) is first
+    # a newer word on other content supersedes the old one: going back is not approved again
+    assert approvals.valid([first, second, other], "requirements", DIGEST) is None
+    reject = at(make("reject"), "2026-11-30T13:00:00Z")
+    assert approvals.valid([first, reject], "requirements", DIGEST) is None
+    assert approvals.valid([at(make("reject"), "2026-11-30T09:00:00Z"), first], "requirements", DIGEST) is first
+    # time, not place in the file
+    assert approvals.valid([second, first], "requirements", DIGEST) is second
+    # only the kinds asked about
+    assert approvals.valid([first, other], "requirements", DIGEST, kinds=("approve",)) is None
+    assert approvals.valid([first, at(make("set"), "2026-11-30T12:00:00Z")], "requirements", DIGEST, ("approve", "reject")) is first
+
+
+def test_records_that_disagree_or_have_no_time_do_not_count() -> None:
+    one = at(make(), "2026-11-30T10:00:00Z")
+    same_time = at(make(digest="sha256:" + "b" * 64), "2026-11-30T10:00:00Z")
+    assert approvals.in_force([one, same_time], "requirements") is None
+    assert approvals.valid([one, at(make(), "2026-11-30T10:00:00Z")], "requirements", DIGEST) is one
+    assert approvals.valid([at(make(), "hôm qua")], "requirements", DIGEST) is None
 
 
 def test_time_of_a_record() -> None:

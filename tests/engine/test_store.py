@@ -206,6 +206,30 @@ def test_human_record_must_be_kept(work: WorkDir) -> None:
     assert [(p.line, "Risk" in p.message) for p in result.problems] == [(4, True)]
 
 
+def test_an_item_holding_a_person_value_cannot_be_deleted(work: WorkDir) -> None:
+    durable = REQUIREMENTS_TEXT.replace("- Durable: no\n\nSau", "- Durable: yes\n\nSau")
+    assert save_files(work, {"requirements.md": durable}, "m", human_values={"REQ-1.Durable": "yes"}).ok
+    gone = durable.split("## REQ-1")[0] + "## REQ-2" + durable.split("## REQ-2")[1]
+    result = save_files(work, {"requirements.md": gone}, "m", human_values={"REQ-1.Durable": "yes"})
+    assert not result.ok and "`REQ-1` giữ `Durable`" in result.problems[0].message
+    # a value back at its default, or one of another file, holds nothing of the person's
+    assert save_files(work, {"requirements.md": gone}, "m", human_values={"REQ-1.Durable": "no", "Q-1.Answer": "x"}).ok
+
+
+def test_a_confirmed_source_is_never_written_again(work: WorkDir) -> None:
+    from aw import approvals
+
+    assert save_sources(work, {1: "Khoá sau 15 phút.\n"}, MASK_ON).ok
+    entry = State.load(work.path).artifacts["work-item"]
+    confirmed = approvals.record("approve", "work-item", entry["version"], {"name": "A", "email": "a@x.invalid"}, entry["parts"])
+    approvals.append(work.path / "approvals.json", confirmed)
+    result = save_sources(work, {1: "Khoá sau 30 phút.\n"}, MASK_ON)
+    assert not result.ok and "Replaces" in result.problems[0].message
+    assert "15 phút" in (work.read("sources/1.md") or "")
+    assert save_sources(work, {1: "Khoá sau 15 phút.\n"}, MASK_ON).ok
+    assert save_sources(work, {2: "Khoá sau 30 phút.\n"}, MASK_ON).ok
+
+
 def test_sources_go_through_save_sources(work: WorkDir) -> None:
     result = save_files(work, {"sources/1.md": "# Source 1\n\n## P1\n> a\n"}, "m")
     assert not result.ok and "nguồn" in result.problems[0].message
