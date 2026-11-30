@@ -1131,6 +1131,17 @@ Người chốt theo đề xuất của agent. Phương án đã loại: `docs/s
 - Không áp cho: thao tác phá huỷ hay không đảo ngược, merge hoặc đẩy vào `main`, và bước thử tay trên Windows của
   Task 11 (vẫn cần người; agent không tự đánh dấu đạt).
 
+### D-093 — Agent tự quyết (D-092): siết lời khai và dấu duyệt (2026-11-30)
+Do lượt rà Task 6 của SP4a; người chưa xem từng điều.
+- Chỉ dấu duyệt đã commit được tính (bỏ nguồn cây làm việc mà plan ghi). Cái giá: duyệt phải qua commit.
+- Mỗi đích chỉ dấu mới nhất trong cây của commit đang xét còn hiệu lực. Cái giá: quay về bản cũ phải duyệt lại; `at`
+  do ai ghi file cũng đặt được (giới hạn đã nhận khi chưa có chữ ký).
+- Phần dùng `default` có dấu vân tay gồm cả giá trị mặc định đang áp.
+- Giá trị máy đọc trong lời khai chỉ ASCII in được; chỗ khác cấm ký tự vô hình và chữ phải sang trái.
+- `check --run` liệt kê đúng file sẽ xoá trước khi hỏi; không vào thư mục có `.git`; file tracked của submodule không xoá.
+- `approve declaration` hỏi `yes` một lần sau khi đã hiện mọi phần (spec 4a §7.5 ghi trước mỗi dấu).
+- Sửa spec 3c §5.2, §5.5 và spec 3a §5.7.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

@@ -256,7 +256,7 @@ máy ghi, trừ chỗ ghi khác.
  "by": {"name": "…", "email": "…"}, "at": "2026-11-29T10:00:00Z", "note": null, "signature": null}
 ```
 - `kind`: `approve` (cả artifact), `confirm` (một phần), `set` (trường †), `reject` (kèm `note`). Tên và email theo git.
-- Dấu còn hiệu lực khi `digest` trùng nội dung hiện tại của đích.
+- Dấu còn hiệu lực khi `digest` trùng nội dung hiện tại của đích. Dấu của lời khai thêm luật spec 3c §5.5 (D-093).
 - Nội dung mỗi dấu phủ:
 
 | Đích | Phủ |

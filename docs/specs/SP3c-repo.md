@@ -77,6 +77,10 @@ Theo khuôn Markdown của spec 3a §5.3: heading, tên trường tiếng Anh; s
   ghi `default`.
 - Giá trị số hay tập mặc định viết `default (<giá trị>)`; máy báo lỗi nếu giá trị trong ngoặc khác mặc định của engine
   đó. Nâng engine mà mặc định đổi thì người thấy và duyệt lại mục.
+- Phần có dùng `default`: `digest` tính trên chữ của phần cộng bản liệt kê cố định các giá trị mặc định đang áp, nên
+  mặc định của engine đổi thì dấu cũ hết khớp (D-093).
+- Giá trị máy đọc (mẫu đường dẫn, lệnh, biểu thức, trường, ô bảng máy đọc) chỉ gồm ASCII in được. Chỗ khác từ chối
+  ký tự vô hình, khoảng trắng khác U+0020, U+2800 và chữ viết phải sang trái (D-093).
 - Mỗi mục `##` (và phần đầu file) là một **phần** duyệt riêng.
 - Mẫu đường dẫn như spec 3a: `*` trong một thư mục, `**` qua thư mục.
 
@@ -163,6 +167,9 @@ số thẻ 13–19 chữ số qua kiểm Luhn. Che thừa thì người sửa m�
   `approvals.json` của việc.
 - **Một bản lời khai là đã duyệt** khi mọi phần của nó có dấu khớp. Dấu gắn với nội dung nên lấy ở nhánh việc, điểm xuất
   phát hay đầu nhánh đích đều được. Hai nhánh sửa hai phần khác nhau thì bản gộp vẫn đã duyệt.
+- Chỉ dấu **đã commit** được tính; dấu nằm ở cây làm việc mà chưa commit thì bỏ qua. Với mỗi đích, trong cây của commit
+  đang xét chỉ dấu mới nhất (theo `at`) còn hiệu lực; dấu từ nhánh khác chỉ dùng cho đích mà cây đó chưa có dấu nào.
+  Quay về nội dung cũ đã duyệt phải đóng dấu lại (D-093).
 - Đổi `Signature` được kiểm bằng khoá của bản lời khai đã duyệt trước đó.
 - Máy đọc lời khai ở điểm xuất phát. Bản đó có phần chưa duyệt thì `aw next` trả `human`: duyệt, rồi mới chạy tiếp.
 - Điểm xuất phát không có lời khai: đọc bản đã duyệt mới nhất trong lịch sử của nhánh việc hay nhánh đích; toàn bộ lời
