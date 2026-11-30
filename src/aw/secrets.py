@@ -14,7 +14,7 @@ import re
 from bisect import bisect_left
 from collections import Counter
 from dataclasses import dataclass
-from typing import Callable, Dict, Iterator, List, Match, Pattern, Sequence, Set, Tuple
+from typing import Callable, Dict, Iterator, List, Match, Optional, Pattern, Sequence, Set, Tuple
 
 
 @dataclass(frozen=True)
@@ -136,6 +136,15 @@ _NAMES = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+|[a-z_]
 # option or comment
 _BARE_CUT = re.compile(r"[;&,#'|]")
 _OPENER_OF = {")": "(", "]": "[", "}": "{"}
+# a string literal; one never closed runs to the end of the line. `'` after a letter is an apostrophe.
+_LITERAL = re.compile(
+    r"\"(?:\\.|[^\"\\])*(?:\"|\\?$)|`(?:\\.|[^`\\])*(?:`|\\?$)"
+    r"|(?:(?<![A-Za-z0-9_])|(?<=\b[rRbBuUfF])|(?<=\b[rRbBuUfF]{2}))'(?:\\.|[^'\\])*(?:'|\\?$)"
+)
+# what stands before a literal that is a fallback: a comma, `or`, `||`, `??`, then opening brackets
+_BEFORE_DEFAULT = re.compile(
+    r"(?:,|\|\||\?\?|(?<![\w.])or(?!\w))[ \t(\[{]{0,40}(?:[rRbBuUfF]{1,2})?(?:\"\"|'')?\Z"
+)
 # an escaped character is consumed whole, so a quote matched on its own is not escaped
 _QUOTE_OR_ESCAPE = re.compile(r"\\.|[\"`]")
 
@@ -144,6 +153,10 @@ def _entropy(value: str) -> float:
     """Shannon entropy in bits per character."""
     total = len(value)
     return -sum(n / total * math.log2(n / total) for n in Counter(value).values())
+
+
+def _looks_secret(value: str) -> bool:
+    return len(value) >= _MIN_LENGTH and _entropy(value) >= _MIN_ENTROPY
 
 
 class _Line:
@@ -157,6 +170,7 @@ class _Line:
             if match.group() in self._quotes:
                 self._quotes[match.group()].append(match.start())
         self._openers = {opener: text.find(opener) for opener in _OPENER_OF.values()}
+        self._last_default: Optional[int] = None
 
     def open_quote(self, pos: int) -> str:
         """The `"` or backtick still open at `pos`, or nothing."""
@@ -172,6 +186,26 @@ class _Line:
             end -= 1
         return value[:end]
 
+    def secret_default_after(self, pos: int) -> bool:
+        """Does a fallback string that is a secret start after `pos`?"""
+        if self._last_default is None:
+            self._last_default = max(
+                (m.start() for m in _LITERAL.finditer(self.text) if self._is_secret_default(m.start())),
+                default=-1,
+            )
+        return self._last_default > pos
+
+    def _is_secret_default(self, pos: int) -> bool:
+        """Is the literal that opens at `pos` a fallback holding a secret?"""
+        if _BEFORE_DEFAULT.search(self.text, max(0, pos - 100), pos) is None:
+            return False
+        quote = self.text[pos]
+        found = _VALUE_IN[quote].match(self.text, pos + 1)
+        assert found is not None
+        value = found.group().rstrip("\\")
+        whole = self.text[pos + 1 + len(value) :].lstrip("\\").startswith(quote)
+        return _looks_secret(value) and not _is_placeholder(value, whole)
+
 
 def _is_secret_at(line: _Line, pos: int) -> bool:
     """Is what starts at `pos`, read as the value of a telling name, a secret?"""
@@ -186,16 +220,18 @@ def _is_secret_at(line: _Line, pos: int) -> bool:
     quote = quote or line.open_quote(start)
     # the backslash of an escaped closing quote, or the punctuation that follows a bare value
     value = found.group().rstrip("\\" if quote else "\\,;.'")
-    if len(value) < _MIN_LENGTH or _entropy(value) < _MIN_ENTROPY:
+    if not quote:
+        cut = _BARE_CUT.search(value)
+        head = value[: cut.start()] if cut else value
+        if "(" in head or "[" in head:
+            # the call or subscript is code, but the strings it falls back on are still read (D-091)
+            return line.secret_default_after(start)
+    if not _looks_secret(value):
         return False
     end = start + len(value)
     if quote:
         whole = text[end:].lstrip("\\").startswith(quote)
     else:
-        cut = _BARE_CUT.search(value)
-        head = value[: cut.start()] if cut else value
-        if "(" in head or "[" in head:
-            return False
         whole = _BARE_END.match(text, end) is not None
         if whole and _NAMES.fullmatch(line.without_closers(value, start)):
             return False
