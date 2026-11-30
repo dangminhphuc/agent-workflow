@@ -10,6 +10,7 @@ from typing import List, NoReturn, Optional
 from . import __version__, declaration, init, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
+from .secrets import scan_secrets
 from .state import StateError
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
@@ -26,6 +27,8 @@ LATER_COMMANDS = {
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
         self.print_usage(sys.stderr)
+        if scan_secrets(message):  # argparse quotes the argument it refuses
+            message = "tham số giống secret, không in lại"
         self.exit(2, "aw: gọi lệnh sai (%s)\n" % message)
 
 

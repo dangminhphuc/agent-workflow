@@ -24,13 +24,14 @@ from aw.formats.scaffold import skeleton
 from aw.formats.work_item import SOURCE_COLUMNS
 from aw.git import Git
 from aw.markdown import Heading, Table, lex_blocks
+from aw.secrets import scan_secrets
 from aw.state import State
 from aw.store import (
     DRAFTS,
     ROOT,
     WORK_ITEM_FILE,
     WorkDir,
-    save_sources,
+    save_person_source,
     save_start,
     tampered,
     write_draft,
@@ -43,7 +44,11 @@ NAME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+")
 _NAME_LIMIT = 100  # the name is a directory twice in a path; Windows limits those
 _END = "."
 _PERSON_ROW = "| %d | person | none | trusted | none |"
-_SOURCE_NUMBER = re.compile(r"([1-9][0-9]*)\.md")
+# longer numbers are nobody's source, and would not fit in a file name
+_SOURCE_NUMBER = re.compile(r"([1-9][0-9]{0,5})\.md")
+_ROW_NUMBER = re.compile(r"[0-9]{1,6}")
+_OBJECT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+_LINE_LIMIT = 4095  # bytes a terminal in line mode takes in one line (Linux); the rest is dropped
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,12 @@ def _work_of(branch: str) -> Optional[str]:
     """The work a branch belongs to; None for any other branch, `aw/setup` included."""
     name = branch[len(BRANCH_PREFIX) :]
     return name if branch.startswith(BRANCH_PREFIX) and _is_name(name) else None
+
+
+def _refuse_secret(value: str, what: str) -> None:
+    """Checked first, so that no later message quotes it."""
+    if scan_secrets(value):
+        raise Refused("%s giống một secret nên không dùng được (không in lại giá trị)" % what)
 
 
 def _no_symlinks(git: Git, name: str) -> None:
@@ -149,6 +160,8 @@ def start(git: Git, name: str, target: str) -> Path:
 
     Returns the worktree. Whatever fails leaves neither branch nor worktree behind.
     """
+    _refuse_secret(name, "tên việc")
+    _refuse_secret(target, "tên nhánh đích")
     if not _is_name(name):
         raise Refused(
             "tên việc phải là `<YYYY-MM-DD>-<tên ngắn a-z0-9->`, tối đa %d ký tự; không nhận %s"
@@ -220,6 +233,8 @@ def _where(git: Git, name: Optional[str]) -> str:
 
 def current(git: Git, name: Optional[str] = None) -> WorkDir:
     """The work of this worktree, told by its branch `aw/<name>`; Refused elsewhere, saying where to go."""
+    if name is not None:
+        _refuse_secret(name, "tên việc")
     if name is not None and not _is_name(name):
         raise Refused("tên việc không đúng dạng `<YYYY-MM-DD>-<tên ngắn a-z0-9->`")
     here = _work_of(git.run("branch", "--show-current").strip())
@@ -238,6 +253,8 @@ def current(git: Git, name: Optional[str] = None) -> WorkDir:
 def _declaration(item: WorkDir, state: State) -> declaration.Declaration:
     """The approved declaration read at the starting point of the work (spec SP3c §5.5)."""
     base = state.proposed_base
+    if base is None or not (base == NO_BASE or _OBJECT_ID.fullmatch(base)):
+        raise Refused("`proposed_base` trong state.json phải là mã commit hoặc `%s`; việc tạo bằng `aw start`" % NO_BASE)
     target = state.other.get("target")
     refs = _target_refs(item.git, target) if isinstance(target, str) else []
     refs.append("refs/heads/" + BRANCH_PREFIX + item.name)
@@ -272,23 +289,17 @@ def _with_row(text: str, number: int) -> Optional[str]:
     return "\n".join(lines)
 
 
-def _read_draft(item: WorkDir) -> Optional[str]:
-    try:
-        return normalise((item.draft / WORK_ITEM_FILE).read_bytes())
-    except FileNotFoundError:
-        return None
-
-
 def _next_number(item: WorkDir, state: State, texts: List[str]) -> int:
     """Above every source saved, once saved, drafted, or named in a table."""
     names: Set[str] = {rel[len("sources/") :] for rel in state.files if rel.startswith("sources/")}
+    names.update("%s.md" % number for number in state.person_sources)
     for directory in (item.path / "sources", item.draft / "sources"):
         if directory.is_dir():
             names.update(p.name for p in directory.iterdir())
     numbers = [int(m.group(1)) for m in map(_SOURCE_NUMBER.fullmatch, names) if m]
     for text in texts:
         table = _table(text)
-        numbers += [int(r[0]) for r in table.rows if r[0].isascii() and r[0].isdigit()] if table else []
+        numbers += [int(r[0]) for r in table.rows if _ROW_NUMBER.fullmatch(r[0])] if table else []
     return max(numbers, default=0) + 1
 
 
@@ -313,6 +324,11 @@ def _typed(console: Console) -> str:
             if line.strip() == _END:
                 break
             lines.append(line)
+            if len(line.encode("utf-8", "surrogatepass")) >= _LINE_LIMIT:
+                console.write(
+                    "cảnh báo: dòng %d dài từ %d byte, giới hạn một dòng của terminal; phần sau có thể đã mất. "
+                    "Kiểm lại nguồn đã ghi, nếu thiếu thì gõ lại thành nhiều dòng ngắn hơn" % (len(lines), _LINE_LIMIT)
+                )
         text = "\n".join(lines)
         text.encode("utf-8")
     except UnicodeError:
@@ -337,38 +353,31 @@ def add_person_source(work: WorkDir, console: Console) -> int:
     text = _typed(console)
 
     # read again: the files may have changed while the person typed
+    _no_symlinks(work.git, work.name)
     state = work.state()
     saved = _saved_item(work)
-    draft = _read_draft_or_none(work, console)
+    draft: Optional[str] = None
+    missing = False
+    try:
+        draft = normalise((work.draft / WORK_ITEM_FILE).read_bytes())
+    except FileNotFoundError:
+        missing = True
+    except (OSError, UnicodeDecodeError):
+        console.write("không đọc được nháp %s; nó được giữ nguyên, không thêm dòng nguồn vào đó" % WORK_ITEM_FILE)
     number = _next_number(work, state, [t for t in (saved, draft) if t is not None])
     item_text = _with_row(saved, number) if saved is not None else None
-    result = save_sources(
-        work,
-        {number: text},
-        masking,
-        "aw: lời người duyệt, nguồn %d" % number,
-        item_text=item_text,
-        source_only=saved is None,
-    )
+    result = save_person_source(work, number, text, masking, "aw: lời người duyệt, nguồn %d" % number, item_text)
     if not result.ok:
         hint = "\ngõ lại, bỏ secret ra" if result.secrets else ""
         raise Refused("không ghi nguồn, chưa ghi gì:\n%s%s" % ("\n".join(result.messages()), hint))
     if "[redacted: secret]" in (work.read(source_path(number)) or ""):
         console.write("có đoạn chứa secret nên máy đã bỏ cả đoạn (xem NOTICE trong work item); hãy cân nhắc đổi secret đó")
-    if draft is None and saved is None:
+    if missing and saved is None:
         state = work.state()
         draft = _draft_item(state.proposed_base or TODO, str(state.other.get("target", TODO)))
     if draft is not None:
         _update_draft(work, console, draft, number)
     return number
-
-
-def _read_draft_or_none(work: WorkDir, console: Console) -> Optional[str]:
-    try:
-        return _read_draft(work)
-    except (OSError, UnicodeDecodeError):
-        console.write("không đọc được nháp %s; nó được giữ nguyên, không thêm dòng nguồn vào đó" % WORK_ITEM_FILE)
-        return None
 
 
 def _update_draft(work: WorkDir, console: Console, draft: str, number: int) -> None:

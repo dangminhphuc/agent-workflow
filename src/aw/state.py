@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -15,6 +16,7 @@ from aw.secrets import scan_secrets
 
 FORMAT = 1
 FILE = "state.json"
+_SOURCE_NUMBER = re.compile(r"[1-9][0-9]{0,8}")
 
 
 class StateError(Exception):
@@ -75,6 +77,8 @@ class State:
         self.failures: Dict[str, Dict[str, Any]] = {}  # code -> {"count": int, "seen": digest}
         self.pending: Dict[str, Dict[str, str]] = {}  # stage -> built_from handed to the agent
         self.proposed_base: Optional[str] = None
+        # number of a source the person typed -> its digest; only `aw source add` adds to it
+        self.person_sources: Dict[str, str] = {}
         self.other: Dict[str, Any] = {}
 
     @property
@@ -103,6 +107,14 @@ class State:
             state.failures = dict(data.pop("failures", {}))
             state.pending = dict(data.pop("pending", {}))
             state.proposed_base = data.pop("proposed_base", None)
+            if state.proposed_base is not None and not isinstance(state.proposed_base, str):
+                raise ValueError("`proposed_base` không phải chuỗi")
+            persons = data.pop("person_sources", {})
+            if not isinstance(persons, dict) or not all(
+                _SOURCE_NUMBER.fullmatch(k) and isinstance(v, str) for k, v in persons.items()
+            ):
+                raise ValueError("`person_sources` sai hình")
+            state.person_sources = dict(persons)
         except (ValueError, TypeError, KeyError, AttributeError) as e:
             raise StateError("%s hỏng: %s" % (state.path, e)) from e
         data.pop("format", None)
@@ -121,6 +133,7 @@ class State:
             "failures": self.failures,
             "pending": self.pending,
             "proposed_base": self.proposed_base,
+            "person_sources": self.person_sources,
         }
 
     def to_text(self) -> str:

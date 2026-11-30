@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import List
+from typing import List, Optional, Tuple
 
 import pytest
 
@@ -18,7 +18,9 @@ from aw.declaration import approve
 from aw.formats import WORK_ITEM
 from aw.formats.read import parse
 from aw.git import Git
-from aw.store import WorkDir, save_files, save_sources, tampered
+from aw.state import StateError
+from aw.store import SaveResult, WorkDir, save_files, save_json, save_sources, tampered
+from aw.text import digest
 
 from .conftest import FakeConsole, declaration_text, init_repo, write_declaration
 
@@ -486,3 +488,224 @@ def test_source_add_from_a_pipe_writes_nothing(declared_repo: Git) -> None:
     )
     assert proc.returncode == 1 and item.git.head("HEAD") == head
     assert not (item.path / "sources").exists()
+
+
+# --- a person's source is the person's -------------------------------------------------------------
+
+MASK: Tuple[bool, List[str]] = (True, ["default"])
+PERSON_ROW = "| 2 | person | none | trusted | none |\n"
+
+
+def with_person_source(git: Git) -> WorkDir:
+    """A saved work item with a ticket (1) and the person's words (2)."""
+    item = started(git)
+    (item.draft / "work-item.md").write_bytes(valid_item().encode("utf-8"))
+    assert save_sources(item, {1: "ticket"}, MASK).ok
+    assert work.add_person_source(item, person("lời tôi")) == 2
+    return item
+
+
+def refused_unchanged(item: WorkDir, result: SaveResult, head: Optional[str], match: str) -> None:
+    assert not result.ok and any(match in m for m in result.messages()), result.messages()
+    assert item.git.head("HEAD") == head and tampered(item) == []
+
+
+def test_the_person_path_records_number_and_digest(declared_repo: Git) -> None:
+    item = with_person_source(declared_repo)
+    text = item.read("sources/2.md")
+    assert text is not None
+    assert item.state().person_sources == {"2": digest(text)}
+    # kept through later saves
+    assert save_files(item, {"work-item.md": valid_item() + PERSON_ROW}, "aw: lưu").ok
+    assert item.state().person_sources == {"2": digest(text)}
+
+
+def test_a_recorded_source_cannot_be_written_again(declared_repo: Git) -> None:
+    item = with_person_source(declared_repo)
+    head = item.git.head("HEAD")
+    result = save_sources(item, {2: "lời của agent"}, MASK)
+    refused_unchanged(item, result, head, "người gõ")
+    result = save_sources(item, {3: "khác", 2: "lời của agent"}, MASK)
+    refused_unchanged(item, result, head, "người gõ")
+    assert item.read("sources/3.md") is None
+
+
+def test_a_source_saved_before_any_work_item_cannot_be_written_again(declared_repo: Git) -> None:
+    item = started(declared_repo)
+    work.add_person_source(item, person("lời tôi"))
+    head = item.git.head("HEAD")
+    (item.draft / "work-item.md").write_bytes(valid_item().encode("utf-8"))
+    refused_unchanged(item, save_sources(item, {1: "agent"}, MASK), head, "người gõ")
+    # saving a work item that dropped the person's row is refused too, by both paths
+    refused_unchanged(item, save_sources(item, {}, MASK), head, "phải giữ dòng")
+    result = save_files(item, {"work-item.md": valid_item()}, "aw: lưu")
+    refused_unchanged(item, result, head, "phải giữ dòng")
+
+
+@pytest.mark.parametrize(
+    "rel", ["sources/2.md", "sources/02.md", "Sources/2.md", "sources/2.MD", "SOURCES/002.md", "./sources/2.md"]
+)
+def test_save_files_writes_no_source_under_any_spelling(declared_repo: Git, rel: str) -> None:
+    item = with_person_source(declared_repo)
+    head = item.git.head("HEAD")
+    result = save_files(item, {rel: "# Source 2\n\n## P1\n> agent\n"}, "aw: lưu")
+    assert not result.ok and item.git.head("HEAD") == head and tampered(item) == []
+    assert not save_json(item, rel, {}, "aw: lưu").ok
+
+
+@pytest.mark.parametrize(
+    "rows_text",
+    [
+        "",  # dropped
+        "| 2 | ticket | none | trusted | none |\n",
+        "| 2 | person | PROJ-1 | trusted | none |\n",
+        "| 2 | person | none | untrusted | none |\n",
+        "| 02 | person | none | trusted | none |\n",
+        PERSON_ROW + "| 2 | ticket | PROJ-1 | untrusted | none |\n",
+        PERSON_ROW + "| 02 | ticket | PROJ-1 | untrusted | none |\n",
+    ],
+)
+@pytest.mark.parametrize("path", ["save_files", "save_sources"])
+def test_the_person_row_is_kept(declared_repo: Git, path: str, rows_text: str) -> None:
+    item = with_person_source(declared_repo)
+    head = item.git.head("HEAD")
+    text = valid_item() + rows_text
+    if path == "save_files":
+        result = save_files(item, {"work-item.md": text}, "aw: lưu")
+    else:
+        (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+        result = save_sources(item, {3: "mới"}, MASK)
+    assert not result.ok and item.git.head("HEAD") == head and tampered(item) == []
+
+
+@pytest.mark.parametrize("kind", ["person", "Person", "PERSON", "`person`", "**person**", "pеrson"])
+@pytest.mark.parametrize("path", ["save_files", "save_sources"])
+def test_no_person_row_without_a_record(declared_repo: Git, path: str, kind: str) -> None:
+    item = with_person_source(declared_repo)
+    head = item.git.head("HEAD")
+    text = valid_item() + PERSON_ROW + "| 3 | %s | none | trusted | none |\n" % kind
+    if path == "save_files":
+        result = save_files(item, {"work-item.md": text}, "aw: lưu")
+    else:
+        (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+        result = save_sources(item, {3: "agent viết"}, MASK)
+    assert not result.ok and item.git.head("HEAD") == head and tampered(item) == []
+    assert item.read("sources/3.md") is None
+
+
+def test_a_hand_edited_person_source_stops_the_save(declared_repo: Git) -> None:
+    item = with_person_source(declared_repo)
+    head = item.git.head("HEAD")
+    (item.path / "sources" / "2.md").write_bytes(b"# Source 2\n\n## P1\n> agent\n")
+    result = save_files(item, {"work-item.md": valid_item() + PERSON_ROW}, "aw: lưu")
+    assert not result.ok and any("sources/2.md" in m for m in result.messages())
+    assert item.git.head("HEAD") == head
+
+
+def test_the_person_can_add_a_second_source(declared_repo: Git) -> None:
+    item = with_person_source(declared_repo)
+    assert work.add_person_source(item, person("thêm")) == 3
+    assert sorted(item.state().person_sources) == ["2", "3"] and tampered(item) == []
+
+
+@pytest.mark.parametrize("record", ['["1"]', '{"01": "x"}', '{"1": 5}', "null"])
+def test_a_broken_record_of_person_sources_is_a_refusal(declared_repo: Git, record: str) -> None:
+    item = started(declared_repo)
+    path = item.path / "state.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["person_sources"] = json.loads(record)
+    path.write_bytes(json.dumps(data).encode("utf-8"))
+    with pytest.raises(StateError):
+        item.state()
+
+
+# --- drafts, numbers, state, symlinks, long lines, secrets in names --------------------------------
+
+
+@pytest.mark.parametrize("saved", [False, True])
+def test_an_unreadable_draft_is_left_as_it_is(declared_repo: Git, saved: bool) -> None:
+    item = with_person_source(declared_repo) if saved else started(declared_repo)
+    item.draft.mkdir(parents=True, exist_ok=True)
+    (item.draft / "work-item.md").write_bytes(b"\xff\xfe nh\xe1p")
+    console = person("lời")
+    work.add_person_source(item, console)
+    assert (item.draft / "work-item.md").read_bytes() == b"\xff\xfe nh\xe1p"
+    assert any("giữ nguyên" in line for line in console.output)
+
+
+def test_a_huge_number_in_the_draft_is_not_counted(declared_repo: Git) -> None:
+    item = started(declared_repo)
+    huge = "9" * 5000
+    text = valid_item().replace("| 1 |", "| %s |" % huge) + "| 7 | ticket | P | untrusted | none |\n"
+    (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+    (item.draft / "sources").mkdir()
+    (item.draft / "sources" / ("9" * 200 + ".md")).write_bytes(b"x\n")
+    assert work.add_person_source(item, person("lời")) == 8
+
+
+@pytest.mark.parametrize("base", [5, ["a"], {"a": 1}, True, None, "", "main", "a\x00b", "-x"])
+def test_a_proposed_base_that_is_not_one_is_a_refusal(
+    declared_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], base: object
+) -> None:
+    item = started(declared_repo)
+    path = item.path / "state.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["proposed_base"] = base
+    path.write_bytes(json.dumps(data).encode("utf-8"))
+    monkeypatch.chdir(item.git.root)
+    console = FakeConsole([])
+    assert main(["source", "add", NAME], console) == 1
+    assert "proposed_base" in capsys.readouterr().err and console.output == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="cần quyền tạo symlink")
+def test_a_symlink_made_while_the_person_types_is_refused(declared_repo: Git, tmp_path: Path) -> None:
+    item = started(declared_repo)
+    head = item.git.head("HEAD")
+    outside = tmp_path / "ngoài"
+    outside.mkdir()
+
+    class Swap(FakeConsole):
+        def ask(self, prompt: str) -> str:
+            link = item.path / "sources"
+            if not link.is_symlink():
+                link.symlink_to(outside, target_is_directory=True)
+            return super().ask(prompt)
+
+    with pytest.raises(Refused, match="symlink"):
+        work.add_person_source(item, Swap(["lời", "."]))
+    assert list(outside.iterdir()) == [] and item.git.head("HEAD") == head
+
+
+@pytest.mark.parametrize(
+    "line, warned", [("a" * 4094, False), ("a" * 4095, True), ("ệ" * 1365, True)], ids=["dưới", "đủ", "nhiều-byte"]
+)
+def test_a_line_at_the_terminal_limit_is_warned_about(declared_repo: Git, line: str, warned: bool) -> None:
+    item = started(declared_repo)
+    console = person(line)
+    work.add_person_source(item, console)
+    assert any("4095" in said for said in console.output) is warned
+
+
+SECRET = "AKIA" + "Q7RT2MXWPLK3VN8D"
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["start", SECRET, "--target", "main"],
+        ["start", NAME, "--target", SECRET],
+        ["start", NAME, "--target=-" + SECRET],
+        ["source", "add", SECRET],
+        ["start", NAME, "--target", "main", SECRET],
+        [SECRET],
+    ],
+)
+def test_a_refusal_never_echoes_a_secret(
+    repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: List[str]
+) -> None:
+    monkeypatch.chdir(repo.root)
+    console = FakeConsole([])
+    assert main(argv, console) in (1, 2)
+    said = capsys.readouterr()
+    assert SECRET not in said.out + said.err + "".join(console.output)

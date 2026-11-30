@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 from aw.formats import ARTIFACT_FILES, SOURCE, WORK_ITEM, source_path, spec_for
 from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
 from aw.formats.schema import FieldSpec, FileSpec
+from aw.formats.work_item import SOURCE_COLUMNS
 from aw.git import Git, GitError
 from aw.markdown import lex_blocks
 from aw.secrets import SecretHit, mask_pii, scan_secrets
@@ -38,6 +39,11 @@ NOTICE_TEXT = "Đoạn này có secret nên máy đã bỏ cả đoạn. Hãy c�
 Masking = Tuple[bool, Sequence[str]]
 
 _SOURCE_FILE = re.compile(r"sources/([1-9][0-9]*)\.md")
+_ROW_NUMBER = re.compile(r"[1-9][0-9]{0,8}")
+_KINDS = ("ticket", "document", "person", "operate")  # spec SP3a §5.4
+_PERSON = "person"
+# the cells of a person's row after its number: Kind, Ref, Trust
+_PERSON_CELLS = (_PERSON, "none", "trusted")
 _TMP_SUFFIX = ".aw-tmp"
 
 
@@ -270,6 +276,50 @@ def _prepare(
     return doc, sorted(problems, key=lambda p: p.line)
 
 
+def _written_by_the_person(state: State, numbers: Sequence[int]) -> List[Problem]:
+    return [
+        Problem(source_path(n), 0, "nguồn %d là lời người gõ bằng `aw source add`; không ghi lại được" % n)
+        for n in numbers
+        if str(n) in state.person_sources
+    ]
+
+
+def _check_person(work: WorkDir, state: State, doc: Doc, adding: Optional[int]) -> List[Problem]:
+    """A person's words stay the person's (spec SP3a §5.4), in whatever way a work item is saved.
+
+    A row says `person` only for a source recorded by `aw source add` (`adding`: the one being recorded
+    now); each recorded source keeps its file as recorded and exactly one row `person`, `none`,
+    `trusted`. Kinds are a closed set and numbers have one spelling, so that no row can pass for either.
+    """
+    rel = WORK_ITEM_FILE
+    recorded = set(state.person_sources) | ({str(adding)} if adding is not None else set())
+    problems: List[Problem] = []
+    rows: Dict[str, Tuple[str, ...]] = {}
+    for row in doc.tables.get("Sources", []):
+        number, *cells = (row.get(column, "") for column in SOURCE_COLUMNS[:4])
+        if not _ROW_NUMBER.fullmatch(number) or number in rows:
+            problems.append(Problem(rel, 0, "cột `Source` phải là số nguyên từ 1, viết trơn, không trùng"))
+            continue
+        rows[number] = tuple(cells)
+        if cells[0] not in _KINDS:
+            known = ", ".join("`%s`" % kind for kind in _KINDS)
+            problems.append(Problem(rel, 0, "`Kind` của nguồn %s phải là một trong %s" % (number, known)))
+        elif cells[0] == _PERSON and number not in recorded:
+            problems.append(
+                Problem(rel, 0, "nguồn %s ghi `person` nhưng không do người gõ; chỉ `aw source add` tạo được" % number)
+            )
+    for number in sorted(recorded, key=int):
+        if rows.get(number) != _PERSON_CELLS:
+            problems.append(
+                Problem(rel, 0, "phải giữ dòng `| %s | person | none | trusted |` của lời người gõ" % number)
+            )
+    for number, recorded_digest in sorted(state.person_sources.items()):
+        saved = work.read(source_path(int(number)))
+        if saved is None or digest(saved) != recorded_digest:
+            problems.append(Problem(source_path(int(number)), 0, "lời người gõ đã bị sửa hay xoá; khôi phục nó trước"))
+    return problems
+
+
 # --- writing ---------------------------------------------------------------------------------------
 
 
@@ -360,6 +410,7 @@ def _save(
     message: str,
     built_from: Optional[Mapping[str, str]],
     drafts: Sequence[str],
+    person: Optional[int] = None,
 ) -> SaveResult:
     """Scan, write, record in `state.json`, commit. `outputs` are checked already and normalised."""
     secrets = [(rel, hit) for rel, text in sorted(outputs.items()) for hit in scan_secrets(text)]
@@ -373,6 +424,8 @@ def _save(
         state.files[rel] = digest(text)
     for doc in docs.values():
         _record_ids(doc, state)
+    if person is not None:
+        state.person_sources[str(person)] = digest(outputs[source_path(person)])
     for artifact in sorted({a for a in map(artifact_of, outputs) if a is not None}):
         entry: Dict[str, Any] = dict(state.artifacts.get(artifact, {}))
         entry["version"] = _version(texts, artifact)
@@ -446,6 +499,10 @@ def save_files(
         docs[rel] = doc
     if problems:
         return SaveResult(False, problems, [])
+    if WORK_ITEM_FILE in docs:
+        problems = _check_person(work, state, docs[WORK_ITEM_FILE], None)
+        if problems:
+            return SaveResult(False, problems, [])
     return _save(work, state, outputs, docs, message, built_from, sorted(drafts))
 
 
@@ -515,24 +572,49 @@ def save_sources(
     message: str = "aw: lưu nguồn",
     human_values: Optional[Mapping[str, str]] = None,
     built_from: Optional[Mapping[str, str]] = None,
-    item_text: Optional[str] = None,
-    source_only: bool = False,
 ) -> SaveResult:
     """Save source texts (number -> raw text) as `sources/<n>.md` together with `work-item.md`.
 
     Each block of a source becomes a paragraph `## P<m>` quoted verbatim. A block holding a secret
     becomes `> [redacted: secret]` as a whole and the work item gets a `NOTICE-n` for it; personal
     data is masked as `masking` (on/off, patterns) says. The work item is its draft if there is one,
-    else the saved file; all files are saved together or none.
-
-    `item_text`: the work item to save with them instead (the engine's own change of the saved one);
-    its draft is then left alone. `source_only`: for sources typed by a person while no work item is
-    saved yet: only they are saved, and a secret refuses the whole save, there being no place for a
-    `NOTICE`.
+    else the saved file; all files are saved together or none. A source the person typed is never
+    written here (`_check_person`).
     """
+    return _save_sources(work, drafts, masking, message, human_values, built_from)
+
+
+def save_person_source(
+    work: WorkDir, number: int, text: str, masking: Masking, message: str, item_text: Optional[str]
+) -> SaveResult:
+    """Save what a person typed as source `number` and record it as theirs; for `aw source add` only.
+
+    `item_text`: the saved work item with the row added, saved along (its draft is left alone). None
+    while no work item is saved: only the source is saved, and a secret refuses it, there being no
+    place for a `NOTICE`. An existing source is never written over.
+    """
+    return _save_sources(work, {number: text}, masking, message, None, None, item_text, person=number)
+
+
+def _save_sources(
+    work: WorkDir,
+    drafts: Mapping[int, str],
+    masking: Masking,
+    message: str,
+    human_values: Optional[Mapping[str, str]],
+    built_from: Optional[Mapping[str, str]],
+    item_text: Optional[str] = None,
+    person: Optional[int] = None,
+) -> SaveResult:
+    source_only = person is not None and item_text is None
     state, problems = _load_state(work)
     if state is None:
         return SaveResult(False, problems, [])
+    refused = _written_by_the_person(state, sorted(drafts))
+    if person is not None and (work.read(source_path(person)) is not None):
+        refused.append(Problem(source_path(person), 0, "nguồn %d đã có; không ghi đè" % person))
+    if refused:
+        return SaveResult(False, refused, [])
     used_drafts: List[str] = []
     draft = work.draft / WORK_ITEM_FILE
     if source_only:
@@ -604,9 +686,11 @@ def save_sources(
         doc, found = _prepare(work, state, rel, spec, text, human_values or {})
         problems += found
         docs[rel] = doc
+    if WORK_ITEM_FILE in docs:
+        problems += _check_person(work, state, docs[WORK_ITEM_FILE], person)
     if problems:
         return SaveResult(False, problems, [])
-    return _save(work, state, outputs, docs, message, built_from, used_drafts)
+    return _save(work, state, outputs, docs, message, built_from, used_drafts, person)
 
 
 def save_json(work: WorkDir, rel: str, obj: Any, message: str) -> SaveResult:
