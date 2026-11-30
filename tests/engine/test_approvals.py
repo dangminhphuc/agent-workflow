@@ -156,3 +156,10 @@ def test_broken_file_is_refused_and_not_overwritten(tmp_path: Path, content: byt
     with pytest.raises(Refused):
         approvals.append(path, make())
     assert path.read_bytes() == content
+
+
+def test_a_newer_reject_of_the_same_content_takes_the_approval_back() -> None:
+    approved = at(make(), "2026-11-30T10:00:00Z")
+    rejected = at(make("reject"), "2026-11-30T11:00:00Z")
+    assert approvals.valid([approved, rejected], "requirements", DIGEST) is None
+    assert approvals.in_force([approved, rejected], "requirements") is rejected

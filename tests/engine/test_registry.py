@@ -226,3 +226,65 @@ def test_no_finding_repeats_a_secret_of_a_hand_edited_file(tmp_path: Path) -> No
 def test_run_needs_a_phase(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         run("plan", "during", context(tmp_path))
+
+
+# --- fix round 1 -----------------------------------------------------------------------------------
+
+
+def test_inv_016_an_unknown_verdict_is_a_finding(tmp_path: Path) -> None:
+    from aw.checks.invariants import unresolved_passes
+
+    result = {"capabilities": [{"id": "CAP-plan-02", "verdict": "đạt", "pointers": ["src:1.1"]}]}
+    found = unresolved_passes(context(tmp_path), result, "judgements/plan-1.json")
+    assert codes(found) == ["INV-016"] and "`verdict`" in found[0].message
+
+
+def test_inv_017_a_moved_target_does_not_hide_a_commit(item: WorkDir) -> None:
+    git = item.git
+    main = git.head("main")
+    assert main is not None
+    (git.root / "src.py").write_bytes(b"x = 1\n")
+    git.commit(["src.py"], "agent tự commit mã")
+    git.run("update-ref", "refs/heads/main", "HEAD")  # the agent moves the target onto its commit
+    try:
+        blocking, _ = run("plan", "pre", build(item, CONTRACT))
+    finally:
+        git.run("update-ref", "refs/heads/main", main)
+        git.run("reset", "-q", "--hard", "HEAD~1")
+    assert "INV-017" in codes(blocking) and "src.py" in messages(blocking)
+
+
+def test_inv_017_reads_the_command_log(tmp_path: Path) -> None:
+    from aw.checks.invariants import inv_017
+
+    def log(text: str) -> List[str]:
+        ctx = context(tmp_path, {"evidence/commands.json": text})
+        return [f.message for f in inv_017(ctx, "plan") if f.path == "evidence/commands.json"]
+
+    assert log(json.dumps({"commands": [{"stage": "implement"}]})) == []
+    assert "nhật ký ghi 1 lệnh" in log(json.dumps({"commands": [{"stage": "require"}]}))[0]
+    assert "không đọc được" in log("{")[0]
+    assert "không đọc được" in log(json.dumps({"commands": "x"}))[0]
+
+
+def test_no_finding_path_repeats_a_secret(tmp_path: Path) -> None:
+    name = "password=" + "x9K!" + "mQ2#vL7p" + "Zt4$" + ".txt"
+    blocking, _ = run("plan", "pre", context(tmp_path, {name: "x\n"}))
+    assert "INV-015" in codes(blocking) and all("mQ2#" not in str(f) for f in blocking)
+
+
+def test_base_is_the_proposed_one_until_the_work_item_is_confirmed(item: WorkDir) -> None:
+    from aw.checks.plan import plan_03
+
+    path = item.path / "work-item.md"
+    saved = path.read_bytes()
+    other = "1" * 40
+    try:
+        path.write_bytes(saved.replace(("- Base: %s" % item.git.head("main")).encode(), ("- Base: " + other).encode()))
+        assert build(item, CONTRACT).base == item.git.head("main")
+        path.write_bytes(b"# Work item\n- Base: " + other.encode() + b"\n")  # malformed: its Base is not read
+        assert build(item, CONTRACT).base == item.git.head("main")
+    finally:
+        path.write_bytes(saved)
+    ctx = build(item, CONTRACT)
+    assert plan_03(ctx) != []  # not confirmed in this fixture: the proposed base is the one read

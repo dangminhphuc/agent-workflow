@@ -250,3 +250,10 @@ def test_inv_009_refactor_requirement_without_kind(tmp_path: Path) -> None:
     performance = req("- Durable: no", "- Kind: performance\n- Durable: no")
     assert codes(require.inv_009(context(tmp_path, {"work-item.md": refactor, "requirements.md": performance}))) == ["INV-009"]
     assert require.inv_009(context(tmp_path)) == []
+
+
+def test_require_10_abuse_case_must_be_exactly_yes_or_no(tmp_path: Path) -> None:
+    vague = ABUSE.replace("- Abuse case: yes", "- Abuse case: yes, có thể")
+    text = req("src:1.1, Q-1", "src:1.1, Q-1, Q-2", HIGH)
+    found = require.require_10(context(tmp_path, {"requirements.md": text, "open-questions.md": QUESTIONS + vague}))
+    assert "CAP-require-10" in codes(found) and any("`Abuse case`" in f.message for f in found)

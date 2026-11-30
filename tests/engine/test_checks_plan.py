@@ -184,8 +184,8 @@ def test_plan_06_marks_of_the_wrong_shape(tmp_path: Path) -> None:
 def test_plan_08_a_dropped_paragraph_without_notice(tmp_path: Path) -> None:
     found = plan.plan_08(context(tmp_path, {"sources/1.md": DROPPED}))
     assert codes(found) == ["CAP-plan-08"] and "không có `NOTICE`" in found[0].message
-    found = plan.plan_08(context(tmp_path, {"work-item.md": WORK_ITEM + NOTICE}))
-    assert codes(found) == ["CAP-plan-08"] and "không bị bỏ" in found[0].message
+    # a NOTICE over a paragraph that holds no secret (any more) is no finding: see the round-1 test below
+    assert plan.plan_08(context(tmp_path, {"work-item.md": WORK_ITEM + NOTICE})) == []
 
 
 # --- CAP-plan-07 -----------------------------------------------------------------------------------
@@ -214,3 +214,38 @@ def test_plan_07_without_declaration_is_a_finding(tmp_path: Path) -> None:
     ctx.declaration = None
     ctx.problems["declaration"] = "không có lời khai"
     assert "không có lời khai" in plan.plan_07(ctx)[0].message
+
+
+# --- fix round 1 -----------------------------------------------------------------------------------
+
+
+def test_plan_08_a_source_recorded_again_moves_its_secret_and_does_not_deadlock(tmp_path: Path) -> None:
+    from aw.checks import Context
+    from aw.secrets import DEFAULT_PII
+    from aw.state import State
+    from aw.store import WorkDir, save_sources
+
+    from .checks_data import CONTRACT, NAME
+
+    git = init_repo(tmp_path / "repo")
+    (git.root / "README.md").write_bytes(b"x\n")
+    git.commit(["README.md"], "init")
+    git.exclude(".aw/")
+    work = WorkDir(git, NAME)
+    work.draft.mkdir(parents=True)
+    (work.draft / "work-item.md").write_bytes(WORK_ITEM.encode("utf-8"))
+    secret = "password = " + "x9K!" + "mQ2#vL7p" + "Zt4$"
+    assert save_sources(work, {1: "A\n\n" + secret + "\n"}, (True, DEFAULT_PII)).ok
+    # recorded again with a paragraph more in front: the secret is now src:1.3
+    result = save_sources(work, {1: "B\n\nA\n\n" + secret + "\n"}, (True, DEFAULT_PII))
+    assert result.ok, result.messages()
+    item = work.read("work-item.md") or ""
+    assert "- Paragraph: src:1.2" in item and "- Paragraph: src:1.3" in item
+    ctx = Context(CONTRACT, git, work, loaded_declaration(), State.load(work.path), [], None)
+    assert plan.plan_08(ctx) == [] and plan.plan_06(ctx) == []
+
+
+def test_plan_04_the_same_source_in_two_rows(tmp_path: Path) -> None:
+    twice = WORK_ITEM + "| 1 | ticket | PROJ-42 | trusted | none |\n"
+    found = plan.plan_04(context(tmp_path, {"work-item.md": twice}))
+    assert codes(found) == ["CAP-plan-04"] and "hai dòng" in found[0].message

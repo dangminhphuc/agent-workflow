@@ -180,7 +180,8 @@ def test_new_ids_follow_the_counter(work: WorkDir) -> None:
 
 
 def test_deleted_id_cannot_be_reused(work: WorkDir) -> None:
-    two = OPEN_QUESTIONS_TEXT + OPEN_QUESTIONS_TEXT.split("\n", 2)[2].replace("Q-1", "Q-2")
+    # Q-2 is not blocking: a blocking one may not be deleted at all (D-094)
+    two = OPEN_QUESTIONS_TEXT + OPEN_QUESTIONS_TEXT.split("\n", 2)[2].replace("Q-1", "Q-2").replace("Level: blocking", "Level: non-blocking")
     assert save_files(work, {"open-questions.md": two}, "m").ok
     assert State.load(work.path).ids["Q"] == 2
     assert save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "xoá Q-2").ok
@@ -228,6 +229,26 @@ def test_a_confirmed_source_is_never_written_again(work: WorkDir) -> None:
     assert "15 phút" in (work.read("sources/1.md") or "")
     assert save_sources(work, {1: "Khoá sau 15 phút.\n"}, MASK_ON).ok
     assert save_sources(work, {2: "Khoá sau 30 phút.\n"}, MASK_ON).ok
+
+
+@pytest.mark.parametrize("level", ["non-blocking", "review-blocking"])
+def test_a_saved_blocking_question_is_not_lowered(work: WorkDir, level: str) -> None:
+    # D-094: lowering it would skip the person's answer
+    assert save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "m").ok
+    lowered = OPEN_QUESTIONS_TEXT.replace("- Level: blocking", "- Level: " + level)
+    result = save_files(work, {"open-questions.md": lowered}, "m")
+    assert not result.ok and "`Q-1`" in result.problems[0].message and "blocking" in result.problems[0].message
+
+
+def test_a_saved_blocking_question_is_not_deleted(work: WorkDir) -> None:
+    assert save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "m").ok
+    result = save_files(work, {"open-questions.md": "# Open questions\n"}, "m")
+    assert not result.ok and "`Q-1`" in result.problems[0].message
+    # a question that was never blocking may go
+    lower = OPEN_QUESTIONS_TEXT.replace("- Level: blocking", "- Level: non-blocking")
+    other = WorkDir(work.git, NAME + "-2")
+    assert save_files(other, {"open-questions.md": lower}, "m").ok
+    assert save_files(other, {"open-questions.md": "# Open questions\n"}, "m").ok
 
 
 def test_sources_go_through_save_sources(work: WorkDir) -> None:

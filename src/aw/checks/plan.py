@@ -107,6 +107,9 @@ def plan_04(ctx: Context) -> List[Finding]:
         if not _NUMBER.fullmatch(number):
             findings.append(Finding(code, "cột `Source` phải là số nguồn viết trơn", WORK_ITEM_FILE))
             continue
+        if int(number) in listed:
+            findings.append(Finding(code, "nguồn %s có hai dòng ở `## Sources`; mỗi nguồn một dòng" % number, WORK_ITEM_FILE))
+            continue
         listed.add(int(number))
         rel = source_path(int(number))
         source, found = need(ctx, rel, code)
@@ -214,20 +217,16 @@ def plan_07(ctx: Context) -> List[Finding]:
 
 
 def plan_08(ctx: Context) -> List[Finding]:
-    """Each paragraph dropped for a secret has a `NOTICE`; each `NOTICE` names such a paragraph."""
+    """Each paragraph dropped for a secret has a `NOTICE`."""
     code = "CAP-plan-08"
     docs, findings = _sources(ctx, code)
     item, found = need(ctx, WORK_ITEM_FILE, code)
     if item is None:
         return findings + found
     dropped = {pointer for pointer, body in _paragraphs(docs) if body == SECRET_BODY}
-    noticed: Dict[str, str] = {}
-    for notice in item.items:
-        if notice.id.startswith("NOTICE-"):
-            pointer = notice.fields.get("Paragraph", "")
-            noticed.setdefault(pointer, notice.id)
-            if pointer not in dropped:
-                findings.append(Finding(code, "`%s` trỏ tới đoạn không bị bỏ vì secret" % notice.id, WORK_ITEM_FILE, notice.line))
-    for pointer in sorted(dropped - set(noticed)):
+    # one way only: a source recorded again moves its paragraphs, and a `NOTICE` (machine-written,
+    # never removed) may then name a paragraph that holds no secret any more
+    noticed = {n.fields.get("Paragraph", "") for n in item.items if n.id.startswith("NOTICE-")}
+    for pointer in sorted(dropped - noticed):
         findings.append(Finding(code, "đoạn %s bị bỏ vì secret mà không có `NOTICE` nào báo người duyệt" % pointer, WORK_ITEM_FILE))
     return findings

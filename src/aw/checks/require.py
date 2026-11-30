@@ -244,6 +244,10 @@ def require_10(ctx: Context) -> List[Finding]:
     doc, findings = need(ctx, REQUIREMENTS_FILE, code)
     questions, found = need(ctx, QUESTIONS_FILE, code)
     findings += found
+    if questions is not None:
+        for q in _items(questions, "Q"):
+            if q.fields.get("Abuse case") not in ("yes", "no"):
+                findings.append(Finding(code, "`Abuse case` của `%s` phải đúng là `yes` hoặc `no`" % q.id, QUESTIONS_FILE, q.line))
     if doc is None or questions is None or effective_risk(doc) != "high":
         return findings
     abuse = [q for q in _items(questions, "Q") if q.fields.get("Abuse case") == "yes"]

@@ -160,7 +160,8 @@ def base_of(git: Git, value: Optional[str]) -> Tuple[Optional[str], Optional[str
 def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
     """The context of `work` as saved now. StateError when `state.json` cannot be read.
 
-    The base is the `Base` of the saved work item, else the proposed one in `state.json`. The
+    The base is the `Base` of the saved work item once its approval is in force, else the one
+    proposed in `state.json`. The
     declaration is the one at that base (spec SP3c §5.5); what cannot be read is in `problems`.
     """
     state = work.state()
@@ -169,9 +170,13 @@ def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
         ctx.records = approvals.load(work.path / APPROVALS_FILE)
     except Refused as e:
         ctx.problems["approvals"] = str(e)
-    item = ctx.parsed(WORK_ITEM_FILE).doc
-    written = item.head.get("Base") if item is not None else None
-    ctx.base, problem = base_of(work.git, written if written is not None else state.proposed_base)
+    # the Base the agent wrote counts once the person confirmed it; before that, the one `aw start`
+    # proposed (as `aw source add` reads the declaration). A malformed work item says nothing.
+    item = ctx.parsed(WORK_ITEM_FILE)
+    written = item.doc.head.get("Base") if item.doc is not None and item.error is None else None
+    if written is None or approval_problem(ctx, "work-item") is not None:
+        written = state.proposed_base
+    ctx.base, problem = base_of(work.git, written)
     if problem is not None:
         ctx.problems["base"] = problem
         return ctx  # no base, no declaration read at it

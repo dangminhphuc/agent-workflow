@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from aw import approvals
 from aw.console import Refused
-from aw.formats import ARTIFACT_FILES, SOURCE, WORK_ITEM, source_path, spec_for
+from aw.formats import ARTIFACT_FILES, OPEN_QUESTIONS, SOURCE, WORK_ITEM, source_path, spec_for
 from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.formats.work_item import MAX_SOURCE_NUMBER, SOURCE_COLUMNS, SOURCE_NUMBER
@@ -287,6 +287,30 @@ def _check_machine(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]
     return problems
 
 
+def _level_word(value: str) -> str:
+    return re.split(r"[\s,;:]", value.strip(), maxsplit=1)[0]
+
+
+def _kept_blocking(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]:
+    """D-094: a question saved as `blocking` stays, at `blocking`: `open-questions` has no approval,
+    so lowering it would skip the person's answer. Read by its first word, so that nothing that may
+    have been `blocking` slips through."""
+    if previous is None or doc.spec.kind != OPEN_QUESTIONS.kind:
+        return []
+    problems = []
+    for before in previous.items:
+        if _level_word(before.fields.get("Level", "")) != "blocking":
+            continue
+        now = doc.item(before.id)
+        if now is None:
+            problems.append(Problem(rel, 1, "`%s` đã lưu ở mức `blocking`: không xoá được, người phải trả lời nó" % before.id))
+        elif _level_word(now.fields.get("Level", "")) != "blocking":
+            problems.append(
+                Problem(rel, now.field_lines.get("Level", now.line), "`%s` đã lưu ở mức `blocking`: không hạ mức được" % before.id)
+            )
+    return problems
+
+
 def _saved_doc(work: WorkDir, rel: str, spec: FileSpec) -> Optional[Doc]:
     saved = work.read(rel)
     return parse(spec, saved, rel)[0] if saved is not None else None
@@ -530,7 +554,8 @@ def save_files(
             continue
         text = normalise_str(raw)
         doc, found = _prepare(work, state, rel, spec, text, human_values or {})
-        problems += found + _check_machine(doc, _saved_doc(work, rel, spec), rel)
+        saved_doc = _saved_doc(work, rel, spec)
+        problems += found + _check_machine(doc, saved_doc, rel) + _kept_blocking(doc, saved_doc, rel)
         outputs[rel] = text
         docs[rel] = doc
     if problems:

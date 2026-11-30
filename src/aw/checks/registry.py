@@ -188,10 +188,14 @@ def _call(code: str, fn: CheckFn, ctx: Context) -> List[Finding]:
         found = fn(ctx)
     except Exception as e:  # noqa: BLE001 — fail closed on whatever the input made the checker do
         return [Finding(code, "kiểm không chạy được (%s); sửa chỗ sai khuôn rồi chạy lại" % type(e).__name__)]
-    return [
-        replace(f, message="chỗ sai có chữ giống secret nên không in ra; xem file và dòng") if scan_secrets(f.message) else f
-        for f in found
-    ]
+    out = []
+    for f in found:
+        if scan_secrets(f.message):
+            f = replace(f, message="chỗ sai có chữ giống secret nên không in ra; xem file và dòng")
+        if f.path is not None and scan_secrets(f.path):
+            f = replace(f, path="(đường dẫn giống secret, không in ra)")
+        out.append(f)
+    return out
 
 
 def run(stage: str, phase: str, ctx: Context) -> Tuple[List[Finding], List[Finding]]:

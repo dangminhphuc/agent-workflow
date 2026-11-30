@@ -12,7 +12,6 @@ from aw.pointers import resolve, shown
 from aw.secrets import scan_secrets
 from aw.state import StateError
 from aw.store import tampered
-from aw.work import target_refs
 
 JUDGEMENT = re.compile(r"judgements/[^/]+\.json")
 _SHOWN_PATHS = 10
@@ -98,6 +97,9 @@ def unresolved_passes(ctx: Context, result: Any, path: Optional[str] = None) -> 
         if not isinstance(entry, Mapping) or not isinstance(entry.get("id"), str):
             findings.append(Finding("INV-016", "kết quả chấm có mục sai hình", path))
             continue
+        if entry.get("verdict") not in ("pass", "fail"):
+            findings.append(Finding("INV-016", "`%s` có `verdict` lạ: phải là `pass` hoặc `fail`" % shown(entry["id"]), path))
+            continue
         if entry.get("verdict") != "pass":
             continue
         name = shown(entry["id"])
@@ -150,16 +152,16 @@ def _outside(ctx: Context, paths: Sequence[str]) -> List[str]:
 
 
 def _fork(ctx: Context) -> Optional[str]:
-    """Where the work branch left its target."""
-    target = ctx.state.other.get("target")
-    if not isinstance(target, str):
+    """Where the work branch left its target: the parent of the commit of `aw start` (the first one
+    that added the work's `state.json`). Not the target's ref, which an agent can move."""
+    rel = ctx.work.rel + "/state.json"
+    added = ctx.git.run("log", "--format=%H", "--diff-filter=A", "--", ":(top,literal)" + rel).split()
+    if not added:
         return None
-    for ref in target_refs(ctx.git, target):
-        try:
-            return ctx.git.run("merge-base", "HEAD", ref).strip() or None
-        except GitError:
-            continue
-    return None
+    try:
+        return ctx.git.run("rev-parse", "--verify", "--quiet", added[-1] + "^1").strip() or None
+    except GitError:
+        return None
 
 
 def _listed(paths: Sequence[str]) -> str:
@@ -181,10 +183,11 @@ def inv_017(ctx: Context, stage: str) -> List[Finding]:
             else []
         )
     except GitError as e:
-        return [Finding("INV-017", "không đọc được git: %s" % e)]
+        dirty, fork, committed = [], "", []
+        findings.append(Finding("INV-017", "không đọc được git: %s" % e))
     if dirty:
         findings.append(Finding("INV-017", "stage `%s` chỉ được ghi thư mục việc; file đổi ngoài nó: %s" % (stage, _listed(dirty))))
-    if fork is None:
+    if fork is None and not findings:
         findings.append(Finding("INV-017", "không tìm được chỗ nhánh việc rẽ khỏi nhánh đích, nên không kiểm được commit"))
     if committed:
         findings.append(
