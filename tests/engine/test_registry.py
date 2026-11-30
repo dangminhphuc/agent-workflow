@@ -332,7 +332,7 @@ def test_inv_017_a_back_dated_state_json_merged_in_does_not_move_the_fork(item: 
         git.run("branch", "-q", "-D", "side")
 
 
-def test_inv_017_a_legitimate_merge_keeps_the_fork(item: WorkDir) -> None:
+def test_inv_017_a_merge_of_the_target_keeps_the_fork_and_reports_its_files(item: WorkDir) -> None:
     from aw.checks.invariants import _fork
 
     git = item.git
@@ -344,7 +344,42 @@ def test_inv_017_a_legitimate_merge_keeps_the_fork(item: WorkDir) -> None:
         git.commit(["notes.md"], "đích đi tiếp")
         git.run("checkout", "-q", "aw/" + NAME)
         git.run("merge", "-q", "--no-ff", "-m", "gộp đích", "other")
-        assert _fork(build(item, CONTRACT)) == fork
+        ctx = build(item, CONTRACT)
+        assert _fork(ctx) == fork
+        # what the target brought is counted as changed: `aw sync` (SP4c) must change how this is read
+        blocking, _ = run("plan", "pre", ctx)
+        assert "notes.md" in messages(blocking)
     finally:
         git.run("reset", "-q", "--hard", str(start))
         git.run("branch", "-q", "-D", "other")
+
+
+def test_inv_017_a_branch_from_the_fork_fast_forwarded_in_does_not_move_the_fork(item: WorkDir) -> None:
+    """Branch x from the fork, commit code (Q1), take the work's state.json (Q2), merge the work into x,
+    fast-forward the work to x: the first-parent line is M, Q2, Q1, fork."""
+    from aw.checks.invariants import _fork
+
+    git = item.git
+    start = git.head("HEAD")
+    fork = _fork(build(item, CONTRACT))
+    rel = item.rel + "/state.json"
+    adders = git.run("log", "--format=%H", "--diff-filter=A", "--", rel).split()
+    try:
+        git.run("checkout", "-q", "-b", "x", str(fork))
+        (git.root / "src.py").write_bytes(b"x = 1\n")
+        git.commit(["src.py"], "Q1")
+        git.run("checkout", "-q", str(start), "--", rel)
+        git.run("commit", "-q", "-m", "Q2")
+        git.run("merge", "-q", "--no-ff", "-m", "M", "aw/" + NAME)
+        git.run("checkout", "-q", "aw/" + NAME)
+        git.run("merge", "-q", "--ff-only", "x")
+        # path simplification alone would only see Q2 and miss the commit of `aw start`
+        plain = git.run("log", "--format=%H", "--diff-filter=A", "--", rel).split()
+        assert len(plain) == 1 and not set(adders) & set(plain)
+        ctx = build(item, CONTRACT)
+        assert _fork(ctx) == fork
+        blocking, _ = run("plan", "pre", ctx)
+        assert "src.py" in messages(blocking)
+    finally:
+        git.run("reset", "-q", "--hard", str(start))
+        git.run("branch", "-q", "-D", "x")

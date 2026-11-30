@@ -152,16 +152,26 @@ def _outside(ctx: Context, paths: Sequence[str]) -> List[str]:
 
 
 def _fork(ctx: Context) -> Optional[str]:
-    """Where the work branch left its target: the parent of the commit of `aw start` (the oldest one
-    on the first-parent line that added the work's `state.json`). Not the target's ref, which an agent
-    can move; not a side branch merged in, whose commits and dates an agent can make up."""
+    """Where the work branch left its target: the common ancestor of the parents of every commit
+    reachable from HEAD that added the work's `state.json` (`aw start` is one of them).
+
+    No commit is picked by its place in the history, which an agent shapes with ordinary commands
+    (a branch merged in, a fast-forward, dates): another adder can only move the fork older, so more
+    is reported, never less; `-m` counts a merge that adds it beside one parent. `--full-history`: path
+    simplification at a merge must not hide the side holding the real start. None when there is no such commit or no common ancestor (a root commit).
+    """
     rel = ctx.work.rel + "/state.json"
-    log = ("log", "--first-parent", "--topo-order", "--format=%H", "--diff-filter=A", "--", ":(top,literal)" + rel)
-    added = ctx.git.run(*log).split()
-    if not added:
+    log = ("log", "--full-history", "-m", "--format=%H %P", "--diff-filter=A", "HEAD", "--", ":(top,literal)" + rel)
+    parents: List[str] = []
+    for line in ctx.git.run(*log).splitlines():
+        _, *above = line.split()
+        if not above:
+            return None  # a root commit added it: nothing to diff from
+        parents += above
+    if not parents:
         return None
     try:
-        return ctx.git.run("rev-parse", "--verify", "--quiet", added[-1] + "^1").strip() or None
+        return ctx.git.run("merge-base", "--octopus", *sorted(set(parents))).strip() or None
     except GitError:
         return None
 
