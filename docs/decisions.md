@@ -1140,6 +1140,7 @@ Do lượt rà Task 6 của SP4a; người chưa xem từng điều.
 - Giá trị máy đọc trong lời khai chỉ ASCII in được; chỗ khác cấm ký tự vô hình và chữ phải sang trái.
 - `check --run` liệt kê đúng file sẽ xoá trước khi hỏi; không vào thư mục có `.git`; file tracked của submodule không xoá.
 - `approve declaration` hỏi `yes` một lần sau khi đã hiện mọi phần (spec 4a §7.5 ghi trước mỗi dấu).
+- Giới hạn nhận thêm: agent xoá tệp dấu mới hơn rồi commit thì dấu cũ có hiệu lực lại; chữ ký không đóng được. Giao SP4d.
 - Sửa spec 3c §5.2, §5.5 và spec 3a §5.7.
 
 ## Đang mở

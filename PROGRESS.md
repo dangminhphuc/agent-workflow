@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–4. Xong Task 5 và phần nới bộ quét D-090. Người chọn quét giá trị mặc định (D-091), sửa mã sau khi Task 6 commit. Bước tiếp theo: Task 6 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
+SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–4. Xong Task 5 và phần nới bộ quét D-090. Xong Task 6 (D-093; SP4d phải đóng đường xoá tệp dấu). D-092: agent tự quyết theo đề xuất. Đang rà bộ quét D-091. Bước tiếp theo: Task 7 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
 
 ## Dự án con
 
