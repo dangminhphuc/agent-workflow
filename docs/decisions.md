@@ -1156,6 +1156,16 @@ Do lượt rà Task 6 của SP4a; người chưa xem từng điều.
 - Giới hạn tạm chấp nhận (cùng loại 3a §5.7): agent sửa cả `state.json` cho khớp, viết lại lịch sử, hoặc ghi
   `.git/shallow`, `.git/info/grafts` thì che được. Lượt rà cuối SP4a xem lại.
 
+### D-096 — Agent tự quyết (D-092): chấm tay và chấm bằng lệnh (2026-11-30)
+- Kết quả chấm tay chỉ nhận khi chính engine đã ghi bước `session` cho đúng pass ở đúng phiên bản. Lệnh chấm đã cho phán
+  quyết ở phiên bản đó thì không mở phiên khác, kể cả khi lần chạy sau lỗi. Lỗi khi ghi một phán quyết thật không thành
+  `session`.
+- Còn một đường, giữ theo spec 4a §5.5 (lệnh lỗi → `session`): agent sửa artifact rồi giết lệnh chấm là ép được chấm
+  tay. Vì vậy lúc người duyệt, đã khai lệnh `Judge` mà kết quả là `manual` thì phải cảnh báo rõ (Task 10).
+- Lệnh `Judge` tách bằng cùng cách tách đã dùng khi duyệt lời khai (kiểu POSIX trên mọi hệ điều hành); trên Windows,
+  đường dẫn có `\` phải để trong nháy đơn. `by` có thêm giá trị `machine` cho pass cô lập tự đạt khi không có nguồn
+  `untrusted`.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
