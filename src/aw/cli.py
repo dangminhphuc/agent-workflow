@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 from typing import List, NoReturn, Optional
 
+from aw_compiler.streams import utf8_output
+
 from . import __version__, declaration, init, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
@@ -119,6 +121,7 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
 
 def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) -> int:
     """`console` is where the person's commands talk to them; only a test in this process replaces it."""
+    utf8_output()  # here, not only at the entry point: `main` is also called on its own
     console = TtyConsole() if console is None else console
     args = list(sys.argv[1:] if argv is None else argv)
     # refused before parsing: whatever follows the command, the answer is the same

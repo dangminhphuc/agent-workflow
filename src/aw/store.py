@@ -621,7 +621,10 @@ def _save_sources(
         item_text = ""  # no work item is read or written
     elif item_text is None:
         if draft.is_file():
-            item_text = normalise(draft.read_bytes())
+            try:
+                item_text = normalise(draft.read_bytes())
+            except UnicodeDecodeError:
+                return SaveResult(False, [Problem(WORK_ITEM_FILE, 0, "nháp không phải UTF-8")], [])
             used_drafts.append(WORK_ITEM_FILE)
         else:
             item_text = work.read(WORK_ITEM_FILE)

@@ -20,6 +20,7 @@ sys.path.insert(0, str(SRC))  # pack with the compiler of this checkout, not an 
 from aw.contract import ContractError, compile_contract  # noqa: E402
 from aw_compiler.cli import main as compiler_main  # noqa: E402
 from aw_compiler.contract import dump_json  # noqa: E402
+from aw_compiler.streams import utf8_output  # noqa: E402
 
 PACKAGES = ("aw", "aw_compiler")
 SHEBANG = b"#!/usr/bin/env python3\n"
@@ -58,9 +59,7 @@ def _archive(entries: Dict[str, bytes]) -> bytes:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    for stream in (sys.stdout, sys.stderr):
-        if isinstance(stream, io.TextIOWrapper):
-            stream.reconfigure(encoding="utf-8")
+    utf8_output()
     parser = argparse.ArgumentParser(prog="build.py", description="Dựng aw.pyz.")
     parser.add_argument("--out", default=str(ROOT / "dist" / "aw.pyz"), help="file ra (mặc định: dist/aw.pyz)")
     out = Path(parser.parse_args(argv).out)

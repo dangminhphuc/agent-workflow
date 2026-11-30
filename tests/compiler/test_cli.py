@@ -177,7 +177,7 @@ def test_default_root_and_module(minimal_root: Path) -> None:
         cwd=str(minimal_root.parent),
         env=env,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     assert proc.returncode == 0, proc.stderr
     assert (minimal_root / GEN).is_file()
@@ -187,7 +187,7 @@ def test_default_root_and_module(minimal_root: Path) -> None:
         cwd=str(minimal_root.parent),
         env=env,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     )
     assert proc.returncode == 1
     assert re.search(r"^interface/stages/00-start\.md:\d+: error S012: ", proc.stderr, re.M), proc.stderr

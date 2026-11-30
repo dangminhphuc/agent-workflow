@@ -370,13 +370,13 @@ def test_no_hook_runs(repo: Git, tmp_path: Path, configured: bool) -> None:
     else:
         trap_hooks(repo, ".git/hooks", marker)
     use_everything(repo, tmp_path / "wt")
-    assert not marker.exists(), marker.read_text()
+    assert not marker.exists(), marker.read_text(encoding="utf-8")
 
     put(repo, "control")
     plain_git(repo, "add", "control")
     plain_git(repo, "commit", "-q", "-m", "control")
     plain_git(repo, "worktree", "add", "-q", "-b", "control", str(tmp_path / "wt2"))
-    ran = set(marker.read_text().split())
+    ran = set(marker.read_text(encoding="utf-8").split())
     assert {"pre-commit", "prepare-commit-msg", "commit-msg", "post-commit", "post-checkout"} <= ran
 
 
@@ -540,7 +540,7 @@ def test_configured_hooks_do_not_run(repo: Git, tmp_path: Path, where: str) -> N
     key = "include.path" if where == "config" else "includeIf.onbranch:aw/x.path"
     repo.run("config", key, "hooks.cfg")
     use_everything(repo, tmp_path / "wt")
-    assert not marker.exists(), marker.read_text()
+    assert not marker.exists(), marker.read_text(encoding="utf-8")
 
     plain_git(repo, "config", "include.path", "hooks.cfg")
     plain_git(repo, "commit", "-q", "--allow-empty", "-m", "control")

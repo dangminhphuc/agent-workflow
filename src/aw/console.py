@@ -10,6 +10,9 @@ import sys
 from typing import Protocol
 
 
+NOT_UTF8 = "chữ gõ vào không phải UTF-8; chưa ghi gì"
+
+
 class Refused(Exception):
     """The command is not carried out; the message says why."""
 
@@ -22,7 +25,7 @@ class Console(Protocol):
         """Show `text`, ending the line."""
 
     def ask(self, prompt: str) -> str:
-        """Show `prompt` and read one line, without its line ending."""
+        """Show `prompt` and read one line, without its line ending; Refused if it is not UTF-8."""
 
 
 class TtyConsole:
@@ -41,7 +44,11 @@ class TtyConsole:
     def ask(self, prompt: str) -> str:
         sys.stdout.write(prompt)
         sys.stdout.flush()
-        line = sys.stdin.readline()
+        try:
+            line = sys.stdin.readline()
+            line.encode("utf-8")  # a stream may pass such bytes on as surrogates
+        except UnicodeError:
+            raise Refused(NOT_UTF8) from None
         if not line:
             raise Refused("đầu vào đã đóng, chưa nhận được câu trả lời")
         return line.rstrip("\r\n")

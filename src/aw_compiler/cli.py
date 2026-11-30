@@ -13,6 +13,7 @@ from .diagnostics import Diagnostic, format_diag, has_errors, sort_diags
 from .generated import render_overview
 from .load import GENERATED, load_interface
 from .model import Interface
+from .streams import utf8_output
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -56,6 +57,7 @@ def _write(path: Path, text: str) -> bool:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    utf8_output()
     args = _parser().parse_args(argv)
     root, iface, diags = _load(args.root)
     if args.command == "check":

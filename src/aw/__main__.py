@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-import io
 import sys
+
+from aw_compiler.streams import utf8_output
 
 MINIMUM = (3, 9)
 
 
 def run() -> int:
-    # a piped stream may take a locale encoding (Windows) that cannot hold Vietnamese
-    for stream in (sys.stdout, sys.stderr):
-        if isinstance(stream, io.TextIOWrapper):
-            stream.reconfigure(encoding="utf-8")
+    utf8_output()
     if sys.version_info < MINIMUM:
         print(
             "aw: cần Python %d.%d trở lên, đang chạy %d.%d. Cài Python mới hơn (https://www.python.org/downloads/)"

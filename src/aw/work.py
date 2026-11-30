@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set
 
 from aw import declaration
-from aw.console import Console, Refused, require_human
+from aw.console import NOT_UTF8, Console, Refused, require_human
 from aw.formats import SOURCE, WORK_ITEM, source_path
 from aw.formats.read import TODO, parse
 from aw.formats.scaffold import skeleton
@@ -332,7 +332,7 @@ def _typed(console: Console) -> str:
         text = "\n".join(lines)
         text.encode("utf-8")
     except UnicodeError:
-        raise Refused("chữ gõ vào không phải UTF-8; chưa ghi gì") from None
+        raise Refused(NOT_UTF8) from None
     if not text.strip():
         raise Refused("nguồn rỗng; chưa ghi gì")
     return text
