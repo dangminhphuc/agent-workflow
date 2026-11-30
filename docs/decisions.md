@@ -1143,6 +1143,11 @@ Do lượt rà Task 6 của SP4a; người chưa xem từng điều.
 - Giới hạn nhận thêm: agent xoá tệp dấu mới hơn rồi commit thì dấu cũ có hiệu lực lại; chữ ký không đóng được. Giao SP4d.
 - Sửa spec 3c §5.2, §5.5 và spec 3a §5.7.
 
+### D-094 — Agent tự quyết (D-092): câu hỏi `blocking` không bị hạ mức (2026-11-30)
+- Do lượt rà Task 8 của SP4a: `open-questions` không có dấu duyệt nên agent hạ `blocking` thành mức khác là bỏ được cổng
+  trả lời. Đường lưu từ chối hạ mức hay xoá một `Q` đã lưu ở mức `blocking`. Cái giá: câu hỏi đặt quá mức thì người phải
+  trả lời, không rút được.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
