@@ -10,8 +10,8 @@ import pytest
 from aw.git import Git
 from aw.pointers import anchors, resolve, shown, slug, split_list
 
-from .checks_data import context, no_git_config
-from .conftest import init_repo
+from .checks_data import context
+from .conftest import init_repo, no_git_config
 
 APP = "".join("line %d\n" % n for n in range(1, 31))
 TEST = "def test_lock_after_five_failures():\n    pass\n"

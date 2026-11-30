@@ -18,7 +18,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       # one command per step: the Windows shell does not stop at the first failing line
       - run: pip install -r requirements-dev.txt -e .
-      - run: pytest
+      - run: pytest --durations=25
       - run: mypy
       - run: python -m aw_compiler check --root interface
       - run: python tools/build.py --out dist/aw.pyz

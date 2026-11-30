@@ -6,10 +6,8 @@ only through `ctx.git`, which tests that need git point at one shared repo per m
 
 from __future__ import annotations
 
-import os
-from contextlib import contextmanager
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence
 
 import pytest
 
@@ -173,19 +171,3 @@ def answer(ctx: Context, qid: str, value: str, at: str = "2026-11-30T10:00:00Z")
 
 def codes(findings: List[Finding]) -> List[str]:
     return [f.code for f in findings]
-
-
-@contextmanager
-def no_git_config(tmp: Path) -> Iterator[None]:
-    """No git call reads the user's config, hooks or global ignore file (as `conftest.isolated_git`)."""
-    with pytest.MonkeyPatch.context() as mp:
-        config = tmp / "gitconfig"
-        config.write_bytes(b"")
-        for name in list(os.environ):
-            if name.startswith("GIT_"):
-                mp.delenv(name)
-        for name in ("HOME", "USERPROFILE", "XDG_CONFIG_HOME"):
-            mp.setenv(name, str(tmp))
-        mp.setenv("GIT_CONFIG_GLOBAL", str(config))
-        mp.setenv("GIT_CONFIG_NOSYSTEM", "1")
-        yield

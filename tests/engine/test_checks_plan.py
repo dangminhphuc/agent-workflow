@@ -10,8 +10,8 @@ import pytest
 from aw.checks import plan
 from aw.git import Git
 
-from .checks_data import SOURCE_1, WORK_ITEM, approve, codes, context, loaded_declaration, no_git_config
-from .conftest import init_repo
+from .checks_data import SOURCE_1, WORK_ITEM, approve, codes, context, loaded_declaration
+from .conftest import init_repo, no_git_config
 
 NOTICE = "\n## NOTICE-1\n- Paragraph: src:1.2\n\nĐoạn này có secret nên máy đã bỏ cả đoạn.\n"
 DROPPED = SOURCE_1.replace("> Tài khoản quản trị không bị khoá.", "> [redacted: secret]")

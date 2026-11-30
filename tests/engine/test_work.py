@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ from aw.state import StateError
 from aw.store import SaveResult, WorkDir, save_files, save_json, save_sources, tampered
 from aw.text import digest
 
-from .conftest import FakeConsole, declaration_text, init_repo, write_declaration
+from .conftest import FakeConsole, copy_repo_from, declaration_text, init_repo, no_git_config, write_declaration
 
 NAME = "2026-11-30-khoa-tai-khoan"
 PHONE = "0912345678"
@@ -505,6 +506,38 @@ def with_person_source(git: Git) -> WorkDir:
     return item
 
 
+@pytest.fixture(scope="module")
+def sourced_template(declared_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The directory holding `repo` and `repo.aw` after `with_person_source`. No test works in it."""
+    tmp = tmp_path_factory.mktemp("sourced-template")
+    with no_git_config(tmp):
+        with_person_source(copy_repo_from(declared_template, tmp / "repo"))
+    return tmp
+
+
+@pytest.fixture
+def sourced(sourced_template: Path, tmp_path: Path) -> WorkDir:
+    """A copy of what `with_person_source(declared_repo)` makes, without running git for it again.
+
+    It lives where `declared_repo` would: a test asks for one of the two.
+    """
+    return copy_work(sourced_template, tmp_path)
+
+
+def copy_work(source: Path, dest: Path) -> WorkDir:
+    """Copy `repo` and the worktree of the work `NAME`, and point the two at each other again."""
+    for name in ("repo", "repo.aw"):
+        shutil.copytree(source / name, dest / name, symlinks=True)
+    tree = (dest / "repo.aw" / NAME).resolve()
+    admin = (dest / "repo" / ".git" / "worktrees" / NAME).resolve()
+    # the only absolute paths of a linked worktree (gitrepository-layout(5)); both exist already
+    for link, text in ((tree / ".git", "gitdir: %s\n" % admin.as_posix()), (admin / "gitdir", "%s/.git\n" % tree.as_posix())):
+        assert link.is_file(), link
+        link.unlink()  # git on Windows hides the `.git` file, and a hidden file cannot be opened for writing
+        link.write_bytes(text.encode("utf-8"))
+    return work.current(Git(tree))
+
+
 def refused_unchanged(item: WorkDir, result: SaveResult, head: Optional[str], match: str) -> None:
     assert not result.ok and any(match in m for m in result.messages()), result.messages()
     assert item.git.head("HEAD") == head and tampered(item) == []
@@ -520,8 +553,8 @@ def test_the_person_path_records_number_and_digest(declared_repo: Git) -> None:
     assert item.state().person_sources == {"2": digest(text)}
 
 
-def test_a_recorded_source_cannot_be_written_again(declared_repo: Git) -> None:
-    item = with_person_source(declared_repo)
+def test_a_recorded_source_cannot_be_written_again(sourced: WorkDir) -> None:
+    item = sourced
     head = item.git.head("HEAD")
     result = save_sources(item, {2: "lời của agent"}, MASK)
     refused_unchanged(item, result, head, "người gõ")
@@ -545,8 +578,8 @@ def test_a_source_saved_before_any_work_item_cannot_be_written_again(declared_re
 @pytest.mark.parametrize(
     "rel", ["sources/2.md", "sources/02.md", "Sources/2.md", "sources/2.MD", "SOURCES/002.md", "./sources/2.md"]
 )
-def test_save_files_writes_no_source_under_any_spelling(declared_repo: Git, rel: str) -> None:
-    item = with_person_source(declared_repo)
+def test_save_files_writes_no_source_under_any_spelling(sourced: WorkDir, rel: str) -> None:
+    item = sourced
     head = item.git.head("HEAD")
     result = save_files(item, {rel: "# Source 2\n\n## P1\n> agent\n"}, "aw: lưu")
     assert not result.ok and item.git.head("HEAD") == head and tampered(item) == []
@@ -566,8 +599,8 @@ def test_save_files_writes_no_source_under_any_spelling(declared_repo: Git, rel:
     ],
 )
 @pytest.mark.parametrize("path", ["save_files", "save_sources"])
-def test_the_person_row_is_kept(declared_repo: Git, path: str, rows_text: str) -> None:
-    item = with_person_source(declared_repo)
+def test_the_person_row_is_kept(sourced: WorkDir, path: str, rows_text: str) -> None:
+    item = sourced
     head = item.git.head("HEAD")
     text = valid_item() + rows_text
     if path == "save_files":
@@ -580,8 +613,8 @@ def test_the_person_row_is_kept(declared_repo: Git, path: str, rows_text: str) -
 
 @pytest.mark.parametrize("kind", ["person", "Person", "PERSON", "`person`", "**person**", "pеrson"])
 @pytest.mark.parametrize("path", ["save_files", "save_sources"])
-def test_no_person_row_without_a_record(declared_repo: Git, path: str, kind: str) -> None:
-    item = with_person_source(declared_repo)
+def test_no_person_row_without_a_record(sourced: WorkDir, path: str, kind: str) -> None:
+    item = sourced
     head = item.git.head("HEAD")
     text = valid_item() + PERSON_ROW + "| 3 | %s | none | trusted | none |\n" % kind
     if path == "save_files":
@@ -593,8 +626,8 @@ def test_no_person_row_without_a_record(declared_repo: Git, path: str, kind: str
     assert item.read("sources/3.md") is None
 
 
-def test_a_hand_edited_person_source_stops_the_save(declared_repo: Git) -> None:
-    item = with_person_source(declared_repo)
+def test_a_hand_edited_person_source_stops_the_save(sourced: WorkDir) -> None:
+    item = sourced
     head = item.git.head("HEAD")
     (item.path / "sources" / "2.md").write_bytes(b"# Source 2\n\n## P1\n> agent\n")
     result = save_files(item, {"work-item.md": valid_item() + PERSON_ROW}, "aw: lưu")
@@ -602,8 +635,8 @@ def test_a_hand_edited_person_source_stops_the_save(declared_repo: Git) -> None:
     assert item.git.head("HEAD") == head
 
 
-def test_the_person_can_add_a_second_source(declared_repo: Git) -> None:
-    item = with_person_source(declared_repo)
+def test_the_person_can_add_a_second_source(sourced: WorkDir) -> None:
+    item = sourced
     assert work.add_person_source(item, person("thêm")) == 3
     assert sorted(item.state().person_sources) == ["2", "3"] and tampered(item) == []
 
@@ -623,8 +656,8 @@ def test_a_broken_record_of_person_sources_is_a_refusal(declared_repo: Git, reco
 
 
 @pytest.mark.parametrize("saved", [False, True])
-def test_an_unreadable_draft_is_left_as_it_is(declared_repo: Git, saved: bool) -> None:
-    item = with_person_source(declared_repo) if saved else started(declared_repo)
+def test_an_unreadable_draft_is_left_as_it_is(request: pytest.FixtureRequest, saved: bool) -> None:
+    item: WorkDir = request.getfixturevalue("sourced") if saved else started(request.getfixturevalue("declared_repo"))
     item.draft.mkdir(parents=True, exist_ok=True)
     (item.draft / "work-item.md").write_bytes(b"\xff\xfe nh\xe1p")
     console = person("lời")
@@ -730,8 +763,8 @@ def test_a_refusal_never_echoes_a_secret(
     ],
 )
 @pytest.mark.parametrize("path", ["save_files", "save_sources"])
-def test_no_row_replaces_the_words_of_a_person(declared_repo: Git, path: str, row: str) -> None:
-    item = with_person_source(declared_repo)
+def test_no_row_replaces_the_words_of_a_person(sourced: WorkDir, path: str, row: str) -> None:
+    item = sourced
     head = item.git.head("HEAD")
     text = valid_item() + PERSON_ROW + row
     if path == "save_files":
@@ -743,8 +776,8 @@ def test_no_row_replaces_the_words_of_a_person(declared_repo: Git, path: str, ro
 
 
 @pytest.mark.parametrize("path", ["save_files", "save_sources"])
-def test_a_person_row_replaces_nothing(declared_repo: Git, path: str) -> None:
-    item = with_person_source(declared_repo)
+def test_a_person_row_replaces_nothing(sourced: WorkDir, path: str) -> None:
+    item = sourced
     head = item.git.head("HEAD")
     text = valid_item() + "| 2 | person | none | trusted | 1 |\n"
     if path == "save_files":
@@ -755,8 +788,8 @@ def test_a_person_row_replaces_nothing(declared_repo: Git, path: str) -> None:
     refused_unchanged(item, result, head, "phải giữ dòng")
 
 
-def test_a_source_that_is_not_a_persons_can_be_replaced(declared_repo: Git) -> None:
-    item = with_person_source(declared_repo)
+def test_a_source_that_is_not_a_persons_can_be_replaced(sourced: WorkDir) -> None:
+    item = sourced
     text = valid_item() + PERSON_ROW + "| 3 | ticket | PROJ-1 | untrusted | 1 |\n"
     (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
     assert save_sources(item, {3: "ticket mới"}, MASK).ok
@@ -810,8 +843,8 @@ def test_a_source_number_out_of_range_is_a_problem(declared_repo: Git, number: i
 
 
 @pytest.mark.parametrize("saved", [False, True])
-def test_a_huge_item_number_in_the_draft_is_no_traceback(declared_repo: Git, saved: bool) -> None:
-    item = with_person_source(declared_repo) if saved else started(declared_repo)
+def test_a_huge_item_number_in_the_draft_is_no_traceback(request: pytest.FixtureRequest, saved: bool) -> None:
+    item: WorkDir = request.getfixturevalue("sourced") if saved else started(request.getfixturevalue("declared_repo"))
     item.draft.mkdir(parents=True, exist_ok=True)
     notice = "\n## NOTICE-%s\n- Paragraph: src:1.1\n\nx\n" % ("9" * 5000)
     text = valid_item() + (PERSON_ROW if saved else "") + notice

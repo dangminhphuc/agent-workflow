@@ -17,8 +17,8 @@ from aw.git import Git
 from aw.secrets import DEFAULT_PII
 from aw.store import WorkDir, save_sources
 
-from .checks_data import CONTRACT, NAME, WORK_ITEM, codes, context, no_git_config
-from .conftest import FakeConsole, declaration_text, init_repo, write_declaration
+from .checks_data import CONTRACT, NAME, WORK_ITEM, codes, context
+from .conftest import FakeConsole, declaration_text, init_repo, no_git_config, write_declaration
 
 
 def capability_codes(contract: Contract, judged_by: str) -> Set[str]:

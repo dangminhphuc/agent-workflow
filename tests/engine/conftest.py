@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import shutil
+from contextlib import contextmanager
 from pathlib import Path
-from typing import List
+from typing import Iterator, List
 
 import pytest
 
@@ -14,20 +16,27 @@ from aw.formats.declaration import LIMITS, SECTIONS
 from aw.git import Git
 
 
+@contextmanager
+def no_git_config(tmp: Path) -> Iterator[None]:
+    """No git call reads or writes the user's git config, hooks or global ignore file; `tmp` stands in for home."""
+    with pytest.MonkeyPatch.context() as mp:
+        config = tmp / "gitconfig"
+        config.write_bytes(b"")
+        for name in list(os.environ):
+            if name.startswith("GIT_"):
+                mp.delenv(name)
+        for name in ("HOME", "USERPROFILE", "XDG_CONFIG_HOME"):
+            mp.setenv(name, str(tmp))
+        mp.setenv("GIT_CONFIG_GLOBAL", str(config))
+        mp.setenv("GIT_CONFIG_NOSYSTEM", "1")
+        yield
+
+
 @pytest.fixture(autouse=True)
-def isolated_git(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> None:
-    """No test reads or writes the user's git config, hooks or global ignore file."""
-    home = tmp_path_factory.mktemp("home")
-    config = home / "gitconfig"
-    config.write_bytes(b"")
-    for name in list(os.environ):
-        if name.startswith("GIT_"):
-            monkeypatch.delenv(name)
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("USERPROFILE", str(home))
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(home))
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+def isolated_git(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Every test runs under `no_git_config`."""
+    with no_git_config(tmp_path_factory.mktemp("home")):
+        yield
 
 
 def init_repo(path: Path) -> Git:
@@ -41,12 +50,33 @@ def init_repo(path: Path) -> Git:
     return git
 
 
+def copy_repo_from(template: Path, dest: Path) -> Git:
+    """A private copy of a template repo (one without linked worktrees: those hold absolute paths).
+
+    Starting git is slow, on Windows most of all: building a repo once and copying it saves the calls.
+    """
+    shutil.copytree(template, dest, symlinks=True)
+    return Git(dest)
+
+
+@pytest.fixture(scope="session")
+def repo_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """What `repo` is a copy of. No test works in it."""
+    tmp = tmp_path_factory.mktemp("repo-template")
+    with no_git_config(tmp):
+        git = init_repo(tmp / "repo")
+        (git.root / "README.md").write_bytes(b"repo\n")
+        git.commit(["README.md"], "init")
+    # git never runs them; fewer files to copy
+    for sample in (git.root / ".git" / "hooks").glob("*.sample"):
+        sample.unlink()
+    return git.root
+
+
 @pytest.fixture
-def repo(tmp_path: Path) -> Git:
-    git = init_repo(tmp_path / "repo")
-    (git.root / "README.md").write_bytes(b"repo\n")
-    git.commit(["README.md"], "init")
-    return git
+def repo(repo_template: Path, tmp_path: Path) -> Git:
+    """A repo of its own with one commit on `main`: `README.md`."""
+    return copy_repo_from(repo_template, tmp_path / "repo")
 
 
 class FakeConsole:
@@ -105,9 +135,21 @@ def write_declaration(git: Git, text: str) -> None:
     path.write_bytes(text.encode("utf-8"))
 
 
+@pytest.fixture(scope="session")
+def declared_template(repo_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """What `declared_repo` is a copy of. No test works in it."""
+    tmp = tmp_path_factory.mktemp("declared-template")
+    with no_git_config(tmp):
+        git = copy_repo_from(repo_template, tmp / "repo")
+        write_declaration(git, declaration_text())
+        approve(FakeConsole(["yes"]), git)
+    return git.root
+
+
 @pytest.fixture
-def declared_repo(repo: Git) -> Git:
-    """`repo` with a valid declaration, every part approved and committed."""
-    write_declaration(repo, declaration_text())
-    approve(FakeConsole(["yes"]), repo)
-    return repo
+def declared_repo(declared_template: Path, tmp_path: Path) -> Git:
+    """A repo as `repo`, plus a valid declaration, every part approved and committed.
+
+    It lives where `repo` would: a test asks for one of the two.
+    """
+    return copy_repo_from(declared_template, tmp_path / "repo")
