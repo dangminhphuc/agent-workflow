@@ -18,7 +18,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       # one command per step: the Windows shell does not stop at the first failing line
       - run: pip install -r requirements-dev.txt -e .
-      - run: pytest --durations=25
+      # the end-to-end scenarios run below, against the .pyz built in this job
+      - run: pytest --durations=25 --ignore=tests/engine/test_e2e.py
       - run: mypy
       - run: python -m aw_compiler check --root interface
       - run: python tools/build.py --out dist/aw.pyz
@@ -26,3 +27,7 @@ jobs:
       - name: two builds give the same sha256
         run: python -c "import hashlib, pathlib, sys; h = [hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in ('dist/aw.pyz', 'dist/again.pyz')]; print(*h); sys.exit(h[0] != h[1])"
       - run: python -I -S dist/aw.pyz --version
+      - name: end-to-end scenarios against the built .pyz
+        run: pytest tests/engine/test_e2e.py --durations=12
+        env:
+          AW_PYZ: dist/aw.pyz

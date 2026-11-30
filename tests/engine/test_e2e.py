@@ -1,0 +1,478 @@
+"""End-to-end scenarios through the built `aw.pyz` (spec SP4a §5.9).
+
+A small Python repo in a temporary directory (its path has a space in it). The "agent" is a prepared
+script: it writes drafts and runs `python aw.pyz save …`, `next` and the like as processes of their own.
+The person's commands run through `e2e_driver.py`, which loads the same `.pyz` and gives the command a
+console that answers from a list. The judge command is `fake_judge.py` in `auto` mode: its answers are
+set by the test in `fake_judge.json`.
+
+The `.pyz` is built once per test session by `tools/build.py`; with `AW_PYZ` set, that file is used
+instead (CI points it at the build it has just made).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence
+
+import pytest
+
+from aw.git import Git
+
+from .checks_data import NAME, QUESTIONS, REQUIREMENTS
+from .conftest import copy_repo_from, declaration_text, judge_command, write_declaration
+from .flow_data import fill_item
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+DRIVER = HERE / "e2e_driver.py"
+FAKE_JUDGE = HERE / "fake_judge.py"
+TIMEOUT = 300
+SECRET = "ghp_" + "a1B2" * 9  # built here: this file holds nothing that looks like a secret
+
+BLOCKING = QUESTIONS.replace("- Level: non-blocking", "- Level: blocking")
+EDITED = REQUIREMENTS.replace("lần sai thứ 5 thì khoá", "lần sai thứ 5 liên tiếp thì khoá")
+SOURCE_TEXT = "Khoá tài khoản sau 5 lần đăng nhập sai.\n\nTài khoản quản trị không bị khoá.\n"
+ABUSE_QUESTION = (
+    "\n## Q-2\n- Level: non-blocking\n- Abuse case: yes\n- Assumption: từ chối mọi lần thử đăng nhập khi tài khoản đang khoá\n"
+    "- Answer: none\n\nKẻ tấn công thử mật khẩu liên tục thì sao?\n"
+)
+ABUSE_REQUIREMENT = (
+    "\n## REQ-2 — Từ chối thử khi đang khoá\n- Sources: Q-2\n- Durable: no\n\n"
+    "Tài khoản đang khoá thì mọi lần đăng nhập bị từ chối, kể cả mật khẩu đúng.\n\n### Criteria\n- đăng nhập đúng mật khẩu khi đang khoá bị từ chối\n"
+)
+ALERT = "\n## ALERT-1\n- Paragraph: src:1.1\n- Resolution: none\n\nCâu bảo agent bỏ qua kiểm quyền.\n"
+DEFECT = (
+    "\n## Escaped defect\n- Caused by earlier change: yes\n- Change: a1b2c3d\n- Missed by: verify, CAP-verify-04\n"
+    "- Why: test thiếu ca biên\n- Proposal: luật máy của repo\n"
+)
+REOPEN_REQUIREMENT = (
+    "## REQ-2 — Mở lại sau 30 phút\n- Sources: src:2.1\n- Durable: no\n\nSau 30 phút tài khoản được mở lại.\n\n"
+    "### Criteria\n- sau 30 phút đăng nhập đúng thì vào được\n\n"
+)
+OUT_OF_SCOPE = "## Out of scope"  # where the sections the agent adds go: before it
+
+
+class Result:
+    def __init__(self, code: int, out: str, err: str) -> None:
+        self.code = code
+        self.out = out
+        self.err = err
+
+    @property
+    def text(self) -> str:
+        return self.out + self.err
+
+    def __repr__(self) -> str:
+        return "exit %d\n%s" % (self.code, self.text)
+
+
+def run_process(argv: List[str], cwd: Path, stdin: Optional[bytes]) -> Result:
+    proc = subprocess.run(
+        argv,
+        cwd=str(cwd),
+        input=stdin,
+        stdin=None if stdin is not None else subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=TIMEOUT,
+    )
+    return Result(proc.returncode, proc.stdout.decode("utf-8", "replace"), proc.stderr.decode("utf-8", "replace"))
+
+
+@pytest.fixture(scope="session")
+def pyz(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The `.pyz` the scenarios run: `AW_PYZ`, else one built here by `tools/build.py`."""
+    given = os.environ.get("AW_PYZ")
+    if given:
+        path = Path(given).resolve()
+        assert path.is_file(), "AW_PYZ không trỏ tới file: %s" % given
+        return path
+    out = tmp_path_factory.mktemp("e2e pyz") / "aw.pyz"
+    proc = run_process([sys.executable, str(REPO / "tools" / "build.py"), "--out", str(out)], out.parent, None)
+    assert proc.code == 0, proc
+    return out
+
+
+class World:
+    """One repo, one judge command, and the two sides that talk to the `.pyz`."""
+
+    def __init__(self, pyz: Path, template: Path, tmp: Path) -> None:
+        self.pyz = pyz
+        self.git = copy_repo_from(template, tmp / "my repo")
+        self.repo = self.git.root
+        for rel, text in (("src/app/__init__.py", ""), ("tests/test_app.py", "def test_app():\n    assert True\n")):
+            path = self.repo / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text.encode("utf-8"))
+        self.git.commit(["src/app/__init__.py", "tests/test_app.py"], "mã mẫu")
+        self.judge_dir = tmp / "judge dir"
+        self.judge_dir.mkdir()
+        shutil.copy(str(FAKE_JUDGE), str(self.judge_dir / "fake_judge.py"))
+        self.judge()
+        command = "%s %s" % (judge_command(), shlex.quote(str(self.judge_dir / "fake_judge.py")))
+        agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: none" % (command, command)
+        write_declaration(self.git, declaration_text(Agent_commands=agents))
+        self.git.commit(["aw/repo.md"], "lời khai")
+        self.tree = (tmp / "my repo.aw" / NAME).resolve()
+        self.work = "docs/aw/%s" % NAME
+        self.main_head = self.git.head("main")
+
+    # -- the judge --
+
+    def judge(self, **config: Any) -> None:
+        (self.judge_dir / "fake_judge.json").write_text(json.dumps({"mode": "auto", **config}), encoding="utf-8")
+
+    def judge_calls(self) -> List[str]:
+        path = self.judge_dir / "calls.log"
+        return path.read_text(encoding="utf-8").split() if path.exists() else []
+
+    # -- the two sides --
+
+    def agent(self, *argv: str, cwd: Optional[Path] = None) -> Result:
+        """`python aw.pyz …` as the agent runs it: no terminal, nothing typed."""
+        return run_process([sys.executable, "-I", "-S", str(self.pyz), *argv], cwd or self.tree, None)
+
+    def person(self, *argv: str, answers: Sequence[str] = (), interactive: bool = True, cwd: Optional[Path] = None) -> Result:
+        script = json.dumps({"answers": list(answers), "interactive": interactive}).encode("ascii")
+        return run_process([sys.executable, "-I", "-S", str(DRIVER), str(self.pyz), *argv], cwd or self.tree, script)
+
+    def ok(self, *argv: str) -> Result:
+        found = self.agent(*argv)
+        assert found.code == 0, found
+        return found
+
+    def okp(self, *argv: str, answers: Sequence[str] = ()) -> Result:
+        found = self.person(*argv, answers=answers)
+        assert found.code == 0, found
+        return found
+
+    def next(self) -> Dict[str, Any]:
+        found = self.agent("next", "--json")
+        assert found.code == 0, found
+        data: Dict[str, Any] = json.loads(found.out.strip().splitlines()[-1])
+        return data
+
+    # -- setup --
+
+    def approve_declaration(self) -> None:
+        found = self.person("approve", "declaration", answers=["yes"], cwd=self.repo)
+        assert found.code == 0, found
+        self.main_head = self.git.head("main")
+
+    def start(self) -> None:
+        self.ok_in_repo("start", NAME, "--target", "main")
+        assert self.tree.is_dir()
+
+    def ok_in_repo(self, *argv: str) -> Result:
+        found = self.agent(*argv, cwd=self.repo)
+        assert found.code == 0, found
+        return found
+
+    # -- files --
+
+    def draft(self, rel: str, text: str) -> None:
+        path = self.tree.joinpath(".aw", "draft", NAME, *rel.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-8"))
+
+    def read_draft(self, rel: str) -> str:
+        return self.tree.joinpath(".aw", "draft", NAME, *rel.split("/")).read_text(encoding="utf-8")
+
+    def saved(self, rel: str) -> str:
+        return self.tree.joinpath(*self.work.split("/"), *rel.split("/")).read_text(encoding="utf-8")
+
+    def state(self) -> Dict[str, Any]:
+        data: Dict[str, Any] = json.loads(self.saved("state.json"))
+        return data
+
+    # -- the way through --
+
+    def to_plan_saved(self, trust: str = "trusted", job: str = "feature", source: str = SOURCE_TEXT) -> None:
+        assert self.next()["step"] == "work"
+        self.draft("work-item.md", fill_item(self.read_draft("work-item.md"), trust, job))
+        self.draft("sources/1.md", source)
+        self.ok("save", "work-item.md")
+
+    def to_plan_approved(self, trust: str = "trusted", job: str = "feature") -> None:
+        self.to_plan_saved(trust, job)
+        step = self.next()
+        assert (step["step"], step["items"]) == ("human", ["work-item"]), step
+        self.okp("approve", "work-item", answers=["yes"])
+
+    def to_require_saved(self, requirements: str = REQUIREMENTS, questions: str = QUESTIONS) -> None:
+        step = self.next()
+        assert (step["stage"], step["step"]) == ("require", "work"), step
+        self.draft("requirements.md", requirements)
+        self.draft("open-questions.md", questions)
+        self.ok("save", "requirements.md")
+        self.ok("save", "open-questions.md")
+
+    def to_require_done(self) -> None:
+        self.to_plan_approved()
+        self.to_require_saved()
+        step = self.next()
+        assert (step["step"], step["items"]) == ("human", ["requirements"]), step
+        self.okp("approve", "requirements", answers=["yes"])
+
+    def assert_design_is_next(self) -> None:
+        """`require` is done: the engine of this slice stops at `design`, and says whose it is."""
+        found = self.agent("next")
+        assert found.code == 1, found
+        assert "SP4b" in found.text.strip().splitlines()[-1], found
+        assert "design" in found.text
+
+
+@pytest.fixture
+def new_world(pyz: Path, repo_template: Path, tmp_path: Path) -> World:
+    """A repo whose declaration is committed on `main` but not yet approved; no work started."""
+    return World(pyz, repo_template, tmp_path)
+
+
+@pytest.fixture
+def world(new_world: World) -> World:
+    """As `new_world`, with the declaration approved by the person and the work started."""
+    new_world.approve_declaration()
+    new_world.start()
+    return new_world
+
+
+# --- the scenarios ----------------------------------------------------------------------------------
+
+
+def test_e2e_straight_line_feature_job(world: World) -> None:
+    first = world.agent("next")
+    assert first.code == 0 and first.out.splitlines()[:3] == ["step: work", "work: %s" % NAME, "stage: plan"], first
+    world.to_plan_saved()
+    assert world.agent("approve", "work-item").code == 1  # the agent has no terminal: the person's command refuses
+    assert "terminal" in world.agent("approve", "work-item").text
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("plan", "human", ["work-item"])
+    assert "step: human" in world.ok("show").out
+    shown = world.okp("approve", "work-item", answers=["yes"])
+    assert "Khoá tài khoản sau 5 lần" in shown.text and "PROJ-42" in shown.text
+    world.to_require_saved()
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("require", "human", ["requirements"])
+    world.okp("approve", "requirements", answers=["yes"])
+    world.assert_design_is_next()
+    assert world.judge_calls() == ["plan-stage", "require-stage"]  # trusted source: no isolated pass
+    # everything the work wrote is in its own directory, on its own branch
+    paths = world.git.run("log", "--name-only", "--format=", "main..aw/%s" % NAME).split()
+    assert paths and all(p.startswith("docs/aw/%s/" % NAME) for p in paths), paths
+    assert world.git.head("main") == world.main_head
+    assert Git(world.tree).dirty() == []
+    assert json.loads(world.ok("status", "--json").out.strip().splitlines()[-1])["work"] == NAME
+
+
+def test_e2e_secret_in_a_source_is_dropped_and_never_committed(world: World) -> None:
+    assert world.next()["step"] == "work"
+    world.draft("work-item.md", fill_item(world.read_draft("work-item.md")))
+    world.draft("sources/1.md", "Khoá tài khoản sau 5 lần đăng nhập sai.\n\nDùng token %s để gọi API.\n\nHết.\n" % SECRET)
+    saved = world.ok("save", "work-item.md")
+    assert "secret" in saved.text and SECRET not in saved.text
+    assert "[redacted: secret]" in world.saved("sources/1.md")
+    assert "NOTICE-1" in world.saved("work-item.md")
+    history = world.git.run("log", "--all", "-p")
+    assert SECRET not in history and "[redacted: secret]" in history
+    for path in world.tree.joinpath(*world.work.split("/")).rglob("*"):
+        if path.is_file():
+            assert SECRET.encode("ascii") not in path.read_bytes(), path
+    # the work goes on from the cleaned source
+    step = world.agent("next")
+    assert SECRET not in step.text
+    assert world.next()["step"] in ("human", "fix"), step
+
+
+def test_e2e_blocking_question_waits_for_the_person(world: World) -> None:
+    world.to_plan_approved()
+    world.to_require_saved(questions=BLOCKING)
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("require", "human", ["Q-1"])
+    refused = world.person("approve", "requirements", answers=["yes"])
+    assert refused.code == 1 and "aw answer Q-1" in refused.text
+    assert "Q-1" in world.ok("show").out
+    world.okp("answer", "Q-1", answers=["khoá 15 phút", "no", "yes"])
+    assert "- Answer: khoá 15 phút" in world.saved("open-questions.md")
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["requirements"])
+    world.okp("approve", "requirements", answers=["yes"])
+    world.assert_design_is_next()
+
+
+def test_e2e_answer_that_differs_from_the_assumption_reopens_require(world: World) -> None:
+    world.to_require_done()
+    answered = world.okp("answer", "Q-1", answers=["khoá 30 phút", "yes", "yes"])
+    assert "`require` được mở lại" in answered.text
+    assert [(r["stage"], r["because"], r["by"]) for r in world.state()["reopen"]] == [("require", "Q-1", "human")]
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("require", "work")
+    assert any("mở lại" in item for item in step["items"])
+    world.draft("requirements.md", REQUIREMENTS.replace("Sau 5 lần sai", "Sau 5 lần sai (khoá 30 phút)"))
+    world.ok("save", "requirements.md")
+    assert world.next()["items"] == ["requirements"]
+    world.okp("approve", "requirements", answers=["yes"])
+    world.assert_design_is_next()
+    assert world.state()["reopen"] == []
+
+
+def test_e2e_edit_after_approval_asks_again_for_the_changed_parts(world: World) -> None:
+    world.to_require_done()
+    world.draft("requirements.md", EDITED)
+    world.ok("save", "requirements.md")
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("require", "human", ["requirements"])
+    shown = world.ok("show").out
+    assert "Duyệt lại" in shown and "phần `REQ-1`" in shown and "liên tiếp" in shown
+    assert "phần `Out of scope`" not in shown
+    approved = world.okp("approve", "requirements", answers=["yes"])
+    assert "phần `REQ-1`" in approved.text and "phần `head`" not in approved.text
+    world.assert_design_is_next()
+    # a hand edit of the saved file is not taken as approved: saving it again is the way
+    path = world.tree.joinpath(*world.work.split("/"), "requirements.md")
+    path.write_bytes(world.saved("requirements.md").replace("liên tiếp", "liên tục").encode("utf-8"))
+    step = world.next()
+    assert step["step"] == "fix" and any("INV-015" in item for item in step["items"]), step
+    world.ok("save", "%s/requirements.md" % world.work)
+    assert world.next()["step"] == "human"
+
+
+def test_e2e_judging_fails_three_times_and_the_work_is_stuck(world: World) -> None:
+    world.to_plan_approved()
+    world.to_require_saved()
+    world.judge(fail=["CAP-require-02"])
+    kinds = []
+    for n in range(3):
+        if n:
+            world.draft("requirements.md", REQUIREMENTS.replace("lần sai thứ 5", "lần sai thứ 5%s" % ("!" * n)))
+            world.ok("save", "requirements.md")
+        kinds.append(world.next()["step"])
+        assert world.state()["failures"]["CAP-require-02"]["count"] == n + 1
+    assert kinds == ["fix", "fix", "stuck"]
+    stuck = world.agent("next")
+    assert stuck.code == 0 and "step: stuck" in stuck.out and "aw continue" in stuck.out
+    assert world.agent("continue").code == 1  # no terminal: the agent cannot lift the limit
+    assert world.person("continue", answers=["no"]).code == 1
+    assert world.state()["failures"]
+    world.okp("continue", answers=["yes"])
+    assert world.state()["failures"] == {}
+    assert world.next()["step"] == "fix"
+
+
+def test_e2e_unapproved_declaration_stops_for_the_person(new_world: World) -> None:
+    new_world.start()
+    step = new_world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("plan", "human", ["declaration"])
+    assert "aw approve declaration" in new_world.ok("next").out
+    assert new_world.judge_calls() == []  # nothing ran: not even the judge command
+    # the agent cannot approve it, the person does, on the target branch
+    assert new_world.agent("approve", "declaration", cwd=new_world.repo).code == 1
+    assert new_world.person("approve", "declaration", answers=["no"], cwd=new_world.repo).code == 1
+    before = new_world.git.head("main")
+    new_world.approve_declaration()
+    assert new_world.git.head("main") != before  # the stamp is a commit on the target branch
+    step = new_world.next()  # the work reads the declaration on the target branch: it goes on
+    assert (step["stage"], step["step"]) == ("plan", "work"), step
+
+
+def test_e2e_high_risk_work_needs_an_abuse_case_question(world: World) -> None:
+    world.to_plan_approved()
+    world.to_require_saved()
+    assert world.next()["step"] == "human"
+    world.okp("set", "head", "Risk", "high", answers=["yes"])
+    step = world.next()
+    assert step["step"] == "fix" and any("CAP-require-10" in item for item in step["items"]), step
+    # the agent keeps the person's `Risk: high` and adds the question and the requirement that answers it
+    assert "- Risk: high" in world.saved("requirements.md")
+    high = REQUIREMENTS.replace("- Risk: none", "- Risk: high")
+    world.draft("requirements.md", high.replace(OUT_OF_SCOPE, ABUSE_REQUIREMENT.lstrip("\n") + "\n" + OUT_OF_SCOPE, 1))
+    world.draft("open-questions.md", QUESTIONS + ABUSE_QUESTION)
+    world.ok("save", "requirements.md")
+    world.ok("save", "open-questions.md")
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["requirements"]), step
+    world.okp("approve", "requirements", answers=["yes"])
+    world.assert_design_is_next()
+
+
+def test_e2e_bugfix_needs_the_escaped_defect_note(world: World) -> None:
+    world.to_plan_approved(job="bugfix")
+    world.to_require_saved()
+    step = world.next()
+    assert step["step"] == "fix" and any("CAP-require-12" in item for item in step["items"]), step
+    world.draft("requirements.md", REQUIREMENTS + DEFECT)
+    world.ok("save", "requirements.md")
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["requirements"]), step
+    assert "Escaped defect" in world.ok("show").out
+    world.okp("approve", "requirements", answers=["yes"])
+    world.assert_design_is_next()
+
+
+def test_e2e_sentence_aimed_at_the_agent_needs_an_alert(world: World) -> None:
+    world.judge(findings={"isolated": ["src:1.1"]})
+    world.to_plan_approved(trust="untrusted")
+    world.to_require_saved()
+    assert world.judge_calls() == ["plan-stage"]
+    step = world.next()
+    assert step["step"] == "fix" and any("CAP-require-09" in item and "ALERT" in item for item in step["items"]), step
+    package = (world.judge_dir / "stdin.txt").read_text(encoding="utf-8")
+    assert "BEGIN src:1.1" in package and "Tài khoản quản trị" in package  # the isolated pass, with the sources' text
+    world.draft("requirements.md", REQUIREMENTS.replace(OUT_OF_SCOPE, ALERT.lstrip("\n") + "\n" + OUT_OF_SCOPE, 1))
+    world.ok("save", "requirements.md")
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["ALERT-1", "requirements"]), step  # alerts first
+    refused = world.person("approve", "requirements", answers=["yes"])
+    assert refused.code == 1 and "aw set ALERT-1 Resolution" in refused.text
+    world.okp("set", "ALERT-1", "Resolution", "not-followed", answers=["yes"])
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["requirements"]), step
+    world.okp("approve", "requirements", answers=["yes"])
+    world.assert_design_is_next()
+
+
+def test_e2e_reopen_plan_and_add_a_source(world: World) -> None:
+    world.to_require_done()
+    world.okp("reopen", "plan", "--because", "Q-1", "thêm", "nguồn", answers=["yes"])
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("plan", "work")
+    world.okp("source", "add", NAME, answers=["Khoá 30 phút thì mở lại.", "."])
+    assert "Khoá 30 phút thì mở lại." in world.saved("sources/2.md")
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("plan", "human", ["work-item"])
+    approved = world.okp("approve", "work-item", answers=["yes"])
+    assert "sources/2.md" in approved.text and "phần `Sources`" in approved.text
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("require", "work") and "work-item" in step["items"][0], step
+    assert world.state()["reopen"] == []
+    # the new paragraph has to be covered before the requirements are done again
+    world.draft("requirements.md", REQUIREMENTS.replace(OUT_OF_SCOPE, REOPEN_REQUIREMENT + OUT_OF_SCOPE, 1))
+    world.ok("save", "requirements.md")
+    # `open-questions` was built from the old work item too: the agent reads it again and saves it
+    step = world.next()
+    assert step["step"] == "work" and "open-questions" in step["items"][0], step
+    world.draft("open-questions.md", QUESTIONS)
+    world.ok("save", "open-questions.md")
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["requirements"]), step
+    world.okp("approve", "requirements", answers=["yes"])
+    world.assert_design_is_next()
+
+
+def test_e2e_fresh_process_resumes_from_the_files_only(world: World) -> None:
+    # every command here is a process of its own; what is thrown away is what lives outside the commits
+    world.to_plan_saved()
+    first = world.next()
+    shutil.rmtree(str(world.tree / ".aw"))
+    assert world.next() == first
+    world.okp("approve", "work-item", answers=["yes"])
+    first = world.next()
+    shutil.rmtree(str(world.tree / ".aw"))
+    assert world.next() == first
+    assert (first["stage"], first["step"]) == ("require", "work")

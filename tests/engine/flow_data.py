@@ -67,6 +67,12 @@ class HookedConsole(FakeConsole):
         return self.answers.pop(0)
 
 
+def fill_item(text: str, trust: str = "trusted", job: str = "feature") -> str:
+    """The frame `aw next` leaves for `work-item.md`, with the job type and the one source filled in."""
+    text = re.sub(r"- Job type: .*", "- Job type: %s" % job, text)
+    return re.sub(r"\| TODO \| TODO \| TODO \| TODO \| TODO \|", "| 1 | ticket | PROJ-42 | %s | none |" % trust, text)
+
+
 class Flow:
     def __init__(self, repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
         self.repo = repo
@@ -118,9 +124,7 @@ class Flow:
         return self.work.draft.joinpath(*rel.split("/")).read_text(encoding="utf-8")
 
     def item_draft(self, trust: str = "trusted", job: str = "feature") -> str:
-        text = self.read_draft("work-item.md")
-        text = re.sub(r"- Job type: .*", "- Job type: %s" % job, text)
-        return re.sub(r"\| TODO \| TODO \| TODO \| TODO \| TODO \|", "| 1 | ticket | PROJ-42 | %s | none |" % trust, text)
+        return fill_item(self.read_draft("work-item.md"), trust, job)
 
     # -- the way through --
 
