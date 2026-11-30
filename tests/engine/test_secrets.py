@@ -214,6 +214,10 @@ FOUND: List[Tuple[str, str]] = [
     ("assignment", assign("password", " = ", 'get("X", default = "' + VALUE + '")')),
     ("assignment", assign("password", " = ", "get(x, fallback=('" + VALUE + "'))")),
     ("assignment", assign("password", " = ", 'get(x,default=b"' + VALUE + '")')),
+    *[
+        ("assignment", assign("password", " = ", 'get("X", ' + name + '="' + VALUE + '")'))
+        for name in ("DEFAULT", "Fallback", "default_value", "defaultValue", "DefaultValue")
+    ],
     # a prefixed token is found whatever the assignment rule says
     ("jwt", assign("token", "=", fake_jwt())),
     ("github", assign("token", "=", "get(" + fake_github())),
@@ -341,7 +345,12 @@ NOT_FOUND: List[str] = [
     "token" + ' = get(key) || "********"',
     "token" + ' = get(key, "aaaaaaaaaaaa")',
     "token" + ' = line.split(",").pop_value()',
-    "token" + ' = get(key, timeout=5, scope="short")',
+    "token" + ' = get(key, timeout=5, scope="repository.read")',
+    "password" + ' = get(x), host="db.example.com"',
+    *[
+        "token" + " = get(key, " + name + '="repository.read")'
+        for name in ("my_default", "defaults", "default_scope", "fallbacks")
+    ],
     "token" + ' = get(key, default="${DEFAULT_TOKEN}")',
     "token" + ' = get(key, x) if name == "Authorization" else y != "Authorization"',
     "token" + ' = for_each(x) if y == "Authorization" else None',

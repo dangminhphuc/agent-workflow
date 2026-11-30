@@ -143,10 +143,10 @@ _LITERAL = re.compile(
     r"|`[^`\\]*(?:\\.[^`\\]*)*(?:`|\\?$)"
     r"|(?:(?<![A-Za-z0-9_])|(?<=\b[rRbBuUfF])|(?<=\b[rRbBuUfF]{2}))'[^'\\]*(?:\\.[^'\\]*)*(?:'|\\?$)"
 )
-# what stands before a literal that is a fallback: a comma (and perhaps `name=`), `or`, `||`, `??`, then
-# opening brackets
+# what stands before a literal that is a fallback: a comma (and perhaps `default=` or its like), `or`,
+# `||`, `??`, then opening brackets
 _BEFORE_DEFAULT = re.compile(
-    r"(?:,(?:[ \t]{0,40}[A-Za-z_]\w{0,60}[ \t]{0,20}=)?|\|\||\?\?|(?<![\w.])or(?!\w))"
+    r"(?:,(?:[ \t]{0,40}(?i:default(?:_?value)?|fallback)[ \t]{0,20}=)?|\|\||\?\?|(?<![\w.])or(?!\w))"
     r"[ \t(\[{]{0,40}(?:[rRbBuUfF]{1,2})?(?:\"\"|'')?\Z"
 )
 _BACKSLASHES = re.compile(r"\\*")
