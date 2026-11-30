@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence
 
@@ -27,6 +27,7 @@ KINDS = ("approve", "confirm", "set", "reject")
 VALUE_KINDS = ("set", "confirm")  # kinds that may write † fields
 PROMPT = "Gõ yes để ghi dấu: "
 _KEYS = ("kind", "target", "digest", "parts", "by", "at", "note", "signature")
+_AT = ("%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%SZ")
 
 
 @dataclass
@@ -119,15 +120,36 @@ def record(
     parts: Optional[Mapping[str, str]] = None,
     note: Optional[str] = None,
     extra: Optional[Mapping[str, Any]] = None,
+    after: Optional[datetime] = None,
 ) -> Record:
-    """A record made now; only for the commands of a person, after `confirm`."""
+    """A record made now; only for the commands of a person, after `confirm`.
+
+    `after`: the time of the newest record it supersedes. The new one is later than that, even where
+    the clock of the machine that made the old one was ahead.
+    """
     if kind not in KINDS:
         raise ValueError("kind lạ: %s" % kind)
     extra = dict(extra or {})
     if set(extra) & set(_KEYS):
         raise ValueError("`extra` trùng tên trường của bản ghi")
-    at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(timezone.utc)
+    if after is not None and now <= after:
+        try:
+            now = after + timedelta(microseconds=1)
+        except OverflowError:
+            raise Refused("không ghi dấu: đã có bản ghi cho `%s` đề thời điểm không thể vượt qua" % target) from None
+    at = now.strftime(_AT[0])
     return Record(kind, target, digest, None if parts is None else dict(parts), dict(by), at, note, None, extra)
+
+
+def moment(at: str) -> Optional[datetime]:
+    """The time a record says it was made; None when it cannot be read."""
+    for form in _AT:
+        try:
+            return datetime.strptime(at, form).replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return None
 
 
 def stamp(

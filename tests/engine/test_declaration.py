@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import codecs
 import json
+import os
+import re
 import sys
+import unicodedata
 from pathlib import Path
 from typing import List
 
@@ -12,12 +16,14 @@ import pytest
 from aw import approvals, declaration
 from aw.cli import main
 from aw.console import Refused
-from aw.declaration import APPROVALS_DIR, Command, Declaration, approve, load_at, parse_declaration
+from aw.declaration import APPROVALS_DIR, Command, Declaration, approve, load_at, parse_declaration, part_digests
+from aw.formats import declaration as fmt
 from aw.formats.declaration import DECLARATION, DEFAULTS, INLINE_SUPPRESSIONS, SECTIONS
 from aw.formats.read import parse
 from aw.git import Git, GitError
+from aw.text import digest, normalise_str
 
-from .conftest import FakeConsole, declaration_text, write_declaration
+from .conftest import FakeConsole, declaration_text, init_repo, write_declaration
 
 ALL = ["head", *SECTIONS]
 
@@ -211,6 +217,74 @@ def test_characters_a_terminal_hides_are_refused(char: str) -> None:
     assert any("U+" in p for p in bad(text))
 
 
+UNSEEN = ["u034f", "u3164", "ufe0f", "u0336", "u2800", "u00a0", "u05d0", "u0627", "u2003", "u115f", "U000e0041"]
+
+
+@pytest.mark.parametrize("char", [codecs.decode("\\" + c, "unicode_escape") for c in UNSEEN])
+@pytest.mark.parametrize(
+    "section, body",
+    [
+        ("Conventions", "Đặt tên{c}rõ ràng"),
+        ("Sensitive_code", "- `src/a{c}b/**`"),
+        ("Extra_sources", "| Where | Purpose |\n|---|---|\n| wiki | tra{c}cứu |"),
+    ],
+)
+def test_unseen_characters_are_refused_with_their_line(char: str, section: str, body: str) -> None:
+    text = declaration_text(**{section: body.replace("{c}", char)})
+    line = next(n for n, row in enumerate(text.split("\n"), start=1) if char in row)
+    assert any(p.startswith("aw/repo.md:%d:" % line) and "U+%04X" % ord(char) in p for p in bad(text))
+
+
+def test_vietnamese_prose_passes() -> None:
+    prose = "Đặt tên rõ ràng — ưu tiên “dễ đọc” hơn ngắn; ≠, ≥, …\n\n" + unicodedata.normalize("NFD", "Quỹ dự phòng ở đây")
+    assert good(declaration_text(Conventions=prose, PII_masking="- Masking: off — dữ liệu giả, không có người thật"))
+
+
+@pytest.mark.parametrize(
+    "section, body",
+    [
+        ("Production_code", "- `src/mã/**`"),
+        ("Fence_files", "- cấu-hình.ini"),
+        ("Commands", "| Stage | Kind | Command | Report |\n|---|---|---|---|\n| implement | test | `chạy` | `r.xml` |\n| verify | e2e | `e` | none |"),
+        ("Commands", "| Stage | Kind | Command | Report |\n|---|---|---|---|\n| implement | test | `t` | `báo.xml` |\n| verify | e2e | `e` | none |"),
+        ("Commands", "| Stage | Kind | Command | Report |\n|---|---|---|---|\n| implement | test | `t\tx` | `r.xml` |\n| verify | e2e | `e` | none |"),
+        ("Agent_commands", "- Judge: `chấm`\n- Judge isolated: none\n- Review: none"),
+        ("Inline_suppressions", "- `bỏ qua`"),
+        ("PII_masking", "- Masking: on\n- `số [0-9]+`"),
+        ("Security_scans", "- Dependency reputation: on\n\n### Disabled groups\nnone\n\n### Added groups\n| Name | Command | Report |\n|---|---|---|\n| giấy | `l` | `l.sarif` |"),
+        ("Repository_rules", "| Name | Rule | Command |\n|---|---|---|\n| layers | không | `kiểm` |"),
+        ("Stage_documents", "| Stage | Path |\n|---|---|\n| design | `tài-liệu.md` |"),
+        ("Runbook", "| Action | When | Command | Target |\n|---|---|---|---|\n| lùi | lỗi | `lùi` | máy |"),
+    ],
+)
+def test_machine_read_values_are_printable_ascii(section: str, body: str) -> None:
+    problems = bad(declaration_text(**{section: body}))
+    assert any("ASCII" in p and re.match(r"aw/repo\.md:[1-9][0-9]*:", p) for p in problems), problems
+
+
+@pytest.mark.parametrize("pattern", ["src/[ab].py", "src/a?.py", "src/{a,b}/**", "a]", ".git/**", "x/.GIT/config"])
+def test_unsupported_patterns_are_refused(pattern: str) -> None:
+    bad(declaration_text(Sensitive_code="- `%s`" % pattern))
+
+
+@pytest.mark.parametrize(
+    "section, body",
+    [
+        ("Agent_commands", "- Judge: `a` `b`\n- Judge isolated: none\n- Review: none"),
+        ("Agent_commands", "- Judge: run `b`\n- Judge isolated: none\n- Review: none"),
+        ("Repository_rules", "| Name | Rule | Command |\n|---|---|---|\n| x | y | `a` && `b` |"),
+        ("Sensitive_code", "- `a/**` `b/**`"),
+        ("Inline_suppressions", "- `a` `b`"),
+    ],
+)
+def test_one_value_per_code_span(section: str, body: str) -> None:
+    bad(declaration_text(**{section: body}))
+
+
+def test_double_backticks_hold_one_value() -> None:
+    assert good(declaration_text(Inline_suppressions="- ``a`b``")).inline_suppressions() == ["a`b"]
+
+
 def test_secret_is_reported_without_its_value() -> None:
     text = declaration_text(Conventions="dùng %s\n\n## %s" % (fake_secret(), fake_secret()))
     problems = bad(text)
@@ -235,13 +309,11 @@ def test_first_approval_shows_and_stamps_every_part(repo: Git) -> None:
     for name in stamps(repo):
         data = json.loads((repo.root / APPROVALS_DIR / name).read_text(encoding="utf-8"))
         assert data["kind"] == "approve" and data["target"].startswith("declaration:")
-        assert data["digest"] == loaded.declaration.job.parts[data["target"][len("declaration:") :]]
+        assert data["digest"] == part_digests(loaded.declaration.job)[data["target"][len("declaration:") :]]
         assert name == declaration._record_name((repo.root / APPROVALS_DIR / name).read_text(encoding="utf-8"))
 
 
 def test_approval_on_a_repo_without_commits(tmp_path: Path) -> None:
-    from .conftest import init_repo
-
     git = init_repo(tmp_path / "new")
     write_declaration(git, declaration_text())
     approve(FakeConsole(["yes"]), git)
@@ -300,11 +372,7 @@ def test_return_to_an_earlier_approved_text_is_shown_again(declared_repo: Git) -
 
 def test_uncommitted_record_does_not_hide_a_part_from_the_person(declared_repo: Git) -> None:
     commit_declaration(declared_repo, limits("999"))  # then a record is planted, never committed
-    digest = good(limits("999")).job.parts["Limits"]
-    forged = approvals.text_of(
-        approvals.record("approve", "declaration:Limits", digest, {"name": "x", "email": "x@example.invalid"})
-    )
-    (declared_repo.root / APPROVALS_DIR / declaration._record_name(forged)).write_bytes(forged.encode("utf-8"))
+    plant(declared_repo, "Limits", digest_of(limits("999"), "Limits"))
     console = FakeConsole(["yes"])
     approve(console, declared_repo)
     assert shown_parts(console) == ["Limits"]
@@ -385,17 +453,199 @@ def test_crlf_at_base_keeps_the_approval(declared_repo: Git) -> None:
     assert load_at(declared_repo, "HEAD", []).unapproved_parts == []
 
 
+BY = {"name": "x", "email": "x@example.invalid"}
+
+
+def plant(git: Git, part: str, digest: str, at: str = "", kind: str = "approve") -> str:
+    """Write a record file by hand, as anyone working in the repo can; its path."""
+    record = approvals.record(kind, "declaration:" + part, digest, BY)
+    if at:
+        record.at = at
+    content = approvals.text_of(record)
+    rel = APPROVALS_DIR + "/" + declaration._record_name(content)
+    (git.root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (git.root / rel).write_bytes(content.encode("utf-8"))
+    return rel
+
+
+def digest_of(text: str, part: str) -> str:
+    return part_digests(parse(DECLARATION, text, "aw/repo.md")[0])[part]
+
+
 def test_record_of_another_part_or_a_renamed_file_does_not_count(declared_repo: Git) -> None:
     commit_declaration(declared_repo, limits("5"))
-    digest = good(limits("5")).job.parts["Limits"]
-    by = {"name": "x", "email": "x@example.invalid"}
+    digest = digest_of(limits("5"), "Limits")
+    wrong_part = plant(declared_repo, "Commands", digest)
     directory = declared_repo.root / APPROVALS_DIR
-    wrong_part = approvals.text_of(approvals.record("approve", "declaration:Commands", digest, by))
-    (directory / declaration._record_name(wrong_part)).write_bytes(wrong_part.encode("utf-8"))
-    misnamed = approvals.text_of(approvals.record("approve", "declaration:Limits", digest, by))
+    misnamed = approvals.text_of(approvals.record("approve", "declaration:Limits", digest, BY))
     (directory / ("0" * 64 + ".json")).write_bytes(misnamed.encode("utf-8"))
     (directory / "rác.json").write_bytes(b"{")
+    declared_repo.commit([wrong_part, APPROVALS_DIR + "/" + "0" * 64 + ".json", APPROVALS_DIR + "/rác.json"], "dấu")
+    assert load_at(declared_repo, "HEAD", []).unapproved_parts == ["Commands", "Limits"]
+
+
+@pytest.mark.parametrize("staged", [False, True])
+def test_uncommitted_record_does_not_count(declared_repo: Git, staged: bool) -> None:
+    commit_declaration(declared_repo, limits("5"))
+    rel = plant(declared_repo, "Limits", digest_of(limits("5"), "Limits"))
+    if staged:
+        declared_repo.run("add", "--", rel)
+    assert load_at(declared_repo, "HEAD", ["main"]).unapproved_parts == ["Limits"]
+    declared_repo.commit([rel], "dấu")
+    assert load_at(declared_repo, "HEAD", ["main"]).unapproved_parts == []
+
+
+def test_uncommitted_record_does_not_approve_a_history_version(repo: Git) -> None:
+    commit_declaration(repo, declaration_text())
+    for part in ALL:
+        plant(repo, part, digest_of(declaration_text(), part))
+    with pytest.raises(Refused):
+        load_at(repo, "HEAD~1", ["main"])
+
+
+def test_committed_revert_to_approved_text_is_unapproved_and_offered_again(declared_repo: Git) -> None:
+    write_declaration(declared_repo, limits("5"))
+    approve(FakeConsole(["yes"]), declared_repo)
+    commit_declaration(declared_repo, declaration_text(), "lùi về bản cũ")
+    assert load_at(declared_repo, "HEAD", ["main"]).unapproved_parts == ["Limits"]
+    console = FakeConsole(["yes"])
+    approve(console, declared_repo)
+    assert shown_parts(console) == ["Limits"]
+    assert load_at(declared_repo, "HEAD", ["main"]).unapproved_parts == []
+
+
+def test_history_search_skips_a_committed_revert(repo: Git) -> None:
+    base = repo.run("rev-parse", "HEAD").strip()
+    write_declaration(repo, declaration_text())
+    approve(FakeConsole(["yes"]), repo)
+    write_declaration(repo, limits("5"))
+    approve(FakeConsole(["yes"]), repo)
+    commit_declaration(repo, declaration_text(), "lùi")
+    assert load_at(repo, base, ["main"]).declaration.limit("Max files per task") == "5"
+
+
+def test_history_version_approved_by_a_later_commit(repo: Git) -> None:
+    base = repo.run("rev-parse", "HEAD").strip()
+    commit_declaration(repo, declaration_text())
+    repo.commit([plant(repo, part, digest_of(declaration_text(), part)) for part in ALL], "dấu")
+    assert load_at(repo, base, ["main"]).declaration.limit("Max files per task") == "30"
+
+
+@pytest.mark.parametrize(
+    "at, kind",
+    [("2999-01-01T00:00:00Z", "approve"), ("2999-01-01T00:00:00Z", "reject")],
+)
+def test_only_the_newest_record_of_a_part_counts(declared_repo: Git, at: str, kind: str) -> None:
+    digest = digest_of(declaration_text(), "Limits") if kind == "reject" else "sha256:" + "1" * 64
+    declared_repo.commit([plant(declared_repo, "Limits", digest, at, kind)], "dấu mới hơn")
     assert load_at(declared_repo, "HEAD", []).unapproved_parts == ["Limits"]
+    # the person's new word supersedes it, whatever time it claims
+    console = FakeConsole(["yes"])
+    approve(console, declared_repo)
+    assert shown_parts(console) == ["Limits"]
+    assert load_at(declared_repo, "HEAD", []).unapproved_parts == []
+
+
+def test_two_newest_records_that_disagree_approve_nothing(declared_repo: Git) -> None:
+    at = "2999-01-01T00:00:00Z"
+    paths = [
+        plant(declared_repo, "Limits", digest_of(declaration_text(), "Limits"), at),
+        plant(declared_repo, "Limits", "sha256:" + "1" * 64, at),
+    ]
+    declared_repo.commit(paths, "dấu")
+    assert load_at(declared_repo, "HEAD", []).unapproved_parts == ["Limits"]
+
+
+def test_record_with_a_time_that_cannot_be_read_does_not_count(repo: Git) -> None:
+    commit_declaration(repo, declaration_text())
+    paths = [plant(repo, p, digest_of(declaration_text(), p), "9999 mai sau") for p in ALL]
+    repo.commit(paths, "dấu")
+    assert load_at(repo, "HEAD", []).unapproved_parts == ALL
+
+
+def test_records_from_a_ref_count_only_where_the_tree_has_none(repo: Git) -> None:
+    commit_declaration(repo, declaration_text())
+    repo.run("checkout", "-q", "-b", "other")
+    repo.commit([plant(repo, p, digest_of(declaration_text(), p)) for p in ALL], "dấu")
+    repo.run("checkout", "-q", "main")
+    assert load_at(repo, "main", []).unapproved_parts == ALL
+    assert load_at(repo, "main", ["other", "không-có"]).unapproved_parts == []
+    # main now has a record of its own for Limits, about other content: that of `other` no longer counts
+    repo.commit([plant(repo, "Limits", "sha256:" + "1" * 64, "2000-01-01T00:00:00Z")], "dấu cũ")
+    assert load_at(repo, "main", ["other"]).unapproved_parts == ["Limits"]
+
+
+@pytest.mark.parametrize(
+    "part, name, changed",
+    [
+        ("Inline suppressions", "INLINE_SUPPRESSIONS", ("nosec",)),
+        ("PII masking", "PII_PATTERNS", ("khác",)),
+        ("Security catalogue", "SECURITY_CATALOGUE", (("Crypto", "khác"),)),
+        ("Security scans", "SCAN_GROUPS", ("secret",)),
+    ],
+)
+def test_changed_engine_default_invalidates_the_record(
+    declared_repo: Git, monkeypatch: pytest.MonkeyPatch, part: str, name: str, changed: object
+) -> None:
+    assert load_at(declared_repo, "HEAD", []).unapproved_parts == []
+    monkeypatch.setattr(fmt, name, changed)
+    assert load_at(declared_repo, "HEAD", []).unapproved_parts == [part]
+    console = FakeConsole(["yes"])
+    approve(console, declared_repo)
+    assert shown_parts(console) == [part]
+    assert load_at(declared_repo, "HEAD", []).unapproved_parts == []
+
+
+def test_changed_built_in_pii_expression_invalidates_the_record(
+    declared_repo: Git, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(declaration, "PII_EXPRESSIONS", ())
+    assert load_at(declared_repo, "HEAD", []).unapproved_parts == ["PII masking"]
+
+
+@pytest.mark.parametrize(
+    "section, body",
+    [
+        ("Inline_suppressions", "- default\n- `x`"),
+        ("PII_masking", "- Masking: on\n- `default`"),
+    ],
+)
+def test_default_among_other_lines_is_part_of_the_digest(
+    monkeypatch: pytest.MonkeyPatch, section: str, body: str
+) -> None:
+    text = declaration_text(**{section: body})
+    part = section.replace("_", " ")
+    before = digest_of(text, part)
+    monkeypatch.setattr(fmt, "INLINE_SUPPRESSIONS", ("khác",))
+    monkeypatch.setattr(fmt, "PII_PATTERNS", ("khác",))
+    assert digest_of(text, part) != before
+
+
+def test_part_without_default_has_the_digest_of_its_text() -> None:
+    doc = good(declaration_text()).job
+    found = part_digests(doc)
+    assert found["Commands"] == digest(normalise_str(doc.text("Commands")))
+    assert found["Inline suppressions"] != digest(normalise_str(doc.text("Inline suppressions")))
+
+
+def test_shown_text_is_what_the_record_binds_to(repo: Git) -> None:
+    write_declaration(repo, declaration_text(Conventions="Viết tiếng Việt.  \r\n").replace("\n", "\r\n"))
+    console = FakeConsole(["yes"])
+    approve(console, repo)
+    shown = {}
+    for k, line in enumerate(console.output):
+        if line.startswith("\n===== phần"):
+            shown[line.split("`")[1]] = console.output[k + 1]
+    records = {}
+    for name in stamps(repo):
+        data = json.loads((repo.root / APPROVALS_DIR / name).read_text(encoding="utf-8"))
+        records[data["target"][len("declaration:") :]] = data["digest"]
+    assert sorted(shown) == sorted(records) == sorted(ALL)
+    plain = [p for p in ALL if digest(normalise_str(shown[p])) == records[p]]
+    defaulted = ["Limits", "Inline suppressions", "PII masking", "Security scans", "Security catalogue"]
+    assert plain == [p for p in ALL if p not in defaulted]
+    joined = "\n\n".join(shown[p] for p in ALL) + "\n"
+    assert {p: digest_of(joined, p) for p in ALL} == records
 
 
 def test_two_branches_approving_different_parts_merge_approved(declared_repo: Git) -> None:
@@ -413,23 +663,6 @@ def test_two_branches_approving_different_parts_merge_approved(declared_repo: Gi
     # a base without the file: the merged version is the newest approved one of the history
     older = load_at(git, git.run("rev-list", "--max-parents=0", "HEAD").strip(), ["b"])
     assert older.declaration.sensitive() == ["src/auth/**"] and older.declaration.limit("Max files per task") == "5"
-
-
-def test_records_from_a_ref_count_for_the_base(declared_repo: Git) -> None:
-    git = declared_repo
-    commit_declaration(git, limits("5"))
-    git.run("checkout", "-q", "-b", "other")
-    approve_text = limits("5")
-    by = {"name": "x", "email": "x@example.invalid"}
-    content = approvals.text_of(
-        approvals.record("approve", "declaration:Limits", good(approve_text).job.parts["Limits"], by)
-    )
-    rel = APPROVALS_DIR + "/" + declaration._record_name(content)
-    (git.root / rel).write_bytes(content.encode("utf-8"))
-    git.commit([rel], "dấu")
-    git.run("checkout", "-q", "main")
-    assert load_at(git, "main", []).unapproved_parts == ["Limits"]
-    assert load_at(git, "main", ["other", "không-có"]).unapproved_parts == []
 
 
 def test_no_declaration_at_base_uses_latest_approved(repo: Git) -> None:
@@ -453,10 +686,7 @@ def test_newest_approved_version_unusable_is_not_replaced_by_an_older_one(repo: 
     approve(FakeConsole(["yes"]), repo)
     other = declaration_text().replace("Engine: ", "Engine: 9.")
     commit_declaration(repo, other)
-    doc = parse(DECLARATION, other, "aw/repo.md")[0]
-    by = {"name": "x", "email": "x@example.invalid"}
-    content = approvals.text_of(approvals.record("approve", "declaration:head", doc.parts["head"], by))
-    (repo.root / APPROVALS_DIR / declaration._record_name(content)).write_bytes(content.encode("utf-8"))
+    repo.commit([plant(repo, "head", digest_of(other, "head"))], "dấu")
     with pytest.raises(Refused, match="phiên bản"):
         load_at(repo, base, ["main"])
 
@@ -565,3 +795,84 @@ def test_cli_outside_a_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cap
 @pytest.mark.parametrize("argv", [["declaration"], ["approve"], ["approve", "everything"], ["init", "--force"]])
 def test_cli_wrong_usage(argv: List[str]) -> None:
     assert main(argv, FakeConsole([])) == 2
+
+
+def test_run_lists_commands_and_files_before_asking(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    write_declaration(repo, runnable())
+    script(repo)
+    (repo.root / "r.xml").write_text("cũ", encoding="utf-8")
+    monkeypatch.chdir(repo.root)
+    console = FakeConsole(["no"])
+    assert main(["declaration", "check", "--run"], console) == 1
+    before = "\n".join(console.output[: console.output.index("Gõ yes để chạy các lệnh trên: ")])
+    assert "mk.py" in before and "SystemExit(0)" in before and "xoá: r.xml" in before
+
+
+def test_run_stays_out_of_nested_repos_and_submodules(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    table = (
+        "| Stage | Kind | Command | Report |\n|---|---|---|---|\n"
+        '| implement | test | `"%s" mk.py` | `**/*.xml` |\n| verify | e2e | `"%s" -c pass` | none |'
+    )
+    python = Path(sys.executable).as_posix()
+    write_declaration(repo, declaration_text(Commands=table % (python, python)))
+    script(repo)
+    inner = init_repo(repo.root / "sub")
+    (inner.root / "kept.xml").write_text("x", encoding="utf-8")
+    inner.commit(["kept.xml"], "i")
+    repo.run("-c", "advice.addEmbeddedRepo=false", "add", "sub")  # a gitlink, as a submodule is
+    linked = repo.root / "linked"  # a worktree or submodule checkout: `.git` is a file
+    linked.mkdir()
+    (linked / ".git").write_text("gitdir: nowhere\n", encoding="utf-8")
+    (linked / "kept.xml").write_text("x", encoding="utf-8")
+    (repo.root / "old.xml").write_text("x", encoding="utf-8")
+    monkeypatch.chdir(repo.root)
+    console = FakeConsole(["yes"])
+    assert main(["declaration", "check", "--run"], console) == 0, console.output
+    assert [line for line in console.output if "xoá: " in line] == ["  xoá: old.xml"]
+    assert (inner.root / "kept.xml").exists() and (linked / "kept.xml").exists()
+    assert not (repo.root / "old.xml").exists()
+
+
+def test_files_of_a_gitlink_count_as_tracked(repo: Git) -> None:
+    inner = init_repo(repo.root / "sub")
+    (inner.root / "kept.xml").write_text("x", encoding="utf-8")
+    inner.commit(["kept.xml"], "i")
+    repo.run("-c", "advice.addEmbeddedRepo=false", "add", "sub")
+    (inner.root / ".git").rename(repo.root.parent / "moved.git")  # no `.git` left to stop the walk
+    assert declaration.is_tracked(repo)("sub/kept.xml")
+    assert not declaration.is_tracked(repo)("subway.xml")
+
+
+def test_run_deletes_only_what_it_listed(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    write_declaration(repo, runnable())
+    script(repo)
+    monkeypatch.chdir(repo.root)
+
+    class Late(FakeConsole):
+        def ask(self, prompt: str) -> str:
+            (repo.root / "r.xml").write_text("tạo sau danh sách", encoding="utf-8")
+            return super().ask(prompt)
+
+    (repo.root / "mk.py").write_text("pass\n", encoding="utf-8")
+    assert main(["declaration", "check", "--run"], Late(["yes"])) == 1  # the file is no report of this run
+    assert (repo.root / "r.xml").exists()
+
+
+def test_find_program_ignores_the_current_directory_and_relative_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    name = "aw-fake-tool" + (".exe" if os.name == "nt" else "")
+    root, here, good_dir = tmp_path / "root", tmp_path / "here", tmp_path / "bin"
+    for directory in (root, here, here / "rel", good_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+    for directory in (root, here, here / "rel"):
+        (directory / name).write_text("#!/bin/sh\n", encoding="utf-8")
+        (directory / name).chmod(0o755)
+    monkeypatch.chdir(here)
+    monkeypatch.setenv("PATH", os.pathsep.join(["", ".", "rel"]))
+    assert declaration.find_program(root, name) is None
+    (good_dir / name).write_text("#!/bin/sh\n", encoding="utf-8")
+    (good_dir / name).chmod(0o755)
+    monkeypatch.setenv("PATH", os.pathsep.join([".", "rel", str(good_dir)]))
+    assert declaration.find_program(root, name) == str(good_dir / name)
+    assert declaration.find_program(root, "./" + name) == os.path.join(str(root), "./" + name)

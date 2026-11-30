@@ -103,6 +103,20 @@ def test_init_switches_to_an_existing_setup_branch(repo: Git) -> None:
     assert branch(repo) == "refs/heads/aw/setup"
 
 
+@pytest.mark.parametrize("unborn", [False, True])
+def test_init_refuses_on_a_work_branch(tmp_path: Path, unborn: bool) -> None:
+    git = init_repo(tmp_path / "r")
+    if not unborn:
+        put(git, "README.md")
+        git.commit(["README.md"], "i")
+        git.run("checkout", "-q", "-b", "aw/2026-11-30-viec")
+    else:
+        git.run("symbolic-ref", "HEAD", "refs/heads/aw/2026-11-30-viec")
+    with pytest.raises(Refused, match="aw/2026-11-30-viec"):
+        init.run(git)
+    assert branch(git) == "refs/heads/aw/2026-11-30-viec" and not (git.root / "aw").exists()
+
+
 def test_init_refuses_a_symlinked_directory(repo: Git, tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()

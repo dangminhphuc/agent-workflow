@@ -87,6 +87,12 @@ def draft(root: Path) -> str:
 
 
 def _switch_branch(git: Git) -> None:
+    # the name of the branch, born or not; empty on a detached HEAD
+    current = git.run("branch", "--show-current").strip()
+    if current.startswith("aw/") and current != BRANCH:
+        raise Refused(
+            "đang ở nhánh `%s` của một việc; `aw init` cài cho cả repo, hãy chạy ở nhánh khác (như nhánh đích)" % current
+        )
     if git.head("HEAD") is None:  # no commit yet: only the name of the branch to be born changes
         git.run("symbolic-ref", "HEAD", "refs/heads/" + BRANCH)
     elif git.run("rev-parse", "--symbolic-full-name", "HEAD").strip() != "refs/heads/" + BRANCH:

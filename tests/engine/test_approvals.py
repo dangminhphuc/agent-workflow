@@ -36,7 +36,7 @@ def test_stamp_asks_and_returns_the_record(repo: Git) -> None:
     assert console.output == ["Gõ yes để ghi dấu: "]
     assert (found.kind, found.target, found.digest, found.parts) == ("approve", "requirements", DIGEST, {"head": DIGEST})
     assert found.by == BY and found.note is None and found.signature is None and found.extra == {"differs": "no"}
-    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", found.at)
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z", found.at)
 
 
 def test_stamp_needs_a_terminal(repo: Git) -> None:
@@ -69,6 +69,20 @@ def test_valid_takes_the_last_record_of_this_content() -> None:
     assert approvals.valid([other], "requirements", DIGEST) is None
     assert approvals.valid([first, make("reject")], "requirements", DIGEST) is None
     assert approvals.valid([make("reject"), first], "requirements", DIGEST) is first
+
+
+def test_time_of_a_record() -> None:
+    early = approvals.moment("2026-11-30T10:00:00Z")
+    late = approvals.moment("2026-11-30T10:00:00.000001Z")
+    assert early is not None and late is not None and early < late
+    assert approvals.moment("hôm qua") is None and approvals.moment("2026-11-30") is None
+    # a record made after another one is later, whatever the clock says
+    ahead = approvals.moment("2999-01-01T00:00:00Z")
+    made = approvals.record("approve", "requirements", DIGEST, BY, after=ahead)
+    found = approvals.moment(made.at)
+    assert found is not None and ahead is not None and found > ahead
+    with pytest.raises(Refused):
+        approvals.record("approve", "requirements", DIGEST, BY, after=approvals.moment("9999-12-31T23:59:59.999999Z"))
 
 
 def test_human_values_by_file_kind_and_order() -> None:

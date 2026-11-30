@@ -113,6 +113,15 @@ INLINE_SUPPRESSIONS: Tuple[str, ...] = (
     r"t\.Skip\(",
     r"#\[ignore",
 )
+# the sections that may say `default`
+DEFAULTED = (
+    "Limits",
+    "Inline suppressions",
+    "PII masking",
+    "Security scans",
+    "Security catalogue",
+    "Signature",
+)
 # `default` in the list of patterns is the built-in set of `aw.secrets.mask_pii`
 PII_PATTERNS: Tuple[str, ...] = (
     "địa chỉ email",
