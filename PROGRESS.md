@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–4. Xong Task 5 và phần nới bộ quét D-090. Chờ người chọn: chuỗi trong ngoặc sau lời gọi trần (`os.getenv("X", "…")`) — 1 vẫn quét sau `,` `or` `||` `??` (đề xuất), 2 giữ. Bước tiếp theo: Task 6 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
+SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–4. Xong Task 5 và phần nới bộ quét D-090. Người chọn quét giá trị mặc định (D-091), sửa mã sau khi Task 6 commit. Bước tiếp theo: Task 6 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
 
 ## Dự án con
 

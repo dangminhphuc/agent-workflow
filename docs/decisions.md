@@ -1121,6 +1121,10 @@ Người chốt theo đề xuất của agent. Phương án đã loại: `docs/s
 - Số điện thoại đứng sau `số,` được che; chấp nhận thỉnh thoảng che nhầm số thập phân viết bằng dấu phẩy.
 - Sửa spec 4a §5.4 và spec 3c §5.4.
 
+### D-091 — Người chọn: vẫn quét giá trị mặc định sau một lời gọi trần (2026-11-30)
+- Chọn 1: miễn trừ `(`/`[` của D-090 không che chuỗi trong ngoặc đứng sau dấu phẩy hoặc sau `or`, `||`, `??` trên cùng
+  dòng, ví dụ `password = os.getenv("DB_PASS", "…")`. `os.environ["TÊN"]` và `headers["…"]` vẫn sạch. Sửa spec 4a §5.4.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
