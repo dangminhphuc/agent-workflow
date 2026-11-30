@@ -32,7 +32,7 @@ from aw.loop import (
 )
 from aw.markdown import Table, lex_blocks
 from aw.pointers import SOURCE, shown, split_list
-from aw.store import WORK_ITEM_FILE, _parts
+from aw.store import WORK_ITEM_FILE, _parts, _version
 
 FORMAT = 1
 _RULE = "=" * 60
@@ -297,12 +297,14 @@ def _part_text(ctx: Context, artifact: str, key: str) -> List[str]:
     return lines
 
 
-def artifact_view(ctx: Context, artifact: str) -> List[str]:
+def artifact_view(ctx: Context, artifact: str, texts: Optional[Mapping[str, str]] = None) -> List[str]:
     """The artifact as the person approves it: every part, or only those changed since the last
-    approval (spec SP3a §5.7, D-069)."""
-    now = _parts(ctx.work.texts(), artifact)
+    approval (spec SP3a §5.7, D-069). `texts`: the files as one read of them gave (default: read now),
+    so that the version and the parts shown are those of the same bytes."""
+    texts = ctx.work.texts() if texts is None else texts
+    now = _parts(texts, artifact)
     changed = _changed(previous_parts(ctx, artifact), now)
-    out = ["%s `%s` phiên bản %s" % (_RULE, artifact, ctx.work.version(artifact))]
+    out = ["%s `%s` phiên bản %s" % (_RULE, artifact, _version(texts, artifact))]
     if changed is None:
         keys = list(now)
     else:

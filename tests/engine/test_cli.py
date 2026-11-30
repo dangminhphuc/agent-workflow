@@ -4,12 +4,13 @@
 from __future__ import annotations
 
 import json
-from typing import List
+from typing import Dict, List
 
 import pytest
 
 from aw import approvals
 from aw.git import Git
+from aw.store import WorkDir, _parts
 
 from .checks_data import QUESTIONS, REQUIREMENTS
 from .flow_data import Flow
@@ -175,3 +176,83 @@ def test_reopen_needs_a_known_stage_and_cause(flow: Flow) -> None:
         code, out = flow.run(*argv, answers=["yes"])
         assert code == 1 and fake_github() not in out, argv
     assert flow.run("reopen", "plan", "Q-1", "x")[0] == 2
+
+
+# --- what is shown is what is stamped -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("read", range(1, 8))
+def test_approve_stamps_only_what_was_shown(flow: Flow, monkeypatch: pytest.MonkeyPatch, read: int) -> None:
+    """The file changes after the person said `yes`, at whichever read the command makes next: the
+    command refuses, or stamps exactly the version and parts it showed - never the unseen content."""
+    flow.to_plan_saved()
+    assert flow.next()["step"] == "human"
+    shown = flow.work.texts()
+    version, parts = flow.work.version("work-item"), _parts(shown, "work-item")
+    seen: Dict[str, int] = {"asked": 0, "reads": 0}
+    real = WorkDir.texts
+
+    def texts(self: WorkDir) -> Dict[str, str]:
+        out = real(self)
+        if seen["asked"]:
+            seen["reads"] += 1
+            if seen["reads"] == read:
+                (self.path / "sources" / "1.md").write_bytes("Một câu khác hẳn.\n".encode("utf-8"))
+        return out
+
+    monkeypatch.setattr(WorkDir, "texts", texts)
+
+    def asked() -> None:
+        seen["asked"] = 1
+
+    code, out = flow.run("approve", "work-item", answers=["yes"], while_typing={"Gõ yes": asked})
+    stamped = [r for r in records(flow) if r.kind == "approve"]
+    if code != 0:
+        assert stamped == [], out
+    else:
+        assert [(r.digest, r.parts) for r in stamped] == [(version, parts)], out
+
+
+def test_approve_refuses_when_the_file_changes_while_the_person_reads(flow: Flow) -> None:
+    flow.to_plan_saved()
+    assert flow.next()["step"] == "human"
+
+    def change() -> None:
+        (flow.work.path / "sources" / "1.md").write_bytes("Một câu khác hẳn.\n".encode("utf-8"))
+
+    code, out = flow.run("approve", "work-item", answers=["yes"], while_typing={"Gõ yes": change})
+    assert code == 1 and "đã đổi" in out
+    assert [r for r in records(flow) if r.kind == "approve"] == []
+
+
+def test_answer_refuses_when_the_questions_change_while_the_person_types(flow: Flow) -> None:
+    """The agent saves other questions while the person types: the answer is not written over text
+    the person has not seen."""
+    flow.to_plan_approved()
+    flow.to_require_saved(questions=BLOCKING)
+
+    def agent_saves() -> None:
+        flow.draft("open-questions.md", BLOCKING.replace("Khoá bao lâu?", "Khoá bao lâu, tính từ lúc nào?"))
+        flow.ok("save", "open-questions.md")
+
+    code, out = flow.run("answer", "Q-1", answers=["30 phút", "no", "yes"], while_typing={"Câu trả lời": agent_saves})
+    assert code == 1 and "đã đổi" in out, out
+    assert [r for r in records(flow) if r.kind == "set"] == []
+    saved = flow.work.read("open-questions.md") or ""
+    assert "tính từ lúc nào" in saved and "30 phút" not in saved
+    assert flow.git.run("log", "-1", "--format=%s").strip() == "aw: lưu open-questions.md"
+
+
+def test_set_refuses_when_the_requirements_change_while_the_person_confirms(flow: Flow) -> None:
+    flow.to_plan_approved()
+    flow.to_require_saved()
+    assert flow.next()["step"] == "human"
+
+    def agent_saves() -> None:
+        flow.draft("requirements.md", REQUIREMENTS.replace("lần sai thứ 5 thì khoá", "lần sai thứ 5 liên tiếp thì khoá"))
+        flow.ok("save", "requirements.md")
+
+    code, out = flow.run("set", "head", "Risk", "high", answers=["yes"], while_typing={"Gõ yes": agent_saves})
+    assert code == 1 and "đã đổi" in out, out
+    assert [r for r in records(flow) if r.kind == "set"] == []
+    assert "- Risk: high" not in (flow.work.read("requirements.md") or "")

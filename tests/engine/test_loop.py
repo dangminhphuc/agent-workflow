@@ -8,6 +8,7 @@ import shutil
 import pytest
 
 from aw import approvals
+from aw.checks import Finding, registry
 from aw.git import Git
 from aw.state import State
 
@@ -262,3 +263,56 @@ def test_next_json_shape(flow: Flow) -> None:
     code, out = flow.run("status", "--json")
     assert code == 0
     assert [json.loads(line) for line in out.splitlines()] == [data]
+
+
+def test_post_findings_that_are_not_person_items_give_stuck(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A post checker the agent must satisfy counts like a pre check or a judge: `Failure limit` tries
+    on new versions end in `stuck`, and the person's waiting between them does not reset the count."""
+    flow.to_plan_saved()
+    real = registry.run
+
+    def run(stage: str, phase: str, ctx: object) -> object:
+        blocking, warned = real(stage, phase, ctx)  # type: ignore[arg-type]
+        if stage == "plan" and phase == registry.POST:
+            blocking = [*blocking, Finding("INV-999", "một lỗi chỉ lộ ra sau khi người duyệt")]
+        return blocking, warned
+
+    monkeypatch.setattr(registry, "run", run)
+    kinds = []
+    for n in range(3):
+        if n:
+            flow.ok("source", "add", flow.work.name, answers=["Thêm lần %d." % n, "."])
+        assert flow.next()["step"] == "human"
+        flow.ok("approve", "work-item", answers=["yes"])
+        step = flow.next()
+        kinds.append(step["step"])
+        assert state(flow).failures["INV-999"]["count"] == n + 1
+        assert step["items"] == ["INV-999: một lỗi chỉ lộ ra sau khi người duyệt"] or "INV-999" in step["items"][0]
+    assert kinds == ["fix", "fix", "stuck"]
+    assert flow.next()["step"] == "stuck"
+    flow.ok("continue", answers=["yes"])
+    assert flow.next()["step"] == "fix"
+    assert state(flow).failures["INV-999"]["count"] == 1
+
+
+def commits_since(flow: Flow, before: str) -> int:
+    return len(flow.git.run("rev-list", "%s..HEAD" % before).split())
+
+
+def test_answer_and_its_reopen_land_in_one_commit(flow: Flow) -> None:
+    flow.to_require_done()
+    before = flow.git.head("HEAD") or ""
+    flow.ok("answer", "Q-1", answers=["khoá 30 phút", "yes", "yes"])
+    assert commits_since(flow, before) == 1
+    changed = flow.git.run("show", "--name-only", "--format=", "HEAD").split()
+    assert sorted(p.rsplit("/", 1)[1] for p in changed) == ["approvals.json", "open-questions.md", "state.json"]
+    assert [(r.stage, r.because, r.by) for r in state(flow).reopen] == [("require", "Q-1", "human")]
+    assert flow.git.dirty() == []
+
+
+def test_answer_that_does_not_differ_does_not_reopen_finished_require(flow: Flow) -> None:
+    flow.to_require_done()
+    before = flow.git.head("HEAD") or ""
+    flow.ok("answer", "Q-1", answers=["khoá 15 phút", "no", "yes"])
+    assert commits_since(flow, before) == 1
+    assert state(flow).reopen == []

@@ -573,13 +573,15 @@ def save_files(
     built_from: Optional[Mapping[str, str]] = None,
     record: Optional[approvals.Record] = None,
     keep_drafts: bool = False,
+    change: Optional[Callable[[State], None]] = None,
 ) -> SaveResult:
     """Save Markdown artifacts (path in the work directory -> draft text) together, or none of them.
 
     `human_values`: the † fields as recorded (`<id|head>.<Field>` -> value); empty means every such
     field must hold its default. `built_from`: the input versions handed to the agent, recorded for
     every artifact saved. `record`: the person's record that wrote a † field, committed along;
-    `keep_drafts`: the drafts of these files stay (a person's command writes the saved file only).
+    `keep_drafts`: the drafts of these files stay (a person's command writes the saved file only);
+    `change`: a change of `state.json` that goes into the same commit.
     Sources go through `save_sources`.
     """
     state, problems = _load_state(work)
@@ -612,6 +614,8 @@ def save_files(
         problems = _check_person(work, state, docs[WORK_ITEM_FILE], None)
         if problems:
             return SaveResult(False, problems, [])
+    if change is not None:
+        change(state)
     return _save(work, state, outputs, docs, message, built_from, [] if keep_drafts else sorted(drafts), record=record)
 
 

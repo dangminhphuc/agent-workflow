@@ -12,7 +12,7 @@ from __future__ import annotations
 import functools
 import re
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from aw import approvals, checks, judge, loop, packages
 from aw.checks import Context, approval_problem
@@ -25,7 +25,8 @@ from aw.formats.read import HEAD, Doc, parse
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.pointers import shown
 from aw.secrets import scan_secrets
-from aw.store import WORK_ITEM_FILE, SaveResult, WorkDir, _parts, save_files, save_record, save_sources, tampered
+from aw.state import Reopen, State
+from aw.store import WORK_ITEM_FILE, SaveResult, WorkDir, _parts, _version, save_files, save_record, save_sources, tampered
 from aw.text import normalise, normalise_str
 
 APPROVABLE = ("work-item", "requirements")
@@ -79,14 +80,21 @@ def _typed(value: str, what: str) -> str:
     return value
 
 
-def _saved_doc(ctx: Context, rel: str) -> Doc:
-    """A saved file the person's command writes into: as the save path recorded it and well-formed."""
+def _snapshot(ctx: Context, rel: str) -> Tuple[str, Doc]:
+    """The text of a saved file the person's command writes into, read once, and its parse: what is
+    shown is this text and what is stamped is built from it. Refused when the file is not as the save
+    path recorded it, is malformed, or is not what the checks above were run on."""
     if rel in tampered(ctx.work):
         raise Refused("%s/%s đã bị sửa ngoài `aw save`; lưu lại nó trước (`aw save %s`)" % (ctx.work.rel, rel, rel))
     parsed = ctx.parsed(rel)
     if parsed.doc is None or parsed.error is not None:
         raise Refused(parsed.error or "chưa có `%s`" % rel)
-    return parsed.doc
+    text = ctx.work.read(rel)
+    spec = ARTIFACT_FILES[rel]
+    doc = parse(spec, text, rel)[0] if text is not None else None
+    if text is None or doc is None or doc.parts != parsed.doc.parts:
+        raise Refused("%s đã đổi trong lúc đọc; chưa ghi gì, chạy lại lệnh" % rel)
+    return text, doc
 
 
 def _with_field(text: str, doc: Doc, owner: str, name: str, value: str) -> str:
@@ -104,12 +112,22 @@ def _with_field(text: str, doc: Doc, owner: str, name: str, value: str) -> str:
 
 
 def _write_field(
-    console: Console, ctx: Context, spec: FileSpec, owner: str, name: str, value: str, record_target: str, extra: Dict[str, object]
+    console: Console,
+    ctx: Context,
+    spec: FileSpec,
+    owner: str,
+    name: str,
+    value: str,
+    record_target: str,
+    extra: Dict[str, object],
+    snapshot: Tuple[str, Doc],
+    change: Optional[Callable[[State], None]] = None,
 ) -> Tuple[Doc, approvals.Record]:
-    """Record the person's value of a † field and save the file with it, in one commit."""
+    """Record the person's value of a † field and save the file with it, in one commit (with `change`
+    of `state.json`, if any). `snapshot`: the text the person was shown and its parse; nothing is written
+    when the file is not that text any more."""
     rel = [r for r, s in ARTIFACT_FILES.items() if s is spec][0]
-    doc = _saved_doc(ctx, rel)
-    text = ctx.work.read(rel) or ""
+    text, doc = snapshot
     new_text = normalise_str(_with_field(text, doc, owner, name, value))
     new_doc, problems = parse(spec, new_text, rel)
     new_item = new_doc.item(owner)
@@ -132,7 +150,9 @@ def _write_field(
         after=approvals.newest_at(fresh.records, record_target),
     )
     human = approvals.human_values([*fresh.records, found], new_doc)
-    saved = save_files(ctx.work, {rel: new_text}, "aw: người ghi %s.%s" % (owner, name), human, None, found, keep_drafts=True)
+    saved = save_files(
+        ctx.work, {rel: new_text}, "aw: người ghi %s.%s" % (owner, name), human, None, found, keep_drafts=True, change=change
+    )
     _refuse_unless(saved, "không ghi được")
     _update_draft(console, ctx.work, spec, rel, owner, name, value)
     return new_doc, found
@@ -272,9 +292,11 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
     require_human(console)
     approvals.identity(work.git)
     artifact = _artifact(artifact)
+    # the files as they are now: shown below, and what is stamped is the version and parts of these
+    seen = work.texts()
     ctx = _build(work)
     stage = loop.stage_of(ctx, artifact) or ""
-    version = ctx.work.version(artifact)
+    version = _version(seen, artifact)
     if version is None:
         raise Refused("chưa có `%s` để duyệt" % artifact)
     problems = loop.not_ready(ctx, stage)
@@ -293,21 +315,25 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
     reopened = any(r.stage == stage for r in ctx.state.reopen)
     if approval_problem(ctx, artifact) is None and not reopened:
         return "`%s` đã được duyệt ở phiên bản này; không có gì để duyệt" % artifact
-    console.write("\n".join(packages.artifact_view(ctx, artifact)))
-    console.write("\n".join(["", "Kết quả chấm:"] + packages.judge_view(ctx, stage)))
+    view = packages.artifact_view(ctx, artifact, seen)
+    view += ["", "Kết quả chấm:"] + packages.judge_view(ctx, stage)
     manual = packages.manual_judged(ctx, stage)
     if manual:
-        console.write(
+        view.append(
             "\n!!! CẢNH BÁO: lượt %s chấm bằng tay (by: manual) dù lời khai có lệnh chấm. Lệnh chấm có thể đã bị "
             "làm hỏng để né nó; chỉ duyệt khi bạn đã tự đọc kỹ." % ", ".join("`%s`" % k for k in manual)
         )
+    changed = "`%s` đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % artifact
+    if work.texts() != seen:  # something read for the view may be newer than `seen`: show nothing
+        raise Refused(changed)
+    console.write("\n".join(view))
     console.write("\nDuyệt `%s` phiên bản %s" % (artifact, version))
     by = approvals.confirm(console, work.git)
     fresh = _build(work)
-    if fresh.work.version(artifact) != version:
-        raise Refused("`%s` đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % artifact)
+    if work.texts() != seen:
+        raise Refused(changed)
     found = approvals.record(
-        "approve", artifact, version, by, _parts(fresh.work.texts(), artifact), after=approvals.newest_at(fresh.records, artifact)
+        "approve", artifact, version, by, _parts(seen, artifact), after=approvals.newest_at(fresh.records, artifact)
     )
     _refuse_unless(save_record(work, found, "aw: duyệt %s" % artifact), "không ghi được dấu")
     return "đã duyệt `%s`; agent gọi `aw next`" % artifact
@@ -356,7 +382,8 @@ def answer(console: Console, work: WorkDir, qid: str) -> str:
     ctx = _build(work)
     if "approvals" in ctx.problems:
         raise Refused(ctx.problems["approvals"])
-    doc = _saved_doc(ctx, QUESTIONS_FILE)
+    snapshot = _snapshot(ctx, QUESTIONS_FILE)
+    doc = snapshot[1]
     item = doc.item(qid)
     if item is None:
         raise Refused("không có `%s` trong %s" % (qid, QUESTIONS_FILE))
@@ -369,10 +396,13 @@ def answer(console: Console, work: WorkDir, qid: str) -> str:
     if differs not in ("yes", "no"):
         raise Refused("phải gõ đúng `yes` hoặc `no`; chưa ghi gì")
     console.write("Ghi `%s`: Answer: %s (khác giả định: %s)" % (qid, packages.shown_text(given), differs))
-    _write_field(console, ctx, OPEN_QUESTIONS, qid, "Answer", given, qid, {"differs": differs})
-    said = "đã ghi câu trả lời `%s`" % qid
+    change = None
     if differs == "yes" and done:
-        loop.add_reopen(_build(work), "require", qid, "câu trả lời %s khác giả định" % qid, "human")
+        entry = loop.reopen_entry(ctx, "require", qid, "câu trả lời %s khác giả định" % qid, "human")
+        change = lambda state: state.reopen.append(entry)  # noqa: E731 — one commit with the answer
+    _write_field(console, ctx, OPEN_QUESTIONS, qid, "Answer", given, qid, {"differs": differs}, snapshot, change)
+    said = "đã ghi câu trả lời `%s`" % qid
+    if change is not None:
         said += "; khác giả định nên `require` được mở lại"
     return said + "; agent gọi `aw next`"
 
@@ -410,13 +440,14 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
             "`requirements` chưa đạt kiểm của máy hay bước chấm nên chưa trình được:\n%s"
             % "\n".join("- %s" % packages.shown_text(p) for p in problems)
         )
-    doc = _saved_doc(ctx, REQUIREMENTS_FILE)
+    snapshot = _snapshot(ctx, REQUIREMENTS_FILE)
+    doc = snapshot[1]
     if owner != HEAD and doc.item(owner) is None:
         raise Refused("không có `%s` trong %s" % (owner, REQUIREMENTS_FILE))
     old = doc.head.get(name) if owner == HEAD else doc.item(owner).fields.get(name)  # type: ignore[union-attr]
     console.write("\n".join(packages._part_text(ctx, artifact, owner)))
     console.write("Đặt `%s` của `%s`: %s → %s" % (name, owner, shown(old or ""), value))
-    _write_field(console, ctx, spec, owner, name, value, "%s:%s" % (artifact, owner), {})
+    _write_field(console, ctx, spec, owner, name, value, "%s:%s" % (artifact, owner), {}, snapshot)
     return "đã đặt `%s` của `%s` là `%s`; agent gọi `aw next`" % (name, owner, value)
 
 

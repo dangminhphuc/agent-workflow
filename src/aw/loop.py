@@ -203,11 +203,18 @@ def _count(state: State, stage: str, phase: str, found: Sequence[Finding], attem
             state.failures[code] = {"count": count + 1, "seen": attempt, "stage": stage, "phase": phase}
 
 
-def _forget_stage(state: State, stage: str) -> None:
+def _forget_stage(state: State, stage: str, phases: Sequence[str] = _PHASES) -> None:
+    """Drop the counts of `stage` found in one of `phases`."""
     for code in list(state.failures):
         entry = state.failures[code]
-        if isinstance(entry, dict) and entry.get("stage") == stage:
+        if isinstance(entry, dict) and entry.get("stage") == stage and entry.get("phase") in phases:
             del state.failures[code]
+
+
+def _forget(run: _Run, ctx: Context, stage: str, phases: Sequence[str]) -> None:
+    held = [e for e in ctx.state.failures.values() if isinstance(e, dict) and e.get("stage") == stage and e.get("phase") in phases]
+    if run.act and held:
+        _change(ctx, lambda s: _forget_stage(s, stage, phases), "aw: bộ đếm lỗi %s" % stage)
 
 
 def _over(state: State, codes: Sequence[str], limit: int) -> List[Tuple[str, int]]:
@@ -378,8 +385,8 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
     if found:
         return _fix(run, ctx, stage, JUDGE, found, warnings), ctx
 
-    if run.act and any(isinstance(e, dict) and e.get("stage") == stage for e in ctx.state.failures.values()):
-        _change(ctx, lambda s: _forget_stage(s, stage), "aw: bộ đếm lỗi %s" % stage)
+    # the machine's checks and the judges passed; a count of `post` stays until `post` passes too
+    _forget(run, ctx, stage, (PRE, JUDGE))
     people = waiting(ctx, stage)
     post = registry.run(stage, registry.POST, ctx)[0]
     if people:
@@ -387,6 +394,7 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
         return Step(stage, "human", people, text, warnings), ctx
     if post:
         return _fix(run, ctx, stage, POST, post, warnings), ctx
+    _forget(run, ctx, stage, (POST,))
     return None, ctx
 
 
@@ -457,10 +465,15 @@ def current_stage(ctx_factory: ContextFactory) -> str:
         return e.stage
 
 
-def add_reopen(ctx: Context, stage: str, because: str, reason: str, by: str) -> None:
-    """Record a request to reopen `stage`, with the versions it approves now and the time (R8)."""
+def reopen_entry(ctx: Context, stage: str, because: str, reason: str, by: str) -> Reopen:
+    """A request to reopen `stage`, with the versions it approves now and the time (R8)."""
     versions = _versions(ctx, approved_outputs(ctx, stage))
-    entry = Reopen(stage, because, reason, by, {"versions": versions, "at": _now()})
+    return Reopen(stage, because, reason, by, {"versions": versions, "at": _now()})
+
+
+def add_reopen(ctx: Context, stage: str, because: str, reason: str, by: str) -> None:
+    """Record a request to reopen `stage`, in a commit of its own."""
+    entry = reopen_entry(ctx, stage, because, reason, by)
 
     def change(state: State) -> None:
         state.reopen.append(entry)
@@ -487,5 +500,6 @@ __all__ = [
     "current_stage",
     "next_step",
     "peek",
+    "reopen_entry",
     "reset_failures",
 ]

@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import pytest
 
@@ -51,6 +51,22 @@ class FakeJudge:
         return ("```json\n%s\n```\n" % json.dumps(result)).encode("utf-8"), ""
 
 
+class HookedConsole(FakeConsole):
+    """A console where something happens while the person is typing: `hooks` maps a prompt's start to
+    what runs once, just after that prompt is shown and before its answer is given."""
+
+    def __init__(self, answers: List[str], hooks: Mapping[str, Callable[[], None]], interactive: bool = True) -> None:
+        super().__init__(answers, interactive)
+        self.hooks = dict(hooks)
+
+    def ask(self, prompt: str) -> str:
+        self.output.append(prompt)
+        for start in [k for k in self.hooks if prompt.startswith(k)]:
+            self.hooks.pop(start)()
+        assert self.answers, "FakeConsole hết câu trả lời: %r" % prompt
+        return self.answers.pop(0)
+
+
 class Flow:
     def __init__(self, repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
         self.repo = repo
@@ -68,8 +84,14 @@ class Flow:
 
     # -- commands --
 
-    def run(self, *argv: str, answers: Sequence[str] = (), interactive: bool = True) -> Tuple[int, str]:
-        console = FakeConsole(list(answers), interactive)
+    def run(
+        self,
+        *argv: str,
+        answers: Sequence[str] = (),
+        interactive: bool = True,
+        while_typing: Optional[Mapping[str, Callable[[], None]]] = None,
+    ) -> Tuple[int, str]:
+        console = HookedConsole(list(answers), while_typing or {}, interactive)
         code = main(list(argv), console)
         captured = self.capsys.readouterr()
         return code, "\n".join(console.output) + captured.out + captured.err
