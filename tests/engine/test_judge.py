@@ -472,26 +472,26 @@ def test_numbering_ignores_and_never_overwrites_files_the_agent_made(repo: Git, 
     (folder / "x.json").write_text("{}", encoding="utf-8")
     assert judge.run(ctx, STAGE).kind == "judged"
     assert (folder / "require-7.json").read_text(encoding="utf-8") == "rác"
-    assert (folder / "require-8.json").is_file()
+    assert (folder / "require-1.json").is_file()  # unrecorded names do not move the number
     # a file the engine did not record does not count, however new and well formed
-    recorded = json.loads((folder / "require-8.json").read_text(encoding="utf-8"))
+    recorded = json.loads((folder / "require-1.json").read_text(encoding="utf-8"))
     forged = dict(recorded, number=9)
     for entry in forged["capabilities"]:
         entry["verdict"] = "pass"
     (folder / "require-9.json").write_text(json.dumps(forged), encoding="utf-8")
     found = judge.current(ctx, STAGE)
-    assert found is not None and found["number"] == 8
+    assert found is not None and found["number"] == 1
     assert {c["verdict"] for c in found["capabilities"]} == {"fail"}
 
 
-def test_numbering_has_a_ceiling(repo: Git, judge_dir: Path) -> None:
+def test_numbering_has_a_ceiling_and_hitting_it_opens_no_session(repo: Git, judge_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     configure(judge_dir, result=stage_result())
     ctx = make(repo, judge_dir)
-    folder = ctx.work.path / "judgements"
-    folder.mkdir()
-    (folder / ("require-%d.json" % judge.MAX_RECORD)).write_text("{}", encoding="utf-8")
-    outcome = judge.run(ctx, STAGE)
-    assert outcome.kind == "session" and judge.current(ctx, STAGE) is None
+    assert judge.run(ctx, STAGE).kind == "judged"
+    monkeypatch.setattr(judge, "MAX_RECORD", 1)
+    with pytest.raises(Refused, match="judgements"):
+        judge.run(ctx, STAGE)
+    assert "judge_sessions" not in ctx.work.state().other
 
 
 def test_manual_result_needs_a_session_the_engine_recorded(repo: Git, judge_dir: Path) -> None:
@@ -536,3 +536,108 @@ def test_a_session_serves_one_result(repo: Git) -> None:
     file.write_text(json.dumps(stage_result()), encoding="utf-8")
     with pytest.raises(Refused, match="bước chấm"):
         judge.save_result(ctx, file)
+
+
+# --- fix round 2 -----------------------------------------------------------------------------------
+
+
+def _self_judged(ctx: Context) -> Path:
+    """What a drafting agent would write: the package and an all-pass result beside it."""
+    folder = judge.package_dir(ctx)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "require-stage.md").write_bytes(judge.package(ctx, STAGE).encode("utf-8"))
+    file = folder / "require-stage.result.json"
+    file.write_text(json.dumps(stage_result()), encoding="utf-8")
+    return file
+
+
+def test_stray_file_at_the_ceiling_does_not_steer_numbering(repo: Git, judge_dir: Path) -> None:
+    configure(judge_dir, result=stage_result(verdict="fail"))
+    ctx = make(repo, judge_dir)
+    folder = ctx.work.path / "judgements"
+    folder.mkdir()
+    stray = folder / ("require-%d.json" % judge.MAX_RECORD)
+    stray.write_text("{}", encoding="utf-8")
+    (folder / "require-1.json").write_text("rác", encoding="utf-8")
+    assert judge.run(ctx, STAGE).kind == "judged"
+    assert stray.read_text(encoding="utf-8") == "{}" and (folder / "require-1.json").read_text(encoding="utf-8") == "rác"
+    found = judge.current(ctx, STAGE)
+    assert found is not None and found["number"] == 2
+    assert sorted(codes(judge.evaluate(ctx, found))) == sorted(STAGE.capabilities)
+    stray.unlink()
+    with pytest.raises(Refused, match="bước chấm"):
+        judge.save_result(ctx, _self_judged(ctx))
+    assert judge.current(ctx, STAGE) is not None and judge.current(ctx, STAGE)["number"] == 2  # type: ignore[index]
+
+
+def test_verdict_that_cannot_be_recorded_opens_no_session(repo: Git, judge_dir: Path) -> None:
+    configure(judge_dir, result=stage_result(verdict="fail"))
+    ctx = make(repo, judge_dir)
+    (ctx.work.path / "judgements").write_text("không phải thư mục", encoding="utf-8")
+    with pytest.raises(Refused, match="thư mục việc"):
+        judge.run(ctx, STAGE)
+    assert "judge_sessions" not in ctx.work.state().other
+    (ctx.work.path / "judgements").unlink()
+    with pytest.raises(Refused, match="bước chấm"):
+        judge.save_result(ctx, _self_judged(ctx))
+    assert judge.current(ctx, STAGE) is None
+
+
+def test_verdict_that_cannot_be_recorded_closes_an_earlier_session(repo: Git, judge_dir: Path) -> None:
+    configure(judge_dir, result=stage_result(verdict="fail"))
+    ctx = make(repo, None)
+    assert judge.run(ctx, STAGE).kind == "session"  # no command yet: a session is asked for
+    ctx.declaration = declared(command(judge_dir), command(judge_dir))
+    (ctx.work.path / "judgements").write_text("x", encoding="utf-8")
+    with pytest.raises(Refused):
+        judge.run(ctx, STAGE)
+    (ctx.work.path / "judgements").unlink()
+    with pytest.raises(Refused, match="bước chấm"):
+        judge.save_result(ctx, _self_judged(ctx))
+
+
+def test_verdict_with_a_secret_fails_closed(repo: Git, judge_dir: Path) -> None:
+    result = stage_result(verdict="fail")
+    result["capabilities"][0]["note"] = "khoá lộ: " + "ghp_" + "a1B2" * 9
+    configure(judge_dir, result=result)
+    ctx = make(repo, judge_dir)
+    with pytest.raises(Refused) as caught:
+        judge.run(ctx, STAGE)
+    assert "a1B2" not in str(caught.value)
+    assert "judge_sessions" not in ctx.work.state().other
+    with pytest.raises(Refused, match="bước chấm"):
+        judge.save_result(ctx, _self_judged(ctx))
+
+
+def test_artifacts_changed_during_the_run_still_record_the_verdict(repo: Git, judge_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    configure(judge_dir, result=stage_result(verdict="fail"))
+    ctx = make(repo, judge_dir)
+    real = judge.execute
+
+    def meanwhile(*args: Any, **kwargs: Any) -> Any:
+        out = real(*args, **kwargs)
+        edit(ctx, "requirements.md", REQUIREMENTS.replace("lần sai thứ 5 thì khoá", "lần sai thứ 6 thì khoá"))
+        return out
+
+    monkeypatch.setattr(judge, "execute", meanwhile)
+    assert judge.run(ctx, STAGE).kind == "judged"
+    assert (ctx.work.path / "judgements" / "require-1.json").is_file()
+    assert judge.current(ctx, STAGE) is None  # judged older versions: recorded, not current
+    assert "judge_sessions" not in ctx.work.state().other
+
+
+def test_sources_changed_during_the_isolated_run_still_record_the_verdict(
+    repo: Git, judge_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure(judge_dir, result=isolated_result(["src:1.2"]))
+    ctx = make(repo, judge_dir)
+    real = judge.execute
+
+    def meanwhile(*args: Any, **kwargs: Any) -> Any:
+        out = real(*args, **kwargs)
+        edit(ctx, "sources/1.md", "# Source 1\n\n## P1\n> Chỉ còn một đoạn.\n")
+        return out
+
+    monkeypatch.setattr(judge, "execute", meanwhile)
+    assert judge.run(ctx, ISOLATED).kind == "judged"
+    assert "judge_sessions" not in ctx.work.state().other

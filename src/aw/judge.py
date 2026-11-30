@@ -371,12 +371,14 @@ def _recorded(ctx: Context, stage: str) -> List[Tuple[int, str]]:
 
 
 def _next_number(ctx: Context, stage: str) -> int:
-    """One more than any number recorded or on disk (any case): no file is ever written over."""
-    used = [n for n, _ in _recorded(ctx, stage)]
+    """One more than the highest number `state.json` records, stepping over any name already on disk
+    (any case): no file is ever written over, and files the save path did not record cannot push the
+    number anywhere (each one only takes its own place)."""
+    number = max((n for n, _ in _recorded(ctx, stage)), default=0) + 1
     folder = ctx.work.path / RECORDS
-    if folder.is_dir():
-        used += _numbers((path.name.lower() for path in folder.iterdir()), stage)
-    number = max(used, default=0) + 1
+    taken = {path.name.casefold() for path in folder.iterdir()} if folder.is_dir() else set()
+    while ("%s-%d.json" % (stage, number)).casefold() in taken:
+        number += 1
     if number > MAX_RECORD:
         raise Refused("`%s/` đã tới số %d; không ghi thêm kết quả chấm" % (RECORDS, MAX_RECORD))
     return number
@@ -749,6 +751,8 @@ def run(ctx: Context, p: Pass, timeout: float = TIMEOUT) -> Outcome:
         return _auto_pass(ctx, p)
     versions = _versions(ctx, p)
     text = package(ctx, p)
+    # what the package holds, fixed before the command runs (it, or anyone, may change the work meanwhile)
+    held = [pointer for pointer, _ in _untrusted(ctx)] if p.name == ISOLATED else []
     command, why = _declared(ctx, p)
     if command is None:
         return _session(ctx, p, text, versions, why)
@@ -766,13 +770,21 @@ def run(ctx: Context, p: Pass, timeout: float = TIMEOUT) -> Outcome:
     if result is None:
         return _session(ctx, p, text, versions, "kết quả của lệnh chấm không phải đúng một khối ```json đúng hình")
     if p.name == ISOLATED:
-        stray = _outside_package(result, [pointer for pointer, _ in _untrusted(ctx)])
+        stray = _outside_package(result, held)
         if stray is not None:
             return _session(ctx, p, text, versions, "kết quả trỏ tới `%s`, không phải đoạn nào trong gói" % shown(stray))
+    # a real verdict exists from here on: nothing may turn it into a session a self-written result
+    # could answer (spec SP4a §5.5 lists only: no command, command error, timeout, wrong shape)
     try:
         record(ctx, p, result, COMMAND, versions)
     except Refused as e:
-        return _session(ctx, p, text, versions, str(e))
+        closed = save_state(ctx.work, _forget_session(p), "aw: đóng bước chấm %s ở phiên khác" % p.key)
+        note = "" if closed.ok else "\nkhông đóng được bước chấm ở phiên khác đang chờ: %s" % "; ".join(closed.messages())
+        raise Refused(
+            "lệnh chấm đã cho kết quả lượt `%s` mà không ghi được, nên không mở phiên chấm khác: %s%s\n"
+            "sửa thư mục việc (`%s/%s/`: chỉ chứa kết quả máy ghi) rồi chạy lại bước chấm"
+            % (p.key, e, note, ctx.work.rel, RECORDS)
+        ) from None
     return Outcome(JUDGED, "", None)
 
 
