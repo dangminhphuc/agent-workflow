@@ -1148,6 +1148,14 @@ Do lượt rà Task 6 của SP4a; người chưa xem từng điều.
   trả lời. Đường lưu từ chối hạ mức hay xoá một `Q` đã lưu ở mức `blocking`. Cái giá: câu hỏi đặt quá mức thì người phải
   trả lời, không rút được.
 
+### D-095 — Agent tự quyết (D-092): mốc của đường lưu và của INV-017 (2026-11-30)
+- Mốc để so khi lưu là bản khớp digest trong `state.json` (bản đang trên đĩa, không thì bản ở `HEAD`); không bản nào
+  khớp thì từ chối và chỉ cách khôi phục. Người sửa tay vẫn lưu lại được (3a §5.8).
+- INV-017 so từ tổ tiên chung của cha mọi commit đã thêm `state.json` của việc, không theo ref nhánh đích. Nhánh việc
+  merge nhánh đích thì file mang vào bị báo; `aw sync` (SP4c) phải xử lý, kể cả lúc `plan` mở lại.
+- Giới hạn tạm chấp nhận (cùng loại 3a §5.7): agent sửa cả `state.json` cho khớp, viết lại lịch sử, hoặc ghi
+  `.git/shallow`, `.git/info/grafts` thì che được. Lượt rà cuối SP4a xem lại.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

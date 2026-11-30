@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–4. Xong Task 5 và phần nới bộ quét D-090. Xong Task 6 (D-093; SP4d phải đóng đường xoá tệp dấu). D-092: agent tự quyết theo đề xuất. Bộ quét D-091 đã rà đạt. Xong Task 7 (kèm sửa in tiếng Việt trên Windows). Bước tiếp theo: Task 8 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
+SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–4. Xong Task 5 và phần nới bộ quét D-090. Xong Task 6 (D-093; SP4d phải đóng đường xoá tệp dấu). D-092: agent tự quyết theo đề xuất. Bộ quét D-091 đã rà đạt. Xong Task 7 (kèm sửa in tiếng Việt trên Windows). Xong Task 8 (D-094, D-095). Bước tiếp theo: tăng tốc bộ test (CI Windows ~50 phút), rồi Task 9 (sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
 
 ## Dự án con
 
