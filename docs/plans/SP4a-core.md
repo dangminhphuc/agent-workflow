@@ -365,5 +365,5 @@ def test_next_json_shape(): ...
 - [ ] **Step 1:** Một test mỗi kịch bản spec §5.9 (12 kịch bản), tên `test_e2e_<kịch bản>`; kịch bản đường thẳng khẳng định `git log` của nhánh `aw/<việc>` chỉ đụng `docs/aw/<việc>/`, và dòng cuối của `next` nêu `SP4b`.
 - [ ] **Step 2:** `.venv/bin/pytest tests/engine/test_e2e.py` → FAIL chỗ nào thì sửa module sở hữu (kèm unit test).
 - [ ] **Step 3:** CI chạy `test_e2e.py` với `.pyz` vừa build trên cả ma trận; xem `gh run watch` xanh.
-- [ ] **Step 4:** Thử tay trên Windows: `init`, `approve declaration`, `answer` trong PowerShell và Windows Terminal. Không có máy Windows thì **hỏi người**, không tự ghi đạt. Ghi kết quả vào cuối plan này.
+- [ ] **Step 4:** Thử tay trên Windows: `init`, `approve declaration`, `answer` trong PowerShell và Windows Terminal. Không có máy Windows thì **hỏi người**, không tự ghi đạt. Ghi kết quả vào cuối plan này. **Kết quả: bỏ qua theo quyết định của người (chưa thử tay trên Windows; CI Windows là bằng chứng duy nhất).**
 - [ ] **Step 5:** Ghi chỗ spec SP3 sai (nếu có) thành quyết định, sửa spec; `PROGRESS.md`: SP4a `xong`; commit, push.

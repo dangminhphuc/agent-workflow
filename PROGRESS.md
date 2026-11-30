@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn). Xong Task 1–4. Xong Task 5 và phần nới bộ quét D-090. Xong Task 6 (D-093; SP4d phải đóng đường xoá tệp dấu). D-092: agent tự quyết theo đề xuất. Bộ quét D-091 đã rà đạt. Xong Task 7 (kèm sửa in tiếng Việt trên Windows). Xong Task 8 (D-094, D-095). Tăng tốc test một phần (pytest-xdist chờ người cho phép cài). Xong Task 9 (D-096). Xong Task 10 (commit `a2cb90f`, sửa vòng 1 `6ed8216`, review sạch). Bước tiếp theo: Task 11 (kịch bản đầu cuối bằng `.pyz`, đóng lát; sổ theo dõi cục bộ: `.superpowers/sdd/SP4a-core/progress.md`).
+SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị bỏ qua theo quyết định của người; CI Windows không chờ để đóng lát, nên chưa xác minh xanh trên Windows (run `46489723713` còn đang chạy). Bước tiếp theo: SP4b (`design` … `implement`) — brainstorm rồi viết spec `docs/specs/SP4b-*.md` (chưa có).
 
 ## Dự án con
 
@@ -18,7 +18,7 @@ SP4a: đang làm `docs/plans/SP4a-core.md` theo subagent-driven (người chọn
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
 | SP4 | Runtime engine                   | brainstorm   | —    | —    |
-| SP4a | ↳ Nền, `plan`, `require`        | đang làm     | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
+| SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b | ↳ `design` … `implement`        | chưa bắt đầu | —    | —    |
 | SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
