@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from typing import List, Tuple
 
 import pytest
 
-from aw.secrets import DEFAULT_PII, SecretHit, mask_pii, scan_secrets
+from aw.secrets import DEFAULT_PII, SecretHit, default_pii_expressions, mask_pii, scan_secrets
 
 B62 = "a1B2c3D4e5F6g7H8i9J0kLmNoPqRsTuVwXyZ"  # 36 characters
 UP16 = "IOSFODNN7EXAMPLE"
@@ -209,6 +210,10 @@ FOUND: List[Tuple[str, str]] = [
     ("assignment", assign("token", ": str = ", 'get("b", "' + VALUE + '")')),
     ("assignment", assign("token", " = ", 'items[0] or "' + VALUE + '"')),
     ("assignment", assign("password", " = ", 'get("b", "{x}' + VALUE + '")')),
+    ("assignment", assign("password", " = ", 'get("X", default="' + VALUE + '")')),
+    ("assignment", assign("password", " = ", 'get("X", default = "' + VALUE + '")')),
+    ("assignment", assign("password", " = ", "get(x, fallback=('" + VALUE + "'))")),
+    ("assignment", assign("password", " = ", 'get(x,default=b"' + VALUE + '")')),
     # a prefixed token is found whatever the assignment rule says
     ("jwt", assign("token", "=", fake_jwt())),
     ("github", assign("token", "=", "get(" + fake_github())),
@@ -336,7 +341,9 @@ NOT_FOUND: List[str] = [
     "token" + ' = get(key) || "********"',
     "token" + ' = get(key, "aaaaaaaaaaaa")',
     "token" + ' = line.split(",").pop_value()',
-    "token" + ' = get(key, timeout=5, scope="repository.read")',
+    "token" + ' = get(key, timeout=5, scope="short")',
+    "token" + ' = get(key, default="${DEFAULT_TOKEN}")',
+    "token" + ' = get(key, x) if name == "Authorization" else y != "Authorization"',
     "token" + ' = for_each(x) if y == "Authorization" else None',
     'get(key, "' + VALUE + '"); token' + " = get(key)",  # the string stands before the assignment
     # code stays clean
@@ -424,6 +431,27 @@ def test_large_inputs_stay_fast(unit: str) -> None:
     mask_pii(text, [], False)
     # generous for a slow machine; a quadratic expression takes minutes on this much text
     assert time.perf_counter() - start < 30.0
+
+
+@pytest.mark.parametrize(
+    "head,unit",
+    [
+        ("token" + " = f(x", ',"$ABCDEFGHIJ"'),
+        ("", "token" + '="$ABCDEFGHIJ",'),
+    ],
+)
+def test_many_strings_on_one_line_stay_linear(head: str, unit: str) -> None:
+    # so large that copying the rest of the line for each string takes minutes, and one pass seconds
+    text = head + unit * (6_400_000 // len(unit))
+    start = time.perf_counter()
+    assert scan_secrets(text) == []
+    assert time.perf_counter() - start < 40.0
+
+
+def test_default_pii_expressions() -> None:
+    expressions = default_pii_expressions()
+    assert len(expressions) == 4 and expressions[-1] == "luhn 13-19"
+    assert all(re.compile(e) for e in expressions[:-1])
 
 
 def test_default_pii_value() -> None:

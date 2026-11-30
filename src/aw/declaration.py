@@ -32,7 +32,7 @@ from aw.formats import declaration as fmt
 from aw.formats.read import HEAD, TODO, Doc, Problem, parse
 from aw.git import Git, GitError
 from aw.markdown import Block, Heading, ListItem, Paragraph, Table, lex_blocks
-from aw.secrets import _BUILT_IN, _CARD_MAX, _CARD_MIN, scan_secrets
+from aw.secrets import default_pii_expressions, scan_secrets
 from aw.state import write_atomic
 from aw.text import digest, normalise, normalise_str
 
@@ -52,7 +52,7 @@ _CODE = re.compile(r"(`+)(?!`)((?:(?!(?<!`)\1(?!`)).)+)(?<!`)\1")
 _PRINTABLE = re.compile(r"[ -~]*")
 _NOT_IN_PATTERNS = "[]?{"
 # the built-in expressions `mask_pii` applies for `default`
-PII_EXPRESSIONS: Tuple[str, ...] = tuple(p.pattern for p in _BUILT_IN) + ("luhn %d-%d" % (_CARD_MIN, _CARD_MAX),)
+PII_EXPRESSIONS: Tuple[str, ...] = default_pii_expressions()
 # Default_Ignorable_Code_Point of Unicode (DerivedCoreProperties.txt); shown as nothing
 _IGNORABLE = (
     (0x00AD, 0x00AD), (0x034F, 0x034F), (0x061C, 0x061C), (0x115F, 0x1160), (0x17B4, 0x17B5),

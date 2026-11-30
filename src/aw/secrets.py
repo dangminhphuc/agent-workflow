@@ -137,14 +137,19 @@ _NAMES = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+|[a-z_]
 _BARE_CUT = re.compile(r"[;&,#'|]")
 _OPENER_OF = {")": "(", "]": "[", "}": "{"}
 # a string literal; one never closed runs to the end of the line. `'` after a letter is an apostrophe.
+# unrolled, so that a long literal does not cost one backtracking state for each character
 _LITERAL = re.compile(
-    r"\"(?:\\.|[^\"\\])*(?:\"|\\?$)|`(?:\\.|[^`\\])*(?:`|\\?$)"
-    r"|(?:(?<![A-Za-z0-9_])|(?<=\b[rRbBuUfF])|(?<=\b[rRbBuUfF]{2}))'(?:\\.|[^'\\])*(?:'|\\?$)"
+    r"\"[^\"\\]*(?:\\.[^\"\\]*)*(?:\"|\\?$)"
+    r"|`[^`\\]*(?:\\.[^`\\]*)*(?:`|\\?$)"
+    r"|(?:(?<![A-Za-z0-9_])|(?<=\b[rRbBuUfF])|(?<=\b[rRbBuUfF]{2}))'[^'\\]*(?:\\.[^'\\]*)*(?:'|\\?$)"
 )
-# what stands before a literal that is a fallback: a comma, `or`, `||`, `??`, then opening brackets
+# what stands before a literal that is a fallback: a comma (and perhaps `name=`), `or`, `||`, `??`, then
+# opening brackets
 _BEFORE_DEFAULT = re.compile(
-    r"(?:,|\|\||\?\?|(?<![\w.])or(?!\w))[ \t(\[{]{0,40}(?:[rRbBuUfF]{1,2})?(?:\"\"|'')?\Z"
+    r"(?:,(?:[ \t]{0,40}[A-Za-z_]\w{0,60}[ \t]{0,20}=)?|\|\||\?\?|(?<![\w.])or(?!\w))"
+    r"[ \t(\[{]{0,40}(?:[rRbBuUfF]{1,2})?(?:\"\"|'')?\Z"
 )
+_BACKSLASHES = re.compile(r"\\*")
 # an escaped character is consumed whole, so a quote matched on its own is not escaped
 _QUOTE_OR_ESCAPE = re.compile(r"\\.|[\"`]")
 
@@ -157,6 +162,13 @@ def _entropy(value: str) -> float:
 
 def _looks_secret(value: str) -> bool:
     return len(value) >= _MIN_LENGTH and _entropy(value) >= _MIN_ENTROPY
+
+
+def _closes_at(text: str, pos: int, quote: str) -> bool:
+    """Does `quote`, escaped or not, stand at `pos`? Nothing of the line is copied to find out."""
+    escapes = _BACKSLASHES.match(text, pos)
+    assert escapes is not None  # it matches the empty string
+    return text.startswith(quote, escapes.end())
 
 
 class _Line:
@@ -197,14 +209,15 @@ class _Line:
 
     def _is_secret_default(self, pos: int) -> bool:
         """Is the literal that opens at `pos` a fallback holding a secret?"""
-        if _BEFORE_DEFAULT.search(self.text, max(0, pos - 100), pos) is None:
-            return False
         quote = self.text[pos]
         found = _VALUE_IN[quote].match(self.text, pos + 1)
         assert found is not None
         value = found.group().rstrip("\\")
-        whole = self.text[pos + 1 + len(value) :].lstrip("\\").startswith(quote)
-        return _looks_secret(value) and not _is_placeholder(value, whole)
+        whole = _closes_at(self.text, pos + 1 + len(value), quote)
+        if not _looks_secret(value) or _is_placeholder(value, whole):
+            return False
+        # last, as it is the dearest question and few strings get this far
+        return _BEFORE_DEFAULT.search(self.text, max(0, pos - 200), pos) is not None
 
 
 def _is_secret_at(line: _Line, pos: int) -> bool:
@@ -230,7 +243,7 @@ def _is_secret_at(line: _Line, pos: int) -> bool:
         return False
     end = start + len(value)
     if quote:
-        whole = text[end:].lstrip("\\").startswith(quote)
+        whole = _closes_at(text, end, quote)
     else:
         whole = _BARE_END.match(text, end) is not None
         if whole and _NAMES.fullmatch(line.without_closers(value, start)):
@@ -299,6 +312,11 @@ _MARK_BRACES = re.compile(r"(?P<pii>\{\{[ \t]{0,20}pii[ \t]{0,20}:[ \t]{0,200})|
 _BLANK_LINE = re.compile(r"\r?\n[ \t]*\r?\n")
 
 Span = Tuple[int, int]
+
+
+def default_pii_expressions() -> Tuple[str, ...]:
+    """What the pattern `default` stands for, written out: a change to the built-in set shows here."""
+    return tuple(p.pattern for p in _BUILT_IN) + ("luhn %d-%d" % (_CARD_MIN, _CARD_MAX),)
 
 
 def _luhn(digits: str) -> bool:
