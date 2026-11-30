@@ -14,7 +14,16 @@ from __future__ import annotations
 import json
 import os
 import sys
+import traceback
 from typing import List
+
+# Not a code of `aw` (0, 1, 2): the driver's own failure, so that a crash or a script that ran dry
+# cannot pass for a refusal.
+DRIVER_FAILED = 70
+
+
+class OutOfAnswers(Exception):
+    """The command asked for more than the script holds."""
 
 
 class FakeConsole:
@@ -34,7 +43,7 @@ class FakeConsole:
     def ask(self, prompt: str) -> str:
         self.output.append(prompt)
         if not self.answers:
-            raise SystemExit("e2e_driver: hết câu trả lời cho %r" % prompt)
+            raise OutOfAnswers("hết câu trả lời cho %r" % prompt)
         return self.answers.pop(0)
 
 
@@ -46,7 +55,11 @@ def main(argv: List[str]) -> int:
 
     assert str(aw.cli.__file__).startswith(pyz), "đã nạp aw từ %s, không phải từ %s" % (aw.cli.__file__, pyz)
     console = FakeConsole(script.get("answers", []), script.get("interactive", True))
-    code = aw.cli.main(args, console=console)
+    try:
+        code = aw.cli.main(args, console=console)
+    except BaseException:  # whatever `main` does not turn into an exit code of its own
+        traceback.print_exc()
+        code = DRIVER_FAILED
     # `main` made stdout UTF-8; the text of the console goes out the same way
     sys.stdout.write("\n".join(console.output) + "\n")
     sys.stdout.flush()
