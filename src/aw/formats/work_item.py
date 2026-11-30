@@ -5,6 +5,9 @@ from __future__ import annotations
 from aw.formats.schema import TITLE_NONE, FieldSpec, FileSpec, ItemSpec, TableSpec
 
 SOURCE_COLUMNS = ("Source", "Kind", "Ref", "Trust", "Replaces")
+# the one bound of a source number, for the table, the file names, the record and the allocator
+MAX_SOURCE_NUMBER = 999999
+SOURCE_NUMBER = r"[1-9][0-9]{0,5}"
 
 WORK_ITEM = FileSpec(
     kind="work-item",

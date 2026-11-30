@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 from aw.formats import ARTIFACT_FILES, SOURCE, WORK_ITEM, source_path, spec_for
 from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
 from aw.formats.schema import FieldSpec, FileSpec
-from aw.formats.work_item import SOURCE_COLUMNS
+from aw.formats.work_item import MAX_SOURCE_NUMBER, SOURCE_COLUMNS, SOURCE_NUMBER
 from aw.git import Git, GitError
 from aw.markdown import lex_blocks
 from aw.secrets import SecretHit, mask_pii, scan_secrets
@@ -39,11 +39,11 @@ NOTICE_TEXT = "Đoạn này có secret nên máy đã bỏ cả đoạn. Hãy c�
 Masking = Tuple[bool, Sequence[str]]
 
 _SOURCE_FILE = re.compile(r"sources/([1-9][0-9]*)\.md")
-_ROW_NUMBER = re.compile(r"[1-9][0-9]{0,8}")
+_ROW_NUMBER = re.compile(SOURCE_NUMBER)
 _KINDS = ("ticket", "document", "person", "operate")  # spec SP3a §5.4
 _PERSON = "person"
-# the cells of a person's row after its number: Kind, Ref, Trust
-_PERSON_CELLS = (_PERSON, "none", "trusted")
+# the cells of a person's row after its number: Kind, Ref, Trust, Replaces
+_PERSON_CELLS = (_PERSON, "none", "trusted", "none")
 _TMP_SUFFIX = ".aw-tmp"
 
 
@@ -289,18 +289,28 @@ def _check_person(work: WorkDir, state: State, doc: Doc, adding: Optional[int]) 
 
     A row says `person` only for a source recorded by `aw source add` (`adding`: the one being recorded
     now); each recorded source keeps its file as recorded and exactly one row `person`, `none`,
-    `trusted`. Kinds are a closed set and numbers have one spelling, so that no row can pass for either.
+    `trusted`, `none`. Only the person supersedes their words: `Replaces` of any other row is `none` or
+    one number that is not a recorded one. Kinds are a closed set and numbers have one spelling, so that
+    no row can pass for either.
     """
     rel = WORK_ITEM_FILE
     recorded = set(state.person_sources) | ({str(adding)} if adding is not None else set())
     problems: List[Problem] = []
     rows: Dict[str, Tuple[str, ...]] = {}
     for row in doc.tables.get("Sources", []):
-        number, *cells = (row.get(column, "") for column in SOURCE_COLUMNS[:4])
+        number, *cells = (row.get(column, "") for column in SOURCE_COLUMNS)
         if not _ROW_NUMBER.fullmatch(number) or number in rows:
             problems.append(Problem(rel, 0, "cột `Source` phải là số nguyên từ 1, viết trơn, không trùng"))
             continue
         rows[number] = tuple(cells)
+        replaces = cells[3]
+        if number not in recorded and replaces != "none":
+            if not _ROW_NUMBER.fullmatch(replaces):
+                problems.append(Problem(rel, 0, "`Replaces` của nguồn %s phải là `none` hay một số nguồn viết trơn" % number))
+            elif replaces in recorded:
+                problems.append(
+                    Problem(rel, 0, "`Replaces` của nguồn %s trỏ vào lời người gõ; chỉ người thay được lời mình" % number)
+                )
         if cells[0] not in _KINDS:
             known = ", ".join("`%s`" % kind for kind in _KINDS)
             problems.append(Problem(rel, 0, "`Kind` của nguồn %s phải là một trong %s" % (number, known)))
@@ -311,7 +321,7 @@ def _check_person(work: WorkDir, state: State, doc: Doc, adding: Optional[int]) 
     for number in sorted(recorded, key=int):
         if rows.get(number) != _PERSON_CELLS:
             problems.append(
-                Problem(rel, 0, "phải giữ dòng `| %s | person | none | trusted |` của lời người gõ" % number)
+                Problem(rel, 0, "phải giữ dòng `| %s | person | none | trusted | none |` của lời người gõ" % number)
             )
     for number, recorded_digest in sorted(state.person_sources.items()):
         saved = work.read(source_path(int(number)))
@@ -610,6 +620,10 @@ def _save_sources(
     state, problems = _load_state(work)
     if state is None:
         return SaveResult(False, problems, [])
+    # checked before any number is spelled out: a huge one cannot even be formatted
+    if not all(1 <= number <= MAX_SOURCE_NUMBER for number in drafts):
+        range_problem = "số nguồn phải từ 1 tới %d" % MAX_SOURCE_NUMBER
+        return SaveResult(False, [Problem("sources", 0, range_problem)], [])
     refused = _written_by_the_person(state, sorted(drafts))
     if person is not None and (work.read(source_path(person)) is not None):
         refused.append(Problem(source_path(person), 0, "nguồn %d đã có; không ghi đè" % person))
@@ -620,14 +634,17 @@ def _save_sources(
     if source_only:
         item_text = ""  # no work item is read or written
     elif item_text is None:
-        if draft.is_file():
-            try:
+        try:
+            if draft.is_file():
                 item_text = normalise(draft.read_bytes())
-            except UnicodeDecodeError:
-                return SaveResult(False, [Problem(WORK_ITEM_FILE, 0, "nháp không phải UTF-8")], [])
-            used_drafts.append(WORK_ITEM_FILE)
-        else:
-            item_text = work.read(WORK_ITEM_FILE)
+                used_drafts.append(WORK_ITEM_FILE)
+            else:
+                item_text = work.read(WORK_ITEM_FILE)
+        except UnicodeDecodeError:
+            return SaveResult(False, [Problem(WORK_ITEM_FILE, 0, "nháp không phải UTF-8")], [])
+        except OSError as e:
+            unread = "không đọc được work item: %s" % e.strerror
+            return SaveResult(False, [Problem(WORK_ITEM_FILE, 0, unread)], [])
     if item_text is None:
         missing = "chưa có nháp hay bản đã lưu của `work-item.md`; nguồn được lưu cùng nó"
         return SaveResult(False, [Problem(WORK_ITEM_FILE, 0, missing)], [])
@@ -651,10 +668,7 @@ def _save_sources(
     noticed = {i.fields.get("Paragraph") for i in saved_notices}
     outputs: Dict[str, str] = {}
     for number, raw in sorted(drafts.items()):
-        rel = source_path(number) if number >= 1 else "sources/%d.md" % number
-        if number < 1:
-            problems.append(Problem(rel, 0, "số nguồn phải từ 1"))
-            continue
+        rel = source_path(number)
         chunks = _join_keys(_split(normalise_str(raw)))
         if not chunks:
             problems.append(Problem(rel, 0, "nguồn rỗng"))

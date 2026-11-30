@@ -21,7 +21,7 @@ from aw.console import NOT_UTF8, Console, Refused, require_human
 from aw.formats import SOURCE, WORK_ITEM, source_path
 from aw.formats.read import TODO, parse
 from aw.formats.scaffold import skeleton
-from aw.formats.work_item import SOURCE_COLUMNS
+from aw.formats.work_item import MAX_SOURCE_NUMBER, SOURCE_COLUMNS, SOURCE_NUMBER
 from aw.git import Git
 from aw.markdown import Heading, Table, lex_blocks
 from aw.secrets import scan_secrets
@@ -44,9 +44,9 @@ NAME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+")
 _NAME_LIMIT = 100  # the name is a directory twice in a path; Windows limits those
 _END = "."
 _PERSON_ROW = "| %d | person | none | trusted | none |"
-# longer numbers are nobody's source, and would not fit in a file name
-_SOURCE_NUMBER = re.compile(r"([1-9][0-9]{0,5})\.md")
-_ROW_NUMBER = re.compile(r"[0-9]{1,6}")
+# longer numbers are nobody's source: the save path refuses them
+_SOURCE_NUMBER = re.compile(r"(%s)\.md" % SOURCE_NUMBER)
+_ROW_NUMBER = re.compile(r"[0-9]{1,%d}" % len(str(MAX_SOURCE_NUMBER)))
 _OBJECT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _LINE_LIMIT = 4095  # bytes a terminal in line mode takes in one line (Linux); the rest is dropped
 
@@ -162,6 +162,11 @@ def start(git: Git, name: str, target: str) -> Path:
     """
     _refuse_secret(name, "tên việc")
     _refuse_secret(target, "tên nhánh đích")
+    try:
+        target.encode("utf-8")
+    except UnicodeError:
+        # it goes into files, which are UTF-8
+        raise Refused("tên nhánh đích không phải UTF-8 nên không dùng được: %s" % ascii(target)) from None
     if not _is_name(name):
         raise Refused(
             "tên việc phải là `<YYYY-MM-DD>-<tên ngắn a-z0-9->`, tối đa %d ký tự; không nhận %s"
@@ -290,7 +295,8 @@ def _with_row(text: str, number: int) -> Optional[str]:
 
 
 def _next_number(item: WorkDir, state: State, texts: List[str]) -> int:
-    """Above every source saved, once saved, drafted, or named in a table."""
+    """Above every source saved, once saved, drafted, or named in a table (`Replaces` included: a number
+    already pointed at is not the person's to take). Refused when no number is left."""
     names: Set[str] = {rel[len("sources/") :] for rel in state.files if rel.startswith("sources/")}
     names.update("%s.md" % number for number in state.person_sources)
     for directory in (item.path / "sources", item.draft / "sources"):
@@ -299,8 +305,15 @@ def _next_number(item: WorkDir, state: State, texts: List[str]) -> int:
     numbers = [int(m.group(1)) for m in map(_SOURCE_NUMBER.fullmatch, names) if m]
     for text in texts:
         table = _table(text)
-        numbers += [int(r[0]) for r in table.rows if _ROW_NUMBER.fullmatch(r[0])] if table else []
-    return max(numbers, default=0) + 1
+        cells = [cell for row in table.rows for cell in (row[0], row[-1])] if table else []
+        numbers += [int(cell) for cell in cells if _ROW_NUMBER.fullmatch(cell)]
+    highest = max(numbers, default=0)
+    if highest >= MAX_SOURCE_NUMBER:
+        raise Refused(
+            "đã dùng tới số nguồn lớn nhất (%d), không còn số cho nguồn mới; sửa bảng `## Sources` "
+            "hay file nguồn mang số đó" % MAX_SOURCE_NUMBER
+        )
+    return highest + 1
 
 
 def _saved_item(item: WorkDir) -> Optional[str]:
@@ -348,7 +361,13 @@ def add_person_source(work: WorkDir, console: Console) -> int:
     require_human(console)
     state = work.state()
     masking = _declaration(work, state).masking()
-    _saved_item(work)  # fail before the person types
+    # fail before the person types
+    saved = _saved_item(work)
+    try:
+        drafted: Optional[str] = normalise((work.draft / WORK_ITEM_FILE).read_bytes())
+    except (OSError, UnicodeDecodeError):
+        drafted = None  # said below, once the source is typed
+    _next_number(work, state, [t for t in (saved, drafted) if t is not None])
 
     text = _typed(console)
 

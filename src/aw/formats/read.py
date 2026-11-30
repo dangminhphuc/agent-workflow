@@ -17,6 +17,7 @@ from aw.text import digest, normalise_str
 
 HEAD = "head"
 TODO = "TODO"
+_ITEM_DIGITS = 9  # an item number longer than this is nobody's
 
 _FIELD = re.compile(r"([A-Z][A-Za-z -]*?):(?:[ \t]+(.*))?")
 _TODO = re.compile(r"\bTODO\b")
@@ -492,6 +493,10 @@ def _read_part(
         m = _item_pattern(item_spec).fullmatch(heading.text)
         if m is None:
             continue
+        if len(m.group(1)) > _ITEM_DIGITS:
+            wanted = item_spec.prefix + item_spec.joiner
+            reader.problem(heading.line, "số của mã `%s…` quá dài (tối đa %d chữ số)" % (wanted, _ITEM_DIGITS))
+            return None
         id = item_spec.prefix + item_spec.joiner + m.group(1)
         if doc.item(id) is not None:
             return id  # the caller reports the duplicate

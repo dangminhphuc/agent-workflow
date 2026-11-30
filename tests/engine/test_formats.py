@@ -551,3 +551,10 @@ def test_long_line_is_read_in_linear_time(unit: str) -> None:
     start = time.perf_counter()
     problems(OPEN_QUESTIONS, OPEN_QUESTIONS_TEXT + "\n" + line + "\n")
     assert time.perf_counter() - start < 2.0
+
+
+@pytest.mark.parametrize("digits", [10, 5000])
+def test_an_item_number_too_long_is_a_problem(digits: int) -> None:
+    text = "# Work item\n- Job type: feature\n- Base: none\n- Target: main\n\n## NOTICE-%s\n- Paragraph: src:1.1\n\nx\n"
+    doc, problems = parse(WORK_ITEM, text % ("9" * digits), "work-item.md")
+    assert doc.items == [] and any(p.line == 6 and "quá dài" in p.message for p in problems)

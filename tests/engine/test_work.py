@@ -709,3 +709,149 @@ def test_a_refusal_never_echoes_a_secret(
     assert main(argv, console) in (1, 2)
     said = capsys.readouterr()
     assert SECRET not in said.out + said.err + "".join(console.output)
+
+
+# --- only the person replaces their words; bounded numbers ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "| 3 | ticket | PROJ-2 | untrusted | 2 |\n",
+        "| 3 | ticket | PROJ-2 | untrusted | 02 |\n",
+        "| 3 | ticket | PROJ-2 | untrusted | `2` |\n",
+        "| 3 | ticket | PROJ-2 | untrusted | #2 |\n",
+        "| 3 | ticket | PROJ-2 | untrusted | src:2 |\n",
+        "| 3 | ticket | PROJ-2 | untrusted | ２ |\n",
+        "| 3 | ticket | PROJ-2 | untrusted | 1, 2 |\n",
+        "| 3 | ticket | PROJ-2 | untrusted | 1 2 |\n",
+        "| 3 | ticket | PROJ-2 | untrusted | 1-2 |\n",
+        "| 3 | document | DOC-2 | trusted | **2** |\n",
+    ],
+)
+@pytest.mark.parametrize("path", ["save_files", "save_sources"])
+def test_no_row_replaces_the_words_of_a_person(declared_repo: Git, path: str, row: str) -> None:
+    item = with_person_source(declared_repo)
+    head = item.git.head("HEAD")
+    text = valid_item() + PERSON_ROW + row
+    if path == "save_files":
+        result = save_files(item, {"work-item.md": text}, "aw: lưu")
+    else:
+        (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+        result = save_sources(item, {3: "mới"}, MASK)
+    refused_unchanged(item, result, head, "Replaces")
+
+
+@pytest.mark.parametrize("path", ["save_files", "save_sources"])
+def test_a_person_row_replaces_nothing(declared_repo: Git, path: str) -> None:
+    item = with_person_source(declared_repo)
+    head = item.git.head("HEAD")
+    text = valid_item() + "| 2 | person | none | trusted | 1 |\n"
+    if path == "save_files":
+        result = save_files(item, {"work-item.md": text}, "aw: lưu")
+    else:
+        (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+        result = save_sources(item, {}, MASK)
+    refused_unchanged(item, result, head, "phải giữ dòng")
+
+
+def test_a_source_that_is_not_a_persons_can_be_replaced(declared_repo: Git) -> None:
+    item = with_person_source(declared_repo)
+    text = valid_item() + PERSON_ROW + "| 3 | ticket | PROJ-1 | untrusted | 1 |\n"
+    (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+    assert save_sources(item, {3: "ticket mới"}, MASK).ok
+
+
+def test_a_number_named_in_replaces_is_not_given_to_the_person(declared_repo: Git) -> None:
+    item = started(declared_repo)
+    text = valid_item() + "| 2 | ticket | PROJ-2 | untrusted | 3 |\n"
+    (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+    assert save_sources(item, {1: "một", 2: "hai"}, MASK).ok
+    assert work.add_person_source(item, person("lời")) == 4
+    assert tampered(item) == []
+
+
+@pytest.mark.parametrize("where", ["source", "replaces", "file", "saved"])
+def test_numbers_at_the_cap_refuse_before_the_person_types(declared_repo: Git, where: str) -> None:
+    item = started(declared_repo)
+    cells = {"source": ("999999", "none"), "replaces": ("2", "999999"), "saved": ("999999", "none")}
+    if where == "file":
+        (item.draft / "sources").mkdir()
+        (item.draft / "sources" / "999999.md").write_bytes(b"x\n")
+    else:
+        text = valid_item() + "| %s | ticket | PROJ-2 | untrusted | %s |\n" % cells[where]
+        (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+        if where == "saved":
+            assert save_sources(item, {1: "một", 999999: "cuối"}, MASK).ok
+    head = item.git.head("HEAD")
+    console = FakeConsole([])
+    with pytest.raises(Refused, match="999999"):
+        work.add_person_source(item, console)
+    assert console.output == [] and item.git.head("HEAD") == head
+
+
+def test_the_last_number_is_recorded_and_read_back(declared_repo: Git) -> None:
+    item = started(declared_repo)
+    (item.draft / "sources").mkdir()
+    (item.draft / "sources" / "999998.md").write_bytes(b"x\n")
+    assert work.add_person_source(item, person("lời")) == 999999
+    assert list(item.state().person_sources) == ["999999"]
+    with pytest.raises(Refused, match="999999"):
+        work.add_person_source(item, FakeConsole([]))
+
+
+@pytest.mark.parametrize("number", [0, -1, 1000000, 10**5000], ids=["không", "âm", "quá", "rất-dài"])
+def test_a_source_number_out_of_range_is_a_problem(declared_repo: Git, number: int) -> None:
+    item = started(declared_repo)
+    (item.draft / "work-item.md").write_bytes(valid_item().encode("utf-8"))
+    head = item.git.head("HEAD")
+    assert not save_sources(item, {number: "chữ"}, MASK).ok
+    assert item.git.head("HEAD") == head
+
+
+@pytest.mark.parametrize("saved", [False, True])
+def test_a_huge_item_number_in_the_draft_is_no_traceback(declared_repo: Git, saved: bool) -> None:
+    item = with_person_source(declared_repo) if saved else started(declared_repo)
+    item.draft.mkdir(parents=True, exist_ok=True)
+    notice = "\n## NOTICE-%s\n- Paragraph: src:1.1\n\nx\n" % ("9" * 5000)
+    text = valid_item() + (PERSON_ROW if saved else "") + notice
+    (item.draft / "work-item.md").write_bytes(text.encode("utf-8"))
+    number = work.add_person_source(item, person("lời"))
+    assert "| %d | person |" % number in (item.draft / "work-item.md").read_text(encoding="utf-8")
+    head = item.git.head("HEAD")
+    result = save_files(item, {"work-item.md": text}, "aw: lưu")
+    assert not result.ok and item.git.head("HEAD") == head
+
+
+@pytest.mark.skipif(sys.platform in ("win32", "darwin"), reason="tên nhánh không phải UTF-8 chỉ tạo được trên Linux")
+def test_start_refuses_a_target_that_is_not_utf8(
+    repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.run("branch", "br\udcff")
+    with pytest.raises(Refused, match="UTF-8") as e:
+        work.start(repo, NAME, "br\udcff")
+    assert "'br\\udcff'" in str(e.value)
+    assert branches(repo) == [] and not (repo.root.parent / "repo.aw").exists()
+    monkeypatch.chdir(repo.root)
+    assert main(["start", NAME, "--target", "br\udcff"], FakeConsole([])) == 1
+    assert "UTF-8" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("call", ["read_bytes", "is_file"])
+def test_a_draft_that_cannot_be_read_is_a_problem(
+    declared_repo: Git, monkeypatch: pytest.MonkeyPatch, call: str
+) -> None:
+    item = started(declared_repo)
+    draft = item.draft / "work-item.md"
+    head = item.git.head("HEAD")
+    real = getattr(Path, call)
+
+    def denied(self: Path) -> object:
+        if self == draft:
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self)
+
+    monkeypatch.setattr(Path, call, denied)
+    result = save_sources(item, {1: "ticket"}, MASK)
+    assert not result.ok and any("không đọc được" in m for m in result.messages())
+    assert item.git.head("HEAD") == head

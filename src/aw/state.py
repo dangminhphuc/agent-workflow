@@ -12,11 +12,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from aw.formats.work_item import SOURCE_NUMBER
 from aw.secrets import scan_secrets
 
 FORMAT = 1
 FILE = "state.json"
-_SOURCE_NUMBER = re.compile(r"[1-9][0-9]{0,8}")
+_SOURCE_NUMBER = re.compile(SOURCE_NUMBER)
 
 
 class StateError(Exception):
