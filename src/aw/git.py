@@ -255,25 +255,48 @@ class Git:
 
     def add_worktree(self, path: Path, branch: str, start: str) -> None:
         """A new worktree at `path`, on the new branch `branch` made at `start`."""
-        start = self._full_name(start)
-        full = "refs/heads/" + branch
-        existed = self.head(full) is not None
+        made_at = self.head(start)
+        if made_at is None:
+            raise GitError("không tạo được worktree: không có commit nào ở `%s`" % start)
+        # made on its own, so that git itself fails if the branch is there: only a branch that this
+        # call created is ever deleted
+        self._checked(("branch", "--quiet", "--no-track", "--", branch, made_at))
         added = False
         try:
-            options = ("--quiet", "--no-checkout", "--no-track", "-b", branch)
-            self._checked(("worktree", "add", *options, "--", str(path), start))
+            self._checked(("worktree", "add", "--quiet", "--no-checkout", "--", str(path), branch))
             added = True
             # filled from inside: config included only there may define hooks not visible from here.
             # No recursion: the new tree has no submodule repos yet, as after a plain `worktree add`
             Git(self.root / path).run("reset", "--hard", "--quiet", "--no-recurse-submodules")
-        except GitError:
+        except BaseException:
             # leave nothing of this call behind, so that it can be tried again
-            with suppress(GitError):
-                if added:
-                    self._checked(("worktree", "remove", "--force", "--", str(path)))
-                if not existed and self.head(full) is not None:
-                    self._checked(("branch", "--quiet", "-D", "--", branch))
+            if added:
+                self.drop_worktree(path, branch, made_at)
+            else:
+                with suppress(GitError):
+                    self._delete_branch(branch, made_at)
             raise
+
+    def drop_worktree(self, path: Path, branch: str, made_at: str) -> None:
+        """Undo `add_worktree`, best effort: remove the worktree, then the branch if it is still at `made_at`."""
+        with suppress(GitError):
+            self._checked(("worktree", "remove", "--force", "--", str(path)))
+            self._delete_branch(branch, made_at)
+
+    def _delete_branch(self, branch: str, made_at: str) -> None:
+        """Delete the branch only while it points at `made_at`."""
+        self._checked(("update-ref", "-d", "refs/heads/" + branch, made_at))
+
+    def worktrees(self) -> List[Tuple[Path, Optional[str]]]:
+        """Every worktree of the repo with the branch checked out there (None: none), the main one first."""
+        found: List[Tuple[Path, Optional[str]]] = []
+        for line in self.run("worktree", "list", "--porcelain").split("\n"):
+            key, _, value = line.rstrip("\r").partition(" ")
+            if key == "worktree":
+                found.append((Path(value), None))
+            elif key == "branch" and found and value.startswith("refs/heads/"):
+                found[-1] = (found[-1][0], value[len("refs/heads/") :])
+        return found
 
     def exclude(self, pattern: str) -> None:
         """Add `pattern` once to `info/exclude`, which all worktrees of the repo share."""

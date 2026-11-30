@@ -695,3 +695,63 @@ def test_no_background_maintenance(repo: Git, monkeypatch: pytest.MonkeyPatch, s
     argv = calls[-1][0]
     assert argv[argv.index(setting) - 1] == "-c"
 
+
+
+def test_add_worktree_leaves_a_branch_it_did_not_create(
+    repo: Git, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = repo.head("HEAD")
+    assert first is not None
+    put(repo, "later")
+    later = repo.commit(["later"], "sau")
+    real = Git._checked
+
+    def someone_else_first(self: Git, args: Any) -> bytes:
+        if args[0] == "branch" or (args[0] == "worktree" and args[1] == "add"):
+            real(self, ("update-ref", "refs/heads/aw/x", later))
+        return real(self, args)
+
+    monkeypatch.setattr(Git, "_checked", someone_else_first)
+    with pytest.raises(GitError):
+        repo.add_worktree(tmp_path / "wt", "aw/x", first)
+    assert repo.head("refs/heads/aw/x") == later
+    assert not (tmp_path / "wt").exists()
+
+
+def test_a_failed_add_deletes_the_branch_it_made_unless_it_moved(
+    repo: Git, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first = repo.head("HEAD")
+    assert first is not None
+    (tmp_path / "taken").mkdir()
+    put(repo, "later")
+    later = repo.commit(["later"], "sau")
+    (tmp_path / "taken" / "file").write_bytes(b"x")
+    with pytest.raises(GitError):
+        repo.add_worktree(tmp_path / "taken", "aw/x", first)
+    assert repo.branches("aw/*") == []
+    assert (tmp_path / "taken" / "file").read_bytes() == b"x"
+
+    real = Git._checked
+
+    def moved_meanwhile(self: Git, args: Any) -> bytes:
+        if args[0] == "worktree" and args[1] == "add":
+            real(self, ("update-ref", "refs/heads/aw/x", later))
+        return real(self, args)
+
+    monkeypatch.setattr(Git, "_checked", moved_meanwhile)
+    with pytest.raises(GitError):
+        repo.add_worktree(tmp_path / "taken", "aw/x", first)
+    assert repo.head("refs/heads/aw/x") == later
+
+
+def test_add_worktree_needs_a_commit_to_start_from(repo: Git, tmp_path: Path) -> None:
+    with pytest.raises(GitError):
+        repo.add_worktree(tmp_path / "wt", "aw/x", "không-có")
+    assert repo.branches("aw/*") == []
+
+
+def test_worktrees_lists_paths_and_branches(repo: Git, tmp_path: Path) -> None:
+    path = tmp_path / "việc một"
+    repo.add_worktree(path, "aw/x", "HEAD")
+    assert repo.worktrees() == [(repo.root.resolve(), "main"), (path.resolve(), "aw/x")]

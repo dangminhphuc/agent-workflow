@@ -791,6 +791,15 @@ class Loaded:
     at_base: bool = True
     commit: str = ""  # the commit the declaration was read at
 
+    def approved_or_raise(self) -> Declaration:
+        """The declaration, for a caller that acts on it: Refused while any part is not approved."""
+        if self.unapproved_parts:
+            raise Refused(
+                "%s ở %s còn phần chưa duyệt: %s; người chạy `aw approve declaration` rồi merge"
+                % (PATH, self.commit[:12], ", ".join(self.unapproved_parts))
+            )
+        return self.declaration
+
 
 def _decoded(raw: bytes, commit: str) -> str:
     try:

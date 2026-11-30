@@ -7,9 +7,10 @@ import sys
 from pathlib import Path
 from typing import List, NoReturn, Optional
 
-from . import __version__, declaration, init
+from . import __version__, declaration, init, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
+from .state import StateError
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
@@ -39,6 +40,13 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--run", action="store_true", help="chạy thử lệnh test, e2e (chỉ người)")
     approve = commands.add_parser("approve", help="đóng dấu duyệt (chỉ người)")
     approve.add_argument("target", choices=["declaration"], help="thứ cần duyệt")
+    start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
+    start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
+    start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")
+    source = commands.add_parser("source", help="nguồn của việc").add_subparsers(dest="action", metavar="add")
+    add = source.add_parser("add", help="gõ lời của bạn thành một nguồn (chỉ người)")
+    add.add_argument("name", help="tên việc")
+    commands.add_parser("status", help="các việc của repo")
     return p
 
 
@@ -60,6 +68,31 @@ def _check_declaration(console: Console, git: Git, run: bool) -> int:
     return 0
 
 
+def _start(console: Console, git: Git, name: str, target: str) -> int:
+    tree = work.start(git, name, target)
+    base = work.current(Git(tree)).state().proposed_base
+    console.write("đã tạo việc %s, nhánh `aw/%s`" % (name, name))
+    console.write("worktree: %s" % tree)
+    console.write("điểm xuất phát đề xuất: %s (nhánh đích `%s`)" % (base, target))
+    for note in work.target_notes(git, target):
+        console.write(note)
+    console.write("làm tiếp trong worktree đó: `aw next`")
+    return 0
+
+
+def _status(console: Console, git: Git) -> int:
+    found = work.status(git)
+    if not found:
+        console.write("không có việc nào")
+    blocks = [
+        "step: %s\nwork: %s\nstage: %s\nwaiting: %s" % (s.step or "-", s.name, s.stage or "-", s.waiting or "-")
+        for s in found
+    ]
+    if blocks:
+        console.write("\n\n".join(blocks))
+    return 0
+
+
 def _run(console: Console, parsed: argparse.Namespace) -> int:
     git = _repo()
     if parsed.command == "init":
@@ -68,6 +101,15 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return 0
     if parsed.command == "declaration":
         return _check_declaration(console, git, parsed.run)
+    if parsed.command == "start":
+        return _start(console, git, parsed.name, parsed.target)
+    if parsed.command == "source":
+        item = work.current(git, parsed.name)
+        number = work.add_person_source(item, console)
+        console.write("đã ghi nguồn %d: %s/sources/%d.md" % (number, item.rel, number))
+        return 0
+    if parsed.command == "status":
+        return _status(console, git)
     console.write(declaration.approve(console, git))
     return 0
 
@@ -83,7 +125,8 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
     parser = _parser()
     try:
         parsed = parser.parse_args(args)
-        if not parsed.version and (parsed.command is None or (parsed.command == "declaration" and not parsed.action)):
+        needs_action = parsed.command in ("declaration", "source")
+        if not parsed.version and (parsed.command is None or (needs_action and not parsed.action)):
             parser.error("thiếu lệnh")
     except SystemExit as e:  # argparse: --help (0) and wrong usage (2)
         return e.code if isinstance(e.code, int) else 2
@@ -92,6 +135,6 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
         return 0
     try:
         return _run(console, parsed)
-    except (Refused, GitError) as e:
+    except (Refused, GitError, StateError) as e:
         print("aw: %s" % e, file=sys.stderr)
         return 1

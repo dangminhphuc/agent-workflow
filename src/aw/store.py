@@ -21,7 +21,7 @@ from aw.git import Git, GitError
 from aw.markdown import lex_blocks
 from aw.secrets import SecretHit, mask_pii, scan_secrets
 from aw.state import FILE as STATE_FILE
-from aw.state import State, StateError, dumps
+from aw.state import State, StateError, dumps, write_atomic
 from aw.text import digest, normalise, normalise_str, set_digest
 
 ROOT = "docs/aw"
@@ -515,6 +515,8 @@ def save_sources(
     message: str = "aw: lưu nguồn",
     human_values: Optional[Mapping[str, str]] = None,
     built_from: Optional[Mapping[str, str]] = None,
+    item_text: Optional[str] = None,
+    source_only: bool = False,
 ) -> SaveResult:
     """Save source texts (number -> raw text) as `sources/<n>.md` together with `work-item.md`.
 
@@ -522,17 +524,25 @@ def save_sources(
     becomes `> [redacted: secret]` as a whole and the work item gets a `NOTICE-n` for it; personal
     data is masked as `masking` (on/off, patterns) says. The work item is its draft if there is one,
     else the saved file; all files are saved together or none.
+
+    `item_text`: the work item to save with them instead (the engine's own change of the saved one);
+    its draft is then left alone. `source_only`: for sources typed by a person while no work item is
+    saved yet: only they are saved, and a secret refuses the whole save, there being no place for a
+    `NOTICE`.
     """
     state, problems = _load_state(work)
     if state is None:
         return SaveResult(False, problems, [])
     used_drafts: List[str] = []
     draft = work.draft / WORK_ITEM_FILE
-    if draft.is_file():
-        item_text: Optional[str] = normalise(draft.read_bytes())
-        used_drafts.append(WORK_ITEM_FILE)
-    else:
-        item_text = work.read(WORK_ITEM_FILE)
+    if source_only:
+        item_text = ""  # no work item is read or written
+    elif item_text is None:
+        if draft.is_file():
+            item_text = normalise(draft.read_bytes())
+            used_drafts.append(WORK_ITEM_FILE)
+        else:
+            item_text = work.read(WORK_ITEM_FILE)
     if item_text is None:
         missing = "chưa có nháp hay bản đã lưu của `work-item.md`; nguồn được lưu cùng nó"
         return SaveResult(False, [Problem(WORK_ITEM_FILE, 0, missing)], [])
@@ -541,7 +551,10 @@ def save_sources(
         return SaveResult(False, [], secrets)
     item, found = parse(WORK_ITEM, item_text, WORK_ITEM_FILE)
     saved_item = _saved_doc(work, WORK_ITEM_FILE, WORK_ITEM)
-    found += _check_machine(item, saved_item, WORK_ITEM_FILE)
+    if source_only:
+        found = []
+    else:
+        found += _check_machine(item, saved_item, WORK_ITEM_FILE)
     if found:
         return SaveResult(False, found, [])
 
@@ -564,7 +577,10 @@ def save_sources(
         out = ["# Source %d" % number]
         for m, chunk in enumerate(chunks, start=1):
             pointer = "src:%d.%d" % (number, m)
-            if scan_secrets(chunk):
+            hits = scan_secrets(chunk)
+            if hits and source_only:
+                return SaveResult(False, [], [(rel, hit) for hit in hits])
+            if hits:
                 body = "> " + REDACTED_SECRET
                 if pointer not in noticed:
                     item.add_item("%s-%d" % (NOTICE_PREFIX, next_notice), {"Paragraph": pointer}, NOTICE_TEXT)
@@ -579,7 +595,8 @@ def save_sources(
             out.append("## P%d\n%s" % (m, body))
         outputs[rel] = normalise_str("\n\n".join(out))
         used_drafts.append(rel)
-    outputs[WORK_ITEM_FILE] = render(item)
+    if not source_only:
+        outputs[WORK_ITEM_FILE] = render(item)
 
     docs: Dict[str, Doc] = {}
     for rel, text in sorted(outputs.items()):
@@ -600,6 +617,31 @@ def save_json(work: WorkDir, rel: str, obj: Any, message: str) -> SaveResult:
     if state is None:
         return SaveResult(False, problems, [])
     return _save(work, state, {rel: dumps(obj)}, {}, message, None, [])
+
+
+def save_start(work: WorkDir, proposed_base: str, target: str, message: str = "aw: bắt đầu việc") -> SaveResult:
+    """The first `state.json` of a work: the proposed base (a commit or `none`) and the target branch."""
+    state, problems = _load_state(work)
+    if state is None:
+        return SaveResult(False, problems, [])
+    state.proposed_base = proposed_base
+    state.other["target"] = target
+    return _save(work, state, {}, {}, message, None, [])
+
+
+def write_draft(work: WorkDir, rel: str, text: str) -> SaveResult:
+    """Write a draft the engine prepares (in `.aw/draft/`, which git ignores): scanned, atomic, not committed."""
+    if not _safe(rel):
+        return SaveResult(False, [Problem(rel, 0, "không ghi được nháp ở đường dẫn này")], [])
+    text = normalise_str(text)
+    secrets = [(rel, hit) for hit in scan_secrets(text)]
+    if secrets:
+        return SaveResult(False, [], secrets)
+    try:
+        write_atomic(work.draft.joinpath(*rel.split("/")), text)
+    except OSError as e:
+        return SaveResult(False, [Problem(rel, 0, "không ghi được nháp: %s" % e)], [])
+    return SaveResult(True, [], [])
 
 
 def tampered(work: WorkDir) -> List[str]:

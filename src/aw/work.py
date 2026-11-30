@@ -1,0 +1,431 @@
+"""The commands of one work: `aw start`, `aw source add`, `aw status` (spec SP3b §5.1, §5.2; SP4a §5.2).
+
+A work lives on the branch `aw/<name>` in the worktree `<repo>.aw/<name>`. Names and targets come from
+an agent's command line: a name must match `NAME`, a target must be exactly the name of a branch that
+exists, so that neither can leave its directory or be read by git as an option or a revision.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from contextlib import suppress
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Set
+
+from aw import declaration
+from aw.console import Console, Refused, require_human
+from aw.formats import SOURCE, WORK_ITEM, source_path
+from aw.formats.read import TODO, parse
+from aw.formats.scaffold import skeleton
+from aw.formats.work_item import SOURCE_COLUMNS
+from aw.git import Git
+from aw.markdown import Heading, Table, lex_blocks
+from aw.state import State
+from aw.store import (
+    DRAFTS,
+    ROOT,
+    WORK_ITEM_FILE,
+    WorkDir,
+    save_sources,
+    save_start,
+    tampered,
+    write_draft,
+)
+from aw.text import normalise
+
+BRANCH_PREFIX = "aw/"
+NO_BASE = "none"
+NAME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+")
+_NAME_LIMIT = 100  # the name is a directory twice in a path; Windows limits those
+_END = "."
+_PERSON_ROW = "| %d | person | none | trusted | none |"
+_SOURCE_NUMBER = re.compile(r"([1-9][0-9]*)\.md")
+
+
+@dataclass(frozen=True)
+class Status:
+    """A work as `aw status` shows it; `stage`, `step`, `waiting` are None where not computed."""
+
+    name: str
+    stage: Optional[str] = None
+    step: Optional[str] = None
+    waiting: Optional[str] = None
+
+
+def _is_name(name: str) -> bool:
+    return len(name) <= _NAME_LIMIT and NAME.fullmatch(name) is not None
+
+
+def _work_of(branch: str) -> Optional[str]:
+    """The work a branch belongs to; None for any other branch, `aw/setup` included."""
+    name = branch[len(BRANCH_PREFIX) :]
+    return name if branch.startswith(BRANCH_PREFIX) and _is_name(name) else None
+
+
+def _no_symlinks(git: Git, name: str) -> None:
+    """Refused when the engine's writes for this work would go through a symlink, out of the worktree."""
+    for rel in (ROOT + "/" + name, DRAFTS + "/" + name):
+        path = git.root
+        for part in rel.split("/"):
+            path = path / part
+            _refuse_link(path)
+        for directory, dirs, files in os.walk(path):
+            for entry in dirs + files:
+                _refuse_link(Path(directory) / entry)
+
+
+def _refuse_link(path: Path) -> None:
+    if path.is_symlink():
+        raise Refused("%s là symlink; thư mục việc và nháp phải là thư mục, file thật trong worktree" % path)
+
+
+# --- target ----------------------------------------------------------------------------------------
+
+
+def _target_refs(git: Git, target: str) -> List[str]:
+    """The full refs of the branch `target`: the local one, then origin's. Compared as whole names."""
+    existing = set(git.run("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").splitlines())
+    if target == "HEAD" or target.startswith(("-", BRANCH_PREFIX)):
+        return []
+    return [ref for ref in ("refs/heads/" + target, "refs/remotes/origin/" + target) if ref in existing]
+
+
+def _last_fetch(git: Git) -> Optional[float]:
+    common = git.root / git.run("rev-parse", "--git-common-dir").rstrip("\r\n")
+    times = []
+    for path in [common / "FETCH_HEAD", *common.glob("worktrees/*/FETCH_HEAD")]:
+        with suppress(OSError):
+            times.append(path.stat().st_mtime)
+    return max(times) if times else None
+
+
+def target_notes(git: Git, target: str) -> List[str]:
+    """What the person should know about how fresh the head of the target is."""
+    when = _last_fetch(git)
+    if when is None:
+        notes = ["lần fetch cuối: chưa fetch lần nào"]
+    else:
+        at = datetime.fromtimestamp(when, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        notes = ["lần fetch cuối: %s" % at]
+    refs = _target_refs(git, target)
+    if len(refs) == 2 and git.head(refs[0]) != git.head(refs[1]):
+        notes.append("lưu ý: `origin/%s` khác `%s` cục bộ; đã lấy đầu nhánh cục bộ" % (target, target))
+    return notes
+
+
+# --- start -----------------------------------------------------------------------------------------
+
+
+def _main_worktree(git: Git) -> Path:
+    """The directory of the repo itself, also when asked from the worktree of a work."""
+    common = (git.root / git.run("rev-parse", "--git-common-dir").rstrip("\r\n")).resolve()
+    return common.parent if common.name == ".git" else git.root.resolve()
+
+
+def _taken(git: Git, name: str, targets: List[str]) -> Optional[str]:
+    """Where the name is in use already."""
+    branch = BRANCH_PREFIX + name
+    for ref in git.run("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").splitlines():
+        if ref == "refs/heads/" + branch or (ref.startswith("refs/remotes/") and ref.endswith("/" + branch)):
+            return "nhánh `%s`" % ref
+    for ref in targets:
+        if git.ls(ref, ROOT + "/" + name):
+            return "%s/%s trên `%s`" % (ROOT, name, ref)
+    return None
+
+
+def _draft_item(base: str, target: str) -> str:
+    text = skeleton(WORK_ITEM)
+    text = text.replace("- Base: %s\n" % TODO, "- Base: %s\n" % base, 1)
+    return text.replace("- Target: %s\n" % TODO, "- Target: %s\n" % target, 1)
+
+
+def start(git: Git, name: str, target: str) -> Path:
+    """Create the work `name` for the branch `target`: its branch and worktree, `state.json`, a draft.
+
+    Returns the worktree. Whatever fails leaves neither branch nor worktree behind.
+    """
+    if not _is_name(name):
+        raise Refused(
+            "tên việc phải là `<YYYY-MM-DD>-<tên ngắn a-z0-9->`, tối đa %d ký tự; không nhận %s"
+            % (_NAME_LIMIT, ascii(name[:_NAME_LIMIT]))
+        )
+    refs = _target_refs(git, target)
+    head = git.head(refs[0]) if refs else None
+    if head is None:
+        raise Refused(
+            "nhánh đích phải là tên một nhánh đã có commit, không phải nhánh `aw/*`; không dùng được %s "
+            "(repo chưa có commit: người commit lời khai vào nhánh đích trước)" % ascii(target)
+        )
+    used = _taken(git, name, refs)
+    if used is not None:
+        raise Refused("tên việc `%s` đã có (%s); chọn tên khác" % (name, used))
+    # code is every tracked file but the declaration and what the engine wrote
+    code = any(not p.startswith(("aw/", ROOT + "/")) for p in git.ls(head, ""))
+    base = head if code else NO_BASE
+
+    main = _main_worktree(git)
+    home = main.parent / (main.name + ".aw")
+    tree = home / name
+    if os.path.lexists(tree):
+        raise Refused("%s đã có; dọn nó (`git worktree prune` nếu là worktree cũ) hoặc chọn tên khác" % tree)
+    made_home = not home.exists()
+    branch = BRANCH_PREFIX + name
+    git.exclude(".aw/")
+    added = False
+    try:
+        git.add_worktree(tree, branch, head)
+        added = True
+        inside = Git(tree)
+        _no_symlinks(inside, name)
+        item = WorkDir(inside, name)
+        drafted = write_draft(item, WORK_ITEM_FILE, _draft_item(base, target))
+        if not drafted.ok:
+            raise Refused("không tạo được việc:\n%s" % "\n".join(drafted.messages()))
+        saved = save_start(item, base, target)
+        if not saved.ok:
+            raise Refused("không tạo được việc:\n%s" % "\n".join(saved.messages()))
+    except BaseException as e:
+        if added:
+            git.drop_worktree(tree, branch, head)
+        if made_home:
+            with suppress(OSError):
+                home.rmdir()
+        if isinstance(e, OSError):
+            raise Refused("không tạo được việc: %s" % e) from e
+        raise
+    return tree
+
+
+# --- the work of this worktree ---------------------------------------------------------------------
+
+
+def _where(git: Git, name: Optional[str]) -> str:
+    """Where to run a command of the work `name` (or of any work)."""
+    found = [
+        (path, work)
+        for path, work in ((p, _work_of(b or "")) for p, b in git.worktrees())
+        if work is not None and name in (None, work)
+    ]
+    if found:
+        return "chạy trong worktree của việc:\n" + "\n".join("  %s: %s" % (work, path) for path, work in found)
+    if name is None:
+        return "chưa có việc nào có worktree; tạo bằng `aw start`"
+    return "việc `%s` không có worktree; tạo bằng `aw start`, hay `git worktree add` cho nhánh đã có" % name
+
+
+def current(git: Git, name: Optional[str] = None) -> WorkDir:
+    """The work of this worktree, told by its branch `aw/<name>`; Refused elsewhere, saying where to go."""
+    if name is not None and not _is_name(name):
+        raise Refused("tên việc không đúng dạng `<YYYY-MM-DD>-<tên ngắn a-z0-9->`")
+    here = _work_of(git.run("branch", "--show-current").strip())
+    if here is None or name not in (None, here):
+        raise Refused("lệnh của một việc chỉ chạy trong worktree của nó; %s" % _where(git, name))
+    _no_symlinks(git, here)
+    item = WorkDir(git, here)
+    if not item.state().path.is_file():
+        raise Refused("nhánh `%s%s` không có %s/state.json: việc phải được tạo bằng `aw start`" % (BRANCH_PREFIX, here, item.rel))
+    return item
+
+
+# --- source add ------------------------------------------------------------------------------------
+
+
+def _declaration(item: WorkDir, state: State) -> declaration.Declaration:
+    """The approved declaration read at the starting point of the work (spec SP3c §5.5)."""
+    base = state.proposed_base
+    target = state.other.get("target")
+    refs = _target_refs(item.git, target) if isinstance(target, str) else []
+    refs.append("refs/heads/" + BRANCH_PREFIX + item.name)
+    loaded = declaration.load_at(item.git, None if base == NO_BASE else base, refs)
+    return loaded.approved_or_raise()
+
+
+def _table(text: str) -> Optional[Table]:
+    """The table of `## Sources` in a work item, saved or drafted."""
+    inside = False
+    for block in lex_blocks(text)[0]:
+        if isinstance(block, Heading) and block.level <= 2:
+            inside = block.level == 2 and block.text == "Sources"
+        elif inside and isinstance(block, Table):
+            return block if block.header == SOURCE_COLUMNS else None
+    return None
+
+
+def _with_row(text: str, number: int) -> Optional[str]:
+    """`text` with a person's source added to the table, the blank row of the frame dropped; None if
+    there is no such table. Every other line stays as it is."""
+    table = _table(text)
+    if table is None:
+        return None
+    lines = text.split("\n")
+    kept = [
+        line
+        for line in lines[table.line - 1 : table.end_line]
+        if not all(cell.strip().startswith(TODO) for cell in line.strip().strip("|").split("|"))
+    ]
+    lines[table.line - 1 : table.end_line] = kept + [_PERSON_ROW % number]
+    return "\n".join(lines)
+
+
+def _read_draft(item: WorkDir) -> Optional[str]:
+    try:
+        return normalise((item.draft / WORK_ITEM_FILE).read_bytes())
+    except FileNotFoundError:
+        return None
+
+
+def _next_number(item: WorkDir, state: State, texts: List[str]) -> int:
+    """Above every source saved, once saved, drafted, or named in a table."""
+    names: Set[str] = {rel[len("sources/") :] for rel in state.files if rel.startswith("sources/")}
+    for directory in (item.path / "sources", item.draft / "sources"):
+        if directory.is_dir():
+            names.update(p.name for p in directory.iterdir())
+    numbers = [int(m.group(1)) for m in map(_SOURCE_NUMBER.fullmatch, names) if m]
+    for text in texts:
+        table = _table(text)
+        numbers += [int(r[0]) for r in table.rows if r[0].isascii() and r[0].isdigit()] if table else []
+    return max(numbers, default=0) + 1
+
+
+def _saved_item(item: WorkDir) -> Optional[str]:
+    """The saved work item, fit to be added to."""
+    text = item.read(WORK_ITEM_FILE)
+    if text is None:
+        return None
+    if WORK_ITEM_FILE in tampered(item):
+        raise Refused("%s/%s đã bị sửa ngoài `aw save`; lưu lại nó trước" % (item.rel, WORK_ITEM_FILE))
+    if parse(WORK_ITEM, text, WORK_ITEM_FILE)[1] or _table(text) is None:
+        raise Refused("%s/%s không đúng khuôn; sửa và lưu lại nó trước" % (item.rel, WORK_ITEM_FILE))
+    return text
+
+
+def _typed(console: Console) -> str:
+    console.write("Gõ lời của bạn, nhiều dòng được; kết thúc bằng một dòng chỉ có `%s`" % _END)
+    lines: List[str] = []
+    try:
+        while True:
+            line = console.ask("> ")
+            if line.strip() == _END:
+                break
+            lines.append(line)
+        text = "\n".join(lines)
+        text.encode("utf-8")
+    except UnicodeError:
+        raise Refused("chữ gõ vào không phải UTF-8; chưa ghi gì") from None
+    if not text.strip():
+        raise Refused("nguồn rỗng; chưa ghi gì")
+    return text
+
+
+def add_person_source(work: WorkDir, console: Console) -> int:
+    """`aw source add`: the person types their own words; they are saved as a `person` source.
+
+    The engine scans, masks and commits them. The row goes into the saved work item (saved with the
+    source) and into its draft; while none is saved, only the source is saved and the draft gets the
+    row. Returns the number of the source.
+    """
+    require_human(console)
+    state = work.state()
+    masking = _declaration(work, state).masking()
+    _saved_item(work)  # fail before the person types
+
+    text = _typed(console)
+
+    # read again: the files may have changed while the person typed
+    state = work.state()
+    saved = _saved_item(work)
+    draft = _read_draft_or_none(work, console)
+    number = _next_number(work, state, [t for t in (saved, draft) if t is not None])
+    item_text = _with_row(saved, number) if saved is not None else None
+    result = save_sources(
+        work,
+        {number: text},
+        masking,
+        "aw: lời người duyệt, nguồn %d" % number,
+        item_text=item_text,
+        source_only=saved is None,
+    )
+    if not result.ok:
+        hint = "\ngõ lại, bỏ secret ra" if result.secrets else ""
+        raise Refused("không ghi nguồn, chưa ghi gì:\n%s%s" % ("\n".join(result.messages()), hint))
+    if "[redacted: secret]" in (work.read(source_path(number)) or ""):
+        console.write("có đoạn chứa secret nên máy đã bỏ cả đoạn (xem NOTICE trong work item); hãy cân nhắc đổi secret đó")
+    if draft is None and saved is None:
+        state = work.state()
+        draft = _draft_item(state.proposed_base or TODO, str(state.other.get("target", TODO)))
+    if draft is not None:
+        _update_draft(work, console, draft, number)
+    return number
+
+
+def _read_draft_or_none(work: WorkDir, console: Console) -> Optional[str]:
+    try:
+        return _read_draft(work)
+    except (OSError, UnicodeDecodeError):
+        console.write("không đọc được nháp %s; nó được giữ nguyên, không thêm dòng nguồn vào đó" % WORK_ITEM_FILE)
+        return None
+
+
+def _update_draft(work: WorkDir, console: Console, draft: str, number: int) -> None:
+    """Give the draft the row, and the notices the engine added, so that saving it keeps both."""
+    text = _with_row(draft, number)
+    wrong = "không thấy bảng `## Sources`"
+    if text is not None:
+        saved = work.read(WORK_ITEM_FILE)
+        if saved is not None:
+            doc = parse(WORK_ITEM, saved, WORK_ITEM_FILE)[0]
+            have = parse(WORK_ITEM, text, WORK_ITEM_FILE)[0]
+            for notice in doc.items:
+                if have.item(notice.id) is None:
+                    text = text.rstrip("\n") + "\n\n" + doc.text(notice.id)
+        result = write_draft(work, WORK_ITEM_FILE, text)
+        if result.ok:
+            return
+        wrong = "; ".join(result.messages())
+    console.write(
+        "chưa thêm được dòng nguồn vào nháp %s (%s); thêm tay dòng: %s" % (WORK_ITEM_FILE, wrong, _PERSON_ROW % number)
+    )
+
+
+# --- status ----------------------------------------------------------------------------------------
+
+
+def _target_of(git: Git, name: str) -> Optional[str]:
+    """The target the committed `state.json` of a work branch names; None if it cannot be read."""
+    raw = git.show("refs/heads/" + BRANCH_PREFIX + name, "%s/%s/state.json" % (ROOT, name))
+    try:
+        target = json.loads((raw or b"").decode("utf-8"))["target"]
+    except (ValueError, KeyError, TypeError, RecursionError):
+        return None
+    return target if isinstance(target, str) else None
+
+
+def status(git: Git) -> List[Status]:
+    """Every work: the branches `aw/<name>`, and those found on a target branch.
+
+    Targets read: the ones the work branches name, the branch checked out here, and origin's default.
+    """
+    found: Dict[str, Status] = {}
+    targets: Set[str] = set()
+    for branch in git.branches(BRANCH_PREFIX + "*"):
+        name = _work_of(branch)
+        if name is None:
+            continue
+        found[name] = Status(name)
+        target = _target_of(git, name)
+        if target is not None:
+            targets.add(target)
+    targets.add(git.run("branch", "--show-current").strip())
+    refs = {ref for target in targets if target for ref in _target_refs(git, target)}
+    refs.add("refs/remotes/origin/HEAD")
+    for ref in sorted(refs):
+        for path in git.ls(ref, ROOT):
+            parts = path.split("/")
+            if len(parts) > 3 and _is_name(parts[2]):
+                found.setdefault(parts[2], Status(parts[2]))
+    return [found[name] for name in sorted(found)]
