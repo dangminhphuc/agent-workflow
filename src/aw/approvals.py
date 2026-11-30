@@ -1,0 +1,228 @@
+"""Records of what a person approved (spec SP3a §5.7) and the fields only a person writes (†).
+
+A record binds to a digest: it holds only while that digest is the one of the content it names.
+`stamp` does not show anything: its caller shows the content and gives the digest of those very bytes.
+A record is made only after a person at an interactive terminal typed `yes`.
+
+Accepted limit (spec SP3a §5.7): without signatures, an agent that writes a record file itself is
+only found out in the git history.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence
+
+from aw.console import Console, Refused, require_human
+from aw.formats.read import Doc
+from aw.git import Git
+from aw.secrets import scan_secrets
+from aw.state import dumps, write_atomic
+
+FORMAT = 1
+KINDS = ("approve", "confirm", "set", "reject")
+VALUE_KINDS = ("set", "confirm")  # kinds that may write † fields
+PROMPT = "Gõ yes để ghi dấu: "
+_KEYS = ("kind", "target", "digest", "parts", "by", "at", "note", "signature")
+
+
+@dataclass
+class Record:
+    """`extra` holds the further keys of a record (such as `differs`), beside the others in the JSON.
+
+    A record that writes † fields has `extra["artifact"]` (the kind of the file: `requirements`…) and
+    `extra["values"]` (`<id|head>.<Field>` -> value).
+    """
+
+    kind: str
+    target: str
+    digest: str
+    parts: Optional[Dict[str, str]]
+    by: Dict[str, str]  # name, email
+    at: str
+    note: Optional[str]
+    signature: Optional[str] = None
+    extra: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            **self.extra,
+            "kind": self.kind,
+            "target": self.target,
+            "digest": self.digest,
+            "parts": self.parts,
+            "by": self.by,
+            "at": self.at,
+            "note": self.note,
+            "signature": self.signature,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "Record":
+        """ValueError when `data` is not the shape of a record."""
+        if not isinstance(data, dict):
+            raise ValueError("bản ghi không phải đối tượng")
+        for key in ("kind", "target", "digest", "at"):
+            if not isinstance(data.get(key), str):
+                raise ValueError("bản ghi thiếu `%s`" % key)
+        if data["kind"] not in KINDS:
+            raise ValueError("bản ghi có `kind` lạ")
+        by = data.get("by")
+        if not isinstance(by, dict) or not all(isinstance(by.get(k), str) and by[k] for k in ("name", "email")):
+            raise ValueError("bản ghi thiếu tên và email ở `by`")
+        parts = data.get("parts")
+        if parts is not None and not isinstance(parts, dict):
+            raise ValueError("`parts` của bản ghi sai hình")
+        for key in ("note", "signature"):
+            if data.get(key) is not None and not isinstance(data[key], str):
+                raise ValueError("`%s` của bản ghi sai hình" % key)
+        return cls(
+            data["kind"],
+            data["target"],
+            data["digest"],
+            parts,
+            by,
+            data["at"],
+            data.get("note"),
+            data.get("signature"),
+            {k: v for k, v in data.items() if k not in _KEYS},
+        )
+
+
+def confirm(console: Console, git: Git, prompt: str = PROMPT) -> Dict[str, str]:
+    """The person at the terminal agrees: their name and email by git. Refused otherwise."""
+    require_human(console)
+    by = identity(git)
+    if console.ask(prompt) != "yes":
+        raise Refused("không ghi dấu: câu trả lời không phải `yes`")
+    return by
+
+
+def identity(git: Git) -> Dict[str, str]:
+    user = git.user()
+    if user is None:
+        raise Refused(
+            "git chưa biết bạn là ai nên không ghi dấu được; đặt rồi chạy lại: "
+            '`git config user.name "Tên của bạn"` và `git config user.email "email của bạn"`'
+        )
+    return {"name": user[0], "email": user[1]}
+
+
+def record(
+    kind: str,
+    target: str,
+    digest: str,
+    by: Mapping[str, str],
+    parts: Optional[Mapping[str, str]] = None,
+    note: Optional[str] = None,
+    extra: Optional[Mapping[str, Any]] = None,
+) -> Record:
+    """A record made now; only for the commands of a person, after `confirm`."""
+    if kind not in KINDS:
+        raise ValueError("kind lạ: %s" % kind)
+    extra = dict(extra or {})
+    if set(extra) & set(_KEYS):
+        raise ValueError("`extra` trùng tên trường của bản ghi")
+    at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return Record(kind, target, digest, None if parts is None else dict(parts), dict(by), at, note, None, extra)
+
+
+def stamp(
+    console: Console,
+    git: Git,
+    kind: str,
+    target: str,
+    digest: str,
+    parts: Optional[Mapping[str, str]] = None,
+    note: Optional[str] = None,
+    extra: Optional[Mapping[str, Any]] = None,
+) -> Record:
+    """Ask the person to agree to `digest` of `target`, which the caller has just shown. Nothing is written."""
+    return record(kind, target, digest, confirm(console, git), parts, note, extra)
+
+
+def valid(records: Sequence[Record], target: str, digest: str) -> Optional[Record]:
+    """The last record about this content of `target`; None when there is none or it is a `reject`."""
+    for found in reversed(records):
+        if found.target == target and found.digest == digest:
+            return None if found.kind == "reject" else found
+    return None
+
+
+def human_values(records: Sequence[Record], doc: Doc) -> Dict[str, str]:
+    """The † fields of this kind of file as recorded (`<id|head>.<Field>` -> value), later records winning.
+
+    This is what the fields must hold, for the save path. Whether the person's word still covers the
+    content around them is a matter of `valid`.
+    """
+    values: Dict[str, str] = {}
+    for found in records:
+        if found.kind not in VALUE_KINDS or found.extra.get("artifact") != doc.spec.kind:
+            continue
+        written = found.extra.get("values")
+        if isinstance(written, dict):
+            values.update({k: v for k, v in written.items() if isinstance(k, str) and isinstance(v, str)})
+    return values
+
+
+def _strings(value: Any) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _strings(key)
+            yield from _strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+
+
+def text_of(found: Record) -> str:
+    """The JSON text of one record, secret-scanned (INV-015); Refused when it holds a secret."""
+    data = found.to_dict()
+    text = dumps(data)
+    # each string as typed too: JSON escaping may hide its shape
+    kinds = sorted({hit.kind for s in [text, *_strings(data)] for hit in scan_secrets(s)})
+    if kinds:
+        raise Refused("không ghi dấu: bản ghi có secret (%s)" % ", ".join(kinds))
+    return text
+
+
+def _read(path: Path) -> Dict[str, Any]:
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        return {"format": FORMAT, "work": path.parent.name, "records": []}
+    except OSError as e:
+        raise Refused("không đọc được %s: %s" % (path, e)) from e
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("records"), list):
+            raise ValueError("không đúng hình `format` %d" % FORMAT)
+        for item in data["records"]:
+            Record.from_dict(item)
+    except ValueError as e:
+        raise Refused("%s hỏng: %s" % (path, e)) from e
+    return data
+
+
+def load(path: Path) -> List[Record]:
+    """The records of an `approvals.json`, oldest first; none when there is no file."""
+    return [Record.from_dict(item) for item in _read(path)["records"]]
+
+
+def append(path: Path, new: Record) -> None:
+    """Add one record at the end of `approvals.json` (the old ones stay as they are), atomically.
+
+    Not committed: the command that stamps commits it with what it changed.
+    """
+    text_of(new)
+    data = _read(path)
+    data["records"] = [*data["records"], new.to_dict()]
+    try:
+        write_atomic(path, dumps(data))
+    except OSError as e:
+        raise Refused("không ghi được %s: %s" % (path, e)) from e

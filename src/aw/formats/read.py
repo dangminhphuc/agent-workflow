@@ -92,6 +92,10 @@ class Doc:
     # part -> (what it held when read, its text as read): `render` keeps a part that did not change
     _read: Dict[str, Tuple[Any, str]] = field(default_factory=dict, repr=False)
 
+    def text(self, key: str) -> str:
+        """The part `key` as read, whose normalised form `parts[key]` is the digest of."""
+        return self._read[key][1]
+
     def item(self, id: str) -> Optional[Item]:
         for item in self.items:
             if item.id == id:
@@ -567,7 +571,7 @@ def _read_section(
             else:
                 doc.tables[spec.name] = [dict(zip(spec.columns, row)) for row in table.rows]
     elif spec.prose:
-        headings = [b for b in rest if isinstance(b, Heading)]
+        headings = [b for b in rest if isinstance(b, Heading) and not (spec.subheadings and b.level == 3)]
         for h in headings:
             reader.problem(h.line, "mục con lạ `%s` ở %s" % ("#" * h.level + " " + h.text, owner))
         if not rest:

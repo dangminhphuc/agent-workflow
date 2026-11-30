@@ -1,0 +1,156 @@
+"""`aw/repo.md`, the repo's declaration (spec SP3c §5.2): its sections and the engine's defaults (§5.4).
+
+Every section is free text here, so that `none` and `default` can stand for any of them; what each one
+may hold is checked by `aw.declaration`. All must be there, in this order.
+"""
+
+from __future__ import annotations
+
+from typing import Dict, Tuple
+
+from aw.formats.schema import FieldSpec, FileSpec, ProseSpec
+
+PATH = "aw/repo.md"
+FORMAT = "1"
+
+SECTIONS: Tuple[str, ...] = (
+    "Production code",
+    "Sensitive code",
+    "Fence files",
+    "Commands",
+    "Agent commands",
+    "Limits",
+    "Inline suppressions",
+    "PII masking",
+    "Security scans",
+    "Security catalogue",
+    "Repository rules",
+    "Conventions",
+    "Stage documents",
+    "Knowledge documents",
+    "Extra sources",
+    "Runbook",
+    "Signature",
+)
+_WITH_SUBHEADINGS = ("Security scans", "Conventions")
+
+DECLARATION = FileSpec(
+    kind="declaration",
+    title="Repository declaration",
+    head=(FieldSpec("Format"), FieldSpec("Engine")),
+    sections=tuple(ProseSpec(name, subheadings=name in _WITH_SUBHEADINGS) for name in SECTIONS),
+    ordered=True,
+)
+
+# --- columns of the tables -------------------------------------------------------------------------
+
+COMMAND_COLUMNS = ("Stage", "Kind", "Command", "Report")
+DISABLED_COLUMNS = ("Group", "Reason")
+ADDED_COLUMNS = ("Name", "Command", "Report")
+CATALOGUE_COLUMNS = ("Category", "Question")
+RULE_COLUMNS = ("Name", "Rule", "Command")
+DOCUMENT_COLUMNS = ("Stage", "Path")
+SOURCE_COLUMNS = ("Where", "Purpose")
+RUNBOOK_COLUMNS = ("Action", "When", "Command", "Target")
+KEY_COLUMNS = ("Name", "Email", "Public key")
+
+# --- closed sets -----------------------------------------------------------------------------------
+
+# kind of command -> the stages it may be declared for (§5.3)
+COMMAND_KINDS: Dict[str, Tuple[str, ...]] = {
+    "test": ("implement",),
+    "e2e": ("verify",),
+    "performance": ("implement", "verify"),
+    "dast": ("verify",),
+    "release": ("deploy",),
+    "other": ("implement", "verify", "deploy"),
+}
+REQUIRED_KINDS = ("test", "e2e")
+# kind -> endings its report may have; the other kinds need no report
+REPORT_ENDINGS: Dict[str, Tuple[str, ...]] = {
+    "test": (".xml",),
+    "e2e": (".xml",),
+    "performance": (".json",),
+    "dast": (".sarif", ".json"),
+}
+REPORT_REQUIRED = ("test", "performance", "dast")
+AGENT_COMMANDS = ("Judge", "Judge isolated", "Review")
+SCAN_GROUPS = ("secret", "sast", "sca", "iac", "container")  # of CAP-implement-05
+SEVERITIES = ("critical", "high", "medium", "low")
+
+# --- defaults (§5.4) -------------------------------------------------------------------------------
+
+LIMITS: Dict[str, str] = {
+    "Max files per task": "30",
+    "Over-declare ratio": "10",
+    "Blocking severity": "high",
+    "Failure limit": "3",
+}
+INLINE_SUPPRESSIONS: Tuple[str, ...] = (
+    r"nosec",
+    r"# noqa",
+    r"type: ignore",
+    r"eslint-disable",
+    r"@ts-ignore",
+    r"@ts-expect-error",
+    r"@ts-nocheck",
+    r"NOSONAR",
+    r"nosemgrep",
+    r"//nolint",
+    r"#\[allow\(",
+    r"@SuppressWarnings",
+    r"gitleaks:allow",
+    r"trivy:ignore",
+    r"checkov:skip",
+    r"hadolint ignore",
+    r"\.only\(",
+    r"\.skip\(",
+    r"\bf(it|describe)\(",
+    r"\bx(it|describe|test)\(",
+    r"@Disabled",
+    r"@Ignore",
+    r"pytest\.mark\.(skip|xfail)",
+    r"t\.Skip\(",
+    r"#\[ignore",
+)
+# `default` in the list of patterns is the built-in set of `aw.secrets.mask_pii`
+PII_PATTERNS: Tuple[str, ...] = (
+    "địa chỉ email",
+    "số điện thoại Việt Nam (`0` hoặc `+84` và 9 chữ số)",
+    "số 12 chữ số (căn cước)",
+    "số thẻ 13-19 chữ số qua kiểm Luhn",
+)
+SECURITY_CATALOGUE: Tuple[Tuple[str, str], ...] = (
+    (
+        "Input validation / injection",
+        "dữ liệu ngoài vào SQL, shell, mẫu, truy vấn, regex có được tham số hoá, thoát, kiểm không",
+    ),
+    (
+        "Authn / authz",
+        "đường mới có kiểm đăng nhập và quyền theo yêu cầu; mã định danh lấy từ request có kiểm chủ sở hữu",
+    ),
+    (
+        "Sensitive data in logs",
+        "dữ liệu cá nhân, tài chính, mã truy cập bị log, trả thừa, ghi file tạm, gửi ra ngoài",
+    ),
+    ("Secrets / config", "secret ghi cứng; mặc định an toàn (tắt debug, CORS hẹp, TLS)"),
+    ("Crypto", "thuật toán chuẩn, độ dài khoá, ngẫu nhiên; mã hoá tự chế, so mã truy cập không hằng thời gian"),
+    (
+        "SSRF / path traversal / deserialization",
+        "URL, đường dẫn, dữ liệu giải tuần tự từ nguồn không tin cậy không giới hạn",
+    ),
+    ("New dependencies", "có cần, còn được duy trì, có trong kết quả quét, giấy phép hợp lệ"),
+)
+MASKING = "on"
+DEPENDENCY_REPUTATION = "on"
+SIGNATURE_REQUIRED = "no"
+
+DEFAULTS: Dict[str, object] = {
+    **LIMITS,
+    "Inline suppressions": INLINE_SUPPRESSIONS,
+    "PII masking": MASKING,
+    "PII patterns": PII_PATTERNS,
+    "Dependency reputation": DEPENDENCY_REPUTATION,
+    "Security catalogue": SECURITY_CATALOGUE,
+    "Signature required": SIGNATURE_REQUIRED,
+}

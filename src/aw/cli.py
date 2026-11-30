@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 from typing import List, NoReturn, Optional
 
-from . import __version__
-from .console import Console, TtyConsole
+from . import __version__, declaration, init
+from .console import Console, Refused, TtyConsole
+from .git import Git, GitError
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
@@ -30,7 +32,44 @@ def _parser() -> argparse.ArgumentParser:
     p = _Parser(prog="aw", description="Engine của quy trình trong interface/.", add_help=False)
     p.add_argument("-h", "--help", action="help", help="in trợ giúp")
     p.add_argument("--version", action="store_true", help="in phiên bản của engine")
+    commands = p.add_subparsers(dest="command", metavar="<lệnh>")
+    commands.add_parser("init", help="cài vào repo: nhánh aw/setup và aw/repo.md")
+    sub = commands.add_parser("declaration", help="lời khai của repo").add_subparsers(dest="action", metavar="check")
+    check = sub.add_parser("check", help="kiểm khuôn aw/repo.md")
+    check.add_argument("--run", action="store_true", help="chạy thử lệnh test, e2e (chỉ người)")
+    approve = commands.add_parser("approve", help="đóng dấu duyệt (chỉ người)")
+    approve.add_argument("target", choices=["declaration"], help="thứ cần duyệt")
     return p
+
+
+def _repo() -> Git:
+    """The worktree the command is run in."""
+    here = Git(Path.cwd())
+    return Git(Path(here.run("rev-parse", "--show-toplevel").rstrip("\r\n")))
+
+
+def _check_declaration(console: Console, git: Git, run: bool) -> int:
+    found, problems = declaration.parse_declaration(declaration.read_worktree(git))
+    if found is None:
+        for problem in problems:
+            console.write(str(problem))
+        return 1
+    console.write("%s đúng khuôn" % declaration.PATH)
+    if run and not declaration.trial(console, git, found):
+        return 1
+    return 0
+
+
+def _run(console: Console, parsed: argparse.Namespace) -> int:
+    git = _repo()
+    if parsed.command == "init":
+        for line in init.run(git):
+            console.write("- " + line)
+        return 0
+    if parsed.command == "declaration":
+        return _check_declaration(console, git, parsed.run)
+    console.write(declaration.approve(console, git))
+    return 0
 
 
 def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) -> int:
@@ -44,9 +83,15 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
     parser = _parser()
     try:
         parsed = parser.parse_args(args)
-        if not parsed.version:
+        if not parsed.version and (parsed.command is None or (parsed.command == "declaration" and not parsed.action)):
             parser.error("thiếu lệnh")
     except SystemExit as e:  # argparse: --help (0) and wrong usage (2)
         return e.code if isinstance(e.code, int) else 2
-    print(__version__)
-    return 0
+    if parsed.version:
+        print(__version__)
+        return 0
+    try:
+        return _run(console, parsed)
+    except (Refused, GitError) as e:
+        print("aw: %s" % e, file=sys.stderr)
+        return 1

@@ -1,0 +1,131 @@
+"""`aw init` (spec SP4a §5.7)."""
+
+from __future__ import annotations
+
+import hashlib
+import sys
+from pathlib import Path
+
+import pytest
+
+import aw
+from aw import declaration, init
+from aw.cli import main
+from aw.console import Refused
+from aw.declaration import approve, parse_declaration
+from aw.formats.declaration import SECTIONS
+from aw.git import Git
+from aw.secrets import scan_secrets
+
+from .conftest import FakeConsole, init_repo
+from .test_build import pyz, run_python  # noqa: F401  (the built archive)
+
+
+def read(git: Git) -> str:
+    return (git.root / "aw" / "repo.md").read_text(encoding="utf-8")
+
+
+def put(git: Git, rel: str, content: str = "x\n") -> None:
+    path = git.root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def branch(git: Git) -> str:
+    return git.run("symbolic-ref", "HEAD").strip()
+
+
+def test_init_detects_pytest_and_never_overwrites(repo: Git) -> None:
+    put(repo, "pyproject.toml", "[tool.pytest.ini_options]\n")
+    put(repo, "src/a.py")
+    put(repo, ".github/workflows/ci.yml")
+    put(repo, "mypy.ini")
+    todo = init.run(repo)
+    text = read(repo)
+    assert branch(repo) == "refs/heads/aw/setup"
+    assert "## Production code\n- `src/**`\n" in text
+    assert "| implement | test | `python -m pytest --junitxml=.aw/junit.xml` | `.aw/junit.xml` |" in text
+    assert "## Fence files\n- `.github/workflows/**`\n- `mypy.ini`\n" in text
+    assert "- Engine: TODO" in text
+    assert all("## %s\n" % name in text for name in SECTIONS)
+    assert ".aw/" in (repo.root / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()
+    assert any("aw approve declaration" in line for line in todo)
+    put(repo, "aw/repo.md", "của người\n")
+    assert any("giữ nguyên" in line for line in init.run(repo))
+    assert read(repo) == "của người\n" and branch(repo) == "refs/heads/aw/setup"
+
+
+def test_init_output_only_misses_the_todos(repo: Git) -> None:
+    put(repo, "requirements-dev.txt", "pytest\n")
+    init.run(repo)
+    found, problems = parse_declaration(read(repo))
+    assert found is None
+    lines = read(repo).split("\n")
+    assert problems and all("TODO" in lines[p.line - 1] and "TODO" in p.message for p in problems), problems
+    filled = read(repo).replace("Engine: TODO", "Engine: %s sha256:%s" % (aw.__version__, "1" * 64))
+    filled = filled.replace("## Production code\nTODO", "## Production code\nnone")
+    filled = filled.replace("| verify | e2e | TODO | none |", "| verify | e2e | `make e2e` | none |")
+    assert parse_declaration(filled)[0] is not None, parse_declaration(filled)[1]
+    assert scan_secrets(filled) == []
+
+
+def test_init_output_with_todo_cannot_be_approved(repo: Git) -> None:
+    init.run(repo)
+    console = FakeConsole(["yes"])
+    with pytest.raises(Refused, match="TODO"):
+        approve(console, repo)
+    assert console.output == [] and not (repo.root / "docs").exists()
+
+
+def test_init_without_python(repo: Git) -> None:
+    put(repo, "src/main.go")
+    init.run(repo)
+    text = read(repo)
+    assert "## Production code\nTODO\n" in text and "| implement | test | TODO | TODO |" in text
+    assert "## Fence files\nnone\n" in text
+
+
+def test_init_on_a_repo_without_commits_then_approve(tmp_path: Path) -> None:
+    git = init_repo(tmp_path / "dự án mới")
+    init.run(git)
+    assert branch(git) == "refs/heads/aw/setup" and git.head("HEAD") is None
+    filled = read(git).replace("Engine: TODO", "Engine: %s sha256:%s" % (aw.__version__, "1" * 64))
+    filled = filled.replace("## Production code\nTODO", "## Production code\nnone").replace("| TODO | TODO |", "| `t` | `r.xml` |")
+    put(git, "aw/repo.md", filled.replace("| TODO | none |", "| `e` | none |"))
+    approve(FakeConsole(["yes"]), git)
+    assert declaration.load_at(git, "aw/setup", []).unapproved_parts == []
+
+
+def test_init_switches_to_an_existing_setup_branch(repo: Git) -> None:
+    init.run(repo)
+    repo.run("checkout", "-q", "main")
+    init.run(repo)
+    assert branch(repo) == "refs/heads/aw/setup"
+
+
+def test_init_refuses_a_symlinked_directory(repo: Git, tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (repo.root / "aw").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("không tạo được symlink")
+    with pytest.raises(Refused, match="symlink"):
+        init.run(repo)
+    assert list(outside.iterdir()) == []
+
+
+def test_cli_init(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    put(repo, "lib/x.py")
+    monkeypatch.chdir(repo.root / "lib")
+    console = FakeConsole([], interactive=False)
+    assert main(["init"], console) == 0
+    assert read(repo).startswith("# Repository declaration\n") and console.output
+
+
+def test_engine_line_from_pyz(pyz: Path, repo: Git) -> None:  # noqa: F811
+    code = "import sys; sys.path.insert(0, sys.argv[1]); from aw.cli import main; sys.exit(main(['init']))"
+    out = run_python(["-c", code, str(pyz)], cwd=repo.root, isolated=True)
+    assert out.returncode == 0, out.stderr
+    expected = "- Engine: %s sha256:%s" % (aw.__version__, hashlib.sha256(pyz.read_bytes()).hexdigest())
+    assert expected in read(repo)

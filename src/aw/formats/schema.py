@@ -36,6 +36,7 @@ class SectionSpec:
     fields: Tuple[FieldSpec, ...] = ()
     columns: Optional[Tuple[str, ...]] = None
     prose: bool = False
+    subheadings: bool = False  # free text that may hold its own `###` headings
 
 
 def TableSpec(name: str, columns: Tuple[str, ...], required: bool = True) -> SectionSpec:  # noqa: N802
@@ -43,9 +44,9 @@ def TableSpec(name: str, columns: Tuple[str, ...], required: bool = True) -> Sec
     return SectionSpec(name, required=required, columns=columns)
 
 
-def ProseSpec(name: str, required: bool = True) -> SectionSpec:  # noqa: N802
+def ProseSpec(name: str, required: bool = True, subheadings: bool = False) -> SectionSpec:  # noqa: N802
     """A section of free text that may not be empty (`none` where there is nothing to say)."""
-    return SectionSpec(name, required=required, prose=True)
+    return SectionSpec(name, required=required, prose=True, subheadings=subheadings)
 
 
 TITLE_REQUIRED = "required"

@@ -8,6 +8,9 @@ from typing import List
 
 import pytest
 
+import aw
+from aw.declaration import approve
+from aw.formats.declaration import LIMITS, SECTIONS
 from aw.git import Git
 
 
@@ -64,3 +67,47 @@ class FakeConsole:
         self.output.append(prompt)
         assert self.answers, "FakeConsole hết câu trả lời: %r" % prompt
         return self.answers.pop(0)
+
+
+def declaration_text(**sections: str) -> str:
+    """A valid `aw/repo.md`; a keyword (`Limits`, `Agent_commands`…) replaces the body of that section."""
+    bodies = {
+        "Production code": "- `src/**`",
+        "Sensitive code": "none",
+        "Fence files": "- `.github/workflows/**`",
+        "Commands": "\n".join(
+            [
+                "| Stage | Kind | Command | Report |",
+                "|---|---|---|---|",
+                "| implement | test | `python -m pytest --junitxml=.aw/junit.xml` | `.aw/junit.xml` |",
+                "| verify | e2e | `make e2e *` | none |",
+            ]
+        ),
+        "Agent commands": "- Judge: `judge --json`\n- Judge isolated: none\n- Review: none",
+        "Limits": "\n".join("- %s: default (%s)" % pair for pair in LIMITS.items()),
+        "Inline suppressions": "default",
+        "PII masking": "default",
+        "Security scans": "default",
+        "Security catalogue": "default",
+        "Signature": "- Required: no",
+    }
+    for key, body in sections.items():
+        name = key.replace("_", " ")
+        assert name in SECTIONS, name
+        bodies[name] = body
+    head = "# Repository declaration\n- Format: 1\n- Engine: %s sha256:%s" % (aw.__version__, "0" * 64)
+    return "\n\n".join([head] + ["## %s\n%s" % (name, bodies.get(name, "none")) for name in SECTIONS]) + "\n"
+
+
+def write_declaration(git: Git, text: str) -> None:
+    path = git.root / "aw" / "repo.md"
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+
+
+@pytest.fixture
+def declared_repo(repo: Git) -> Git:
+    """`repo` with a valid declaration, every part approved and committed."""
+    write_declaration(repo, declaration_text())
+    approve(FakeConsole(["yes"]), repo)
+    return repo
