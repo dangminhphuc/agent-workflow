@@ -18,7 +18,7 @@ from aw.checks import Context
 from aw.console import Refused
 from aw.declaration import Loaded
 from aw.git import Git
-from aw.text import normalise_str
+from aw.text import digest, normalise_str
 
 from .checks_data import CONTRACT, REQUIREMENTS, SOURCE_1, WORK_ITEM, codes, context, loaded_declaration
 
@@ -641,3 +641,60 @@ def test_sources_changed_during_the_isolated_run_still_record_the_verdict(
     monkeypatch.setattr(judge, "execute", meanwhile)
     assert judge.run(ctx, ISOLATED).kind == "judged"
     assert "judge_sessions" not in ctx.work.state().other
+
+
+# --- fix round 3 -----------------------------------------------------------------------------------
+
+
+def _judged_by_command(repo: Git, judge_dir: Path) -> Context:
+    configure(judge_dir, result=stage_result(verdict="fail"))
+    ctx = make(repo, judge_dir)
+    assert judge.run(ctx, STAGE).kind == "judged"
+    configure(judge_dir, mode="exit")  # the agent stops the next judge process
+    return ctx
+
+
+def test_command_verdict_at_these_versions_opens_no_session(repo: Git, judge_dir: Path) -> None:
+    ctx = _judged_by_command(repo, judge_dir)
+    with pytest.raises(Refused, match="lệnh chấm đã"):
+        judge.run(ctx, STAGE)
+    assert "judge_sessions" not in ctx.work.state().other
+    with pytest.raises(Refused, match="lệnh chấm đã"):
+        judge.save_result(ctx, _self_judged(ctx))
+    found = judge.current(ctx, STAGE)
+    assert found is not None and found["by"] == "command"
+    assert {c["verdict"] for c in found["capabilities"]} == {"fail"}
+
+
+def test_command_verdict_removes_a_stale_session_entry(repo: Git, judge_dir: Path) -> None:
+    from aw.store import save_state
+
+    ctx = _judged_by_command(repo, judge_dir)
+    versions = {a: str(ctx.work.version(a)) for a in STAGE.artifacts}
+    package = judge.package(ctx, STAGE)
+
+    def ask(state: Any) -> None:
+        state.other["judge_sessions"] = {"require-stage": {"versions": versions, "package": digest(package)}}
+
+    assert save_state(ctx.work, ask, "aw: thử").ok
+    with pytest.raises(Refused, match="lệnh chấm đã"):
+        judge.run(ctx, STAGE)
+    assert "judge_sessions" not in ctx.work.state().other
+    with pytest.raises(Refused):
+        judge.save_result(ctx, _self_judged(ctx))
+
+
+@pytest.mark.parametrize("how", ["edited", "deleted"])
+def test_tampered_command_record_fails_closed(repo: Git, judge_dir: Path, how: str) -> None:
+    ctx = _judged_by_command(repo, judge_dir)
+    path = ctx.work.path / "judgements" / "require-1.json"
+    if how == "deleted":
+        path.unlink()
+    else:
+        path.write_text(path.read_text(encoding="utf-8").replace('"fail"', '"pass"'), encoding="utf-8")
+    with pytest.raises(Refused, match="judgements"):
+        judge.run(ctx, STAGE)
+    assert "judge_sessions" not in ctx.work.state().other
+    with pytest.raises(Refused):
+        judge.save_result(ctx, _self_judged(ctx))
+    assert judge.current(ctx, STAGE) is None

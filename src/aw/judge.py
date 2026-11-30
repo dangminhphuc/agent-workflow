@@ -463,6 +463,34 @@ def current(ctx: Context, p: Pass) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _standing(ctx: Context, p: Pass) -> Optional[str]:
+    """Why no session may be opened for `p` (or a result written by hand taken): the newest recorded
+    judgement of `p` was made by the command (or the machine) at the versions saved now; or a recorded
+    judgement of the stage no longer matches what the save path wrote (deleted or edited), so what it
+    said cannot be known. None when neither holds."""
+    try:
+        recorded = _recorded(ctx, p.stage)
+        versions = {a: ctx.work.version(a) for a in p.artifacts}
+    except StateError as e:
+        return "không đọc được state.json: %s" % e
+    for number, saved in recorded:
+        obj = _read_record(ctx, p.stage, number, saved)
+        if obj is None:
+            return (
+                "`%s` không còn như máy đã ghi (bị sửa hay xoá); khôi phục nó từ git (`git checkout -- %s/%s`) "
+                "rồi chạy lại bước chấm" % (record_path(p.stage, number), ctx.work.rel, record_path(p.stage, number))
+            )
+        if obj.get("pass") != p.name:
+            continue
+        if obj.get("by") in (COMMAND, MACHINE) and obj.get("versions") == versions:
+            return (
+                "lệnh chấm đã phán lượt `%s` cho đúng các phiên bản này (`%s`); không mở phiên chấm khác. "
+                "Sửa artifact theo kết quả đó rồi chạy lại bước chấm" % (p.key, record_path(p.stage, number))
+            )
+        return None
+    return None
+
+
 def _counts(ctx: Context, p: Pass, obj: Mapping[str, Any]) -> bool:
     if obj.get("by") not in (COMMAND, MANUAL, MACHINE):
         return False
@@ -701,6 +729,12 @@ def _session(ctx: Context, p: Pass, text: str, versions: Mapping[str, str], reas
     """Leave the package for a judge started by hand, and record in `state.json`, through the save
     path, that this pass was asked of a session at these versions with this package: only then does
     `save_result` take a result for it. A result file left beside an older package goes."""
+    standing = _standing(ctx, p)
+    if standing is not None:
+        closed = save_state(ctx.work, _forget_session(p), "aw: đóng bước chấm %s ở phiên khác" % p.key)
+        if not closed.ok:
+            standing += "\nkhông đóng được bước chấm ở phiên khác đang chờ: %s" % "; ".join(closed.messages())
+        raise Refused(standing)
     folder = package_dir(ctx)
     path = folder / ("%s.md" % p.key)
     if not _no_links(ctx.git.root, path):
@@ -815,6 +849,9 @@ def save_result(ctx: Context, file: Path) -> Pass:
         beside = False
     if not beside:
         raise Refused("file kết quả chấm phải nằm cạnh gói chấm, ở `%s/%s/`" % (PACKAGES, ctx.work.name))
+    standing = _standing(ctx, p)
+    if standing is not None:
+        raise Refused(standing)
     versions = _versions(ctx, p)
     text = package(ctx, p)
     try:
