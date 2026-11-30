@@ -21,7 +21,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from aw.checks import Context, Finding, need
 from aw.checks import invariants as inv
@@ -31,8 +31,8 @@ from aw.formats import source_path
 from aw.formats.read import visible
 from aw.pointers import SOURCE, shown
 from aw.secrets import scan_secrets
-from aw.state import StateError, write_atomic
-from aw.store import WORK_ITEM_FILE, artifact_of, save_json
+from aw.state import State, StateError, write_atomic
+from aw.store import WORK_ITEM_FILE, artifact_of, save_json, save_state
 from aw.text import digest, normalise, normalise_str
 
 FORMAT = 1
@@ -46,13 +46,18 @@ RESULT_SUFFIX = ".result.json"
 REQUIREMENTS_FILE = "requirements.md"
 ISOLATED_CODE = "CAP-require-09"
 _BATCH = (".bat", ".cmd")  # run through cmd.exe, which parses the arguments again
-_BLOCK = re.compile(r"^```json[ \t]*\r?\n(.*?)\r?\n```[ \t]*\r?$", re.MULTILINE | re.DOTALL)
+_OPEN, _CLOSE = "```json", "```"
 _BACKTICKS = re.compile(r"`+")
 _NOTE_LIMIT = 300
 _RESULT_KEYS = {"format", "capabilities", "findings"}
 _CAPABILITY_KEYS = {"id", "verdict", "pointers", "note"}
 _FINDING_KEYS = {"pointer", "note"}
 _VERDICTS = ("pass", "fail")
+RECORDS = "judgements"
+MAX_RECORD = 999999999  # the highest `<n>` of `judgements/<stage>-<n>.json`
+_RECORD = re.compile(r"([a-z]+)-([1-9][0-9]{0,8})\.json")
+KEPT_NONE = "none"  # `kept_from` of a verdict made in this run (spec SP3a §5.4 `Kept from`)
+SESSIONS = "judge_sessions"  # in state.json: pass key -> the versions and package a session was asked for
 
 
 @dataclass(frozen=True)
@@ -68,10 +73,10 @@ class Pass:
     def key(self) -> str:
         return "%s-%s" % (self.stage, self.name)
 
-    @property
-    def record_path(self) -> str:
-        """Its judgement, in the work directory."""
-        return "judgements/%s.json" % self.key
+
+def record_path(stage: str, number: int) -> str:
+    """A judgement in the work directory (spec SP3a §5.5)."""
+    return "%s/%s-%d.json" % (RECORDS, stage, number)
 
 
 PASSES: Dict[str, Tuple[Pass, ...]] = {
@@ -251,6 +256,17 @@ def package(ctx: Context, p: Pass) -> str:
 # --- the result ------------------------------------------------------------------------------------
 
 
+def _text(value: Any) -> bool:
+    """A string that can be written: UTF-8 has no lone surrogate (JSON's `\\ud800` gives one)."""
+    if not isinstance(value, str):
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _checked(obj: Any, p: Pass) -> Optional[Dict[str, Any]]:
     """The result in its normal form when it has exactly the shape of `p`; None otherwise."""
     if not isinstance(obj, dict) or set(obj) != _RESULT_KEYS:
@@ -266,9 +282,9 @@ def _checked(obj: Any, p: Pass) -> Optional[Dict[str, Any]]:
         if not isinstance(entry, dict) or set(entry) != _CAPABILITY_KEYS:
             return None
         pointers = entry["pointers"]
-        if not isinstance(entry["id"], str) or entry["verdict"] not in _VERDICTS or not isinstance(entry["note"], str):
+        if not _text(entry["id"]) or entry["verdict"] not in _VERDICTS or not _text(entry["note"]):
             return None
-        if not isinstance(pointers, list) or not all(isinstance(x, str) for x in pointers):
+        if not isinstance(pointers, list) or not all(_text(x) for x in pointers):
             return None
         caps.append({"id": entry["id"], "verdict": entry["verdict"], "pointers": list(pointers), "note": entry["note"]})
     if sorted(c["id"] for c in caps) != sorted(p.capabilities):
@@ -277,7 +293,7 @@ def _checked(obj: Any, p: Pass) -> Optional[Dict[str, Any]]:
     for entry in findings:
         if not isinstance(entry, dict) or set(entry) != _FINDING_KEYS:
             return None
-        if not isinstance(entry["pointer"], str) or not isinstance(entry["note"], str):
+        if not _text(entry["pointer"]) or not _text(entry["note"]):
             return None
         if p.name == ISOLATED and SOURCE.fullmatch(entry["pointer"]) is None:
             return None
@@ -305,10 +321,24 @@ def parse_result(stdout: bytes, p: Pass) -> Optional[Dict[str, Any]]:
         text = stdout.decode("utf-8")
     except UnicodeDecodeError:
         return None
-    blocks = _BLOCK.findall(text)
-    if len(blocks) != 1:
+    block = _block(text)
+    if block is None:
         return None
-    return _checked(_loads(blocks[0].encode("utf-8")), p)
+    return _checked(_loads(block.encode("utf-8")), p)
+
+
+def _block(text: str) -> Optional[str]:
+    """The body of the one ```json block: exactly one opening line, closed by the next ``` line.
+    One pass over the lines (a regular expression here went quadratic on many opening lines)."""
+    lines = text.split("\n")
+    opens = [i for i, line in enumerate(lines) if line.rstrip(" \t\r") == _OPEN]
+    if len(opens) != 1:
+        return None
+    first = opens[0] + 1
+    for end in range(first, len(lines)):
+        if lines[end].rstrip(" \t\r") == _CLOSE:
+            return "\n".join(line[:-1] if line.endswith("\r") else line for line in lines[first:end])
+    return None
 
 
 def _outside_package(result: Mapping[str, Any], pointers: Sequence[str]) -> Optional[str]:
@@ -322,53 +352,127 @@ def _outside_package(result: Mapping[str, Any], pointers: Sequence[str]) -> Opti
 # --- recording -------------------------------------------------------------------------------------
 
 
+def _numbers(names: Any, stage: str) -> List[int]:
+    """The `<n>` of the names `<stage>-<n>.json` among `names` (bounded: no huge number is read)."""
+    found = []
+    for name in names:
+        m = _RECORD.fullmatch(name) if isinstance(name, str) and len(name) <= 64 else None
+        if m is not None and m.group(1) == stage:
+            found.append(int(m.group(2)))
+    return found
+
+
+def _recorded(ctx: Context, stage: str) -> List[Tuple[int, str]]:
+    """(n, digest) of the judgements of `stage` the save path recorded in `state.json`, newest first."""
+    files = ctx.work.state().files
+    prefix = RECORDS + "/"
+    names = [rel[len(prefix) :] for rel in files if rel.startswith(prefix)]
+    return sorted(((n, files[record_path(stage, n)]) for n in _numbers(names, stage)), reverse=True)
+
+
+def _next_number(ctx: Context, stage: str) -> int:
+    """One more than any number recorded or on disk (any case): no file is ever written over."""
+    used = [n for n, _ in _recorded(ctx, stage)]
+    folder = ctx.work.path / RECORDS
+    if folder.is_dir():
+        used += _numbers((path.name.lower() for path in folder.iterdir()), stage)
+    number = max(used, default=0) + 1
+    if number > MAX_RECORD:
+        raise Refused("`%s/` đã tới số %d; không ghi thêm kết quả chấm" % (RECORDS, MAX_RECORD))
+    return number
+
+
+def _sessions(state: State) -> Dict[str, Any]:
+    found = state.other.get(SESSIONS)
+    return dict(found) if isinstance(found, dict) else {}
+
+
+def _forget_session(p: Pass) -> Callable[[State], None]:
+    def change(state: State) -> None:
+        sessions = _sessions(state)
+        sessions.pop(p.key, None)
+        if sessions:
+            state.other[SESSIONS] = sessions
+        else:
+            state.other.pop(SESSIONS, None)
+
+    return change
+
+
 def record(
     ctx: Context, p: Pass, result: Mapping[str, Any], by: str, versions: Optional[Mapping[str, str]] = None
 ) -> str:
-    """Save `result` as the judgement of `p` through the save path, with the versions judged (those
-    saved now unless given) and who started the judge. Returns its path in the work directory;
-    Refused when it cannot be saved (a wrong shape, what looks like a secret in a note)."""
+    """Save `result` as a new judgement `judgements/<stage>-<n>.json` of `p` through the save path, with
+    the pass, the versions judged (those saved now unless given), who started the judge, and
+    `kept_from: none` on every verdict (this slice carries none over). A session asked for `p` is
+    used up. Returns its path in the work directory; Refused when it cannot be saved (a wrong shape,
+    what looks like a secret in a note, no number left)."""
     if by not in (COMMAND, MANUAL, MACHINE):
         raise ValueError("by phải là command, manual hay machine")
     checked = _checked(dict(result), p)
     if checked is None:
         raise Refused("kết quả chấm sai hình của lượt `%s`" % p.key)
     judged = dict(versions) if versions is not None else _versions(ctx, p)
-    obj = {**checked, "stage": p.stage, "pass": p.name, "by": by, "versions": judged}
-    saved = save_json(ctx.work, p.record_path, obj, "aw: kết quả chấm %s (%s)" % (p.key, by))
+    try:
+        number = _next_number(ctx, p.stage)
+    except StateError as e:
+        raise Refused(str(e)) from e
+    capabilities = [{**c, "kept_from": KEPT_NONE} for c in checked["capabilities"]]
+    obj = {**checked, "capabilities": capabilities, "number": number, "stage": p.stage, "pass": p.name, "by": by, "versions": judged}
+    rel = record_path(p.stage, number)
+    saved = save_json(ctx.work, rel, obj, "aw: kết quả chấm %s (%s)" % (p.key, by), _forget_session(p))
     if not saved.ok:
         raise Refused("không lưu được kết quả chấm:\n%s" % "\n".join(saved.messages()))
-    return p.record_path
+    return rel
 
 
-def current(ctx: Context, p: Pass) -> Optional[Dict[str, Any]]:
-    """The judgement of `p` while it counts: the file the save path recorded, of this pass, of the
-    right shape, every artifact version it names the one saved now. None otherwise."""
-    path = ctx.work.path.joinpath(*p.record_path.split("/"))
+def _read_record(ctx: Context, stage: str, number: int, recorded: str) -> Optional[Dict[str, Any]]:
+    """The record as the save path wrote it; None when the file differs from what `state.json` holds."""
     try:
-        raw = path.read_bytes()
-        recorded = ctx.work.state().files.get(p.record_path)
-    except (OSError, StateError):
+        raw = ctx.work.path.joinpath(RECORDS, "%s-%d.json" % (stage, number)).read_bytes()
+    except OSError:
         return None
     if len(raw) > OUTPUT_LIMIT:
         return None
     try:
-        if recorded is None or digest(normalise(raw)) != recorded:
+        if digest(normalise(raw)) != recorded:
             return None
     except UnicodeDecodeError:
         return None
     obj = _loads(raw)
-    if not isinstance(obj, dict) or obj.get("stage") != p.stage or obj.get("pass") != p.name:
+    return obj if isinstance(obj, dict) and obj.get("number") == number and obj.get("stage") == stage else None
+
+
+def current(ctx: Context, p: Pass) -> Optional[Dict[str, Any]]:
+    """The newest judgement of `p` while it counts: a file the save path recorded (one it did not
+    record is no judgement), of the right shape, every artifact version it names the one saved now.
+    None otherwise. A recorded file that was changed hides everything older: its pass is unknown."""
+    try:
+        recorded = _recorded(ctx, p.stage)
+    except StateError:
         return None
+    for number, saved in recorded:
+        obj = _read_record(ctx, p.stage, number, saved)
+        if obj is None:
+            return None
+        if obj.get("pass") != p.name:
+            continue
+        return obj if _counts(ctx, p, obj) else None
+    return None
+
+
+def _counts(ctx: Context, p: Pass, obj: Mapping[str, Any]) -> bool:
     if obj.get("by") not in (COMMAND, MANUAL, MACHINE):
-        return None
+        return False
     versions = obj.get("versions")
     if not isinstance(versions, dict) or set(versions) != set(p.artifacts):
-        return None
-    shape = _checked({k: obj[k] for k in _RESULT_KEYS if k in obj}, p)
-    if shape is None or not inv.current(ctx, obj):
-        return None
-    return obj
+        return False
+    capabilities = obj.get("capabilities")
+    if not isinstance(capabilities, list) or not all(isinstance(c, dict) and c.get("kept_from") == KEPT_NONE for c in capabilities):
+        return False
+    bare = {k: obj[k] for k in _RESULT_KEYS if k in obj}
+    bare["capabilities"] = [{k: v for k, v in c.items() if k != "kept_from"} for c in capabilities]
+    return _checked(bare, p) is not None and inv.current(ctx, obj)
 
 
 def _said(note: Any) -> str:
@@ -385,8 +489,8 @@ def evaluate(ctx: Context, judgement: Mapping[str, Any]) -> List[Finding]:
     """What a judgement leaves to fix: each `fail` under its capability's code; each `pass` without a
     pointer that resolves under `INV-016`; for `CAP-require-09`, each sentence found with no `ALERT`
     on its paragraph."""
-    stage, name = judgement.get("stage"), judgement.get("pass")
-    path = "judgements/%s-%s.json" % (stage, name) if isinstance(stage, str) and isinstance(name, str) else None
+    stage, number = judgement.get("stage"), judgement.get("number")
+    path = record_path(stage, number) if isinstance(stage, str) and type(number) is int else None
     findings: List[Finding] = []
     capabilities = judgement.get("capabilities")
     entries = [e for e in capabilities if isinstance(e, Mapping)] if isinstance(capabilities, list) else []
@@ -591,8 +695,10 @@ def _no_links(root: Path, path: Path) -> bool:
     return True
 
 
-def _session(ctx: Context, p: Pass, text: str, reason: str) -> Outcome:
-    """Leave the package for a judge started by hand. A result file left beside an older package goes."""
+def _session(ctx: Context, p: Pass, text: str, versions: Mapping[str, str], reason: str) -> Outcome:
+    """Leave the package for a judge started by hand, and record in `state.json`, through the save
+    path, that this pass was asked of a session at these versions with this package: only then does
+    `save_result` take a result for it. A result file left beside an older package goes."""
     folder = package_dir(ctx)
     path = folder / ("%s.md" % p.key)
     if not _no_links(ctx.git.root, path):
@@ -609,6 +715,15 @@ def _session(ctx: Context, p: Pass, text: str, reason: str) -> Outcome:
             write_atomic(path, text)
     except OSError as e:
         raise Refused("không ghi được gói chấm: %s" % (e.strerror or type(e).__name__)) from e
+
+    def ask(state: State) -> None:
+        sessions = _sessions(state)
+        sessions[p.key] = {"versions": dict(versions), "package": digest(text)}
+        state.other[SESSIONS] = sessions
+
+    saved = save_state(ctx.work, ask, "aw: chấm %s ở phiên khác" % p.key)
+    if not saved.ok:
+        raise Refused("không ghi được bước chấm vào state.json:\n%s" % "\n".join(saved.messages()))
     return Outcome(SESSION, reason, path)
 
 
@@ -636,28 +751,28 @@ def run(ctx: Context, p: Pass, timeout: float = TIMEOUT) -> Outcome:
     text = package(ctx, p)
     command, why = _declared(ctx, p)
     if command is None:
-        return _session(ctx, p, text, why)
+        return _session(ctx, p, text, versions, why)
     argv, why = _program(ctx, command)
     if argv is None:
-        return _session(ctx, p, text, why)
+        return _session(ctx, p, text, versions, why)
     inside = ctx.work.rel + "/"
     changed = [x for x in ctx.git.dirty() if not x.startswith(inside)]
     if changed:
         raise Refused("có file đổi ngoài thư mục việc (%d file); bỏ các thay đổi đó trước khi chấm" % len(changed))
     stdout, why = execute(argv, ctx.git.root, text.encode("utf-8"), timeout)
     if stdout is None:
-        return _session(ctx, p, text, why)
+        return _session(ctx, p, text, versions, why)
     result = parse_result(stdout, p)
     if result is None:
-        return _session(ctx, p, text, "kết quả của lệnh chấm không phải đúng một khối ```json đúng hình")
+        return _session(ctx, p, text, versions, "kết quả của lệnh chấm không phải đúng một khối ```json đúng hình")
     if p.name == ISOLATED:
         stray = _outside_package(result, [pointer for pointer, _ in _untrusted(ctx)])
         if stray is not None:
-            return _session(ctx, p, text, "kết quả trỏ tới `%s`, không phải đoạn nào trong gói" % shown(stray))
+            return _session(ctx, p, text, versions, "kết quả trỏ tới `%s`, không phải đoạn nào trong gói" % shown(stray))
     try:
         record(ctx, p, result, COMMAND, versions)
     except Refused as e:
-        return _session(ctx, p, text, str(e))
+        return _session(ctx, p, text, versions, str(e))
     return Outcome(JUDGED, "", None)
 
 
@@ -688,11 +803,22 @@ def save_result(ctx: Context, file: Path) -> Pass:
         beside = False
     if not beside:
         raise Refused("file kết quả chấm phải nằm cạnh gói chấm, ở `%s/%s/`" % (PACKAGES, ctx.work.name))
+    versions = _versions(ctx, p)
+    text = package(ctx, p)
+    try:
+        asked = _sessions(ctx.work.state()).get(p.key)
+    except StateError:
+        asked = None
+    if not isinstance(asked, dict) or asked.get("versions") != versions or asked.get("package") != digest(text):
+        raise Refused(
+            "lượt `%s` chưa được giao cho phiên khác ở gói và phiên bản hiện tại; chạy bước chấm (`aw next`) trước, "
+            "rồi chấm theo gói nó ghi" % p.key
+        )
     try:
         built = (folder / ("%s.md" % p.key)).read_bytes()
     except OSError:
         built = None
-    if built != package(ctx, p).encode("utf-8"):
+    if built != text.encode("utf-8"):
         raise Refused("gói chấm `%s.md` đã cũ hay không còn; chạy `aw next` để dựng lại gói rồi chấm lại" % p.key)
     try:
         raw = file.read_bytes()
@@ -705,6 +831,6 @@ def save_result(ctx: Context, file: Path) -> Pass:
         stray = _outside_package(result, [pointer for pointer, _ in _untrusted(ctx)])
         if stray is not None:
             raise Refused("kết quả trỏ tới `%s`, không phải đoạn nào trong gói" % shown(stray))
-    record(ctx, p, result, MANUAL)
+    record(ctx, p, result, MANUAL, versions)
     return p
 

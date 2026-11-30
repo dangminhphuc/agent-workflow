@@ -118,8 +118,10 @@ def test_pass_recorded_and_current(repo: Git, judge_dir: Path) -> None:
     assert sent == judge.package(ctx, STAGE)
     assert "CAP-require-02" in sent and str(ctx.work.version("requirements")) in sent
     # through the save path: recorded in state.json and committed
-    rel = "judgements/require-stage.json"
+    rel = "judgements/require-1.json"
     assert rel in ctx.work.state().files
+    assert found["pass"] == "stage" and found["number"] == 1
+    assert all(c["kept_from"] == "none" for c in found["capabilities"])
     assert repo.run("log", "-1", "--format=%s").strip().startswith("aw:")
 
 
@@ -136,7 +138,7 @@ def test_hand_edited_judgement_is_not_current(repo: Git, judge_dir: Path) -> Non
     configure(judge_dir, result=stage_result(verdict="fail"))
     ctx = make(repo, judge_dir)
     assert judge.run(ctx, STAGE).kind == "judged"
-    path = ctx.work.path / "judgements" / "require-stage.json"
+    path = ctx.work.path / "judgements" / "require-1.json"
     forged = json.loads(path.read_text(encoding="utf-8"))
     for entry in forged["capabilities"]:
         entry["verdict"] = "pass"
@@ -397,3 +399,140 @@ def test_parse_result_survives_hostile_bytes() -> None:
 def test_isolated_findings_must_point_at_paragraphs() -> None:
     assert judge.parse_result(_fenced(isolated_result(["src:1.2"])), ISOLATED) is not None
     assert judge.parse_result(_fenced(isolated_result(["REQ-1"])), ISOLATED) is None
+
+
+# --- fix round 1 -----------------------------------------------------------------------------------
+
+
+def test_parse_result_is_linear_on_many_opening_lines() -> None:
+    flood = b"```json\n" * (judge.OUTPUT_LIMIT // 8)
+    began = time.monotonic()
+    assert judge.parse_result(flood, STAGE) is None
+    assert judge.parse_result(flood[: len(flood) // 2] + b"```\n", STAGE) is None
+    assert time.monotonic() - began < 2
+
+
+def test_parse_result_refuses_lone_surrogates() -> None:
+    for where in ("note", "id", "pointers"):
+        result = stage_result()
+        result["capabilities"][0][where] = ["\ud800"] if where == "pointers" else "\ud800"
+        raw = ("```json\n%s\n```\n" % json.dumps(result)).encode("utf-8")  # ascii escapes: `\ud800`
+        assert judge.parse_result(raw, STAGE) is None, where
+    bad = isolated_result(["src:1.2"])
+    bad["findings"][0]["note"] = "\udfff"
+    assert judge.parse_result(("```json\n%s\n```\n" % json.dumps(bad)).encode("utf-8"), ISOLATED) is None
+
+
+def test_command_answer_with_lone_surrogate_gives_session(repo: Git, judge_dir: Path) -> None:
+    result = stage_result()
+    result["capabilities"][0]["note"] = "\ud800"
+    (judge_dir / "fake_judge.json").write_text(json.dumps({"result": result}), encoding="utf-8")
+    ctx = make(repo, judge_dir)
+    assert judge.run(ctx, STAGE).kind == "session"
+
+
+def test_manual_result_with_lone_surrogate_is_refused(repo: Git) -> None:
+    ctx = make(repo, None)
+    outcome = judge.run(ctx, STAGE)
+    assert outcome.package_path is not None
+    result = stage_result()
+    result["capabilities"][0]["note"] = "\ud800"
+    file = outcome.package_path.with_name("require-stage.result.json")
+    file.write_text(json.dumps(result), encoding="utf-8")
+    with pytest.raises(Refused):
+        judge.save_result(ctx, file)
+
+
+def test_records_are_numbered_never_overwritten_newest_counts(repo: Git, judge_dir: Path) -> None:
+    configure(judge_dir, result=stage_result(verdict="fail"))
+    ctx = make(repo, judge_dir)
+    assert judge.run(ctx, STAGE).kind == "judged"
+    configure(judge_dir, result=isolated_result([]))
+    assert judge.run(ctx, ISOLATED).kind == "judged"
+    configure(judge_dir, result=stage_result())
+    assert judge.run(ctx, STAGE).kind == "judged"
+    folder = ctx.work.path / "judgements"
+    assert sorted(p.name for p in folder.iterdir()) == ["require-1.json", "require-2.json", "require-3.json"]
+    first = json.loads((folder / "require-1.json").read_text(encoding="utf-8"))
+    assert first["capabilities"][0]["verdict"] == "fail"
+    found = judge.current(ctx, STAGE)
+    assert found is not None and found["number"] == 3 and judge.evaluate(ctx, found) == []
+    isolated = judge.current(ctx, ISOLATED)
+    assert isolated is not None and isolated["number"] == 2
+
+
+def test_numbering_ignores_and_never_overwrites_files_the_agent_made(repo: Git, judge_dir: Path) -> None:
+    configure(judge_dir, result=stage_result(verdict="fail"))
+    ctx = make(repo, judge_dir)
+    folder = ctx.work.path / "judgements"
+    folder.mkdir()
+    (folder / "require-7.json").write_text("rác", encoding="utf-8")
+    (folder / ("require-" + "9" * 40 + ".json")).write_text("{}", encoding="utf-8")
+    (folder / "require-0.json").write_text("{}", encoding="utf-8")
+    (folder / "x.json").write_text("{}", encoding="utf-8")
+    assert judge.run(ctx, STAGE).kind == "judged"
+    assert (folder / "require-7.json").read_text(encoding="utf-8") == "rác"
+    assert (folder / "require-8.json").is_file()
+    # a file the engine did not record does not count, however new and well formed
+    recorded = json.loads((folder / "require-8.json").read_text(encoding="utf-8"))
+    forged = dict(recorded, number=9)
+    for entry in forged["capabilities"]:
+        entry["verdict"] = "pass"
+    (folder / "require-9.json").write_text(json.dumps(forged), encoding="utf-8")
+    found = judge.current(ctx, STAGE)
+    assert found is not None and found["number"] == 8
+    assert {c["verdict"] for c in found["capabilities"]} == {"fail"}
+
+
+def test_numbering_has_a_ceiling(repo: Git, judge_dir: Path) -> None:
+    configure(judge_dir, result=stage_result())
+    ctx = make(repo, judge_dir)
+    folder = ctx.work.path / "judgements"
+    folder.mkdir()
+    (folder / ("require-%d.json" % judge.MAX_RECORD)).write_text("{}", encoding="utf-8")
+    outcome = judge.run(ctx, STAGE)
+    assert outcome.kind == "session" and judge.current(ctx, STAGE) is None
+
+
+def test_manual_result_needs_a_session_the_engine_recorded(repo: Git, judge_dir: Path) -> None:
+    # an approved command exists: the drafting agent writes the package and its own verdict
+    ctx = make(repo, judge_dir)
+    folder = judge.package_dir(ctx)
+    folder.mkdir(parents=True)
+    (folder / "require-stage.md").write_bytes(judge.package(ctx, STAGE).encode("utf-8"))
+    file = folder / "require-stage.result.json"
+    file.write_text(json.dumps(stage_result()), encoding="utf-8")
+    with pytest.raises(Refused, match="bước chấm"):
+        judge.save_result(ctx, file)
+    assert judge.current(ctx, STAGE) is None
+
+
+def test_recorded_session_is_for_one_pass_and_its_versions(repo: Git) -> None:
+    ctx = make(repo, None)
+    assert judge.run(ctx, STAGE).kind == "session"
+    folder = judge.package_dir(ctx)
+    # not for another pass
+    (folder / "require-isolated.md").write_bytes(judge.package(ctx, ISOLATED).encode("utf-8"))
+    other = folder / "require-isolated.result.json"
+    other.write_text(json.dumps(isolated_result([])), encoding="utf-8")
+    with pytest.raises(Refused, match="bước chấm"):
+        judge.save_result(ctx, other)
+    # not once the versions changed, even with the package rewritten to match
+    edit(ctx, "requirements.md", REQUIREMENTS.replace("lần sai thứ 5 thì khoá", "lần sai thứ 6 thì khoá"))
+    (folder / "require-stage.md").write_bytes(judge.package(ctx, STAGE).encode("utf-8"))
+    file = folder / "require-stage.result.json"
+    file.write_text(json.dumps(stage_result()), encoding="utf-8")
+    with pytest.raises(Refused, match="bước chấm"):
+        judge.save_result(ctx, file)
+
+
+def test_a_session_serves_one_result(repo: Git) -> None:
+    ctx = make(repo, None)
+    outcome = judge.run(ctx, STAGE)
+    assert outcome.package_path is not None
+    file = outcome.package_path.with_name("require-stage.result.json")
+    file.write_text(json.dumps(stage_result(verdict="fail")), encoding="utf-8")
+    judge.save_result(ctx, file)
+    file.write_text(json.dumps(stage_result()), encoding="utf-8")
+    with pytest.raises(Refused, match="bước chấm"):
+        judge.save_result(ctx, file)

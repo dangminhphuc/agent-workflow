@@ -26,7 +26,7 @@ def main() -> int:
     mode = config.get("mode", "result")
     out = sys.stdout.buffer
     if mode == "result":
-        block = json.dumps(config["result"], ensure_ascii=False, indent=1)
+        block = json.dumps(config["result"], indent=1)  # \u escapes: a lone surrogate gets through
         out.write(("Đã đọc gói.\n\n```json\n%s\n```\n" % block).encode("utf-8"))
     elif mode == "prose":
         out.write("Tôi thấy mọi thứ đều đạt.\n".encode("utf-8"))

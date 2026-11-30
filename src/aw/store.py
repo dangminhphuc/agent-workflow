@@ -12,7 +12,7 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from aw import approvals
 from aw.console import Refused
@@ -827,14 +827,30 @@ def sources_in(records: Sequence[approvals.Record]) -> Dict[str, Set[str]]:
     return found
 
 
-def save_json(work: WorkDir, rel: str, obj: Any, message: str) -> SaveResult:
-    """Save one JSON record of the work (evidence, judgement…) by the same path: scan, write, state, commit."""
+def save_json(
+    work: WorkDir, rel: str, obj: Any, message: str, change: Optional[Callable[[State], None]] = None
+) -> SaveResult:
+    """Save one JSON record of the work (evidence, judgement…) by the same path: scan, write, state, commit.
+
+    `change` edits `state.json` in the same commit (what the engine notes about the record)."""
     if not _safe(rel) or not rel.endswith(".json") or rel.casefold() in {u.casefold() for u in UNTRACKED}:
         return SaveResult(False, [Problem(rel, 0, "không lưu được file JSON ở đường dẫn này")], [])
     state, problems = _load_state(work)
     if state is None:
         return SaveResult(False, problems, [])
+    if change is not None:
+        change(state)
     return _save(work, state, {rel: dumps(obj)}, {}, message, None, [])
+
+
+def save_state(work: WorkDir, change: Callable[[State], None], message: str) -> SaveResult:
+    """Change only `state.json`, by the same path (scan, write, commit); nothing is committed when it
+    stays the same."""
+    state, problems = _load_state(work)
+    if state is None:
+        return SaveResult(False, problems, [])
+    change(state)
+    return _save(work, state, {}, {}, message, None, [])
 
 
 def save_start(work: WorkDir, proposed_base: str, target: str, message: str = "aw: bắt đầu việc") -> SaveResult:
