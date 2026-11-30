@@ -251,6 +251,45 @@ def test_a_saved_blocking_question_is_not_deleted(work: WorkDir) -> None:
     assert save_files(other, {"open-questions.md": "# Open questions\n"}, "m").ok
 
 
+def test_a_hand_edited_saved_file_is_no_baseline(work: WorkDir) -> None:
+    # the agent lowers the saved blocking question by hand, then saves the lowered draft
+    assert save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "m").ok
+    lowered = OPEN_QUESTIONS_TEXT.replace("- Level: blocking", "- Level: non-blocking")
+    (work.path / "open-questions.md").write_bytes(lowered.encode("utf-8"))
+    result = save_files(work, {"open-questions.md": lowered}, "m")
+    assert not result.ok and "không hạ mức" in result.problems[0].message
+    assert tampered(work) == ["open-questions.md"]
+
+
+def test_a_deleted_saved_file_is_no_baseline(work: WorkDir) -> None:
+    assert save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "m").ok
+    (work.path / "open-questions.md").unlink()
+    result = save_files(work, {"open-questions.md": "# Open questions\n"}, "m")
+    assert not result.ok and "`Q-1`" in result.problems[0].message
+
+
+def test_no_baseline_matching_the_record_refuses_and_says_how_to_restore(work: WorkDir) -> None:
+    assert save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "m").ok
+    state = State.load(work.path)
+    state.files["open-questions.md"] = "sha256:" + "0" * 64
+    state.save()
+    result = save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "m")
+    assert not result.ok and "git checkout HEAD --" in result.problems[0].message
+
+
+def test_a_hand_edit_is_saved_again_through_the_save_path(work: WorkDir) -> None:
+    # spec SP3a §5.8: who edits by hand runs the save for that file
+    assert save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "m").ok
+    edited = OPEN_QUESTIONS_TEXT.replace("15 phút", "20 phút")
+    (work.path / "open-questions.md").write_bytes(edited.encode("utf-8"))
+    assert save_files(work, {"open-questions.md": edited}, "m").ok
+    assert tampered(work) == []
+    # saved twice, NOTICE kept, a source recorded again
+    assert save_sources(work, {1: "a\n\ntoken: " + fake_secret() + "\n"}, MASK_ON).ok
+    assert save_sources(work, {1: "b\n\na\n\ntoken: " + fake_secret() + "\n"}, MASK_ON).ok
+    assert "NOTICE-2" in (work.read("work-item.md") or "") and tampered(work) == []
+
+
 def test_sources_go_through_save_sources(work: WorkDir) -> None:
     result = save_files(work, {"sources/1.md": "# Source 1\n\n## P1\n> a\n"}, "m")
     assert not result.ok and "nguồn" in result.problems[0].message

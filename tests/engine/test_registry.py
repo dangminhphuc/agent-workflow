@@ -288,3 +288,63 @@ def test_base_is_the_proposed_one_until_the_work_item_is_confirmed(item: WorkDir
         path.write_bytes(saved)
     ctx = build(item, CONTRACT)
     assert plan_03(ctx) != []  # not confirmed in this fixture: the proposed base is the one read
+
+
+# --- fix round 2 -----------------------------------------------------------------------------------
+
+
+def _git_at(git: Git, when: str, *args: str) -> None:
+    import os
+    import subprocess
+
+    env = {**os.environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when}
+    subprocess.run(["git", *args], cwd=str(git.root), env=env, check=True, capture_output=True)
+
+
+def test_inv_017_a_back_dated_state_json_merged_in_does_not_move_the_fork(item: WorkDir) -> None:
+    from aw.checks.invariants import _fork
+
+    git = item.git
+    start = git.head("HEAD")
+    fork = _fork(build(item, CONTRACT))
+    state = item.path / "state.json"
+    saved = state.read_bytes()
+    try:
+        (git.root / "src.py").write_bytes(b"x = 1\n")
+        git.commit(["src.py"], "agent tự commit mã")
+        git.run("checkout", "-q", "-b", "side")
+        git.run("rm", "-q", item.rel + "/state.json")
+        _git_at(git, "2001-01-01T00:00:00Z", "commit", "-q", "-m", "xoá")
+        state.write_bytes(saved)
+        git.run("add", item.rel + "/state.json")
+        _git_at(git, "2001-01-01T00:00:01Z", "commit", "-q", "-m", "thêm lại, lùi ngày")
+        git.run("checkout", "-q", "aw/" + NAME)
+        git.run("merge", "-q", "--no-ff", "--no-commit", "side")
+        state.write_bytes(saved + b" ")
+        git.run("add", item.rel + "/state.json")
+        git.run("commit", "-q", "-m", "gộp")
+        ctx = build(item, CONTRACT)
+        assert _fork(ctx) == fork
+        blocking, _ = run("plan", "pre", ctx)
+        assert "src.py" in messages(blocking)
+    finally:
+        git.run("reset", "-q", "--hard", str(start))
+        git.run("branch", "-q", "-D", "side")
+
+
+def test_inv_017_a_legitimate_merge_keeps_the_fork(item: WorkDir) -> None:
+    from aw.checks.invariants import _fork
+
+    git = item.git
+    start = git.head("HEAD")
+    fork = _fork(build(item, CONTRACT))
+    try:
+        git.run("checkout", "-q", "-b", "other", str(fork))
+        (git.root / "notes.md").write_bytes(b"x\n")
+        git.commit(["notes.md"], "đích đi tiếp")
+        git.run("checkout", "-q", "aw/" + NAME)
+        git.run("merge", "-q", "--no-ff", "-m", "gộp đích", "other")
+        assert _fork(build(item, CONTRACT)) == fork
+    finally:
+        git.run("reset", "-q", "--hard", str(start))
+        git.run("branch", "-q", "-D", "other")

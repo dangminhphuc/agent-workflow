@@ -152,10 +152,12 @@ def _outside(ctx: Context, paths: Sequence[str]) -> List[str]:
 
 
 def _fork(ctx: Context) -> Optional[str]:
-    """Where the work branch left its target: the parent of the commit of `aw start` (the first one
-    that added the work's `state.json`). Not the target's ref, which an agent can move."""
+    """Where the work branch left its target: the parent of the commit of `aw start` (the oldest one
+    on the first-parent line that added the work's `state.json`). Not the target's ref, which an agent
+    can move; not a side branch merged in, whose commits and dates an agent can make up."""
     rel = ctx.work.rel + "/state.json"
-    added = ctx.git.run("log", "--format=%H", "--diff-filter=A", "--", ":(top,literal)" + rel).split()
+    log = ("log", "--first-parent", "--topo-order", "--format=%H", "--diff-filter=A", "--", ":(top,literal)" + rel)
+    added = ctx.git.run(*log).split()
     if not added:
         return None
     try:

@@ -311,16 +311,50 @@ def _kept_blocking(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]
     return problems
 
 
-def _saved_doc(work: WorkDir, rel: str, spec: FileSpec) -> Optional[Doc]:
-    saved = work.read(rel)
-    return parse(spec, saved, rel)[0] if saved is not None else None
+def _recorded_text(work: WorkDir, state: State, rel: str) -> Tuple[Optional[str], List[Problem]]:
+    """The saved file as `state.json` records it: the baseline new ids, engine items and `blocking`
+    questions are checked against. None when it was never saved.
+
+    The working copy when its digest is the recorded one; else the copy committed at HEAD when that one
+    is. A hand edit is no baseline (it would let a save bless it), but saving it again is how a person
+    keeps a hand edit (spec SP3a §5.8), so it is not refused as such.
+    """
+    recorded = state.files.get(rel)
+    if recorded is None:
+        return None, []
+    now = work.read(rel)
+    if now is not None and digest(now) == recorded:
+        return now, []
+    path = work.rel + "/" + rel
+    try:
+        raw = work.git.show("HEAD", path)
+        committed = normalise(raw) if raw is not None else None
+    except (GitError, UnicodeDecodeError):
+        committed = None
+    if committed is not None and digest(committed) == recorded:
+        return committed, []
+    return None, [
+        Problem(
+            rel,
+            0,
+            "bản đã lưu bị sửa hay xoá ngoài `aw save`, và commit HEAD không có bản khớp state.json; "
+            "khôi phục bằng `git checkout HEAD -- \"%s\"` (cả state.json nếu nó cũng bị sửa) rồi lưu lại" % path,
+        )
+    ]
+
+
+def _saved_doc(work: WorkDir, state: State, rel: str, spec: FileSpec) -> Tuple[Optional[Doc], List[Problem]]:
+    saved, problems = _recorded_text(work, state, rel)
+    return (parse(spec, saved, rel)[0] if saved is not None else None), problems
 
 
 def _prepare(
     work: WorkDir, state: State, rel: str, spec: FileSpec, text: str, human_values: Mapping[str, str]
 ) -> Tuple[Doc, List[Problem]]:
     doc, problems = parse(spec, text, rel)
-    previous = _saved_doc(work, rel, spec)
+    previous, unsure = _saved_doc(work, state, rel, spec)
+    if unsure:
+        return doc, unsure
     problems += _check_ids(doc, previous, state, rel)
     problems += _check_human(doc, human_values, rel)
     return doc, sorted(problems, key=lambda p: p.line)
@@ -554,8 +588,8 @@ def save_files(
             continue
         text = normalise_str(raw)
         doc, found = _prepare(work, state, rel, spec, text, human_values or {})
-        saved_doc = _saved_doc(work, rel, spec)
-        problems += found + _check_machine(doc, saved_doc, rel) + _kept_blocking(doc, saved_doc, rel)
+        saved_doc, unsure = _saved_doc(work, state, rel, spec)
+        problems += found if unsure else found + _check_machine(doc, saved_doc, rel) + _kept_blocking(doc, saved_doc, rel)
         outputs[rel] = text
         docs[rel] = doc
     if problems:
@@ -703,7 +737,9 @@ def _save_sources(
     if secrets:
         return SaveResult(False, [], secrets)
     item, found = parse(WORK_ITEM, item_text, WORK_ITEM_FILE)
-    saved_item = _saved_doc(work, WORK_ITEM_FILE, WORK_ITEM)
+    saved_item, unsure = _saved_doc(work, state, WORK_ITEM_FILE, WORK_ITEM)
+    if unsure:
+        return SaveResult(False, unsure, [])
     if source_only:
         found = []
     else:
