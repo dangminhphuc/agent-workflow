@@ -153,3 +153,29 @@ def declared_repo(declared_template: Path, tmp_path: Path) -> Git:
     It lives where `repo` would: a test asks for one of the two.
     """
     return copy_repo_from(declared_template, tmp_path / "repo")
+
+
+def judge_command() -> str:
+    """A Judge command that resolves on this machine; tests replace what running it gives."""
+    import shlex
+    import sys
+
+    return shlex.quote(sys.executable)
+
+
+@pytest.fixture(scope="session")
+def judged_template(repo_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """What `judged_repo` is a copy of: as `declared_repo`, with both judge commands declared."""
+    tmp = tmp_path_factory.mktemp("judged-template")
+    with no_git_config(tmp):
+        git = copy_repo_from(repo_template, tmp / "repo")
+        agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: none" % (judge_command(), judge_command())
+        write_declaration(git, declaration_text(Agent_commands=agents))
+        approve(FakeConsole(["yes"]), git)
+    return git.root
+
+
+@pytest.fixture
+def judged_repo(judged_template: Path, tmp_path: Path) -> Git:
+    """A repo as `declared_repo` whose declaration names a judge command for both passes."""
+    return copy_repo_from(judged_template, tmp_path / "repo")

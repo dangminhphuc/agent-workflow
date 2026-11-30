@@ -451,7 +451,7 @@ def test_cli_start_source_add_status(
 
     console = FakeConsole([])
     assert main(["status"], console) == 0
-    assert console.output == ["step: -\nwork: %s\nstage: -\nwaiting: -" % NAME]
+    assert console.output == ["step: work\nwork: %s\nstage: plan\nwaiting: agent: chưa có `work-item`" % NAME]
 
 
 def test_cli_status_without_work_and_wrong_usage(

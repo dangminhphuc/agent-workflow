@@ -195,6 +195,15 @@ class Git:
                 return self._checked(("cat-file", "blob", blob))
         return None
 
+    def tree(self, commit: str, path: str) -> Optional[str]:
+        """The id of the directory `path` in `commit` (a full commit id); None when it is no directory there."""
+        for entry in self._names("ls-tree", "-z", "--full-tree", commit, "--", *_literal([path])):
+            meta, name = entry.split("\t", 1)
+            _, kind, oid = meta.split(" ")
+            if name == path and kind == "tree":
+                return oid
+        return None
+
     def ls(self, ref: str, prefix: str) -> List[str]:
         """The files at `ref` under the directory (or at the file) `prefix`; `""` means all of them."""
         commit = self.head(ref)

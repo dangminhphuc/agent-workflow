@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from typing import List, NoReturn, Optional
 
 from aw_compiler.streams import utf8_output
 
-from . import __version__, declaration, init, work
+from . import __version__, commands, declaration, init, loop, packages, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
 from .state import StateError
+from .store import WorkDir
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
@@ -44,14 +46,36 @@ def _parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="kiểm khuôn aw/repo.md")
     check.add_argument("--run", action="store_true", help="chạy thử lệnh test, e2e (chỉ người)")
     approve = commands.add_parser("approve", help="đóng dấu duyệt (chỉ người)")
-    approve.add_argument("target", choices=["declaration"], help="thứ cần duyệt")
+    approve.add_argument("target", choices=["declaration", "work-item", "requirements"], help="thứ cần duyệt")
     start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
     start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")
     source = commands.add_parser("source", help="nguồn của việc").add_subparsers(dest="action", metavar="add")
     add = source.add_parser("add", help="gõ lời của bạn thành một nguồn (chỉ người)")
     add.add_argument("name", help="tên việc")
-    commands.add_parser("status", help="các việc của repo")
+    status = commands.add_parser("status", help="các việc của repo")
+    status.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
+    nxt = commands.add_parser("next", help="bước kế của việc (agent)")
+    nxt.add_argument("--json", action="store_true", help="in JSON thay cho gói")
+    save = commands.add_parser("save", help="lưu nháp, hay kết quả chấm làm tay (agent)")
+    save.add_argument("file", help="file nháp, file đã lưu người sửa tay, hay <lượt>.result.json")
+    commands.add_parser("show", help="in gói đang chờ người")
+    answer = commands.add_parser("answer", help="trả lời một câu hỏi (chỉ người)")
+    answer.add_argument("question", metavar="Q-n")
+    setter = commands.add_parser("set", help="đặt trường của người (chỉ người)")
+    setter.add_argument("owner", metavar="<mã|head>")
+    setter.add_argument("field", metavar="<trường>")
+    setter.add_argument("value", metavar="<giá trị>")
+    confirm = commands.add_parser("confirm", help="xác nhận một phần (chỉ người)")
+    confirm.add_argument("target", metavar="<đích>")
+    reject = commands.add_parser("reject", help="từ chối một artifact (chỉ người)")
+    reject.add_argument("target", metavar="<artifact>")
+    reject.add_argument("reason", nargs="+", metavar="<lý do>")
+    reopen = commands.add_parser("reopen", help="mở lại một stage")
+    reopen.add_argument("stage")
+    reopen.add_argument("--because", required=True, metavar="<mã>")
+    reopen.add_argument("reason", nargs="+", metavar="<lý do>")
+    commands.add_parser("continue", help="cho agent thử tiếp sau trần lỗi (chỉ người)")
     return p
 
 
@@ -85,8 +109,26 @@ def _start(console: Console, git: Git, name: str, target: str) -> int:
     return 0
 
 
-def _status(console: Console, git: Git) -> int:
-    found = work.status(git)
+def _peek(item: WorkDir) -> work.Status:
+    """The stage, step and what it waits for of a work, changing nothing; `-` where not known."""
+    try:
+        step = loop.peek(commands.factory(item))
+    except loop.NotImplementedStage as e:
+        return work.Status(item.name, e.stage, "-", "stage `%s` thuộc lát %s" % (e.stage, e.slice))
+    except (Refused, GitError, StateError, OSError, ValueError):  # another work's files: shown as unknown
+        return work.Status(item.name)
+    who = {"human": "người", "stuck": "người (`aw continue`)", "session": "phiên agent khác"}.get(step.kind, "agent")
+    items = ", ".join(step.items[:5])
+    return work.Status(item.name, step.stage, step.kind, "%s: %s" % (who, items) if items else who, list(step.items))
+
+
+def _status(console: Console, git: Git, as_json: bool) -> int:
+    found = work.status(git, _peek)
+    if as_json:
+        for s in found:
+            data = {"format": packages.FORMAT, "work": s.name, "stage": s.stage, "step": s.step, "items": list(s.items)}
+            console.write(json.dumps(data, ensure_ascii=False, sort_keys=True))
+        return 0
     if not found:
         console.write("không có việc nào")
     blocks = [
@@ -95,6 +137,56 @@ def _status(console: Console, git: Git) -> int:
     ]
     if blocks:
         console.write("\n\n".join(blocks))
+    return 0
+
+
+def _next(console: Console, git: Git, as_json: bool) -> int:
+    item = work.current(git)
+    try:
+        step = loop.next_step(commands.factory(item))
+    except loop.NotImplementedStage as e:
+        print("aw: %s" % e, file=sys.stderr)
+        return 1
+    ctx = commands.build(item)
+    if as_json:
+        console.write(json.dumps(packages.as_json(ctx, step), ensure_ascii=False, sort_keys=True))
+    else:
+        console.write(packages.step_text(ctx, step))
+    return 0
+
+
+def _show(console: Console, git: Git) -> int:
+    item = work.current(git)
+    try:
+        step = loop.peek(commands.factory(item))
+        stage, kind = step.stage, step.kind
+    except loop.NotImplementedStage as e:
+        stage, kind = e.stage, "-"
+    ctx = commands.build(item)
+    console.write("step: %s\n%s" % (kind, packages.human(ctx, stage)))
+    return 0
+
+
+def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int:
+    item = work.current(git)
+    command = parsed.command
+    if command == "save":
+        said = commands.save(item, parsed.file, Path.cwd())
+    elif command == "approve":
+        said = commands.approve(console, item, parsed.target)
+    elif command == "answer":
+        said = commands.answer(console, item, parsed.question)
+    elif command == "set":
+        said = commands.set_field(console, item, parsed.owner, parsed.field, parsed.value)
+    elif command == "confirm":
+        said = commands.confirm(console, item, parsed.target)
+    elif command == "reject":
+        said = commands.reject(console, item, parsed.target, " ".join(parsed.reason))
+    elif command == "reopen":
+        said = commands.reopen(console, item, parsed.stage, parsed.because, " ".join(parsed.reason))
+    else:
+        said = commands.continue_(console, item)
+    console.write(said)
     return 0
 
 
@@ -114,9 +206,15 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         console.write("đã ghi nguồn %d: %s/sources/%d.md" % (number, item.rel, number))
         return 0
     if parsed.command == "status":
-        return _status(console, git)
-    console.write(declaration.approve(console, git))
-    return 0
+        return _status(console, git, parsed.json)
+    if parsed.command == "next":
+        return _next(console, git, parsed.json)
+    if parsed.command == "show":
+        return _show(console, git)
+    if parsed.command == "approve" and parsed.target == "declaration":
+        console.write(declaration.approve(console, git))
+        return 0
+    return _work_command(console, git, parsed)
 
 
 def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) -> int:

@@ -505,11 +505,20 @@ def _save(
     built_from: Optional[Mapping[str, str]],
     drafts: Sequence[str],
     person: Optional[int] = None,
+    record: Optional[approvals.Record] = None,
 ) -> SaveResult:
-    """Scan, write, record in `state.json`, commit. `outputs` are checked already and normalised."""
+    """Scan, write, record in `state.json`, commit. `outputs` are checked already and normalised.
+
+    `record`: a person's record, appended to `approvals.json` in the same commit."""
     secrets = [(rel, hit) for rel, text in sorted(outputs.items()) for hit in scan_secrets(text)]
     if secrets:
         return SaveResult(False, [], secrets)
+    also: Dict[str, str] = {}
+    if record is not None:
+        try:
+            also[APPROVALS_FILE] = approvals.appended(work.path / APPROVALS_FILE, record)
+        except Refused as e:
+            return SaveResult(False, [Problem(APPROVALS_FILE, 0, str(e))], [])
 
     texts = work.texts()
     saved = dict(texts)
@@ -534,6 +543,7 @@ def _save(
         return SaveResult(False, [], [(STATE_FILE, hit) for hit in hits])
 
     writes = {rel: text for rel, text in outputs.items() if saved.get(rel) != text}
+    writes.update(also)
     if work.read(STATE_FILE) != state_text:
         writes[STATE_FILE] = state_text
     commit: Optional[str] = None
@@ -561,12 +571,16 @@ def save_files(
     message: str,
     human_values: Optional[Mapping[str, str]] = None,
     built_from: Optional[Mapping[str, str]] = None,
+    record: Optional[approvals.Record] = None,
+    keep_drafts: bool = False,
 ) -> SaveResult:
     """Save Markdown artifacts (path in the work directory -> draft text) together, or none of them.
 
     `human_values`: the † fields as recorded (`<id|head>.<Field>` -> value); empty means every such
     field must hold its default. `built_from`: the input versions handed to the agent, recorded for
-    every artifact saved. Sources go through `save_sources`.
+    every artifact saved. `record`: the person's record that wrote a † field, committed along;
+    `keep_drafts`: the drafts of these files stay (a person's command writes the saved file only).
+    Sources go through `save_sources`.
     """
     state, problems = _load_state(work)
     if state is None:
@@ -598,7 +612,15 @@ def save_files(
         problems = _check_person(work, state, docs[WORK_ITEM_FILE], None)
         if problems:
             return SaveResult(False, problems, [])
-    return _save(work, state, outputs, docs, message, built_from, sorted(drafts))
+    return _save(work, state, outputs, docs, message, built_from, [] if keep_drafts else sorted(drafts), record=record)
+
+
+def save_record(work: WorkDir, record: approvals.Record, message: str) -> SaveResult:
+    """Append a person's record to `approvals.json` and commit it, by the save path."""
+    state, problems = _load_state(work)
+    if state is None:
+        return SaveResult(False, problems, [])
+    return _save(work, state, {}, {}, message, None, [], record=record)
 
 
 def _split(text: str) -> List[str]:

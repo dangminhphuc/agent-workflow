@@ -11,10 +11,10 @@ import json
 import os
 import re
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Callable, Dict, List, Optional, Set
 
 from aw import declaration
 from aw.console import NOT_UTF8, Console, Refused, require_human
@@ -59,6 +59,7 @@ class Status:
     stage: Optional[str] = None
     step: Optional[str] = None
     waiting: Optional[str] = None
+    items: List[str] = field(default_factory=list)
 
 
 def _is_name(name: str) -> bool:
@@ -149,7 +150,7 @@ def _taken(git: Git, name: str, targets: List[str]) -> Optional[str]:
     return None
 
 
-def _draft_item(base: str, target: str) -> str:
+def draft_item(base: str, target: str) -> str:
     text = skeleton(WORK_ITEM)
     text = text.replace("- Base: %s\n" % TODO, "- Base: %s\n" % base, 1)
     return text.replace("- Target: %s\n" % TODO, "- Target: %s\n" % target, 1)
@@ -201,7 +202,7 @@ def start(git: Git, name: str, target: str) -> Path:
         inside = Git(tree)
         _no_symlinks(inside, name)
         item = WorkDir(inside, name)
-        drafted = write_draft(item, WORK_ITEM_FILE, _draft_item(base, target))
+        drafted = write_draft(item, WORK_ITEM_FILE, draft_item(base, target))
         if not drafted.ok:
             raise Refused("không tạo được việc:\n%s" % "\n".join(drafted.messages()))
         saved = save_start(item, base, target)
@@ -393,7 +394,7 @@ def add_person_source(work: WorkDir, console: Console) -> int:
         console.write("có đoạn chứa secret nên máy đã bỏ cả đoạn (xem NOTICE trong work item); hãy cân nhắc đổi secret đó")
     if missing and saved is None:
         state = work.state()
-        draft = _draft_item(state.proposed_base or TODO, str(state.other.get("target", TODO)))
+        draft = draft_item(state.proposed_base or TODO, str(state.other.get("target", TODO)))
     if draft is not None:
         _update_draft(work, console, draft, number)
     return number
@@ -433,10 +434,16 @@ def _target_of(git: Git, name: str) -> Optional[str]:
     return target if isinstance(target, str) else None
 
 
-def status(git: Git) -> List[Status]:
+def worktree_of(git: Git) -> Dict[str, Path]:
+    """Work name -> its worktree, for every work that has one."""
+    return {work: path for path, branch in git.worktrees() for work in [_work_of(branch or "")] if work is not None}
+
+
+def status(git: Git, peek: Optional[Callable[[WorkDir], Status]] = None) -> List[Status]:
     """Every work: the branches `aw/<name>`, and those found on a target branch.
 
     Targets read: the ones the work branches name, the branch checked out here, and origin's default.
+    `peek` tells the stage and step of a work that has a worktree, from its files there.
     """
     found: Dict[str, Status] = {}
     targets: Set[str] = set()
@@ -456,4 +463,9 @@ def status(git: Git) -> List[Status]:
             parts = path.split("/")
             if len(parts) > 3 and _is_name(parts[2]):
                 found.setdefault(parts[2], Status(parts[2]))
+    if peek is not None:
+        trees = worktree_of(git)
+        for name in found:
+            if name in trees:
+                found[name] = peek(WorkDir(Git(trees[name]), name))
     return [found[name] for name in sorted(found)]

@@ -1,0 +1,264 @@
+"""The run loop (spec SP4a §5.3; SP3b §5.3, §5.7, §5.8), driven through the command line."""
+
+from __future__ import annotations
+
+import json
+import shutil
+
+import pytest
+
+from aw import approvals
+from aw.git import Git
+from aw.state import State
+
+from .checks_data import QUESTIONS, REQUIREMENTS
+from .conftest import declaration_text, write_declaration
+from .flow_data import Flow
+
+BLOCKING = QUESTIONS.replace("- Level: non-blocking", "- Level: blocking")
+EDITED = REQUIREMENTS.replace("lần sai thứ 5 thì khoá", "lần sai thứ 5 liên tiếp thì khoá")
+
+
+@pytest.fixture
+def flow(judged_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> Flow:
+    return Flow(judged_repo, monkeypatch, capsys)
+
+
+def state(flow: Flow) -> State:
+    return flow.work.state()
+
+
+def test_first_next_is_plan_work(flow: Flow) -> None:
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("plan", "work")
+    assert step["items"] == ["chưa có `work-item`"]
+    assert state(flow).pending == {"plan": {}}
+    out = flow.ok("next")
+    assert out.splitlines()[:3] == ["step: work", "work: %s" % flow.work.name, "stage: plan"]
+
+
+def test_plan_approved_then_require_work(flow: Flow) -> None:
+    flow.to_plan_approved()
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("require", "work")
+    assert state(flow).pending["require"] == {"work-item": flow.work.version("work-item")}
+    # frames for the agent to fill
+    assert "- Proposed risk: TODO" in flow.read_draft("requirements.md")
+    assert flow.read_draft("open-questions.md").startswith("# Open questions")
+    assert flow.judge.calls == ["plan-stage"]
+
+
+def test_blocking_question_stops_for_human_before_approval(flow: Flow) -> None:
+    flow.to_plan_approved()
+    flow.to_require_saved(questions=BLOCKING)
+    step = flow.next()
+    assert (step["stage"], step["step"], step["items"]) == ("require", "human", ["Q-1"])
+    code, out = flow.run("approve", "requirements", answers=["yes"])
+    assert code == 1 and "aw answer Q-1" in out
+    assert "Q-1" in flow.ok("show")
+
+    flow.ok("answer", "Q-1", answers=["khoá 15 phút", "no", "yes"])
+    found = approvals.load(flow.work.path / "approvals.json")[-1]
+    assert (found.kind, found.target, found.extra["differs"]) == ("set", "Q-1", "no")
+    assert found.extra["values"] == {"Q-1.Answer": "khoá 15 phút"}
+    assert "- Answer: khoá 15 phút" in (flow.work.read("open-questions.md") or "")
+    step = flow.next()
+    assert (step["step"], step["items"]) == ("human", ["requirements"])
+    flow.ok("approve", "requirements", answers=["yes"])
+    code, out = flow.run("next")
+    assert code == 1 and "design" in out
+
+
+def test_differs_answer_reopens_finished_require(flow: Flow) -> None:
+    flow.to_require_done()
+    flow.ok("answer", "Q-1", answers=["khoá 30 phút", "yes", "yes"])
+    reopened = state(flow).reopen
+    assert [(r.stage, r.because, r.by) for r in reopened] == [("require", "Q-1", "human")]
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("require", "work"), step
+    assert any("mở lại" in i for i in step["items"])
+    # the requirements change with the answer, the person approves them again
+    flow.draft("requirements.md", REQUIREMENTS.replace("Sau 5 lần sai", "Sau 5 lần sai (khoá 30 phút)"))
+    flow.ok("save", "requirements.md")
+    assert flow.next()["items"] == ["requirements"]
+    flow.ok("approve", "requirements", answers=["yes"])
+    code, out = flow.run("next")
+    assert code == 1 and "design chưa làm" in out
+    assert state(flow).reopen == []
+
+
+def test_reopened_stage_stays_open_while_nothing_changed(flow: Flow) -> None:
+    """R8: done again with the same version and no newer approval is not done."""
+    flow.to_require_done()
+    flow.ok("reopen", "require", "--because", "Q-1", "đổi", "ý", answers=["yes"])
+    for _ in range(2):
+        step = flow.next()
+        assert (step["stage"], step["step"]) == ("require", "work")
+    # a newer approval of the same version closes it
+    flow.ok("approve", "requirements", answers=["yes"])
+    assert flow.run("next")[0] == 1
+    assert state(flow).reopen == []
+
+
+def test_edit_after_approval_asks_again_showing_only_changed_parts(flow: Flow) -> None:
+    flow.to_require_done()
+    flow.draft("requirements.md", EDITED)
+    flow.ok("save", "requirements.md")
+    step = flow.next()
+    assert (step["stage"], step["step"], step["items"]) == ("require", "human", ["requirements"])
+    shown = flow.ok("show")
+    assert "Duyệt lại" in shown
+    assert "phần `REQ-1`" in shown and "liên tiếp" in shown
+    assert "phần `Out of scope`" not in shown and "`Out of scope`" in shown  # kept, listed only
+    out = flow.ok("approve", "requirements", answers=["yes"])
+    assert "phần `REQ-1`" in out and "phần `head`" not in out
+
+
+def test_three_failing_versions_give_stuck_and_continue_resets(flow: Flow) -> None:
+    flow.to_plan_approved()
+    flow.to_require_saved()
+    flow.judge.fail = ["CAP-require-02"]
+    kinds = []
+    for n in range(3):
+        if n:
+            flow.draft("requirements.md", REQUIREMENTS.replace("lần sai thứ 5", "lần sai thứ 5%s" % ("!" * n)))
+            flow.ok("save", "requirements.md")
+        step = flow.next()
+        kinds.append(step["step"])
+        assert state(flow).failures["CAP-require-02"]["count"] == n + 1
+    assert kinds == ["fix", "fix", "stuck"]
+    assert flow.next()["step"] == "stuck"
+    code, out = flow.run("continue", answers=["no"])
+    assert code == 1 and state(flow).failures
+    assert flow.run("continue", answers=[], interactive=False)[0] == 1
+    flow.ok("continue", answers=["yes"])
+    assert flow.next()["step"] == "fix"
+    assert state(flow).failures["CAP-require-02"]["count"] == 1
+
+
+def test_repeated_next_without_change_does_not_count(flow: Flow) -> None:
+    flow.to_plan_approved()
+    flow.to_require_saved()
+    flow.judge.fail = ["CAP-require-05"]
+    for _ in range(4):
+        assert flow.next()["step"] == "fix"
+    assert state(flow).failures["CAP-require-05"]["count"] == 1
+    # the judgement in force is not asked for again
+    assert flow.judge.calls == ["plan-stage", "require-stage"]
+
+
+def test_fixed_finding_forgets_its_count(flow: Flow) -> None:
+    flow.to_plan_approved()
+    flow.to_require_saved()
+    flow.judge.fail = ["CAP-require-05"]
+    assert flow.next()["step"] == "fix"
+    flow.judge.fail = []
+    flow.draft("requirements.md", EDITED)
+    flow.ok("save", "requirements.md")
+    assert flow.next()["step"] == "human"
+    assert state(flow).failures == {}
+
+
+def test_waiting_for_the_person_never_counts(flow: Flow) -> None:
+    flow.to_plan_saved()
+    for _ in range(4):
+        assert flow.next()["step"] == "human"
+    assert state(flow).failures == {}
+
+
+def test_agent_cannot_reopen_forward(flow: Flow) -> None:
+    code, out = flow.run("reopen", "require", "--because", "Q-1", "lý", "do", interactive=False)
+    assert code == 1 and "stage đứng trước" in out
+    assert flow.run("reopen", "plan", "--because", "Q-1", "x", interactive=False)[0] == 1
+    flow.to_plan_approved()
+    # a console where nobody types `yes` is the agent too
+    assert flow.run("reopen", "require", "--because", "Q-1", "x", answers=["no"])[0] == 1
+    assert flow.run("reopen", "design", "--because", "Q-1", "x", answers=["yes"])[0] == 1
+    flow.ok("reopen", "plan", "--because", "Q-1", "nguồn", "thiếu", answers=["no"])
+    assert [(r.stage, r.by) for r in state(flow).reopen] == [("plan", "agent")]
+    assert flow.next()["stage"] == "plan"
+
+
+def test_reopen_plan_new_source_makes_require_work_again(flow: Flow) -> None:
+    flow.to_require_done()
+    flow.ok("reopen", "plan", "--because", "Q-1", "thêm", "nguồn", answers=["yes"])
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("plan", "work")
+    flow.ok("source", "add", flow.work.name, answers=["Khoá 30 phút thì mở lại.", "."])
+    step = flow.next()
+    assert (step["stage"], step["step"], step["items"]) == ("plan", "human", ["work-item"])
+    out = flow.ok("approve", "work-item", answers=["yes"])
+    assert "sources/2.md" in out and "phần `Sources`" in out and "sources/1.md`" in out.split("giữ nguyên")[1]
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("require", "work"), step
+    assert "work-item" in step["items"][0]
+    assert state(flow).reopen == []
+
+
+def test_after_require_next_says_design_belongs_to_sp4b(flow: Flow, capsys: pytest.CaptureFixture[str]) -> None:
+    flow.to_require_done()
+    code, out = flow.run("next")
+    assert code == 1
+    assert "design chưa làm, thuộc lát SP4b" in out
+
+
+def test_unapproved_declaration_stops_for_human(
+    repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_declaration(repo, declaration_text())
+    repo.commit(["aw/repo.md"], "lời khai chưa duyệt")
+    flow = Flow(repo, monkeypatch, capsys)
+    step = flow.next()
+    assert (step["stage"], step["step"], step["items"]) == ("plan", "human", ["declaration"])
+    assert "aw approve declaration" in flow.ok("next")
+
+
+def test_fresh_process_resumes_from_files_only(flow: Flow) -> None:
+    flow.to_plan_saved()
+    first = flow.next()
+    shutil.rmtree(str(flow.tree / ".aw"))
+    assert flow.next() == first
+    flow.ok("approve", "work-item", answers=["yes"])
+    first = flow.next()
+    shutil.rmtree(str(flow.tree / ".aw"))
+    assert flow.next() == first
+    assert (first["stage"], first["step"]) == ("require", "work")
+
+
+def test_judge_without_command_result_is_a_session(flow: Flow) -> None:
+    flow.judge.broken = True
+    flow.to_plan_saved()
+    step = flow.next()
+    assert (step["step"], step["items"]) == ("session", ["plan-stage"])
+    out = flow.ok("next")
+    assert "plan-stage.result.json" in out and "aw save" in out
+
+
+def test_approve_refused_when_checks_fail(flow: Flow) -> None:
+    assert flow.next()["step"] == "work"
+    good = flow.item_draft()
+    flow.draft("work-item.md", flow.item_draft(job="khác"))
+    flow.draft("sources/1.md", "Một câu.\n")
+    flow.ok("save", "work-item.md")
+    code, out = flow.run("approve", "work-item", answers=["yes"])
+    assert code == 1 and "CAP-plan-01" in out
+    assert not (flow.work.path / "approvals.json").exists()
+    assert flow.next()["step"] == "fix"
+    # a judge that fails stops it too
+    flow.draft("work-item.md", good)
+    flow.ok("save", "work-item.md")
+    flow.judge.fail = ["CAP-plan-02"]
+    assert flow.next()["step"] == "fix"
+    code, out = flow.run("approve", "work-item", answers=["yes"])
+    assert code == 1 and "CAP-plan-02" in out
+
+
+def test_next_json_shape(flow: Flow) -> None:
+    code, out = flow.run("next", "--json")
+    assert code == 0
+    data = json.loads(out)
+    assert sorted(data) == ["format", "items", "stage", "step", "work"]
+    assert data["format"] == 1 and data["work"] == flow.work.name
+    code, out = flow.run("status", "--json")
+    assert code == 0
+    assert [json.loads(line) for line in out.splitlines()] == [data]

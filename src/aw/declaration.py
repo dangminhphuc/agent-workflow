@@ -12,6 +12,7 @@ the text shown is the text there is.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -667,15 +668,25 @@ def _record_name(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest() + ".json"
 
 
+# directory id -> the records in it: a directory's content is fixed by its id, so this never goes stale
+_RECORDS: Dict[str, List[approvals.Record]] = {}
+
+
 def _records_at(git: Git, ref: str) -> List[approvals.Record]:
     """The records committed at `ref`."""
-    found = []
-    for path in git.ls(ref, APPROVALS_DIR):
-        raw = git.show(ref, path)
-        record = _record_of(raw, path.rsplit("/", 1)[1]) if raw is not None else None
-        if record is not None:
-            found.append(record)
-    return found
+    commit = git.head(ref)
+    directory = git.tree(commit, APPROVALS_DIR) if commit is not None else None
+    if commit is None or directory is None:
+        return []
+    if directory not in _RECORDS:
+        found = []
+        for path in git.ls(commit, APPROVALS_DIR):
+            raw = git.show(commit, path)
+            record = _record_of(raw, path.rsplit("/", 1)[1]) if raw is not None else None
+            if record is not None:
+                found.append(record)
+        _RECORDS[directory] = found
+    return [copy.deepcopy(r) for r in _RECORDS[directory]]
 
 
 def _newest(records: Sequence[approvals.Record]) -> Dict[str, approvals.Record]:

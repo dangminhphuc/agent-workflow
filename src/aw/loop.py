@@ -1,0 +1,491 @@
+"""The run loop (spec SP4a §5.3, SP3b §5.3, §5.7, §5.8): the next step of a work, reopening, the
+failure limit.
+
+Nothing is remembered as "the current stage": each call works it out from the saved files, the
+records and `state.json`. Within a stage the order is fixed: the declaration approved → outputs there
+and built from the inputs as they are → the machine's `pre` checks → the judges → what waits on a
+person → the machine's `post` checks. The first stage not done is the one acted on; a stage asked
+to be reopened is not done until it is done again with something new (a new version or a newer
+approval).
+
+Every count is the engine's: a finding counts once per new version of the stage's artifacts, and
+only for what the agent must fix. Anything that waits on a person never counts towards `stuck`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+
+from aw import approvals, judge
+from aw.checks import Context, Finding, approval_problem
+from aw.checks import registry
+from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record
+from aw.console import Refused
+from aw.formats import ARTIFACT_FILES
+from aw.formats.read import Doc
+from aw.formats.requirements import NONE
+from aw.formats.scaffold import skeleton
+from aw.state import Reopen, State
+from aw.store import save_state, write_draft
+from aw.text import set_digest
+from aw.work import draft_item
+
+KINDS = ("work", "fix", "human", "session", "stuck", "done")
+PRE, JUDGE, POST = "pre", "judge", "post"
+_PHASES = (PRE, JUDGE, POST)
+DEFAULT_FAILURE_LIMIT = 3
+_AT = "%Y-%m-%dT%H:%M:%S.%fZ"
+# artifact -> its file in the work directory
+FILE_OF: Dict[str, str] = {spec.kind: rel for rel, spec in ARTIFACT_FILES.items()}
+
+ContextFactory = Callable[[], Context]
+
+
+@dataclass(frozen=True)
+class Step:
+    """What the agent does next. `items`: what the step is about (artifacts, ids, findings); `text`:
+    why, in a few lines."""
+
+    stage: str
+    kind: str
+    items: List[str] = field(default_factory=list)
+    text: str = ""
+    warnings: List[str] = field(default_factory=list)
+
+
+class NotImplementedStage(Exception):
+    """The next stage belongs to a later slice of the engine."""
+
+    def __init__(self, stage: str, slice: str) -> None:
+        super().__init__("%s chưa làm, thuộc lát %s" % (stage, slice))
+        self.stage = stage
+        self.slice = slice
+
+
+# --- what a stage reads and writes -----------------------------------------------------------------
+
+
+def outputs(ctx: Context, stage: str) -> List[str]:
+    return [o["artifact"] for o in ctx.contract.stage(stage)["outputs"]]
+
+
+def approved_outputs(ctx: Context, stage: str) -> List[str]:
+    return [o["artifact"] for o in ctx.contract.stage(stage)["outputs"] if o.get("approval")]
+
+
+def input_versions(ctx: Context, stage: str) -> Dict[str, str]:
+    """The version of each input of `stage` that exists, as saved now: what the agent is handed."""
+    found: Dict[str, str] = {}
+    for entry in ctx.contract.stage(stage)["inputs"]:
+        version = ctx.work.version(entry["artifact"])
+        if version is not None:
+            found[entry["artifact"]] = version
+    return found
+
+
+def stage_of(ctx: Context, artifact: str) -> Optional[str]:
+    """The stage whose output `artifact` is."""
+    for stage in ctx.contract.stage_ids():
+        if artifact in outputs(ctx, stage):
+            return stage
+    return None
+
+
+def _versions(ctx: Context, artifacts: Sequence[str]) -> Dict[str, str]:
+    return {a: v for a in artifacts for v in [ctx.work.version(a)] if v is not None}
+
+
+def _attempt(ctx: Context, stage: str) -> str:
+    """What one try of the agent at `stage` is: the versions of its inputs and outputs."""
+    return set_digest(_versions(ctx, [*input_versions(ctx, stage), *outputs(ctx, stage)]))
+
+
+def failure_limit(ctx: Context) -> int:
+    """`Failure limit` of the declaration; the default while it cannot be read (the agent cannot raise it)."""
+    if ctx.declaration is None:
+        return DEFAULT_FAILURE_LIMIT
+    try:
+        return max(1, int(ctx.declaration.declaration.limit("Failure limit")))
+    except (KeyError, ValueError):
+        return DEFAULT_FAILURE_LIMIT
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime(_AT)
+
+
+# --- what waits on a person ------------------------------------------------------------------------
+
+
+def _blank(value: Optional[str]) -> bool:
+    return value is None or value.strip() in ("", NONE, "TODO")
+
+
+def _doc(ctx: Context, rel: str) -> Optional[Doc]:
+    parsed = ctx.parsed(rel)
+    return parsed.doc if parsed.error is None else None
+
+
+def unanswered(ctx: Context) -> List[str]:
+    """The `blocking` questions with no answer of the person in force."""
+    questions = _doc(ctx, QUESTIONS_FILE)
+    if questions is None:
+        return []
+    return [
+        q.id
+        for q in questions.items
+        if q.id.startswith("Q-") and q.fields.get("Level") == "blocking" and answer_record(ctx, questions, q) is None
+    ]
+
+
+def unresolved_alerts(ctx: Context) -> List[str]:
+    doc = _doc(ctx, REQUIREMENTS_FILE)
+    if doc is None:
+        return []
+    return [i.id for i in doc.items if i.id.startswith("ALERT-") and _blank(i.fields.get("Resolution"))]
+
+
+def waiting(ctx: Context, stage: str) -> List[str]:
+    """What the person must do for `stage`, in the order they do it: answer the `blocking` questions
+    (the requirements may change with the answers), then resolve the alerts, then approve."""
+    if stage == "require":
+        questions = unanswered(ctx)
+        if questions:
+            return questions
+        items = unresolved_alerts(ctx)
+    else:
+        items = []
+    return items + [a for a in approved_outputs(ctx, stage) if approval_problem(ctx, a) is not None]
+
+
+# --- readiness for the person ----------------------------------------------------------------------
+
+
+def judgements(ctx: Context, stage: str) -> List[Tuple[judge.Pass, Optional[Dict[str, object]]]]:
+    """Each judge pass of `stage` with its current judgement (None while there is none)."""
+    return [(p, judge.current(ctx, p)) for p in judge.passes(stage)]
+
+
+def not_ready(ctx: Context, stage: str) -> List[str]:
+    """Why the work of `stage` cannot be put before the person yet: a `pre` check that fails, a judge
+    pass without a current judgement, or one that leaves something to fix. Empty when it can."""
+    problems = [str(f) for f in registry.run(stage, registry.PRE, ctx)[0]]
+    for p, found in judgements(ctx, stage):
+        if found is None:
+            problems.append("lượt chấm `%s` chưa có kết quả hiện hành: agent chạy `aw next`" % p.key)
+        else:
+            problems += [str(f) for f in judge.evaluate(ctx, found)]
+    return problems
+
+
+# --- failures ---------------------------------------------------------------------------------------
+
+
+def _count(state: State, stage: str, phase: str, found: Sequence[Finding], attempt: str) -> None:
+    """Count the codes of `found` once per new attempt; forget those of this stage that passed (every
+    earlier phase passed, and the codes of this phase not found)."""
+    codes = {f.code for f in found}
+    for code in list(state.failures):
+        entry = state.failures[code]
+        if not isinstance(entry, dict) or entry.get("stage") != stage:
+            continue
+        before = entry.get("phase") in _PHASES and _PHASES.index(str(entry.get("phase"))) < _PHASES.index(phase)
+        if before or (entry.get("phase") == phase and code not in codes):
+            del state.failures[code]
+    for code in sorted(codes):
+        old = state.failures.get(code)
+        count = old.get("count") if isinstance(old, dict) else None
+        if not isinstance(old, dict) or type(count) is not int or old.get("stage") != stage:
+            state.failures[code] = {"count": 1, "seen": attempt, "stage": stage, "phase": phase}
+        elif old.get("seen") != attempt:
+            state.failures[code] = {"count": count + 1, "seen": attempt, "stage": stage, "phase": phase}
+
+
+def _forget_stage(state: State, stage: str) -> None:
+    for code in list(state.failures):
+        entry = state.failures[code]
+        if isinstance(entry, dict) and entry.get("stage") == stage:
+            del state.failures[code]
+
+
+def _over(state: State, codes: Sequence[str], limit: int) -> List[Tuple[str, int]]:
+    out = []
+    for code in codes:
+        entry = state.failures.get(code)
+        count = entry.get("count") if isinstance(entry, dict) else None
+        if type(count) is int and count >= limit:
+            out.append((code, count))
+    return out
+
+
+def _change(ctx: Context, change: Callable[[State], None], message: str) -> None:
+    """Change `state.json` through the save path; Refused when it cannot be saved."""
+    saved = save_state(ctx.work, change, message)
+    if not saved.ok:
+        raise Refused("không ghi được state.json:\n%s" % "\n".join(saved.messages()))
+
+
+# --- one stage --------------------------------------------------------------------------------------
+
+
+@dataclass
+class _Run:
+    factory: ContextFactory
+    act: bool
+
+
+def _findings_text(found: Sequence[Finding]) -> List[str]:
+    return [str(f) for f in found]
+
+
+def _fix(run: _Run, ctx: Context, stage: str, phase: str, found: List[Finding], warnings: List[str]) -> Step:
+    """`fix`, counted; `stuck` once a code failed `Failure limit` attempts in a row."""
+    attempt = _attempt(ctx, stage)
+    limit = failure_limit(ctx)
+    if run.act:
+        _change(ctx, lambda s: _count(s, stage, phase, found, attempt), "aw: bộ đếm lỗi %s" % stage)
+        state = ctx.work.state()
+    else:
+        state = ctx.work.state()
+        _count(state, stage, phase, found, attempt)
+    over = _over(state, sorted({f.code for f in found}), limit)
+    items = _findings_text(found)
+    if over:
+        tried = ", ".join("`%s` %d lần" % pair for pair in over)
+        text = (
+            "đã thử %s mà vẫn không đạt (trần lỗi %d). Dừng: nói với người đã thử gì; người xem rồi chạy "
+            "`aw continue` để cho thử tiếp" % (tried, limit)
+        )
+        return Step(stage, "stuck", items, text, warnings)
+    return Step(stage, "fix", items, "sửa theo danh sách lỗi, lưu bằng `aw save`, rồi gọi `aw next`", warnings)
+
+
+def _rejection(ctx: Context, stage: str) -> Optional[str]:
+    """The person's rejection of an output of `stage`, while that output is as they rejected it."""
+    for artifact in approved_outputs(ctx, stage):
+        newest = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
+        if newest is not None and newest.kind == "reject" and newest.digest == ctx.work.version(artifact):
+            return "người duyệt từ chối `%s`: %s" % (artifact, newest.note or "(không ghi lý do)")
+    return None
+
+
+def _work_reasons(ctx: Context, stage: str) -> List[str]:
+    inputs = input_versions(ctx, stage)
+    reasons = []
+    for artifact in outputs(ctx, stage):
+        if ctx.work.version(artifact) is None:
+            reasons.append("chưa có `%s`" % artifact)
+            continue
+        entry = ctx.state.artifacts.get(artifact)
+        built = entry.get("built_from") if isinstance(entry, dict) else None
+        if built != inputs:
+            changed = sorted(a for a in set(inputs) | set(built or {}) if (built or {}).get(a) != inputs.get(a))
+            what = ", ".join("`%s`" % a for a in changed) if changed else "input"
+            reasons.append("`%s` không dựng từ phiên bản hiện tại của %s; xét lại theo bản mới rồi lưu" % (artifact, what))
+    rejected = _rejection(ctx, stage)
+    if rejected is not None:
+        reasons.append(rejected)
+    return reasons
+
+
+def _frames(ctx: Context, stage: str) -> None:
+    """A frame in the drafts for each output with neither a draft nor a saved file."""
+    for artifact in outputs(ctx, stage):
+        rel = FILE_OF.get(artifact)
+        if rel is None or (ctx.work.draft / rel).exists() or ctx.work.read(rel) is not None:
+            continue
+        if artifact == "work-item":
+            text = draft_item(ctx.state.proposed_base or "TODO", str(ctx.state.other.get("target", "TODO")))
+        else:
+            text = skeleton(ARTIFACT_FILES[rel])
+        write_draft(ctx.work, rel, text)
+
+
+def _work(run: _Run, ctx: Context, stage: str, reasons: List[str]) -> Step:
+    """`work`: what to write, from the inputs as they are now (recorded as `pending`)."""
+    inputs = input_versions(ctx, stage)
+    if run.act:
+        _frames(ctx, stage)
+
+        def hand(state: State) -> None:
+            state.pending[stage] = dict(inputs)
+
+        _change(ctx, hand, "aw: giao %s" % stage)
+    return Step(stage, "work", reasons, "viết hay sửa artifact của stage theo gói, lưu bằng `aw save`, rồi gọi `aw next`")
+
+
+def _closable(ctx: Context, entry: Reopen) -> bool:
+    """R8: a reopened stage closes once something changed: a version of an artifact it approves, or an
+    approval newer than the request."""
+    recorded = entry.extra.get("versions")
+    asked = approvals.moment(str(entry.extra.get("at", "")))
+    for artifact in approved_outputs(ctx, entry.stage):
+        if not isinstance(recorded, dict) or recorded.get(artifact) != ctx.work.version(artifact):
+            return True
+        found = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
+        at = approvals.moment(found.at) if found is not None else None
+        if found is not None and found.kind == "approve" and at is not None and asked is not None and at > asked:
+            return True
+    return False
+
+
+def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context]:
+    """The step of `stage`, or None when it is done."""
+    loaded = ctx.declaration
+    if loaded is None or loaded.unapproved_parts:
+        why = (
+            "lời khai còn phần chưa duyệt: %s" % ", ".join(loaded.unapproved_parts)
+            if loaded is not None
+            else (ctx.problems.get("declaration") or ctx.problems.get("base") or "chưa đọc được lời khai")
+        )
+        text = "%s. Người duyệt chạy `aw approve declaration` (trên nhánh đích) rồi merge" % why
+        return Step(stage, "human", ["declaration"], text), ctx
+
+    reasons = _work_reasons(ctx, stage)
+    if reasons:
+        return _work(run, ctx, stage, reasons), ctx
+
+    blocking, warned = registry.run(stage, registry.PRE, ctx)
+    warnings = _findings_text(warned)
+    if blocking:
+        return _fix(run, ctx, stage, PRE, blocking, warnings), ctx
+
+    found: List[Finding] = []
+    for p in judge.passes(stage):
+        current = judge.current(ctx, p)
+        if current is None:
+            if not run.act:
+                return Step(stage, "work", [p.key], "chờ chấm lượt `%s`: agent gọi `aw next`" % p.key, warnings), ctx
+            try:
+                outcome = judge.run(ctx, p)
+            except Refused as e:
+                return Step(stage, "fix", [str(e)], "bước chấm không chạy được; làm theo lời trên rồi gọi `aw next`", warnings), ctx
+            if outcome.kind == judge.SESSION:
+                where = outcome.package_path
+                result = "%s/%s/%s%s" % (judge.PACKAGES, ctx.work.name, p.key, judge.RESULT_SUFFIX)
+                text = (
+                    "lượt chấm `%s` cần một phiên agent khác (%s). Bảo người mở phiên mới và đưa gói `%s`; phiên đó "
+                    "ghi kết quả vào `%s` rồi chạy `aw save %s`. Dừng ở đây." % (p.key, outcome.reason, where, result, result)
+                )
+                return Step(stage, "session", [p.key], text, warnings), ctx
+            ctx = run.factory()
+            current = judge.current(ctx, p)
+            if current is None:
+                return Step(stage, "fix", [p.key], "kết quả chấm vừa ghi không đọc lại được; gọi lại `aw next`", warnings), ctx
+        found += judge.evaluate(ctx, current)
+    if found:
+        return _fix(run, ctx, stage, JUDGE, found, warnings), ctx
+
+    if run.act and any(isinstance(e, dict) and e.get("stage") == stage for e in ctx.state.failures.values()):
+        _change(ctx, lambda s: _forget_stage(s, stage), "aw: bộ đếm lỗi %s" % stage)
+    people = waiting(ctx, stage)
+    post = registry.run(stage, registry.POST, ctx)[0]
+    if people:
+        text = "chờ người duyệt: %s. In gói cho người bằng `aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”" % ", ".join(people)
+        return Step(stage, "human", people, text, warnings), ctx
+    if post:
+        return _fix(run, ctx, stage, POST, post, warnings), ctx
+    return None, ctx
+
+
+# --- the loop ---------------------------------------------------------------------------------------
+
+
+def _order(ctx: Context) -> List[str]:
+    """The stages this work runs, in order (a job type's skipped stages left out)."""
+    job = ctx.job_type()
+    skipped: List[str] = []
+    for found in ctx.contract.data["job_types"]["types"]:
+        if found["id"] == job:
+            skipped = list(found["skipped"])
+    return [s for s in ctx.contract.stage_ids() if s not in skipped]
+
+
+def _step(factory: ContextFactory, act: bool) -> Step:
+    run = _Run(factory, act)
+    ctx = factory()
+    for stage in _order(ctx):
+        if stage not in registry.IMPLEMENTED:
+            raise NotImplementedStage(stage, registry.SLICE.get(stage, "sau"))
+        step, ctx = _stage(run, ctx, stage)
+        asked = [r for r in ctx.state.reopen if r.stage == stage]
+        if step is not None:
+            return step
+        if not asked:
+            continue
+        entry = asked[0]
+        if not _closable(ctx, entry):
+            reason = "mở lại `%s` vì `%s` (%s xin): %s" % (stage, entry.because, entry.by, entry.reason)
+            return _work(run, ctx, stage, [reason])
+        if not act:
+            continue
+        _change(ctx, lambda s: _close(s, entry), "aw: đóng yêu cầu mở lại %s" % stage)
+        ctx = factory()
+    raise NotImplementedStage("done", "sau")  # every stage done: no slice of 4a gets here
+
+
+def _close(state: State, entry: Reopen) -> None:
+    for k, r in enumerate(state.reopen):
+        if r.to_dict() == entry.to_dict():
+            del state.reopen[k]
+            return
+
+
+def next_step(ctx_factory: ContextFactory) -> Step:
+    """`aw next`: work out the step and do what needs no agent on the way (judges, frames, counts).
+
+    Raises NotImplementedStage when the next stage is not in this slice.
+    """
+    return _step(ctx_factory, True)
+
+
+def peek(ctx_factory: ContextFactory) -> Step:
+    """The step `next` would give, changing nothing: no judge is run, nothing is written."""
+    return _step(ctx_factory, False)
+
+
+# --- reopen, continue -------------------------------------------------------------------------------
+
+
+def current_stage(ctx_factory: ContextFactory) -> str:
+    """The stage being worked on (the first stage of a later slice once these are all done)."""
+    try:
+        return peek(ctx_factory).stage
+    except NotImplementedStage as e:
+        return e.stage
+
+
+def add_reopen(ctx: Context, stage: str, because: str, reason: str, by: str) -> None:
+    """Record a request to reopen `stage`, with the versions it approves now and the time (R8)."""
+    versions = _versions(ctx, approved_outputs(ctx, stage))
+    entry = Reopen(stage, because, reason, by, {"versions": versions, "at": _now()})
+
+    def change(state: State) -> None:
+        state.reopen.append(entry)
+
+    _change(ctx, change, "aw: mở lại %s (%s)" % (stage, because))
+
+
+def reset_failures(ctx: Context) -> Mapping[str, object]:
+    """`aw continue`: forget every count. Returns what was counted."""
+    before = dict(ctx.state.failures)
+
+    def change(state: State) -> None:
+        state.failures.clear()
+
+    _change(ctx, change, "aw: người cho chạy tiếp, đặt lại bộ đếm lỗi")
+    return before
+
+
+__all__ = [
+    "KINDS",
+    "NotImplementedStage",
+    "Step",
+    "add_reopen",
+    "current_stage",
+    "next_step",
+    "peek",
+    "reset_failures",
+]

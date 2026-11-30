@@ -267,15 +267,30 @@ def load(path: Path) -> List[Record]:
     return [Record.from_dict(item) for item in _read(path)["records"]]
 
 
+def appended(path: Path, new: Record) -> str:
+    """The text of `approvals.json` with `new` added at the end (the old records stay as they are).
+
+    Refused when the file cannot be read or the record holds a secret. Nothing is written.
+    """
+    text_of(new)
+    data = _read(path)
+    data["records"] = [*data["records"], new.to_dict()]
+    return dumps(data)
+
+
+def newest_at(records: Sequence[Record], target: str) -> Optional[datetime]:
+    """The latest time any record about `target` says it was made; None when there is none."""
+    times = [at for r in records if r.target == target for at in [moment(r.at)] if at is not None]
+    return max(times) if times else None
+
+
 def append(path: Path, new: Record) -> None:
     """Add one record at the end of `approvals.json` (the old ones stay as they are), atomically.
 
     Not committed: the command that stamps commits it with what it changed.
     """
-    text_of(new)
-    data = _read(path)
-    data["records"] = [*data["records"], new.to_dict()]
+    text = appended(path, new)
     try:
-        write_atomic(path, dumps(data))
+        write_atomic(path, text)
     except OSError as e:
         raise Refused("không ghi được %s: %s" % (path, e)) from e
