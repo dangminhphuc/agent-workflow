@@ -1125,6 +1125,12 @@ Người chốt theo đề xuất của agent. Phương án đã loại: `docs/s
 - Chọn 1: miễn trừ `(`/`[` của D-090 không che chuỗi trong ngoặc đứng sau dấu phẩy hoặc sau `or`, `||`, `??` trên cùng
   dòng, ví dụ `password = os.getenv("DB_PASS", "…")`. `os.environ["TÊN"]` và `headers["…"]` vẫn sạch. Sửa spec 4a §5.4.
 
+### D-092 — Người cho agent tự quyết theo đề xuất (2026-11-30)
+- Lời người: "cho phép agent tự quyết định làm theo đề xuất". Áp cho việc đang làm (SP4a): chỗ cần người chọn thì
+  agent chọn phương án mình đề xuất, ghi vào đây, báo lại, không dừng chờ.
+- Không áp cho: thao tác phá huỷ hay không đảo ngược, merge hoặc đẩy vào `main`, và bước thử tay trên Windows của
+  Task 11 (vẫn cần người; agent không tự đánh dấu đạt).
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
