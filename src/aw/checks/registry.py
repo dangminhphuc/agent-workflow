@@ -95,7 +95,7 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-require-03": Check(("require",), pre=require.require_03, post=require.require_03_answered),
     "CAP-require-06": Check(("require",), pre=require.require_06),
     "CAP-require-07": Check(("require",), pre=require.require_07),
-    "CAP-require-10": Check(("require",), pre=require.require_10),
+    "CAP-require-10": Check(("require",), pre=require.require_10, warn=breakdown.warn_skips),
     "CAP-require-12": Check(("require",), pre=require.require_12),
     # design
     "CAP-design-01": Check(("design",), pre=design.design_01),
@@ -103,7 +103,7 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-design-09": Check(("design",), pre=design.design_09),
     # breakdown
     "CAP-breakdown-01": Check(("breakdown",), pre=breakdown.breakdown_01, warn=breakdown.warn_01),
-    "CAP-breakdown-04": Check(("breakdown",), pre=breakdown.breakdown_04),
+    "CAP-breakdown-04": Check(("breakdown",), pre=breakdown.breakdown_04, warn=breakdown.warn_04),
     "CAP-breakdown-06": Check(("breakdown",), post=breakdown.breakdown_06),
     # later stages
     **{

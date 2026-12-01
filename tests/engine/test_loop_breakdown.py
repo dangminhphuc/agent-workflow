@@ -183,3 +183,41 @@ def test_skip_after_unapproved_design_explains_the_way_out(flow: Flow) -> None:
     assert "đã bỏ `design`" in out
     flow.to_breakdown_saved(UNDECIDED)
     implement_is_next(flow)
+
+
+def test_a_skip_that_will_be_refused_is_said_before_requirements_are_approved(flow: Flow) -> None:
+    assert flow.next()["step"] == "work"
+    flow.draft("work-item.md", flow.item_draft(job="bugfix"))
+    flow.draft("sources/1.md", "Khoá tài khoản sau 5 lần đăng nhập sai.\n\nTài khoản quản trị không bị khoá.\n")
+    flow.ok("save", "work-item.md")
+    flow.next()
+    flow.ok("approve", "work-item", answers=["yes"])
+    flow.to_require_saved(HIGH_SKIP)
+    out = flow.ok("next")
+    assert "step: human" in out and "INV-013" in out.split("Báo sớm")[1], out
+    assert "không được bỏ `design`" in flow.ok("show")
+    assert "không được bỏ `design`" in flow.ok("approve", "requirements", answers=["yes"])
+
+
+def test_a_skip_that_is_allowed_is_not_warned(flow: Flow) -> None:
+    assert flow.next()["step"] == "work"
+    flow.draft("work-item.md", flow.item_draft(job="bugfix"))
+    flow.draft("sources/1.md", "Khoá tài khoản sau 5 lần đăng nhập sai.\n\nTài khoản quản trị không bị khoá.\n")
+    flow.ok("save", "work-item.md")
+    flow.next()
+    flow.ok("approve", "work-item", answers=["yes"])
+    flow.to_require_saved(BUGFIX_SKIP)
+    assert "không được bỏ" not in flow.ok("show")
+
+
+def test_the_agent_is_given_the_reason_a_plan_was_rejected(flow: Flow) -> None:
+    to_design_done(flow)
+    flow.to_breakdown_saved(WIDE.replace("- Serves: REQ-1\n", "- Serves: REQ-1\n- Based on: DEC-1\n"))
+    flow.next()
+    flow.ok("reject", "task-plan", "chia", "nhỏ", "hơn", answers=["yes"])
+    out = flow.ok("next")
+    assert "## Rejection" in out and "chia nhỏ hơn" in out.split("## Rejection")[1].split("\n## ")[0]
+    flow.draft("task-plan.md", TASK_PLAN)
+    flow.ok("save", "task-plan.md")
+    flow.ok("reopen", "breakdown", "--because", "TSK-1", "xem", "lại", answers=["yes"])
+    assert "## Rejection" not in flow.ok("next")  # the plan the person rejected is gone

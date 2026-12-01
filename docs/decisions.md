@@ -1205,6 +1205,15 @@ Người đọc lại.
   D-100). Cái giá: stage sau không được làm gì tới khi người xử lý.
 - Gói chọn và giữ quyết định in cả chữ nằm ngay dưới tiêu đề `DEC`, vì dấu của người phủ chữ đó.
 
+### D-102 — Người chọn sửa bốn lỗi nhỏ để lại của SP4b1; agent tự đặt cách sửa (2026-12-02)
+- Người chọn (“2”): sửa ngay bốn lỗi nhỏ bản rà nêu.
+- Bỏ `design` ở việc không được bỏ: chỉ cảnh báo ở `require`, vẫn chặn ở `breakdown` như `INV-013` (không đổi
+  interface). Cái giá: người vẫn duyệt được yêu cầu có dòng bỏ đó.
+- Mẫu `Code` chỉ cảnh báo khi nó là tên thư mục có file ở điểm xuất phát; mẫu cho mã chưa viết không cảnh báo. Cái
+  giá: mẫu gõ sai tên thư mục vẫn đếm 0 mà im lặng.
+- Lựa chọn người đã ghi còn hiệu lực mà file ghi khác: gói bảo ghi lại đúng nó thay cho đặt `Chosen: none`.
+- `aw next` in “Báo sớm” cả ở bước chờ người, trước đó chỉ ở bước `work`, `fix`.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

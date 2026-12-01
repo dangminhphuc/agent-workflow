@@ -10,7 +10,7 @@ import pytest
 
 from aw import approvals
 from aw.checks import Context, Finding, breakdown
-from aw.checks.registry import run, stages_of
+from aw.checks.registry import PRE, run, stages_of
 from aw.git import Git
 from aw.state import State
 
@@ -289,3 +289,16 @@ def test_matched_counts_names_committed_decomposed(tmp_path: Path, repo: Git) ->
     ctx = based(tmp_path, (repo, base), edit("`src/app/**`", "`src/tên có dấu/*.py`"))
     doc = ctx.parsed("task-plan.md").doc
     assert doc is not None and breakdown.matched(ctx, doc.items[0]) == 1
+
+
+@pytest.mark.parametrize("pattern", ["src", "src/", "src/**/", "`src/tên có dấu`"])
+def test_a_pattern_naming_a_folder_is_warned(tmp_path: Path, wide_base: Tuple[Git, str], pattern: str) -> None:
+    ctx = based(tmp_path, wide_base, edit("`src/app/**`", pattern))
+    found = breakdown.warn_04(ctx)
+    assert codes(found) == ["CAP-breakdown-04"] and "/**`" in said(found), said(found)
+    assert ("CAP-breakdown-04", found[0].message) in [(f.code, f.message) for f in run("breakdown", PRE, ctx)[1]]
+
+
+@pytest.mark.parametrize("pattern", ["`src/**`", "`src/app/new.py`", "`new/**`", "`docs/a.md`"])
+def test_a_pattern_for_files_or_new_code_is_not_warned(tmp_path: Path, wide_base: Tuple[Git, str], pattern: str) -> None:
+    assert breakdown.warn_04(based(tmp_path, wide_base, edit("`src/app/**`", pattern))) == []

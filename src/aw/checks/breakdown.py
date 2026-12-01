@@ -21,6 +21,7 @@ from aw.text import digest, nfc, normalise_str
 TASKS_FILE = "task-plan.md"
 _LIMIT = "Max files per task"
 _OWN = "docs/aw/"
+_TAIL = re.compile(r"(?:/\*\*|/)+$")
 _BLANK = ("", NONE, "TODO")
 _MANUAL = "manual"
 _ANY_MORE = " *"
@@ -119,6 +120,28 @@ def proof_warnings(ctx: Context) -> List[str]:
 
 def warn_01(ctx: Context) -> List[Finding]:
     return [Finding("CAP-breakdown-01", said, TASKS_FILE) for said in proof_warnings(ctx)]
+
+
+def warn_04(ctx: Context) -> List[Finding]:
+    """A pattern of `Code` that names a folder of the base matches no file, so the width is never
+    counted; a pattern for code still to be written matches nothing and is fine."""
+    parsed = ctx.parsed(TASKS_FILE)
+    if parsed.doc is None or parsed.error is not None or ctx.base is None or "base" in ctx.problems:
+        return []
+    files = [nfc(p) for p in ctx.git.ls(ctx.base, "") if not p.startswith(_OWN)]
+    found = []
+    for task in parsed.doc.items:
+        if not task.id.startswith("TSK-"):
+            continue
+        for pattern in _patterns(task):
+            folder = _TAIL.sub("", pattern)
+            if "*" in folder or not any(f.startswith(folder + "/") for f in files):
+                continue
+            wanted = pattern_regex(pattern)
+            if not any(wanted.fullmatch(f) for f in files):
+                said = "mẫu `%s` ở `Code` của `%s` là một thư mục nên không khớp file nào; muốn cả thư mục thì viết `%s/**`"
+                found.append(Finding("CAP-breakdown-04", said % (shown(pattern), task.id, shown(folder)), TASKS_FILE, task.line))
+    return found
 
 
 def breakdown_04(ctx: Context) -> List[Finding]:
@@ -259,6 +282,25 @@ def optional_skips(ctx: Context) -> List[str]:
     required = _must_run(ctx)
     recorded = {row.get("Stage", "").strip().strip("`") for row in parsed.doc.tables.get("Skipped stages", [])}
     return [s for s in optional if s in recorded and s not in required]
+
+
+def skip_warnings(ctx: Context) -> List[str]:
+    """A recorded skip of a stage this work has to run: `INV-013` refuses it at `breakdown`, long after
+    the person approved it, so it is said while `requirements` can still be changed."""
+    parsed = ctx.parsed(REQUIREMENTS_FILE)
+    if parsed.doc is None or parsed.error is not None:
+        return []
+    recorded = {row.get("Stage", "").strip().strip("`") for row in parsed.doc.tables.get("Skipped stages", [])}
+    return [
+        "việc `%s` mức `high` không được bỏ `%s`: bỏ dòng đó khỏi `## Skipped stages`, không thì tới `breakdown` bị chặn"
+        % (ctx.job_type(), stage)
+        for stage in _must_run(ctx)
+        if stage in recorded
+    ]
+
+
+def warn_skips(ctx: Context) -> List[Finding]:
+    return [Finding("INV-013", said, REQUIREMENTS_FILE) for said in skip_warnings(ctx)]
 
 
 def inv_013(ctx: Context) -> List[Finding]:

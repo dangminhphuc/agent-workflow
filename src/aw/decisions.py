@@ -71,6 +71,18 @@ def kept(ctx: Context, doc: Doc, dec: str, high: bool) -> bool:
     return approvals.valid(ctx.records, dec, kept_digest(doc, dec), ("confirm",)) is not None
 
 
+def standing(ctx: Context, doc: Doc, dec: str) -> Optional[Tuple[str, str]]:
+    """(letter, reason) of the person's choice while the decision is as it was put to them: what the
+    save of a `high` job requires the file to hold."""
+    found = approvals.in_force(ctx.records, dec + CHOICE, ("set",))
+    if found is None or found.extra.get("body") != body_digest(doc, dec):
+        return None
+    values = found.extra.get("values")
+    if not isinstance(values, dict):
+        return None
+    return str(values.get(dec + ".Chosen")), str(values.get(dec + ".Reason"))
+
+
 def gate(ctx: Context) -> Optional[Tuple[str, List[str], str]]:
     """The step of a `high` design before any check of the stage (spec SP4b1 §5.3, CAP-design-07):
     (`work` or `human`, what it is about, what to do); None in a `normal` job, once the four steps are
@@ -94,6 +106,13 @@ def gate(ctx: Context) -> Optional[Tuple[str, List[str], str]]:
         )
         return "work", ids, said
     unchosen = [i for i in found if not chosen(ctx, doc, i.id)]
+    held = {i.id: standing(ctx, doc, i.id) for i in unchosen}
+    restore = [(id, choice) for id, choice in held.items() if choice is not None]
+    if restore:
+        said = "việc `high`: lựa chọn người đã ghi vẫn còn hiệu lực. Ghi lại đúng nó: %s; lưu, rồi gọi `aw next`" % "; ".join(
+            "ở %s `Chosen: %s` và `### Reason` là «%s»" % (id, letter, reason) for id, (letter, reason) in restore
+        )
+        return "work", [id for id, _ in restore], said
     reset = [i.id for i in unchosen if i.fields.get("Chosen") != "none" or {"Reason", "Critique"} & set(i.subsections)]
     if reset:
         said = (

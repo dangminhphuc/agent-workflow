@@ -15,7 +15,7 @@ from aw.formats.read import Doc, parse
 from aw.git import Git
 from aw.store import SaveResult, WorkDir, save_files
 
-from .checks_data import DESIGN, approve, codes, context
+from .checks_data import DESIGN, REQUIREMENTS, approve, codes, context
 
 PERSON = {"name": "Người", "email": "nguoi@example.test"}
 REASON = "Cần giữ qua lần khởi động lại."
@@ -211,3 +211,14 @@ def test_06_durable_must_be_what_the_person_set(tmp_path: Path) -> None:
     mine = approvals.record("set", "design:DEC-1", "x", PERSON, extra={"artifact": "design", "values": {"DEC-1.Durable": "yes"}})
     assert design.design_06(context(tmp_path, {"design.md": yes}, [mine])) == []
     assert codes(design.design_06(context(tmp_path, {"design.md": DESIGN}, [mine]))) == ["CAP-design-06"]
+
+
+def test_gate_asks_to_restore_a_choice_that_still_stands(tmp_path: Path) -> None:
+    # another letter was written while the work was `normal`: the save of a high job wants the person's
+    high = REQUIREMENTS.replace("- Proposed risk: normal", "- Proposed risk: high")
+    files: Dict[str, Optional[str]] = {"requirements.md": high, "design.md": CHOSEN.replace("- Chosen: A", "- Chosen: B")}
+    found = decisions.gate(context(tmp_path, files, [choice(CHOSEN)]))
+    assert found is not None
+    kind, items, text = found
+    assert (kind, items) == ("work", ["DEC-1"])
+    assert "`Chosen: A`" in text and REASON in text and "Chosen: none" not in text, text

@@ -89,6 +89,8 @@ Thêm vào `formats`, theo SP3a §5.4:
 - Máy đếm file ở điểm xuất phát (trừ `docs/aw/`) khớp `Code` của mỗi task; vượt `Max files per task` thì đòi
   `Over threshold reason` và bước `human`. Dấu phủ `Code` và lý do.
 - Không task nào vượt ngưỡng thì stage không dừng chờ người.
+- Mẫu `Code` là tên một thư mục ở điểm xuất phát (không khớp file nào): **cảnh báo**, nêu cách viết `<thư mục>/**`
+  (D-102).
 - `Proof` không phải `manual` và không khớp dòng lệnh nào của `implement` trong lời khai: **cảnh báo** (4b2 mới chặn
   lúc chạy).
 - `Fixes` chưa giải được ở lát này (chưa có báo cáo rà): không đạt.
@@ -99,6 +101,7 @@ Thêm vào `formats`, theo SP3a §5.4:
   `## Skipped stages`.
 - `INV-013` (kiểm ở `breakdown`): ghi bỏ một stage không `Optional` là không đạt; `bugfix`, `refactor` mức `high` mà
   bỏ `design` là không đạt; stage `Optional` không chạy mà không ghi là không đạt.
+- Việc `high` loại `bugfix`, `refactor` ghi bỏ `design`: cảnh báo ngay ở `require`, cả trong gói người duyệt (D-102).
 - Việc bỏ `design` mà cần một quyết định: mở lại `require` (SP3b §5.7).
 - Việc bỏ `design` mà còn `design.md` chưa duyệt (lưu trước khi bỏ): stage sau dừng ở bước `human` (vì `INV-001`) kèm
   hai lối ra: người `aw approve design` (không chạy kiểm hay chấm cho stage đã bỏ, màn hình nói rõ), hoặc mở lại `require`.

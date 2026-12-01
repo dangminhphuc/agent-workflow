@@ -282,11 +282,13 @@ def work(ctx: Context, step: Step) -> str:
         out.append("- không có artifact đầu vào; nguồn do người đưa (ticket, tài liệu, lời người duyệt)")
     out += ["", "## Outputs"] + _output_lines(ctx, stage)
     out += _redo_work(ctx, stage)
+    # an output nobody approves (the plan) has no later record: its rejection lasts while it is as rejected
+    approvable = approved_outputs(ctx, stage)
     rejected = [
         (a, found)
-        for a in approved_outputs(ctx, stage)
+        for a in outputs(ctx, stage)
         for found in [approvals.in_force(ctx.records, a, ("approve", "reject"))]
-        if found is not None and found.kind == "reject"
+        if found is not None and found.kind == "reject" and (a in approvable or found.digest == ctx.work.version(a))
     ]
     if rejected:
         out += ["", "## Rejection"]
@@ -305,6 +307,8 @@ def step_text(ctx: Context, step: Step) -> str:
     out = header(ctx, step) + ["", step.text]
     if step.items:
         out += [""] + ["- %s" % shown_text(i) for i in step.items]
+    if step.warnings:
+        out += ["", "### Báo sớm (chưa chặn)"] + ["- %s" % shown_text(w) for w in step.warnings]
     return "\n".join(out) + "\n"
 
 
@@ -385,6 +389,8 @@ def artifact_view(ctx: Context, artifact: str, texts: Optional[Mapping[str, str]
         keys = changed
     for key in keys:
         out += _part_text(ctx, artifact, key)
+    if artifact == "requirements":
+        out += ["!!! %s" % shown_text(w) for w in breakdown.skip_warnings(ctx)]
     return out
 
 
