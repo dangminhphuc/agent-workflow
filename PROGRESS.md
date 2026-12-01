@@ -4,7 +4,9 @@
 
 ## Bước tiếp theo
 
-SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị bỏ qua theo quyết định của người; CI Windows không chờ để đóng lát, nên chưa xác minh xanh trên Windows (run `46489723713` còn đang chạy). Bước tiếp theo: SP4b (`design` … `implement`) — brainstorm rồi viết spec `docs/specs/SP4b-*.md` (chưa có).
+SP4b cắt thành 4b1 và 4b2 (D-097). Bước tiếp theo: người duyệt spec `docs/specs/SP4b1-design-breakdown.md`, rồi viết plan `docs/plans/SP4b1-design-breakdown.md`.
+
+SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị bỏ qua theo quyết định của người; CI Windows không chờ để đóng lát, nên chưa xác minh xanh trên Windows (run `46489723713`).
 
 ## Dự án con
 
@@ -19,7 +21,8 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
 | SP4 | Runtime engine                   | brainstorm   | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
-| SP4b | ↳ `design` … `implement`        | chưa bắt đầu | —    | —    |
+| SP4b1 | ↳ `design`, `breakdown`        | spec chờ duyệt | `docs/specs/SP4b1-design-breakdown.md` | —    |
+| SP4b2 | ↳ `implement`                  | chưa bắt đầu | —    | —    |
 | SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
@@ -27,7 +30,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
 
-Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b → 4c → 4d (D-086).
+Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c → 4d (D-086, D-097).
 
 Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` → `plan chờ duyệt` → `đang làm` → `xong`.
 

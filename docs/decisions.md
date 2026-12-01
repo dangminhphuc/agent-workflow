@@ -1166,6 +1166,19 @@ Do lượt rà Task 6 của SP4a; người chưa xem từng điều.
   đường dẫn có `\` phải để trong nháy đơn. `by` có thêm giá trị `machine` cho pass cô lập tự đạt khi không có nguồn
   `untrusted`.
 
+### D-097 — Người chọn: cắt SP4b và bảy điểm mở (2026-12-01)
+Người chọn theo đề xuất của agent (“làm theo đề xuất”).
+- Cắt SP4b thành **4b1** (`design`, `breakdown`) và **4b2** (`implement`), mỗi phần có spec và plan riêng. Sửa E1 của
+  D-086.
+- Quét ở 4b2: làm trọn khung (so với điểm xuất phát, tắt tại chỗ, ngoại lệ) với nhóm secret; sast, sca và danh tiếng
+  phụ thuộc để 4d, “chưa làm” thì chặn. Lời khai của repo thử được tắt chúng kèm lý do. Cái giá: tới 4d việc chạy qua
+  `implement` không được quét ba thứ đó.
+- Repo thật của E2: chính repo engine, một thay đổi nhỏ có thật. Cái giá: E5 chỉ được thử với Python.
+- Phụ thuộc trực tiếp mới: đọc file khai phụ thuộc của Python trước.
+- Việc `high` ở `design`: thêm lệnh của người `aw choose DEC-n`; lời phản biện ở `### Critique` (đã có ở spec 3a).
+- `Proof` và kết quả test: giữ spec 3c §5.3 (dòng lệnh đã khai, ` *` cho thêm tham số; báo cáo JUnit). Câu đề xuất
+  “gọi tên một lệnh” của agent bị bỏ vì bảng lệnh không có tên.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
