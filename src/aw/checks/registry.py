@@ -14,7 +14,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple, Union
 
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
-from aw.checks import design, plan, require
+from aw.checks import breakdown, design, plan, require
 from aw.contract import Contract
 from aw.secrets import scan_secrets
 
@@ -40,6 +40,7 @@ class Check:
     stages: Tuple[str, ...]
     pre: Optional[CheckFn] = None
     post: Optional[CheckFn] = None
+    warn: Optional[CheckFn] = None  # said beside `pre`, never blocking
     pending_stages: Mapping[str, str] = field(default_factory=dict)
 
 
@@ -100,11 +101,14 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-design-01": Check(("design",), pre=design.design_01),
     "CAP-design-08": Check(("design",), pre=design.design_08),
     "CAP-design-09": Check(("design",), pre=design.design_09),
+    # breakdown
+    "CAP-breakdown-01": Check(("breakdown",), pre=breakdown.breakdown_01, warn=breakdown.warn_01),
+    "CAP-breakdown-04": Check(("breakdown",), pre=breakdown.breakdown_04),
+    "CAP-breakdown-06": Check(("breakdown",), post=breakdown.breakdown_06),
     # later stages
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
-            "breakdown": ("01", "04", "06"),
             "implement": ("01", "02", "03", "04", "05", "06", "07", "08", "09", "11", "12", "14"),
             "verify": ("02", "04", "05", "13", "14", "17", "18"),
             "deploy": ("01", "04"),
@@ -115,17 +119,17 @@ REGISTRY: Dict[str, Entry] = {
     # invariants
     "INV-001": _staged(pre=inv.inv_001_inputs, post=inv.inv_001_outputs),
     "INV-002": Pending("SP4c"),
-    "INV-003": Pending("SP4b1"),
-    "INV-004": Pending("SP4b1"),
-    "INV-005": Pending("SP4b1"),
+    "INV-003": Check(("breakdown",), pre=breakdown.inv_003),
+    "INV-004": Check(("breakdown",), pre=breakdown.inv_004),
+    "INV-005": Check(("design", "breakdown"), pre=breakdown.inv_005, pending_stages={"implement": "SP4b2", "verify": "SP4c"}),
     "INV-006": Pending("SP4b2"),
     "INV-007": Pending("SP4c"),
     "INV-008": Pending("SP4b2"),
-    "INV-009": Check(("require",), pre=require.inv_009, pending_stages={"implement": "SP4b2"}),
+    "INV-009": Check(("require", "design", "breakdown"), pre=require.inv_009, pending_stages={"implement": "SP4b2"}),
     "INV-010": Pending("SP4b2"),
     "INV-011": Pending("SP4b2"),
     "INV-012": Pending("SP4b2"),
-    "INV-013": Pending("SP4b1"),
+    "INV-013": Check(("breakdown",), pre=breakdown.inv_013),
     "INV-014": _invariant(inv.inv_014),
     "INV-015": _invariant(inv.inv_015),
     "INV-016": _invariant(inv.inv_016),
@@ -141,10 +145,10 @@ HUMAN: Dict[str, Entry] = {
     "CAP-design-04": Check(("design",), post=design.design_04),
     "CAP-design-06": Check(("design",), post=design.design_06),
     "CAP-design-07": Check(("design",), post=design.design_07),
+    "CAP-breakdown-05": Check(("breakdown",), post=breakdown.breakdown_05),
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
-            "breakdown": ("05",),
             "implement": ("10", "13"),
             "verify": ("06", "07", "08", "15", "16"),
             "deploy": ("02", "03"),
@@ -162,8 +166,16 @@ def stages_of(contract: Contract, code: str) -> Tuple[Set[str], Set[str]]:
             return {stage}, set()
     for found in contract.invariants():
         if found["id"] == code:
-            warned = {found["warned_from"]} if found.get("warned_from") else set()
-            return set(found["checked_at"]), warned - set(found["checked_at"])
+            checked = set(found["checked_at"])
+            warned: Set[str] = set()
+            if found.get("warned_from"):
+                # from that stage on, up to the first one it is checked at (`interface/invariants.md`)
+                order = contract.stage_ids()
+                for stage in order[order.index(found["warned_from"]) :]:
+                    if stage in checked:
+                        break
+                    warned.add(stage)
+            return checked, warned
     return set(), set()
 
 
@@ -218,6 +230,8 @@ def run(stage: str, phase: str, ctx: Context) -> Tuple[List[Finding], List[Findi
             if phase == PRE:
                 blocking.append(Finding(code, "chưa làm, thuộc lát %s" % (pending or SLICE.get(stage, "sau"))))
             continue
+        if phase == PRE and entry.warn is not None:
+            warnings.extend(_call(code, entry.warn, ctx))
         fn = _function(entry, phase, stage)
         if fn is None:
             continue
