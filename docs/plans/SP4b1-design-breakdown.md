@@ -404,4 +404,29 @@ def test_reopened_require_shows_the_list_to_agent_and_person_then_clears(flow): 
 
 ## Kết quả thử repo thật
 
-(điền ở Task 10 Step 5)
+**Chưa chạy.** Người làm; agent chưa gõ lệnh nào của người và chưa đánh dấu đạt. Nháp lời khai:
+`docs/trial/SP4b1-repo.md` (đã qua `aw declaration check` trên một bản clone tạm; `approve` và các bước sau chưa được
+chạy thử trên repo thật). `Judge: none` nghĩa là chấm tay bằng phiên agent mới; muốn chấm bằng lệnh thì điền trước khi
+duyệt.
+
+Làm trong một bản clone riêng (`aw init` đổi nhánh của bản đang đứng):
+
+```bash
+git clone --branch v2 https://github.com/dangminhphuc/agent-workflow aw-trial && cd aw-trial
+python3 tools/build.py --out dist/aw.pyz
+AW="python3 -I -S $PWD/dist/aw.pyz"
+$AW init                                   # tạo nhánh aw/setup và aw/repo.md
+E=$(grep '^- Engine:' aw/repo.md)          # giữ dòng phiên bản của bản vừa build
+cp docs/trial/SP4b1-repo.md aw/repo.md && sed -i "s|^- Engine:.*|$E|" aw/repo.md
+$AW declaration check
+$AW approve declaration                    # người, trong terminal
+git switch v2 && git merge --no-ff aw/setup && git push origin v2   # người quyết việc đẩy
+$AW start <YYYY-MM-DD>-<tên> --target v2
+cd ../aw-trial.aw/<YYYY-MM-DD>-<tên>
+```
+
+Sau đó mở agent trong thư mục worktree đó với lời: “chạy `aw next` (đường dẫn `.pyz` ở trên), làm đúng gói nhận được,
+tới khi gói đòi người”. Người chạy các lệnh gói nêu (`approve`, `answer`, `choose`, `confirm`). Dừng khi `next` báo
+“implement chưa làm, thuộc lát SP4b2”; giữ nguyên worktree cho SP4b2.
+
+Ghi kết quả: việc đã chọn, mức rủi ro, số lần người phải gõ lệnh, chỗ engine làm sai hay khó hiểu.

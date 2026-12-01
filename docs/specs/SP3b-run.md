@@ -133,7 +133,8 @@ Máy ghi `built_from` lúc phát gói (spec 3a §5.9). Agent không phải đọ
 ### 5.7 Quay lại và làm lại
 Một cơ chế cho mọi đường quay lại. `reopen` ghi vào `state.json`: stage, mã gây ra (`Q-n`, `FIND-n`, `CMT-n`, `TSK-n`),
 lý do, ai xin. Agent chỉ xin được quay **về trước**; nó không bỏ được yêu cầu mở lại. Mục mở lại đóng khi stage đó
-xong lại, với dấu duyệt mới nếu artifact đã đổi.
+xong lại, với dấu duyệt mới nếu artifact đã đổi. Stage không có output cần duyệt (`breakdown`) thì mục đóng khi một
+output đổi phiên bản và stage xong (D-100).
 
 | Tình huống | Cách vào |
 |---|---|

@@ -1184,6 +1184,19 @@ Người chọn theo đề xuất của agent (“làm theo đề xuất”).
   spec 3b §5.1 (`choose`, `redo add`) và spec 3a §5.4 (`## Existing code`). Spec chưa được ai rà độc lập.
 - Tiếp: viết plan `docs/plans/SP4b1-design-breakdown.md`.
 
+### D-099 — Người duyệt plan SP4b1, chọn cách chạy native (2026-12-01)
+- Duyệt `docs/plans/SP4b1-design-breakdown.md`; agent tự làm cả 10 task trong một phiên, cuối cùng một agent mới rà cả
+  nhánh.
+
+### D-100 — Agent tự đặt khi hiện thực SP4b1: chỗ spec còn hở (2026-12-02)
+Người đọc lại; mỗi dòng đã sửa vào spec nêu ở cuối.
+- Việc `high`, chưa có dấu chọn nào: đường lưu cũng từ chối `### Critique` (SP4b1 §5.3). Cái giá: agent không ghi sớm
+  được một ghi chú dưới quyết định.
+- `design.md` chưa duyệt của việc đã bỏ `design`: người duyệt được mà không qua kiểm hay chấm, màn hình nói rõ;
+  `reopen` một stage đã bỏ bị từ chối (SP4b1 §5.5). Cái giá: `breakdown` có thể đọc một thiết kế chưa được chấm.
+- Mở lại một stage không có output cần duyệt đóng khi output đổi (SP3b §5.7). Cái giá: agent xét lại mà không cần sửa
+  gì thì mục mở lại không tự đóng.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
