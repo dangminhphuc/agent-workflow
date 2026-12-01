@@ -14,7 +14,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple, Union
 
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
-from aw.checks import plan, require
+from aw.checks import design, plan, require
 from aw.contract import Contract
 from aw.secrets import scan_secrets
 
@@ -96,11 +96,14 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-require-07": Check(("require",), pre=require.require_07),
     "CAP-require-10": Check(("require",), pre=require.require_10),
     "CAP-require-12": Check(("require",), pre=require.require_12),
+    # design
+    "CAP-design-01": Check(("design",), pre=design.design_01),
+    "CAP-design-08": Check(("design",), pre=design.design_08),
+    "CAP-design-09": Check(("design",), pre=design.design_09),
     # later stages
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
-            "design": ("01", "08", "09"),
             "breakdown": ("01", "04", "06"),
             "implement": ("01", "02", "03", "04", "05", "06", "07", "08", "09", "11", "12", "14"),
             "verify": ("02", "04", "05", "13", "14", "17", "18"),

@@ -110,10 +110,10 @@ def test_require_before_the_work_item_is_confirmed(item: WorkDir) -> None:
 
 
 def test_a_later_stage_is_pending_with_its_slice(item: WorkDir) -> None:
-    blocking, _ = run("design", "pre", build(item, CONTRACT))
-    assert {f.message for f in blocking} == {"chưa làm, thuộc lát SP4b1"}
-    assert "CAP-design-01" in codes(blocking) and "INV-001" in codes(blocking)
-    assert run("design", "post", build(item, CONTRACT)) == ([], [])
+    blocking, _ = run("implement", "pre", build(item, CONTRACT))
+    assert {f.message for f in blocking} == {"chưa làm, thuộc lát SP4b2"}
+    assert "CAP-implement-01" in codes(blocking) and "INV-001" in codes(blocking)
+    assert run("implement", "post", build(item, CONTRACT)) == ([], [])
 
 
 def test_inv_017_a_file_changed_outside_the_work(item: WorkDir) -> None:
