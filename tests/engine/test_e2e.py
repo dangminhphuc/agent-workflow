@@ -19,13 +19,13 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import pytest
 
 from aw.git import Git
 
-from .checks_data import NAME, QUESTIONS, REQUIREMENTS
+from .checks_data import DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN
 from .conftest import copy_repo_from, declaration_text, judge_command, write_declaration
 from .flow_data import SOURCE_TEXT, fill_item
 
@@ -243,6 +243,32 @@ class World:
         step = self.next()
         assert (step["step"], step["items"]) == ("human", ["requirements"]), step
         self.okp("approve", "requirements", answers=["yes"])
+
+    def to_design_saved(self, design: str = DESIGN) -> None:
+        step = self.next()
+        assert (step["stage"], step["step"]) == ("design", "work"), step
+        self.draft("design.md", design)
+        self.ok("save", "design.md")
+
+    def to_design_done(self) -> None:
+        self.to_require_done()
+        self.to_design_saved()
+        step = self.next()
+        assert (step["stage"], step["step"], step["items"]) == ("design", "human", ["DEC-1", "design"]), step
+        self.okp("approve", "design", answers=["yes", "yes"])
+
+    def to_breakdown_saved(self, plan: str = TASK_PLAN) -> None:
+        step = self.next()
+        assert (step["stage"], step["step"]) == ("breakdown", "work"), step
+        self.draft("task-plan.md", plan)
+        self.ok("save", "task-plan.md")
+
+    def assert_implement_is_next(self) -> None:
+        """`breakdown` is done: the engine of this slice stops at `implement`, and says whose it is."""
+        found = self.agent("next")
+        assert found.code == 1 and found.out == "", found
+        last = found.err.strip().splitlines()[-1]  # the message goes to stderr
+        assert "implement" in last and "SP4b2" in last, found
 
     def assert_design_is_next(self) -> None:
         """`require` is done: the agent is handed `design`."""
@@ -495,3 +521,187 @@ def test_e2e_fresh_process_resumes_from_the_files_only(world: World) -> None:
     shutil.rmtree(str(world.tree / ".aw"))
     assert world.next() == first
     assert (first["stage"], first["step"]) == ("require", "work")
+
+
+# --- design and breakdown (spec SP4b1 §5.8) ----------------------------------------------------------
+
+HIGH = replaced(
+    replaced(REQUIREMENTS, "- Proposed risk: normal", "- Proposed risk: high"),
+    "## No abuse cases\n\nnone",
+    "## No abuse cases\n\nKhông có đường lạm dụng mới.",
+)
+NO_SKIPS = "| Stage | Reason |\n|---|---|\n"
+BUGFIX = REQUIREMENTS + DEFECT
+BUGFIX_SKIP = replaced(BUGFIX, NO_SKIPS, NO_SKIPS + "| design | sửa một dòng |\n")
+HIGH_BUGFIX_SKIP = replaced(HIGH + DEFECT, NO_SKIPS, NO_SKIPS + "| design | sửa một dòng |\n")
+PRESENTED = replaced(DESIGN.split("## DES-1")[0], "- Chosen: A", "- Chosen: none")
+CRITIQUE = "\n### Critique\nThêm một lần ghi mỗi lần sai.\n"
+REST = (
+    "\n## DES-1 — Khoá tài khoản\n- Serves: REQ-1\n\nSau lần sai thứ năm, đặt cờ khoá cho tài khoản.\n\n"
+    "## Trust boundaries\n\n### Entry points\n- biểu mẫu đăng nhập\n\n### Authorization\nnone\n\n"
+    "### Sensitive data\n- mật khẩu\n\n### Crossings\n- biểu mẫu đăng nhập — giới hạn số lần\n"
+)
+NO_DECISION = (
+    "# Design\n\n## Existing code\n\nnone\n\n## Knowledge\n\nnone\n\n"
+    "## DES-1 — Khoá tài khoản\n- Serves: REQ-1\n\nĐặt cờ khoá.\n"
+)
+UNDECIDED = replaced(TASK_PLAN, "- Based on: DEC-1\n", "")
+
+
+def at(world: World) -> Tuple[str, str]:
+    step = world.next()
+    return step["stage"], step["step"]
+
+
+def approve_requirements(world: World, requirements: str, job: str = "feature") -> None:
+    world.to_plan_approved(job=job)
+    world.to_require_saved(requirements)
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("require", "human", ["requirements"]), step
+    world.okp("approve", "requirements", answers=["yes"])
+
+
+def test_e2e_feature_through_breakdown(world: World) -> None:
+    world.to_design_done()
+    world.to_breakdown_saved()
+    world.assert_implement_is_next()
+    assert world.judge_calls() == ["plan-stage", "require-stage", "design-stage", "breakdown-stage"]
+    paths = world.git.run("log", "--name-only", "--format=", "main..aw/%s" % NAME).split()
+    assert paths and all(p.startswith("docs/aw/%s/" % NAME) for p in paths), paths
+    assert world.git.head("main") == world.main_head and Git(world.tree).dirty() == []
+
+
+def test_e2e_high_design_four_steps_and_change(world: World) -> None:
+    approve_requirements(world, HIGH)
+    world.to_design_saved(PRESENTED)
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["DEC-1"]), step
+    world.refused(world.agent("choose", "DEC-1"), "chỉ chạy trong terminal")
+    shown = world.ok("show").out
+    assert "aw choose DEC-1" in shown and "### Option B" in shown
+    world.okp("choose", "DEC-1", answers=["A", "cần giữ qua lần khởi động lại", "", "yes"])
+    assert at(world) == ("design", "work")
+    world.draft("design.md", world.saved("design.md") + CRITIQUE)
+    world.ok("save", "design.md")
+    assert at(world) == ("design", "human")
+    # the person changes their mind after the critique: it goes, and a new one is asked for
+    world.okp("choose", "DEC-1", answers=["B", "chấp nhận mất khi khởi động lại", "", "yes"])
+    assert "- Chosen: B" in world.saved("design.md") and "Critique" not in world.saved("design.md")
+    assert at(world) == ("design", "work")
+    world.draft("design.md", world.saved("design.md") + CRITIQUE)
+    world.ok("save", "design.md")
+    assert at(world) == ("design", "human")
+    assert "design-stage" not in world.judge_calls()  # nothing judged before the four steps are walked
+    world.okp("confirm", "DEC-1", answers=["yes"])
+    assert at(world) == ("design", "work")
+    world.draft("design.md", world.saved("design.md") + REST)
+    world.ok("save", "design.md")
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["design"]), step
+    world.okp("approve", "design", answers=["yes"])
+    world.to_breakdown_saved()
+    world.assert_implement_is_next()
+
+
+def test_e2e_edit_a_chosen_decision(world: World) -> None:
+    approve_requirements(world, HIGH)
+    world.to_design_saved(PRESENTED)
+    world.okp("choose", "DEC-1", answers=["A", "cần giữ", "", "yes"])
+    chosen = world.saved("design.md")
+    world.draft("design.md", replaced(chosen, "thêm một cột", "thêm hai cột"))
+    world.refused(world.agent("save", "design.md"), "đã đổi sau khi người chọn")
+    assert world.saved("design.md") == chosen
+    world.draft("design.md", replaced(PRESENTED, "thêm một cột", "thêm hai cột"))
+    world.ok("save", "design.md")
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("design", "human", ["DEC-1"]), step
+    world.refused(world.person("confirm", "DEC-1", answers=["yes"]), "aw choose DEC-1")
+
+
+def test_e2e_design_without_decisions(world: World) -> None:
+    world.to_require_done()
+    world.to_design_saved(NO_DECISION)
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("design", "human", ["design"]), step
+    world.okp("approve", "design", answers=["yes"])
+    world.to_breakdown_saved(UNDECIDED)
+    world.assert_implement_is_next()
+
+
+def test_e2e_bugfix_skips_design(world: World) -> None:
+    approve_requirements(world, BUGFIX_SKIP, "bugfix")
+    world.to_breakdown_saved(UNDECIDED)
+    world.assert_implement_is_next()
+    assert "design-stage" not in world.judge_calls()
+
+
+def test_e2e_high_bugfix_cannot_skip(world: World) -> None:
+    approve_requirements(world, HIGH_BUGFIX_SKIP, "bugfix")
+    assert at(world) == ("design", "work")
+
+
+def test_e2e_chore_has_no_design(world: World) -> None:
+    approve_requirements(world, REQUIREMENTS, "chore")
+    world.to_breakdown_saved(UNDECIDED)
+    world.assert_implement_is_next()
+
+
+def test_e2e_wide_task_confirm_then_widen(new_world: World) -> None:
+    names = ["src/app/m%02d.py" % n for n in range(31)]
+    for rel in names:
+        (new_world.repo / rel).write_bytes(b"x = 1\n")
+    new_world.git.commit(names, "nhiều file")
+    new_world.approve_declaration()
+    new_world.start()
+    world = new_world
+    world.to_design_done()
+    wide = replaced(TASK_PLAN, "- Code:", "- Over threshold reason: đổi tên một hàm dùng khắp nơi\n- Code:")
+    world.to_breakdown_saved(wide)
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("breakdown", "human", ["TSK-1"]), step
+    shown = world.ok("show").out
+    assert "aw confirm TSK-1" in shown and "ngưỡng 30" in shown
+    world.refused(world.agent("confirm", "TSK-1"), "chỉ chạy trong terminal")
+    world.okp("confirm", "TSK-1", answers=["yes"])
+    world.assert_implement_is_next()
+    world.draft("task-plan.md", replaced(wide, "`src/app/**`", "`src/**`"))
+    world.ok("save", "task-plan.md")
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["TSK-1"]), step
+
+
+def test_e2e_reopen_require_lists_redo(world: World) -> None:
+    world.to_design_done()
+    world.to_breakdown_saved()
+    world.assert_implement_is_next()
+    world.okp("reopen", "require", "--because", "Q-1", "đổi", "số", "lần", answers=["yes"])
+    assert at(world) == ("require", "work")
+    world.draft("requirements.md", replaced(REQUIREMENTS, "Sau 5 lần sai", "Sau 3 lần sai"))
+    world.ok("save", "requirements.md")
+    assert world.next()["items"] == ["requirements"]
+    world.okp("approve", "requirements", answers=["yes"])
+    package = world.ok("next").out
+    assert "stage: design" in package and "## Redo" in package and "`DEC-1`" in package.split("## Redo")[1]
+    assert sorted(e["id"] for e in world.state()["redo"]) == ["DEC-1", "DES-1"]
+    world.ok("redo", "add", "DES-1", "xét", "lại", "cả", "câu", "chữ")
+    world.draft("design.md", replaced(DESIGN, "Sau lần sai thứ năm", "Sau lần sai thứ ba"))
+    world.ok("save", "design.md")
+    assert at(world) == ("design", "human")
+    assert "## Làm lại" in world.ok("show").out
+    world.okp("approve", "design", answers=["yes", "yes"])
+    package = world.ok("next").out
+    assert "stage: breakdown" in package and "`TSK-1`" in package.split("## Redo")[1]
+    world.draft("task-plan.md", replaced(TASK_PLAN, "ở lần thứ năm", "ở lần thứ ba"))
+    world.ok("save", "task-plan.md")
+    world.assert_implement_is_next()
+    assert world.state()["redo"] == [] and world.state()["reopen"] == []
+
+
+def test_e2e_design_judge_fails(world: World) -> None:
+    world.to_require_done()
+    world.judge(fail=["CAP-design-02"])
+    world.to_design_saved()
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("design", "fix"), step
+    assert any("CAP-design-02" in item for item in step["items"])
+    world.refused(world.person("approve", "design", answers=["yes", "yes"]), "chưa trình được")

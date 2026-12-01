@@ -44,7 +44,8 @@ def test_registry_matches_contract() -> None:
     assert set(HUMAN) == capability_codes(CONTRACT, "human")
 
 
-def test_no_pending_in_plan_and_require() -> None:
+def test_no_pending_in_implemented_stages() -> None:
+    assert IMPLEMENTED == ("plan", "require", "design", "breakdown")
     for code in codes_checked_at(list(IMPLEMENTED)):
         entry = {**REGISTRY, **HUMAN}[code]
         assert isinstance(entry, Check), code
