@@ -194,6 +194,7 @@ def test_08_and_09_say_nothing_on_a_normal_job(tmp_path: Path) -> None:
   - không có bản ghi chọn → `Chosen` là `none`, không có `### Reason`;
   - có bản ghi và `body_digest` bằng `extra["body"]` → `Chosen` và `Reason` đúng như bản ghi;
   - có bản ghi và `body_digest` khác → `Chosen: none`, không `Reason`, không `Critique`.
+- Mọi đường ghi `design.md` của việc `high` truyền `high_records`: `aw save`, `aw set … Durable` và `aw choose` (gồm cả bản ghi mới đang ghi).
 
 - [ ] **Step 1: Test**
 
@@ -232,7 +233,8 @@ def test_07_agent_choice_without_a_record_fails(tmp_path: Path) -> None: ...
 - `breakdown.reason_digest(task: Item) -> str`: `digest(normalise_str(Code + "\n" + Over threshold reason))`.
 - Dấu xác nhận: kind `confirm`, target `TSK-n`, digest `reason_digest`.
 - `breakdown_01` (pre), `breakdown_04` (pre), `breakdown_06` (post; dùng cho cả `CAP-breakdown-05` ở `HUMAN`), `inv_003`, `inv_004`, `inv_013` (pre), `inv_005` (staged, cảnh báo); `breakdown.proof_warnings(ctx) -> List[str]`: `Proof` không phải `manual` và không khớp dòng lệnh nào của `implement` (dòng kết thúc ` *` cho thêm tham số).
-- Registry: `INV-003, 004, 013` → `Check(("breakdown",), …)`; `INV-005` → `Check(("design", "breakdown"), …, pending_stages={"implement": "SP4b2", "verify": "SP4c"})`.
+- `registry.stages_of`: `Warned from` là **từ stage đó trở đi** (như `interface/invariants.md`), tới trước stage `Checked at` đầu tiên; SP4a chỉ tính đúng một stage.
+- Registry: `INV-003, 004, 013` → `Check(("breakdown",), …)`; `INV-005` → `Check(("design", "breakdown"), pre=…, pending_stages={"implement": "SP4b2", "verify": "SP4c"})`; `INV-009` → `Check(("require", "design", "breakdown"), pre=require.inv_009, pending_stages={"implement": "SP4b2"})`.
 
 Luật cụ thể:
 - `INV-003`: mọi task `Serves` `REQ` có thật hoặc `Fixes`; mọi `REQ` có task; `Fixes` luôn không giải được ở lát này.
@@ -243,6 +245,10 @@ Luật cụ thể:
 - [ ] **Step 1: Test**
 
 ```python
+def test_warned_from_covers_every_stage_up_to_the_checked_one() -> None:
+    assert stages_of(CONTRACT, "INV-009") == ({"implement"}, {"require", "design", "breakdown"})
+    assert stages_of(CONTRACT, "INV-005") == ({"verify"}, {"design", "breakdown", "implement"})
+
 def test_04_wide_code_without_reason_fails(tmp_path: Path, wide_base: Tuple[Git, str]) -> None:
     git, base = wide_base            # 31 file dưới src/, một file "src/tên có dấu/tệp mới.py"
     ctx = context(tmp_path, {"task-plan.md": WIDE}, git=git, base=base)
