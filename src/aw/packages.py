@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, judge
+from aw import approvals, decisions, judge, redo
 from aw.checks import Context, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
@@ -209,6 +209,41 @@ def decision_view(doc: Doc, dec: str, critique: bool) -> List[str]:
     return out
 
 
+def _redo_lines(ctx: Context, stage: str) -> List[str]:
+    return [
+        "- `%s` (%s): %s" % (shown(e["id"]), shown(e["by"]), shown_text(e["reason"])) for e in redo.entries(ctx, stage)
+    ]
+
+
+def _redo_work(ctx: Context, stage: str) -> List[str]:
+    """The `## Redo` part of the agent's package: why the stage is open again, what to do again, and
+    what the inputs have gained or lost."""
+    out = [
+        "- mở lại vì `%s` (%s xin): %s" % (r.because, r.by, shown_text(r.reason)) for r in ctx.state.reopen if r.stage == stage
+    ]
+    listed = _redo_lines(ctx, stage)
+    if listed:
+        out += ["Phải làm lại (xét theo input mới; thêm mục bằng `aw redo add <mã> <lý do>`):"] + listed
+    found = redo.compute(ctx, stage)
+    if found.added:
+        out.append("- mục mới ở input: %s" % ", ".join("`%s`" % shown(i) for i in found.added))
+    if found.removed:
+        out.append("- mục không còn ở input: %s" % ", ".join("`%s`" % shown(i) for i in found.removed))
+    if out and (listed or found.added or found.removed):
+        out.append("Lưu bản dựng từ input mới là bạn nhận đã xét hết các mục trên.")
+    return ["", "## Redo"] + out if out else []
+
+
+def _redo_view(ctx: Context, stage: str) -> List[str]:
+    """What the person sees of the redo list when a stage comes back to them."""
+    listed = _redo_lines(ctx, stage)
+    if not listed:
+        return []
+    marked = {e["id"] for e in redo.entries(ctx, stage)}
+    kept = [i for i in redo.items(ctx, stage) if i not in marked]
+    return ["", "## Làm lại", *listed, "- giữ nguyên: %s" % (", ".join("`%s`" % i for i in kept) or "không có")]
+
+
 def work(ctx: Context, step: Step) -> str:
     """The package of a `work` or `fix` step (spec SP3b §5.4)."""
     stage = step.stage
@@ -243,11 +278,7 @@ def work(ctx: Context, step: Step) -> str:
     if not versions:
         out.append("- không có artifact đầu vào; nguồn do người đưa (ticket, tài liệu, lời người duyệt)")
     out += ["", "## Outputs"] + _output_lines(ctx, stage)
-    redo = [r for r in ctx.state.reopen if r.stage == stage]
-    if redo or ctx.state.redo:
-        out += ["", "## Redo"]
-        out += ["- mở lại vì `%s` (%s xin): %s" % (r.because, r.by, shown_text(r.reason)) for r in redo]
-        out += ["- %s" % shown_text(str(r)) for r in ctx.state.redo]
+    out += _redo_work(ctx, stage)
     rejected = [
         (a, found)
         for a in approved_outputs(ctx, stage)
@@ -492,7 +523,7 @@ def human(ctx: Context, stage: str) -> str:
     if stage == "design":
         walking = _high_decisions(ctx)
         if walking is not None:
-            return "\n".join(out + walking) + "\n"
+            return "\n".join(out + _redo_view(ctx, stage) + walking) + "\n"
     problems = not_ready(ctx, stage)
     if problems:
         out += ["", "Chưa có gì để trình: agent còn phải làm (`aw next`). Còn:"]
@@ -501,6 +532,7 @@ def human(ctx: Context, stage: str) -> str:
     if stage == "require":
         out += _questions_view(ctx)
     people = waiting(ctx, stage)
+    out += _redo_view(ctx, stage)
     if stage == "breakdown":
         out += _wide_tasks(ctx)
     if stage == "require" and not unanswered(ctx):

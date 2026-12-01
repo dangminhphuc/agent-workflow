@@ -59,6 +59,10 @@ def _parser() -> argparse.ArgumentParser:
     save = commands.add_parser("save", help="lưu nháp, hay kết quả chấm làm tay (agent)")
     save.add_argument("file", help="file nháp, file đã lưu người sửa tay, hay <lượt>.result.json")
     commands.add_parser("show", help="in gói đang chờ người")
+    again = commands.add_parser("redo", help="danh sách làm lại")
+    added = again.add_subparsers(dest="redo_command", metavar="<việc>", required=True).add_parser("add", help="thêm mục")
+    added.add_argument("id", metavar="<mã>")
+    added.add_argument("reason", nargs="+", metavar="<lý do>")
     known = commands.add_parser("knowledge", help="tri thức liên quan tới mấy file")
     known.add_argument("paths", nargs="+", metavar="<đường dẫn>", help="file hay mẫu đường dẫn")
     answer = commands.add_parser("answer", help="trả lời một câu hỏi (chỉ người)")
@@ -222,6 +226,8 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
         said = commands.confirm(console, item, parsed.target)
     elif command == "reject":
         said = commands.reject(console, item, parsed.target, " ".join(parsed.reason))
+    elif command == "redo":
+        said = commands.redo_add(item, parsed.id, " ".join(parsed.reason))
     elif command == "reopen":
         said = commands.reopen(console, item, parsed.stage, parsed.because, " ".join(parsed.reason))
     else:

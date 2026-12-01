@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, judge
+from aw import approvals, decisions, judge, redo
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import registry
 from aw.checks.breakdown import optional_skips, over, reason_digest
@@ -351,9 +351,12 @@ def _work(run: _Run, ctx: Context, stage: str, reasons: List[str]) -> Step:
     inputs = input_versions(ctx, stage)
     if run.act:
         _frames(ctx, stage)
+        listed = {e["id"] for e in redo.entries(ctx, stage)}
+        marked = [(id, why) for id, why in redo.compute(ctx, stage).marked if id not in listed]
 
         def hand(state: State) -> None:
             state.pending[stage] = dict(inputs)
+            state.redo += [{"stage": stage, "id": id, "reason": why, "by": "machine"} for id, why in marked]
 
         _change(ctx, hand, "aw: giao %s" % stage)
     return Step(stage, "work", reasons, "viết hay sửa artifact của stage theo gói, lưu bằng `aw save`, rồi gọi `aw next`")
@@ -476,6 +479,9 @@ def _step(factory: ContextFactory, act: bool) -> Step:
         if step is not None:
             return step
         if not asked:
+            if act and redo.entries(ctx, stage):
+                _change(ctx, lambda s: _clear_redo(s, stage), "aw: %s xong, đóng danh sách làm lại" % stage)
+                ctx = factory()
             continue
         entry = asked[0]
         if not _closable(ctx, entry):
@@ -483,7 +489,11 @@ def _step(factory: ContextFactory, act: bool) -> Step:
             return _work(run, ctx, stage, [reason])
         if not act:
             continue
-        _change(ctx, lambda s: _close(s, entry), "aw: đóng yêu cầu mở lại %s" % stage)
+        def close(s: State) -> None:
+            _close(s, entry)
+            _clear_redo(s, stage)
+
+        _change(ctx, close, "aw: đóng yêu cầu mở lại %s" % stage)
         ctx = factory()
     raise NotImplementedStage("done", "sau")  # every stage done: no slice of 4a gets here
 
@@ -493,6 +503,10 @@ def _close(state: State, entry: Reopen) -> None:
         if r.to_dict() == entry.to_dict():
             del state.reopen[k]
             return
+
+
+def _clear_redo(state: State, stage: str) -> None:
+    state.redo[:] = [e for e in state.redo if not (isinstance(e, dict) and e.get("stage") == stage)]
 
 
 def next_step(ctx_factory: ContextFactory) -> Step:

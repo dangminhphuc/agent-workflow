@@ -572,6 +572,11 @@ def _save(
         entry["parts"] = _parts(texts, artifact)
         if built_from is not None:
             entry["built_from"] = dict(built_from)
+            # the parts of each input handed over, while the input still is that version: what a later
+            # change is compared with (`aw.redo`)
+            entry["built_parts"] = {
+                name: _parts(texts, name) for name, version in built_from.items() if _version(texts, name) == version
+            }
         state.artifacts[artifact] = entry
 
     state_text = state.to_text()

@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, decisions, judge, loop, packages
+from aw import approvals, checks, decisions, judge, loop, packages, redo
 from aw.checks import Context, approval_problem, breakdown, design
 from aw.checks.registry import IMPLEMENTED, SLICE
 from aw.checks.breakdown import TASKS_FILE
@@ -28,7 +28,18 @@ from aw.formats.schema import FieldSpec, FileSpec
 from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import Reopen, State
-from aw.store import WORK_ITEM_FILE, SaveResult, WorkDir, _parts, _version, save_files, save_record, save_sources, tampered
+from aw.store import (
+    WORK_ITEM_FILE,
+    SaveResult,
+    WorkDir,
+    _parts,
+    _version,
+    save_files,
+    save_record,
+    save_sources,
+    save_state,
+    tampered,
+)
 from aw.text import normalise, normalise_str
 
 APPROVABLE = ("work-item", "requirements", "design")
@@ -709,6 +720,30 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     console.write("Đặt `%s` của `%s`: %s → %s" % (name, owner, shown(old or ""), value))
     _write_field(console, ctx, spec, owner, name, value, "%s:%s" % (artifact, owner), {}, snapshot)
     return "đã đặt `%s` của `%s` là `%s`; agent gọi `aw next`" % (name, owner, value)
+
+
+# --- the redo list ------------------------------------------------------------------------------------
+
+
+def redo_add(work: WorkDir, id: str, reason: str) -> str:
+    """`aw redo add <mã> <lý do>`: the agent adds an item of the current stage to the redo list; there
+    is no command that takes one out."""
+    reason = _typed(reason, "lý do")
+    stage = loop.current_stage(factory(work))
+    ctx = _build(work)
+    known = redo.items(ctx, stage)
+    if id not in known:
+        have = ", ".join("`%s`" % i for i in known) or "không có mục nào"
+        raise Refused("`%s` không phải mục của stage hiện tại (`%s`); thêm được: %s" % (shown(id), stage, have))
+    if any(e["id"] == id for e in redo.entries(ctx, stage)):
+        return "`%s` đã ở danh sách làm lại" % id
+    entry = {"stage": stage, "id": id, "reason": reason, "by": "agent"}
+
+    def change(state: State) -> None:
+        state.redo.append(entry)
+
+    _refuse_unless(save_state(work, change, "aw: thêm %s vào danh sách làm lại" % id), "không ghi được")
+    return "đã thêm `%s` vào danh sách làm lại" % id
 
 
 # --- reopen, continue ---------------------------------------------------------------------------------
