@@ -5,17 +5,31 @@ from __future__ import annotations
 import re
 from typing import Dict, Optional
 
+from aw.formats.design import DESIGN
 from aw.formats.requirements import OPEN_QUESTIONS, REQUIREMENTS
 from aw.formats.schema import FileSpec
+from aw.formats.task_plan import TASK_PLAN
 from aw.formats.work_item import SOURCE, WORK_ITEM
 
-__all__ = ["OPEN_QUESTIONS", "REQUIREMENTS", "SOURCE", "WORK_ITEM", "ARTIFACT_FILES", "spec_for", "source_path"]
+__all__ = [
+    "DESIGN",
+    "OPEN_QUESTIONS",
+    "REQUIREMENTS",
+    "SOURCE",
+    "TASK_PLAN",
+    "WORK_ITEM",
+    "ARTIFACT_FILES",
+    "spec_for",
+    "source_path",
+]
 
 # file in the work directory -> its format
 ARTIFACT_FILES: Dict[str, FileSpec] = {
     "work-item.md": WORK_ITEM,
     "requirements.md": REQUIREMENTS,
     "open-questions.md": OPEN_QUESTIONS,
+    "design.md": DESIGN,
+    "task-plan.md": TASK_PLAN,
 }
 _SOURCE_PATH = re.compile(r"sources/([1-9][0-9]*)\.md")
 

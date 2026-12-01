@@ -248,7 +248,7 @@ class World:
         """`require` is done: the engine of this slice stops at `design`, and says whose it is."""
         found = self.agent("next")
         assert found.code == 1 and found.out == "", found
-        assert "SP4b" in found.err.strip().splitlines()[-1], found  # the message goes to stderr
+        assert "SP4b1" in found.err.strip().splitlines()[-1], found  # the message goes to stderr
         assert "design" in found.err
 
 

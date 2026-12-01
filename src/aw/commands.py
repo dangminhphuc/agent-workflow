@@ -364,7 +364,7 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
     require_human(console)
     raise Refused(
         "không có gì để xác nhận riêng ở lát này (lý do vượt ngưỡng, phụ thuộc mới, ngoại lệ, lời khai bị đụng "
-        "thuộc lát SP4b, SP4c); `%s` không phải đích hợp lệ" % shown(target)
+        "thuộc lát SP4b1, SP4b2, SP4c); `%s` không phải đích hợp lệ" % shown(target)
     )
 
 

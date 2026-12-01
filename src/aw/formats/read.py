@@ -519,6 +519,12 @@ def _read_part(
     return None
 
 
+def _known_subsection(spec: ItemSpec, name: str) -> bool:
+    if name in spec.subsections or name in spec.optional:
+        return True
+    return spec.lettered is not None and re.fullmatch(re.escape(spec.lettered) + " [A-Z]", name) is not None
+
+
 def _read_item(
     reader: _Reader, spec: ItemSpec, id: str, title: str, heading: Heading, inner: List[Block], lines: List[str]
 ) -> Item:
@@ -532,7 +538,7 @@ def _read_item(
         assert isinstance(sub, Heading)
         content = rest[at + 1 : subs[k + 1]] if k + 1 < len(subs) else rest[at + 1 :]
         present.add(sub.text)
-        if sub.text not in spec.subsections:
+        if not _known_subsection(spec, sub.text):
             reader.problem(sub.line, "mục con lạ `### %s` ở `%s`" % (sub.text, id))
         elif sub.text in subsections:
             reader.problem(sub.line, "mục con `### %s` lặp lại ở `%s`" % (sub.text, id))

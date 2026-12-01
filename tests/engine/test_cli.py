@@ -53,7 +53,7 @@ def test_person_commands_need_a_terminal(flow: Flow, argv: List[str]) -> None:
 
 def test_confirm_has_no_target_in_this_slice(flow: Flow) -> None:
     code, out = flow.run("confirm", "work-item")
-    assert code == 1 and "SP4b" in out
+    assert code == 1 and "SP4b2" in out
 
 
 def test_approve_needs_yes_and_records_parts(flow: Flow) -> None:

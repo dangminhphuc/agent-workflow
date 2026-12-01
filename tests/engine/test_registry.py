@@ -111,7 +111,7 @@ def test_require_before_the_work_item_is_confirmed(item: WorkDir) -> None:
 
 def test_a_later_stage_is_pending_with_its_slice(item: WorkDir) -> None:
     blocking, _ = run("design", "pre", build(item, CONTRACT))
-    assert {f.message for f in blocking} == {"chưa làm, thuộc lát SP4b"}
+    assert {f.message for f in blocking} == {"chưa làm, thuộc lát SP4b1"}
     assert "CAP-design-01" in codes(blocking) and "INV-001" in codes(blocking)
     assert run("design", "post", build(item, CONTRACT)) == ([], [])
 

@@ -29,15 +29,15 @@ ITEM_FILES: Dict[str, Optional[str]] = {
     "ALERT": "requirements.md",
     "Q": "open-questions.md",
     "NOTICE": "work-item.md",
-    "DEC": None,
-    "DES": None,
-    "TSK": None,
+    "DEC": "design.md",
+    "DES": "design.md",
+    "TSK": "task-plan.md",
     "FIND": None,
     "EXC": None,
     "CMT": None,
     "OPS": None,
 }
-_LATER = {"DEC": "SP4b", "DES": "SP4b", "TSK": "SP4b", "FIND": "SP4c", "EXC": "SP4b", "CMT": "SP4c", "OPS": "SP4c"}
+_LATER = {"FIND": "SP4c", "EXC": "SP4b2", "CMT": "SP4c", "OPS": "SP4c"}
 
 
 def shown(value: str) -> str:

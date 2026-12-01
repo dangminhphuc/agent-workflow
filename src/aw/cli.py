@@ -19,10 +19,10 @@ from .store import WorkDir
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
-    "task": "SP4b",
-    "run": "SP4b",
-    "import": "SP4b",
-    "knowledge": "SP4b",
+    "task": "SP4b2",
+    "run": "SP4b2",
+    "import": "SP4b2",
+    "knowledge": "SP4b1",
     "sync": "SP4c",
     "comment": "SP4c",
 }

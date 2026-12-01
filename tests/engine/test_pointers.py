@@ -10,7 +10,7 @@ import pytest
 from aw.git import Git
 from aw.pointers import anchors, resolve, shown, slug, split_list
 
-from .checks_data import context
+from .checks_data import DESIGN, TASK_PLAN, context
 from .conftest import init_repo, no_git_config
 
 APP = "".join("line %d\n" % n for n in range(1, 31))
@@ -48,9 +48,16 @@ def test_source_paragraph(tmp_path: Path) -> None:
 def test_item_of_the_work(tmp_path: Path) -> None:
     assert why("REQ-1", tmp_path) is None and why("Q-1", tmp_path) is None
     assert "không có mục `REQ-9`" in (why("REQ-9", tmp_path) or "")
-    assert "lát SP4b" in (why("DEC-3", tmp_path) or "")
+    assert "chưa có `design.md`" in (why("DEC-3", tmp_path) or "")
+    assert "lát SP4b2" in (why("EXC-1", tmp_path) or "")
     assert "lát SP4c" in (why("FIND-4", tmp_path) or "")
     assert "không thuộc dạng nào" in (why("PROJ-42", tmp_path) or "")
+
+
+def test_design_and_task_items_resolve(tmp_path: Path) -> None:
+    ctx = context(tmp_path, {"design.md": DESIGN, "task-plan.md": TASK_PLAN})
+    assert [resolve(r, ctx) for r in ("DEC-1", "DES-1", "TSK-1")] == [None, None, None]
+    assert "không có mục `DEC-9`" in (resolve("DEC-9", ctx) or "")
 
 
 def test_item_in_a_file_that_is_missing_or_wrong(tmp_path: Path) -> None:

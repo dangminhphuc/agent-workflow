@@ -61,7 +61,8 @@ class ItemSpec:
     `counted`: ids come from the work's counter in `state.json` and are never reused (spec SP3a §5.2);
     otherwise they run 1, 2, 3… in the file (paragraphs `P<m>` of a source). `quote`: the body is
     exactly one `>` block (the verbatim text of a source). `machine`: only the engine adds these, so
-    the skeleton leaves them out.
+    the skeleton leaves them out. `optional`: fixed subsections that may be absent. `lettered`: the
+    prefix of repeated subsections `### <prefix> <A-Z>`; how many there must be is a checker's rule.
     """
 
     prefix: str
@@ -73,6 +74,8 @@ class ItemSpec:
     counted: bool = True
     quote: bool = False
     machine: bool = False
+    optional: Tuple[str, ...] = ()
+    lettered: Optional[str] = None
 
 
 @dataclass(frozen=True)

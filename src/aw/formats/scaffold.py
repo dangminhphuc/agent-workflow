@@ -39,7 +39,8 @@ def skeleton(spec: FileSpec) -> str:
             out += ["> " + TODO] if not item.fields else ["", "> " + TODO]
         elif item.body_required:
             out += ["", TODO]
-        for name in item.subsections:
+        lettered = ["%s %s" % (item.lettered, letter) for letter in "AB"] if item.lettered else []
+        for name in [*item.subsections, *lettered]:
             out += ["", "### " + name, "- " + TODO]
         parts.append("\n".join(out))
     for section in spec.sections:

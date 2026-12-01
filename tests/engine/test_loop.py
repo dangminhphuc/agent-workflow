@@ -200,7 +200,7 @@ def test_after_require_next_says_design_belongs_to_sp4b(flow: Flow, capsys: pyte
     flow.to_require_done()
     code, out = flow.run("next")
     assert code == 1
-    assert "design chưa làm, thuộc lát SP4b" in out
+    assert "design chưa làm, thuộc lát SP4b1" in out
 
 
 def test_unapproved_declaration_stops_for_human(

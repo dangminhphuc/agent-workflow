@@ -7,12 +7,15 @@ from typing import Dict, List, Optional
 
 import pytest
 
-from aw.formats import OPEN_QUESTIONS, REQUIREMENTS, SOURCE, WORK_ITEM, spec_for
+from aw.formats import DESIGN, OPEN_QUESTIONS, REQUIREMENTS, SOURCE, TASK_PLAN, WORK_ITEM, spec_for
 from aw.formats.read import Problem, parse, render
 from aw.formats.scaffold import skeleton
 from aw.formats.schema import FileSpec
 from aw.secrets import scan_secrets
-from aw.text import digest
+from aw.text import digest, normalise_str
+
+from .checks_data import DESIGN as DESIGN_TEXT
+from .checks_data import TASK_PLAN as TASK_PLAN_TEXT
 
 WORK_ITEM_TEXT = """# Work item
 - Job type: feature
@@ -368,7 +371,8 @@ def test_spec_for_paths() -> None:
     assert spec_for("requirements.md") is REQUIREMENTS
     assert spec_for("open-questions.md") is OPEN_QUESTIONS
     assert spec_for("sources/x.md") is None
-    assert spec_for("design.md") is None
+    assert spec_for("design.md") is DESIGN and spec_for("task-plan.md") is TASK_PLAN
+    assert spec_for("change.md") is None
 
 
 def test_digest_of_part_is_of_its_text() -> None:
@@ -570,3 +574,40 @@ def test_an_item_number_too_long_is_a_problem(digits: int) -> None:
     text = "# Work item\n- Job type: feature\n- Base: none\n- Target: main\n\n## NOTICE-%s\n- Paragraph: src:1.1\n\nx\n"
     doc, problems = parse(WORK_ITEM, text % ("9" * digits), "work-item.md")
     assert doc.items == [] and any(p.line == 6 and "quá dài" in p.message for p in problems)
+
+
+def test_design_reads_lettered_options_and_optional_parts() -> None:
+    doc, problems = parse(DESIGN, DESIGN_TEXT, "design.md")
+    assert problems == []
+    item = doc.item("DEC-1")
+    assert item is not None and list(item.subsections) == ["Problem", "Option A", "Option B"]
+    assert render(doc) == normalise_str(DESIGN_TEXT)
+
+
+def test_design_refuses_an_unknown_subsection() -> None:
+    for bad in ("### Option bb", "### Option", "### Options A"):
+        _, problems = parse(DESIGN, DESIGN_TEXT.replace("### Option B", bad), "design.md")
+        assert any("mục con lạ" in p.message for p in problems), bad
+
+
+def test_design_with_only_decisions_is_well_formed() -> None:
+    text = DESIGN_TEXT.split("## DES-1")[0]
+    assert parse(DESIGN, text, "design.md")[1] == []
+
+
+def test_design_decision_needs_its_problem() -> None:
+    _, problems = parse(DESIGN, DESIGN_TEXT.replace("### Problem", "### Critique"), "design.md")
+    assert any("thiếu mục con `### Problem`" in p.message for p in problems)
+
+
+def test_task_plan_reads_and_renders() -> None:
+    doc, problems = parse(TASK_PLAN, TASK_PLAN_TEXT, "task-plan.md")
+    assert problems == [] and render(doc) == normalise_str(TASK_PLAN_TEXT)
+
+
+def test_design_and_task_plan_skeletons_report_only_their_blanks() -> None:
+    for spec in (DESIGN, TASK_PLAN):
+        _, problems = parse(spec, skeleton(spec), spec.kind)
+        assert problems and all("TODO" in p.message for p in problems), problems
+    assert "### Option A" in skeleton(DESIGN) and "Critique" not in skeleton(DESIGN)
+    assert "- Durable: no" in skeleton(DESIGN)

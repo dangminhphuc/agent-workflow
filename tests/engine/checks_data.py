@@ -88,6 +88,49 @@ QUESTIONS = """# Open questions
 Khoá bao lâu?
 """
 
+OPTION_B = """
+### Option B
+Đếm trong bộ nhớ đệm: nhanh, mất khi khởi động lại.
+"""
+
+DESIGN = """# Design
+
+## Existing code
+
+- `src/app/*.py` — luồng đăng nhập
+
+## Knowledge
+
+none
+
+## DEC-1 — Nơi lưu số lần sai
+- Serves: REQ-1
+- Chosen: A
+- Durable: no
+
+### Problem
+Số lần sai phải sống qua các lần đăng nhập.
+
+### Option A
+Lưu trong bảng người dùng: thêm một cột.
+""" + OPTION_B + """
+## DES-1 — Khoá tài khoản
+- Serves: REQ-1
+
+Sau lần sai thứ năm, đặt cờ khoá cho tài khoản.
+"""
+
+TASK_PLAN = """# Task plan
+
+## TSK-1 — Đếm lần sai và khoá
+- Serves: REQ-1
+- Based on: DEC-1
+- Code: `src/app/**`
+- Proof: python -m pytest --junitxml=.aw/junit.xml
+
+Đếm số lần đăng nhập sai và khoá ở lần thứ năm.
+"""
+
 VALID: Dict[str, str] = {
     "work-item.md": WORK_ITEM,
     "sources/1.md": SOURCE_1,
