@@ -120,6 +120,9 @@ class Declaration:
     def fence_files(self) -> List[str]:
         return list(self._patterns.get("Fence files", []))
 
+    def knowledge_documents(self) -> List[str]:
+        return list(self._patterns.get("Knowledge documents", []))
+
     def inline_suppressions(self) -> List[str]:
         """The regular expressions that apply, the default set spelled out."""
         return list(self._suppressions)

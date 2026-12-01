@@ -143,7 +143,6 @@ def test_build_unwritable_out(tmp_path: Path) -> None:
         ("task", "SP4b2"),
         ("run", "SP4b2"),
         ("import", "SP4b2"),
-        ("knowledge", "SP4b1"),
         ("sync", "SP4c"),
         ("comment", "SP4c"),
     ],

@@ -10,7 +10,7 @@ from typing import List, NoReturn, Optional
 
 from aw_compiler.streams import utf8_output
 
-from . import __version__, commands, declaration, init, loop, packages, work
+from . import __version__, commands, declaration, init, knowledge, loop, packages, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -22,7 +22,6 @@ LATER_COMMANDS = {
     "task": "SP4b2",
     "run": "SP4b2",
     "import": "SP4b2",
-    "knowledge": "SP4b1",
     "sync": "SP4c",
     "comment": "SP4c",
 }
@@ -60,6 +59,8 @@ def _parser() -> argparse.ArgumentParser:
     save = commands.add_parser("save", help="lưu nháp, hay kết quả chấm làm tay (agent)")
     save.add_argument("file", help="file nháp, file đã lưu người sửa tay, hay <lượt>.result.json")
     commands.add_parser("show", help="in gói đang chờ người")
+    known = commands.add_parser("knowledge", help="tri thức liên quan tới mấy file")
+    known.add_argument("paths", nargs="+", metavar="<đường dẫn>", help="file hay mẫu đường dẫn")
     answer = commands.add_parser("answer", help="trả lời một câu hỏi (chỉ người)")
     answer.add_argument("question", metavar="Q-n")
     setter = commands.add_parser("set", help="đặt trường của người (chỉ người)")
@@ -167,6 +168,41 @@ def _show(console: Console, git: Git) -> int:
     return 0
 
 
+def _knowledge(console: Console, git: Git, paths: List[str]) -> int:
+    """Read at the base of the work this worktree is of, else at `HEAD`. Changes nothing."""
+    try:
+        ctx = commands.build(work.current(git))
+        commit, loaded = ctx.base, ctx.declaration
+    except Refused:  # not in a work
+        commit = git.head("HEAD")
+        try:
+            loaded = declaration.load_at(git, commit, [])
+        except Refused:
+            loaded = None
+    found: List[knowledge.Document] = []
+    if commit is not None:
+        declared: List[str] = []
+        if loaded is None or loaded.unapproved_parts:
+            console.write("chưa đọc được lời khai đã duyệt: chỉ xét `%s`" % knowledge.FOLDER)
+        else:
+            declared = loaded.declaration.knowledge_documents()
+        files: List[str] = []
+        tree = git.ls(commit, "")
+        for given in paths:
+            if "*" in given:
+                wanted = declaration.pattern_regex(given)
+                files += [f for f in tree if wanted.fullmatch(f)]
+            else:
+                files.append(given)
+        found = knowledge.relevant(knowledge.documents(git, commit, declared), files)
+    for one in found:
+        note = " (sai khuôn: %s)" % one.problem if one.problem else ""
+        console.write(packages.shown_text("- %s%s" % (one.path, note)))
+    if not found:
+        console.write("không có tri thức liên quan")
+    return 0
+
+
 def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int:
     item = work.current(git)
     command = parsed.command
@@ -211,6 +247,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _next(console, git, parsed.json)
     if parsed.command == "show":
         return _show(console, git)
+    if parsed.command == "knowledge":
+        return _knowledge(console, git, parsed.paths)
     if parsed.command == "approve" and parsed.target == "declaration":
         console.write(declaration.approve(console, git))
         return 0
