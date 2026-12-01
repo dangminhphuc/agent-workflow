@@ -1,6 +1,6 @@
 # SP3b — Vòng chạy
 
-Trạng thái: **đã duyệt** (D-081), sửa theo D-084, D-088. Quyết định nền: D-067, D-069…D-072, D-079, D-080
+Trạng thái: **đã duyệt** (D-081), sửa theo D-084, D-088, D-098. Quyết định nền: D-067, D-069…D-072, D-079, D-080
 (`docs/decisions.md`). Luật của quy trình: `interface/`. Dữ liệu: `docs/specs/SP3a-data.md`.
 
 ## 1. Mục tiêu và vì sao
@@ -56,6 +56,8 @@ Tên lệnh là tên tạm; SP4 chốt.
 | agent | `aw sync` | merge đầu nhánh đích vào nhánh việc (§5.12) |
 | người | `aw show` | in gói đang chờ (§5.5) |
 | người | `aw approve` `answer` `confirm` `set` `reject` | đóng dấu (spec 3a §5.7) |
+| người | `aw choose DEC-n` | việc `high`: chọn phương án và ghi lý do (`docs/specs/SP4b1-design-breakdown.md` §5.2) |
+| agent | `aw redo add <mã> <lý do>` | thêm mục vào danh sách làm lại (§5.7) |
 | người | `aw reopen`, `aw continue`, `aw comment` | mở lại; cho chạy tiếp sau trần lỗi; đưa góp ý PR vào |
 | người | `aw source add <việc>` | người gõ lời của mình; máy quét, che và ghi thành nguồn `Kind: person` (spec 3a §5.4) |
 | người | `aw init`, `aw approve declaration` | cài lần đầu; duyệt lời khai (`docs/specs/SP3c-repo.md` §5.5, §5.6) |

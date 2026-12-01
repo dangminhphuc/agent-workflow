@@ -1179,6 +1179,11 @@ Người chọn theo đề xuất của agent (“làm theo đề xuất”).
 - `Proof` và kết quả test: giữ spec 3c §5.3 (dòng lệnh đã khai, ` *` cho thêm tham số; báo cáo JUnit). Câu đề xuất
   “gọi tên một lệnh” của agent bị bỏ vì bảng lệnh không có tên.
 
+### D-098 — Người duyệt spec SP4b1 (2026-12-01)
+- Duyệt ở commit `9661531`: `docs/specs/SP4b1-design-breakdown.md`, gồm sáu điều agent tự đặt (§7), trong đó chỗ sửa
+  spec 3b §5.1 (`choose`, `redo add`) và spec 3a §5.4 (`## Existing code`). Spec chưa được ai rà độc lập.
+- Tiếp: viết plan `docs/plans/SP4b1-design-breakdown.md`.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

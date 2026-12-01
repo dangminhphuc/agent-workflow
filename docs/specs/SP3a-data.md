@@ -1,6 +1,6 @@
 # SP3a — Dữ liệu của quy trình trong repo đích
 
-Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078, D-081, D-084. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078, D-081, D-084, D-098. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 
 ## 1. Mục tiêu và vì sao
 
@@ -147,7 +147,7 @@ cầu `met` (đạt) · `partial` (đạt một phần) · `not-met` (không đ�
 
 | Chỗ | Nội dung | Phục vụ |
 |---|---|---|
-| `## Existing code`, `## Knowledge` | mã bị đụng; tri thức dựa vào hay đi ngược; hoặc `none` | CAP-design-01, 05 |
+| `## Existing code`, `## Knowledge` | mã bị đụng (danh sách gạch đầu dòng, mỗi dòng mở đầu bằng mẫu đường dẫn trong backtick); tri thức dựa vào hay đi ngược; hoặc `none` | CAP-design-01, 05 |
 | `## DEC-n` | `Serves`, `Chosen` (việc `high`: †), `Durable`†; `### Problem`; từ hai `### Option <chữ>` trở lên, mỗi cái có đánh đổi và `Dependencies` nếu thêm thư viện; việc `high`: `### Reason`†, `### Critique` | CAP-design-01, 04, 06, 07, 08; CAP-implement-09 |
 | `## DES-n` | `Serves`, mô tả cách đạt | CAP-design-01, 03 |
 | `## Trust boundaries` | việc `high`: `Entry points`, `Authorization`, `Sensitive data`, `Crossings` (mỗi chỗ kèm cách xử lý); loại không có ghi `none` | CAP-design-09 |

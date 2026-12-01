@@ -1,6 +1,6 @@
 # SP4b1 — Engine: `design`, `breakdown`
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-086, D-097 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-098). Quyết định nền: D-086, D-097 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 Dữ liệu: `docs/specs/SP3a-data.md`. Vòng chạy: `docs/specs/SP3b-run.md`. Repo đích: `docs/specs/SP3c-repo.md`.
 Khung đã có: `docs/specs/SP4a-core.md`.
 
