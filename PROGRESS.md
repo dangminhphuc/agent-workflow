@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4b cắt thành 4b1 và 4b2 (D-097). Bước tiếp theo: viết plan `docs/plans/SP4b1-design-breakdown.md` từ spec đã duyệt (D-098).
+SP4b cắt thành 4b1 và 4b2 (D-097). Bước tiếp theo: người duyệt plan `docs/plans/SP4b1-design-breakdown.md` (10 task) và chọn cách chạy.
 
 SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị bỏ qua theo quyết định của người; CI Windows không chờ để đóng lát, nên chưa xác minh xanh trên Windows (run `46489723713`).
 
@@ -21,7 +21,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
 | SP4 | Runtime engine                   | brainstorm   | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
-| SP4b1 | ↳ `design`, `breakdown`        | brainstorm | `docs/specs/SP4b1-design-breakdown.md` | —    |
+| SP4b1 | ↳ `design`, `breakdown`        | plan chờ duyệt | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | chưa bắt đầu | —    | —    |
 | SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
