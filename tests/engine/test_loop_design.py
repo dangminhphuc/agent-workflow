@@ -9,7 +9,7 @@ import pytest
 from aw import approvals
 from aw.git import Git
 
-from .checks_data import DESIGN, QUESTIONS, REQUIREMENTS
+from .checks_data import DESIGN, OPTION_B, QUESTIONS, REQUIREMENTS
 from .flow_data import Flow
 
 HIGH = REQUIREMENTS.replace("- Proposed risk: normal", "- Proposed risk: high").replace(
@@ -295,3 +295,34 @@ def test_risk_raised_to_high_does_not_count_the_agents_choice(flow: Flow) -> Non
     assert code == 1 and "chỉ người chọn" in out, out
     save(flow, PRESENTED)
     assert at(flow) == ("design", "human", ["DEC-1"])
+
+
+# --- found by the final review ------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "old, new",
+    [(OPTION_B, ""), ("- Serves: REQ-1\n- Chosen", "- Serves: REQ-9\n- Chosen")],
+)
+def test_a_high_decision_the_person_cannot_act_on_goes_back_to_the_agent(flow: Flow, old: str, new: str) -> None:
+    to_design(flow, HIGH)
+    assert old in PRESENTED
+    flow.to_design_saved(PRESENTED.replace(old, new, 1))
+    step = flow.next()
+    assert step["step"] == "work" and any("DEC-1" in i for i in step["items"]), step
+    code, out = flow.run("choose", "DEC-1", answers=["A", "x", "", "yes"])
+    assert code == 1 and "aw next" in out, out
+
+
+def test_the_person_sees_the_text_of_a_decision_they_mark(flow: Flow) -> None:
+    to_design(flow, HIGH)
+    prose = "Chữ nằm ngay dưới tiêu đề quyết định."
+    presented = PRESENTED.replace("\n### Problem\n", "\n%s\n\n### Problem\n" % prose, 1)
+    assert prose in presented
+    flow.to_design_saved(presented)
+    assert flow.next()["step"] == "human"
+    assert prose in flow.ok("show")
+    assert prose in flow.ok("choose", "DEC-1", answers=["A", "cần giữ", "", "yes"])
+    flow.next()
+    flow.draft("design.md", design(flow) + CRITIQUE)
+    flow.ok("save", "design.md")
+    assert prose in flow.ok("confirm", "DEC-1", answers=["yes"])

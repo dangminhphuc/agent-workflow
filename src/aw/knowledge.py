@@ -14,7 +14,7 @@ from typing import List, Optional, Sequence
 from aw.declaration import pattern_regex
 from aw.git import Git
 from aw.markdown import Heading, ListItem, lex_blocks
-from aw.text import normalise
+from aw.text import nfc, normalise
 
 FOLDER = "aw/knowledge/"
 KINDS = ("decision", "business-rule", "module")
@@ -80,6 +80,6 @@ def relevant(found: Sequence[Document], files: Sequence[str]) -> List[Document]:
     out = []
     for document in found:
         wanted = [pattern_regex(p) for p in document.covers]
-        if any(w.fullmatch(f) for w in wanted for f in files):
+        if any(w.fullmatch(nfc(f)) for w in wanted for f in files):
             out.append(document)
     return out

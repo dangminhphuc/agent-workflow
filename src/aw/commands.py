@@ -501,8 +501,12 @@ def _decision(work: WorkDir, dec: str) -> Tuple[Context, str, Doc]:
     item = doc.item(dec)
     if item is None:
         raise Refused("không có `%s` trong %s" % (dec, DESIGN_FILE))
-    if len(design.options(item)) < 2:
-        raise Refused("`%s` chưa có đủ hai phương án; agent còn phải viết (`aw next`)" % dec)
+    broken = design.decision_problems(ctx, item)
+    if broken:
+        raise Refused(
+            "`%s` chưa trình được, agent còn phải sửa (`aw next`):\n%s"
+            % (dec, "\n".join("- %s" % packages.shown_text(f.message) for f in broken))
+        )
     return ctx, text, doc
 
 

@@ -79,6 +79,8 @@ Thêm vào `formats`, theo SP3a §5.4:
 
 - Sửa một `DEC` (trừ `Critique`) làm dấu chọn hết khớp: đường lưu cho agent đặt lại `Chosen: none` và bỏ `Reason`, và
   chỉ trong trường hợp đó. `Critique` cũ phải bỏ cùng lúc.
+- `DEC` thiếu phương án thứ hai hay có `Serves` không giải được thì về lại agent, không trình người: dấu của người buộc
+  vào chữ, sửa sau khi chọn là mất dấu (D-101).
 - Chưa `DEC` nào có dấu chọn thì đường lưu không nhận `### Critique`: phản biện trước khi chọn là đề xuất (D-100).
 - Thiết kế không có `DEC` nào vẫn phải được duyệt.
 
@@ -98,8 +100,8 @@ Thêm vào `formats`, theo SP3a §5.4:
 - `INV-013` (kiểm ở `breakdown`): ghi bỏ một stage không `Optional` là không đạt; `bugfix`, `refactor` mức `high` mà
   bỏ `design` là không đạt; stage `Optional` không chạy mà không ghi là không đạt.
 - Việc bỏ `design` mà cần một quyết định: mở lại `require` (SP3b §5.7).
-- Việc bỏ `design` mà còn `design.md` chưa duyệt (lưu trước khi bỏ): các stage sau nêu lỗi `INV-001` kèm hai lối ra:
-  người `aw approve design` (không chạy kiểm hay chấm cho stage đã bỏ, màn hình nói rõ), hoặc mở lại `require`.
+- Việc bỏ `design` mà còn `design.md` chưa duyệt (lưu trước khi bỏ): stage sau dừng ở bước `human` (vì `INV-001`) kèm
+  hai lối ra: người `aw approve design` (không chạy kiểm hay chấm cho stage đã bỏ, màn hình nói rõ), hoặc mở lại `require`.
   `aw reopen` một stage việc không chạy bị từ chối (D-100).
 
 ### 5.6 Làm lại

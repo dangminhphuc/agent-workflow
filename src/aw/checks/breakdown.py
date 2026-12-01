@@ -16,7 +16,7 @@ from aw.formats.read import Item
 from aw.formats.requirements import NONE
 from aw.git import GitError
 from aw.pointers import resolve, shown, split_list
-from aw.text import digest, normalise_str
+from aw.text import digest, nfc, normalise_str
 
 TASKS_FILE = "task-plan.md"
 _LIMIT = "Max files per task"
@@ -51,7 +51,7 @@ def matched(ctx: Context, task: Item) -> int:
     if not wanted:
         return 0
     return sum(
-        1 for path in ctx.git.ls(ctx.base, "") if not path.startswith(_OWN) and any(w.fullmatch(path) for w in wanted)
+        1 for path in ctx.git.ls(ctx.base, "") if not path.startswith(_OWN) and any(w.fullmatch(nfc(path)) for w in wanted)
     )
 
 

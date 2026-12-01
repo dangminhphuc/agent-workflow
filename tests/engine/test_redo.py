@@ -169,3 +169,23 @@ def test_a_high_design_shows_the_list_while_the_person_chooses_again(flow: Flow)
     assert flow.next()["step"] == "human"
     shown = flow.ok("show")
     assert "## Làm lại" in shown and "aw choose DEC-1" in shown
+
+
+def test_a_save_before_next_keeps_the_list(flow: Flow) -> None:
+    flow.to_require_done()
+    flow.to_design_saved()
+    flow.next()
+    flow.ok("approve", "design", answers=["yes", "yes"])
+    flow.next()
+    flow.ok("reopen", "require", "--because", "Q-1", "đổi", answers=["yes"])
+    flow.next()
+    flow.draft("requirements.md", REQUIREMENTS.replace("Sau 5 lần sai", "Sau 3 lần sai"))
+    flow.ok("save", "requirements.md")
+    flow.next()
+    flow.ok("approve", "requirements", answers=["yes"])
+    # the agent saves the design before asking for its next step
+    flow.draft("design.md", DESIGN.replace("Sau lần sai thứ năm", "Sau lần sai thứ ba"))
+    flow.ok("save", "design.md")
+    out = flow.ok("next")
+    assert "## Redo" in out and "DEC-1" in out.split("## Redo")[1]
+    assert [e["id"] for e in entries(flow) if e["stage"] == "design"] == ["DEC-1", "DES-1"]

@@ -573,9 +573,14 @@ def _save(
         if built_from is not None:
             entry["built_from"] = dict(built_from)
             # the parts of each input handed over, while the input still is that version: what a later
-            # change is compared with (`aw.redo`)
+            # change is compared with (`aw.redo`). An input that has moved on keeps what was recorded
+            # before, so that saving ahead of `next` loses nothing of the redo list
+            old = entry.get("built_parts")
+            old = old if isinstance(old, dict) else {}
             entry["built_parts"] = {
-                name: _parts(texts, name) for name, version in built_from.items() if _version(texts, name) == version
+                name: _parts(texts, name) if _version(texts, name) == version else old[name]
+                for name, version in built_from.items()
+                if _version(texts, name) == version or name in old
             }
         state.artifacts[artifact] = entry
 

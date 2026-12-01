@@ -1197,6 +1197,14 @@ Người đọc lại; mỗi dòng đã sửa vào spec nêu ở cuối.
 - Mở lại một stage không có output cần duyệt đóng khi output đổi (SP3b §5.7). Cái giá: agent xét lại mà không cần sửa
   gì thì mục mở lại không tự đóng.
 
+### D-101 — Agent tự đặt khi sửa theo bản rà cả nhánh SP4b1 (2026-12-02)
+Người đọc lại.
+- Việc `high`: `DEC` thiếu phương án thứ hai hay có `Serves` không giải được thì về lại agent, không trình người
+  (SP4b1 §5.3). Trước đó `next` và `choose` đẩy qua đẩy lại.
+- `design.md` còn lại của việc đã bỏ `design`: `next` ra bước `human` thay cho `fix` (SP4b1 §5.5, sửa cách giữ của
+  D-100). Cái giá: stage sau không được làm gì tới khi người xử lý.
+- Gói chọn và giữ quyết định in cả chữ nằm ngay dưới tiêu đề `DEC`, vì dấu của người phủ chữ đó.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

@@ -78,13 +78,21 @@ def gate(ctx: Context) -> Optional[Tuple[str, List[str], str]]:
 
     Worked out from the saved file and the records; nothing is remembered.
     """
-    from aw.checks.design import is_high  # that module imports this one
+    from aw.checks.design import decision_problems, is_high  # that module imports this one
 
     parsed = ctx.parsed(DESIGN_FILE)
     if parsed.doc is None or parsed.error is not None or not is_high(ctx):
         return None
     doc = parsed.doc
     found = [i for i in doc.items if i.id.startswith("DEC-")]
+    # a person's mark is bound to the text: a decision the checks would send back is fixed first
+    broken = {i.id: decision_problems(ctx, i) for i in found}
+    ids = [id for id, problems in broken.items() if problems]
+    if ids:
+        said = "sửa quyết định trước khi trình người: %s; lưu, rồi gọi `aw next`" % "; ".join(
+            f.message for id in ids for f in broken[id]
+        )
+        return "work", ids, said
     unchosen = [i for i in found if not chosen(ctx, doc, i.id)]
     reset = [i.id for i in unchosen if i.fields.get("Chosen") != "none" or {"Reason", "Critique"} & set(i.subsections)]
     if reset:

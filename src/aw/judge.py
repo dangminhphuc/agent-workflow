@@ -35,7 +35,7 @@ from aw.pointers import SOURCE, shown
 from aw.secrets import scan_secrets
 from aw.state import State, StateError, write_atomic
 from aw.store import WORK_ITEM_FILE, artifact_of, save_json, save_state
-from aw.text import digest, normalise, normalise_str
+from aw.text import digest, nfc, normalise, normalise_str
 
 FORMAT = 1
 TIMEOUT = 600  # seconds (spec SP4a §5.5)
@@ -202,7 +202,7 @@ def _knowledge(ctx: Context) -> List[str]:
     if not patterns:
         return ["none — thiết kế nói không đụng mã nào ở điểm xuất phát."]
     wanted = [pattern_regex(x) for x in patterns]
-    files = [f for f in ctx.git.ls(ctx.base, "") if any(w.fullmatch(f) for w in wanted)]
+    files = [f for f in ctx.git.ls(ctx.base, "") if any(w.fullmatch(nfc(f)) for w in wanted)]
     loaded = ctx.declaration
     declared = loaded.declaration.knowledge_documents() if loaded is not None and not loaded.unapproved_parts else []
     found = knowledge.relevant(knowledge.documents(ctx.git, ctx.base, declared), files)

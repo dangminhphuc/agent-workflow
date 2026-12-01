@@ -75,6 +75,17 @@ def _served(ctx: Context, item: Item, findings: List[Finding], code: str) -> Set
     return served
 
 
+def decision_problems(ctx: Context, item: Item) -> List[Finding]:
+    """What keeps a decision from being put before the person: what it serves, and its options."""
+    code = "CAP-design-01"
+    findings: List[Finding] = []
+    _served(ctx, item, findings, code)
+    if len(options(item)) < 2:
+        said = "`%s` phải có ít nhất hai phương án (`### Option A`, `### Option B`)" % item.id
+        findings.append(Finding(code, said, DESIGN_FILE, item.line))
+    return findings
+
+
 def design_01(ctx: Context) -> List[Finding]:
     """Existing code listed; each decision whole; every requirement served by a description part."""
     code = "CAP-design-01"
@@ -89,10 +100,8 @@ def design_01(ctx: Context) -> List[Finding]:
         )
     high = is_high(ctx)
     for item in _items(doc, "DEC"):
-        _served(ctx, item, findings, code)
+        findings += decision_problems(ctx, item)
         letters = options(item)
-        if len(letters) < 2:
-            findings.append(Finding(code, "`%s` phải có ít nhất hai phương án (`### Option A`, `### Option B`)" % item.id, DESIGN_FILE, item.line))
         chosen = item.fields.get("Chosen", "")
         if not high and chosen not in letters:
             findings.append(

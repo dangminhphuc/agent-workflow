@@ -24,6 +24,7 @@ from aw.checks import registry
 from aw.checks.breakdown import optional_skips, over, reason_digest
 from aw.checks.design import is_high
 from aw.checks.breakdown import TASKS_FILE
+from aw.checks.invariants import leftover_skipped, leftover_text
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record
 from aw.console import Refused
 from aw.formats import ARTIFACT_FILES
@@ -393,6 +394,11 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
         )
         text = "%s. Người duyệt chạy `aw approve declaration` (trên nhánh đích) rồi merge" % why
         return Step(stage, "human", ["declaration"], text), ctx
+
+    left = leftover_skipped(ctx, stage)
+    if left:
+        why = "; ".join(leftover_text(a, approval_problem(ctx, a) or "") for a in left)
+        return Step(stage, "human", left, why + ". In gói cho người bằng `aw show`; dừng ở đây"), ctx
 
     reasons = work_reasons(ctx, stage)
     if reasons:

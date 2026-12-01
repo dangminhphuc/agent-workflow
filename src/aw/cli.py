@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import List, NoReturn, Optional
 
 from aw_compiler.streams import utf8_output
+from aw.text import nfc
 
 from . import __version__, commands, declaration, init, knowledge, loop, packages, work
 from .console import Console, Refused, TtyConsole
@@ -196,8 +197,8 @@ def _knowledge(console: Console, git: Git, paths: List[str]) -> int:
         tree = git.ls(commit, "")
         for given in paths:
             if "*" in given:
-                wanted = declaration.pattern_regex(given)
-                files += [f for f in tree if wanted.fullmatch(f)]
+                wanted = declaration.pattern_regex(nfc(given))
+                files += [f for f in tree if wanted.fullmatch(nfc(f))]
             else:
                 files.append(given)
         found = knowledge.relevant(knowledge.documents(git, commit, declared), files)

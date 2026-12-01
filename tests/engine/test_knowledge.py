@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import unicodedata
+from pathlib import Path
 from typing import List, Mapping
 
 import pytest
 
-from aw import knowledge
+from aw import judge, knowledge
 from aw.cli import main
 from aw.git import Git
 
+from .checks_data import DESIGN, context
 from .conftest import FakeConsole, declaration_text, write_declaration
 
 
@@ -87,3 +90,19 @@ def test_command_prints_relevant_documents(
     console = FakeConsole([], interactive=False)
     assert main(["knowledge", "docs/x.md"], console) == 0
     assert "không có tri thức liên quan" in "\n".join(console.output)
+
+
+def test_files_committed_decomposed_are_related(
+    repo: Git, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rel = unicodedata.normalize("NFD", "src/đăng nhập/tệp.py")
+    commit = add_files(repo, {rel: "x = 1\n", "aw/knowledge/2026-01-02-auth.md": document("`src/đăng nhập/**`")})
+    assert knowledge.relevant(knowledge.documents(repo, commit, []), [rel])
+    design = DESIGN.replace("`src/app/*.py`", "`src/đăng nhập/*.py`")
+    assert "src/đăng nhập" in design
+    ctx = context(tmp_path / "work", {"design.md": design}, git=repo, base=commit)
+    assert "aw/knowledge/2026-01-02-auth.md" in "\n".join(judge._knowledge(ctx))
+    monkeypatch.chdir(repo.root)
+    console = FakeConsole([], interactive=False)
+    assert main(["knowledge", "src/đăng nhập/*.py"], console) == 0
+    assert "aw/knowledge/2026-01-02-auth.md" in "\n".join(console.output)

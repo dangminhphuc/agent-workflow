@@ -30,6 +30,11 @@ def normalise(raw: bytes) -> str:
     return normalise_str(raw.decode("utf-8"))
 
 
+def nfc(s: str) -> str:
+    """`s` as the engine's normalised text spells it: a path as git holds it may be decomposed."""
+    return unicodedata.normalize("NFC", s)
+
+
 def digest(s: str) -> str:
     """`sha256:<hex>` of the UTF-8 bytes of `s`; give it normalised text."""
     return "sha256:" + hashlib.sha256(s.encode("utf-8")).hexdigest()

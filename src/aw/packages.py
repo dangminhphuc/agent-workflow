@@ -16,6 +16,7 @@ from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.registry import IMPLEMENTED, stages_of
+from aw.checks.invariants import leftover_skipped, leftover_text
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record, effective_risk
 from aw.console import Refused
 from aw.formats import ARTIFACT_FILES, source_path
@@ -203,6 +204,8 @@ def decision_view(doc: Doc, dec: str, critique: bool) -> List[str]:
     out = ["--- `%s` — %s" % (dec, shown_text(item.title)), "- Serves: %s" % shown_text(item.fields.get("Serves", ""))]
     if critique:
         out.append("- Chosen: %s" % shown_text(item.fields.get("Chosen", "")))
+    if item.body.strip():
+        out += ["", shown_text(item.body)]
     for name, body in item.subsections.items():
         if critique or name not in ("Critique", "Reason"):
             out += ["", "### " + name, shown_text(body)]
@@ -524,6 +527,13 @@ def human(ctx: Context, stage: str) -> str:
         walking = _high_decisions(ctx)
         if walking is not None:
             return "\n".join(out + _redo_view(ctx, stage) + walking) + "\n"
+    left = leftover_skipped(ctx, stage)
+    if left:
+        for artifact in left:
+            said = leftover_text(artifact, approval_problem(ctx, artifact) or "")
+            out += ["", "## Bản còn lại của stage đã bỏ: `%s`" % artifact, shown_text(said)]
+            out.append("lệnh: `aw approve %s`, hoặc `aw reopen require --because <mã> <lý do>`" % artifact)
+        return "\n".join(out) + "\n"
     problems = not_ready(ctx, stage)
     if problems:
         out += ["", "Chưa có gì để trình: agent còn phải làm (`aw next`). Còn:"]

@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4b1: code xong Task 1–10 (cách chạy: native). Còn rà cả nhánh, CI, và **người** thử repo thật theo mục cuối của `docs/plans/SP4b1-design-breakdown.md`; xong thì bước tiếp theo là SP4b2.
+SP4b1: code xong và đã rà cả nhánh. Còn: **người** thử repo thật theo mục cuối của `docs/plans/SP4b1-design-breakdown.md` (xem CI của commit mới nhất xanh trên ba hệ điều hành trước); đạt thì đánh dấu SP4b1 xong và bắt đầu spec SP4b2.
 
 SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị bỏ qua theo quyết định của người; CI Windows không chờ để đóng lát, nên chưa xác minh xanh trên Windows (run `46489723713`).
 

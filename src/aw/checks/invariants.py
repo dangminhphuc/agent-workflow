@@ -31,22 +31,32 @@ def _before(ctx: Context, stage: str) -> List[str]:
     return order[: order.index(stage)]
 
 
+def leftover_skipped(ctx: Context, stage: str) -> List[str]:
+    """Artifacts of stages before `stage` that the work now skips, saved and not approved as they are:
+    only the person can clear them."""
+    skipped = _approved_outputs(ctx, [s for s in optional_skips(ctx) if s in _before(ctx, stage)])
+    return [a for a in skipped if ctx.work.version(a) is not None and approval_problem(ctx, a) is not None]
+
+
+def leftover_text(artifact: str, why: str) -> str:
+    return (
+        "việc đã bỏ `%s` nhưng còn bản chưa duyệt: người chạy `aw approve %s`, hoặc mở lại `require` "
+        "(`aw reopen require --because <mã> <lý do>`) để không bỏ nữa (%s)" % (artifact, artifact, why)
+    )
+
+
 def inv_001_inputs(ctx: Context, stage: str) -> List[Finding]:
     """Every artifact of an earlier stage that needs approval and exists is approved as it is now."""
     findings = []
-    earlier = _before(ctx, stage)
-    skipped = _approved_outputs(ctx, [s for s in optional_skips(ctx) if s in earlier])
-    for artifact in _approved_outputs(ctx, earlier):
+    skipped = leftover_skipped(ctx, stage)
+    for artifact in _approved_outputs(ctx, _before(ctx, stage)):
         if ctx.work.version(artifact) is None:
             continue
         problem = approval_problem(ctx, artifact)
         if problem is None:
             continue
         if artifact in skipped:
-            problem = (
-                "việc đã bỏ `%s` nhưng còn bản chưa duyệt: người chạy `aw approve %s`, hoặc mở lại `require` để "
-                "không bỏ nữa (%s)" % (artifact, artifact, problem)
-            )
+            problem = leftover_text(artifact, problem)
         findings.append(Finding("INV-001", problem))
     return findings
 

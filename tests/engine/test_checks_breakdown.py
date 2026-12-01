@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -277,3 +278,14 @@ def test_proof_may_add_arguments_where_the_declaration_allows(tmp_path: Path) ->
         text = edit("python -m pytest --junitxml=.aw/junit.xml", proof)
         ctx = context(tmp_path, {"task-plan.md": text}, declaration=loaded)
         assert len(breakdown.proof_warnings(ctx)) == warned, proof
+
+
+def test_matched_counts_names_committed_decomposed(tmp_path: Path, repo: Git) -> None:
+    rel = unicodedata.normalize("NFD", "src/tên có dấu/tệp.py")
+    path = repo.root.joinpath(*rel.split("/"))
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"x\n")
+    base = repo.commit([rel], "tên dạng NFD")
+    ctx = based(tmp_path, (repo, base), edit("`src/app/**`", "`src/tên có dấu/*.py`"))
+    doc = ctx.parsed("task-plan.md").doc
+    assert doc is not None and breakdown.matched(ctx, doc.items[0]) == 1

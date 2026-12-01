@@ -173,13 +173,13 @@ def test_skip_after_unapproved_design_explains_the_way_out(flow: Flow) -> None:
     flow.ok("save", "requirements.md")
     assert at(flow) == ("require", "human", ["requirements"])
     flow.ok("approve", "requirements", answers=["yes"])
-    flow.to_breakdown_saved(UNDECIDED)
+    # only the person can clear it: the agent is told to stop, not to fix
     for _ in range(4):
         step = flow.next()
-        assert (step["stage"], step["step"]) == ("breakdown", "fix"), step
-        said = " ".join(step["items"])
-        assert "aw approve design" in said and "mở lại `require`" in said, said
+        assert (step["stage"], step["step"], step["items"]) == ("breakdown", "human", ["design"]), step
+    shown = flow.ok("show")
+    assert "aw approve design" in shown and "aw reopen require" in shown, shown
     out = flow.ok("approve", "design", answers=["yes", "yes"])
     assert "đã bỏ `design`" in out
-    # the plan was handed out with the unapproved design as an input: it stands on the approved one
+    flow.to_breakdown_saved(UNDECIDED)
     implement_is_next(flow)
