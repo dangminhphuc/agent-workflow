@@ -19,14 +19,16 @@ import subprocess
 import sys
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from aw import knowledge
 from aw.checks import Context, Finding, need
 from aw.checks import invariants as inv
+from aw.checks.design import DESIGN_FILE, code_patterns, is_high
 from aw.console import Refused
-from aw.declaration import find_program, split_command
+from aw.declaration import find_program, pattern_regex, split_command
 from aw.formats import source_path
 from aw.formats.read import visible
 from aw.pointers import SOURCE, shown
@@ -85,12 +87,30 @@ PASSES: Dict[str, Tuple[Pass, ...]] = {
         Pass("require", STAGE, ("CAP-require-02", "CAP-require-05", "CAP-require-08"), ("work-item", "requirements", "open-questions")),
         Pass("require", ISOLATED, (ISOLATED_CODE,), ("work-item",)),
     ),
+    "design": (
+        Pass("design", STAGE, ("CAP-design-02", "CAP-design-03", "CAP-design-05"), ("work-item", "requirements", "open-questions", "design")),
+    ),
+    "breakdown": (
+        Pass("breakdown", STAGE, ("CAP-breakdown-02", "CAP-breakdown-03"), ("work-item", "requirements", "design", "task-plan")),
+    ),
 }
+_HIGH_ONLY = {"design": ("CAP-design-10",)}  # judged only in a `high` job
 
 
-def passes(stage: str) -> List[Pass]:
-    """The judge runs of `stage`, in order; none for a stage nothing judges."""
-    return list(PASSES.get(stage, ()))
+def passes(ctx: Context, stage: str) -> List[Pass]:
+    """The judge runs of `stage` for this work, in order; none for a stage nothing judges.
+
+    A `high` job has its further capabilities judged; the plan of a work without a `design` is judged
+    without one.
+    """
+    found: List[Pass] = []
+    for p in PASSES.get(stage, ()):
+        if stage in _HIGH_ONLY and is_high(ctx):
+            p = replace(p, capabilities=p.capabilities + _HIGH_ONLY[stage])
+        if stage == "breakdown" and ctx.work.version("design") is None:
+            p = replace(p, artifacts=tuple(a for a in p.artifacts if a != "design"))
+        found.append(p)
+    return found
 
 
 @dataclass(frozen=True)
@@ -171,6 +191,30 @@ def _rules(ctx: Context, p: Pass) -> List[str]:
     return out
 
 
+def _knowledge(ctx: Context) -> List[str]:
+    """The lasting knowledge related to the code the design says it touches, as of the base."""
+    if ctx.base is None:
+        return ["Việc chưa có điểm xuất phát (chưa có mã): không có tri thức nào để đối chiếu."]
+    doc = ctx.parsed(DESIGN_FILE).doc
+    patterns = code_patterns(doc) if doc is not None else None
+    if patterns is None:
+        return ["Không đọc được `## Existing code` của thiết kế, nên không biết tri thức nào liên quan."]
+    if not patterns:
+        return ["none — thiết kế nói không đụng mã nào ở điểm xuất phát."]
+    wanted = [pattern_regex(x) for x in patterns]
+    files = [f for f in ctx.git.ls(ctx.base, "") if any(w.fullmatch(f) for w in wanted)]
+    loaded = ctx.declaration
+    declared = loaded.declaration.knowledge_documents() if loaded is not None and not loaded.unapproved_parts else []
+    found = knowledge.relevant(knowledge.documents(ctx.git, ctx.base, declared), files)
+    if not found:
+        return ["Không tài liệu nào liên quan tới mã mà `## Existing code` khớp."]
+    out = ["Tri thức liên quan tới mã mà `## Existing code` khớp; đọc ở commit `%s`:" % ctx.base, ""]
+    for one in found:
+        note = " (sai khuôn: %s)" % one.problem if one.problem else ""
+        out.append("- `%s`%s" % (_clean(one.path).replace("\n", " "), note))
+    return out
+
+
 def package_dir(ctx: Context) -> Path:
     return ctx.git.root.joinpath(*PACKAGES.split("/"), ctx.work.name)
 
@@ -209,6 +253,8 @@ def package(ctx: Context, p: Pass) -> str:
     if p.name == STAGE:
         base = ctx.base or "none"
         out += ["", "Lời khai của repo: `aw/repo.md` ở commit `%s`. Mã đọc ở commit đó." % base]
+    if p.stage == "design" and p.name == STAGE:
+        out += ["", "## Knowledge", ""] + _knowledge(ctx)
     out += ["", "## Capabilities", ""] + _rules(ctx, p)
     if p.name == ISOLATED:
         out += [
@@ -838,7 +884,8 @@ def save_result(ctx: Context, file: Path) -> Pass:
     """`aw save <stage>-<pass>.result.json`: record a result written by hand (another session) as
     `manual`. It must sit beside its package, and that package must be the one built now: the
     result then judged the artifacts as saved. Refused otherwise."""
-    p = pass_of_result(file.name)
+    known = pass_of_result(file.name)
+    p = next((q for q in passes(ctx, known.stage) if q.key == known.key), None) if known is not None else None
     if p is None:
         names = ", ".join("`%s%s`" % (q.key, RESULT_SUFFIX) for g in PASSES.values() for q in g)
         raise Refused("file kết quả chấm phải tên là một trong: %s" % names)

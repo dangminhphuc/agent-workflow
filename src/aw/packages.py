@@ -331,7 +331,7 @@ def judge_view(ctx: Context, stage: str) -> List[str]:
             declared = {judge.STAGE: d.judge, judge.ISOLATED: d.judge_isolated}
         except Refused:
             declared = {}
-    for p in judge.passes(stage):
+    for p in judge.passes(ctx, stage):
         found = judge.current(ctx, p)
         if found is None:
             out.append("- lượt `%s`: chưa có kết quả hiện hành" % p.key)
@@ -362,7 +362,7 @@ def manual_judged(ctx: Context, stage: str) -> List[str]:
         return []
     declared = {judge.STAGE: d.judge, judge.ISOLATED: d.judge_isolated}
     out = []
-    for p in judge.passes(stage):
+    for p in judge.passes(ctx, stage):
         found = judge.current(ctx, p)
         if found is not None and found.get("by") == judge.MANUAL and declared.get(p.name):
             out.append(p.key)

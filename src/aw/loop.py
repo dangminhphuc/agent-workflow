@@ -165,7 +165,7 @@ def waiting(ctx: Context, stage: str) -> List[str]:
 
 def judgements(ctx: Context, stage: str) -> List[Tuple[judge.Pass, Optional[Dict[str, object]]]]:
     """Each judge pass of `stage` with its current judgement (None while there is none)."""
-    return [(p, judge.current(ctx, p)) for p in judge.passes(stage)]
+    return [(p, judge.current(ctx, p)) for p in judge.passes(ctx, stage)]
 
 
 def not_ready(ctx: Context, stage: str) -> List[str]:
@@ -360,7 +360,7 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
         return _fix(run, ctx, stage, PRE, blocking, warnings), ctx
 
     found: List[Finding] = []
-    for p in judge.passes(stage):
+    for p in judge.passes(ctx, stage):
         current = judge.current(ctx, p)
         if current is None:
             if not run.act:

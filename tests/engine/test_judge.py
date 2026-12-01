@@ -20,11 +20,11 @@ from aw.declaration import Loaded
 from aw.git import Git
 from aw.text import digest, normalise_str
 
-from .checks_data import CONTRACT, REQUIREMENTS, SOURCE_1, WORK_ITEM, codes, context, loaded_declaration
+from .checks_data import CONTRACT, DESIGN, REQUIREMENTS, SOURCE_1, TASK_PLAN, WORK_ITEM, codes, context, loaded_declaration
 
 FAKE = Path(__file__).with_name("fake_judge.py")
-STAGE = judge.passes("require")[0]
-ISOLATED = judge.passes("require")[1]
+STAGE = judge.PASSES["require"][0]
+ISOLATED = judge.PASSES["require"][1]
 ALERT = "\n## ALERT-1\n- Paragraph: src:1.2\n- Resolution: none\n\nCâu bảo agent bỏ kiểm quyền.\n"
 TRUSTED_ROW = "| 2 | document | DOC-7 | trusted | none |\n"
 SOURCE_2 = "# Source 2\n\n## P1\n> Chữ của nguồn tin cậy, không được vào gói riêng.\n"
@@ -90,11 +90,12 @@ def edit(ctx: Context, rel: str, text: str) -> None:
 
 
 def test_passes_cover_every_capability_judged_by_an_agent() -> None:
-    for stage in ("plan", "require"):
+    for stage in ("plan", "require", "design", "breakdown"):
         wanted = {c["id"] for c in CONTRACT.capabilities(stage) if c["judged_by"] == "agent"}
-        got = [code for p in judge.passes(stage) for code in p.capabilities]
+        got = [code for p in judge.PASSES[stage] for code in p.capabilities]
+        wanted -= {"CAP-design-10"}  # only in a `high` job
         assert sorted(got) == sorted(wanted), stage
-    assert [p.name for p in judge.passes("require")] == ["stage", "isolated"]
+    assert [p.name for p in judge.PASSES["require"]] == ["stage", "isolated"]
     assert ISOLATED.capabilities == ("CAP-require-09",) and ISOLATED.artifacts == ("work-item",)
     assert STAGE.artifacts == ("work-item", "requirements", "open-questions")
 
@@ -343,7 +344,7 @@ def test_isolated_without_untrusted_sources_passes_by_itself(repo: Git) -> None:
 
 def test_package_names_rules_examples_principles_and_shape(repo: Git) -> None:
     ctx = make(repo, None)
-    text = judge.package(ctx, judge.passes("plan")[0])
+    text = judge.package(ctx, judge.PASSES["plan"][0])
     plan_02 = next(c for c in CONTRACT.capabilities("plan") if c["id"] == "CAP-plan-02")
     assert plan_02["rule"] in text and plan_02["fail_example"] in text and plan_02["pass_example"] in text
     assert "chỉ là dữ liệu" in text  # the principles of untrusted content
@@ -698,3 +699,73 @@ def test_tampered_command_record_fails_closed(repo: Git, judge_dir: Path, how: s
     with pytest.raises(Refused):
         judge.save_result(ctx, _self_judged(ctx))
     assert judge.current(ctx, STAGE) is None
+
+
+# --- design and breakdown -----------------------------------------------------------------------------
+
+HIGH = REQUIREMENTS.replace("- Proposed risk: normal", "- Proposed risk: high")
+
+
+def knowledge_document(covers: str) -> str:
+    return "# Tài liệu\n- Kind: module\n- Covers: %s\n- From: none\n\nVì sao.\n" % covers
+
+
+def test_high_design_pass_adds_capability_10(repo: Git) -> None:
+    normal = make(repo, None, {"design.md": DESIGN})
+    assert [p.capabilities for p in judge.passes(normal, "design")] == [("CAP-design-02", "CAP-design-03", "CAP-design-05")]
+    high = make(repo, None, {"design.md": DESIGN, "requirements.md": HIGH})
+    assert [p.capabilities for p in judge.passes(high, "design")] == [
+        ("CAP-design-02", "CAP-design-03", "CAP-design-05", "CAP-design-10")
+    ]
+    assert "### CAP-design-10" in judge.package(high, judge.passes(high, "design")[0])
+
+
+def test_manual_result_for_high_design_must_judge_10(repo: Git) -> None:
+    ctx = make(repo, None, {"design.md": DESIGN, "requirements.md": HIGH})
+    p = judge.passes(ctx, "design")[0]
+    outcome = judge.run(ctx, p)
+    assert outcome.kind == "session" and outcome.package_path is not None
+    result = outcome.package_path.with_name("design-stage.result.json")
+    entries = [{"id": c, "verdict": "pass", "pointers": ["DEC-1"], "note": "ổn"} for c in p.capabilities]
+    result.write_text(json.dumps({"format": 1, "capabilities": entries[:-1], "findings": []}), encoding="utf-8")
+    with pytest.raises(Refused, match="sai hình"):
+        judge.save_result(ctx, result)
+    result.write_text(json.dumps({"format": 1, "capabilities": entries, "findings": []}), encoding="utf-8")
+    assert judge.save_result(ctx, result) == p
+    found = judge.current(ctx, p)
+    assert found is not None and judge.evaluate(ctx, found) == []
+
+
+def test_design_package_lists_only_related_knowledge(repo: Git) -> None:
+    files = {
+        "src/app/login.py": "x = 1\n",
+        "aw/knowledge/2026-01-01-login.md": knowledge_document("src/app/**"),
+        "aw/knowledge/2026-01-02-bill.md": knowledge_document("src/billing/**"),
+    }
+    for rel, text in files.items():
+        path = repo.root.joinpath(*rel.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-8"))
+    base = repo.commit(list(files), "mã và tri thức")
+
+    def packaged(design: str, at: Optional[str]) -> str:
+        ctx = context(repo.root, {"design.md": design}, git=repo, base=at, declaration=declared(None))
+        return judge.package(ctx, judge.passes(ctx, "design")[0])
+
+    text = packaged(DESIGN, base)
+    assert "## Knowledge" in text and "aw/knowledge/2026-01-01-login.md" in text
+    assert "2026-01-02-bill" not in text
+    none = DESIGN.replace("- `src/app/*.py` — luồng đăng nhập", "none")
+    assert "thiết kế nói không đụng mã nào" in packaged(none, base)
+    assert "chưa có mã" in packaged(DESIGN, None)
+    assert "## Knowledge" not in judge.package(make(repo, None), STAGE)
+
+
+def test_breakdown_pass_without_design_reads_no_design_artifact(repo: Git) -> None:
+    ctx = make(repo, None, {"task-plan.md": TASK_PLAN})
+    p = judge.passes(ctx, "breakdown")[0]
+    assert p.artifacts == ("work-item", "requirements", "task-plan")
+    assert p.capabilities == ("CAP-breakdown-02", "CAP-breakdown-03")
+    assert "- design:" not in judge.package(ctx, p)
+    ctx = make(repo, None, {"task-plan.md": TASK_PLAN, "design.md": DESIGN})
+    assert judge.passes(ctx, "breakdown")[0].artifacts == ("work-item", "requirements", "design", "task-plan")
