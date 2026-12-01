@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from typing import List, Optional, Set
 
-from aw.checks import Context, Finding, need
-from aw.checks.require import REQUIREMENTS_FILE, effective_risk
+from aw import decisions
+from aw.checks import Context, Finding, approval_problem, need
+from aw.checks.require import REQUIREMENTS_FILE, effective_risk, human_fields
 from aw.formats.read import Doc, Item
 from aw.formats.requirements import NONE
 from aw.markdown import ListItem, lex_blocks
@@ -89,8 +90,6 @@ def design_01(ctx: Context) -> List[Finding]:
     high = is_high(ctx)
     for item in _items(doc, "DEC"):
         _served(ctx, item, findings, code)
-        if not item.subsections.get("Problem", "").strip():
-            findings.append(Finding(code, "`### Problem` của `%s` còn trống" % item.id, DESIGN_FILE, item.line))
         letters = options(item)
         if len(letters) < 2:
             findings.append(Finding(code, "`%s` phải có ít nhất hai phương án (`### Option A`, `### Option B`)" % item.id, DESIGN_FILE, item.line))
@@ -159,4 +158,51 @@ def design_09(ctx: Context) -> List[Finding]:
                     Finding(code, "mỗi chỗ vượt ranh giới phải là một gạch đầu dòng `<chỗ> — <cách xử lý>`", DESIGN_FILE, section.line)
                 )
                 break
+    return findings
+
+
+def design_04(ctx: Context) -> List[Finding]:
+    """The person agreed to each decision as it is now, then approved `design` as it is now."""
+    code = "CAP-design-04"
+    doc, findings = need(ctx, DESIGN_FILE, code)
+    if doc is None:
+        return findings
+    high = is_high(ctx)
+    for item in _items(doc, "DEC"):
+        if not decisions.kept(ctx, doc, item.id, high):
+            findings.append(
+                Finding(code, "người chưa duyệt quyết định `%s` như nó đang là" % item.id, DESIGN_FILE, item.line)
+            )
+    problem = approval_problem(ctx, "design")
+    if problem is not None:
+        findings.append(Finding(code, problem + ": người chạy `aw approve design`", DESIGN_FILE))
+    return findings
+
+
+def design_06(ctx: Context) -> List[Finding]:
+    """`Durable` holds what the person set (`no` without a record)."""
+    code = "CAP-design-06"
+    doc, findings = need(ctx, DESIGN_FILE, code)
+    if doc is None:
+        return findings
+    return findings + human_fields(ctx, doc, DESIGN_FILE, code, ("Durable",))
+
+
+def design_07(ctx: Context) -> List[Finding]:
+    """`high`: the person chose in each decision and kept the choice after the critique."""
+    code = "CAP-design-07"
+    if not is_high(ctx):
+        return []
+    doc, findings = need(ctx, DESIGN_FILE, code)
+    if doc is None:
+        return findings
+    for item in _items(doc, "DEC"):
+        if not decisions.chosen(ctx, doc, item.id):
+            findings.append(
+                Finding(code, "việc `high`: người chưa chọn ở `%s`; người chạy `aw choose %s`" % (item.id, item.id), DESIGN_FILE, item.line)
+            )
+        elif not decisions.kept(ctx, doc, item.id, True):
+            findings.append(
+                Finding(code, "việc `high`: người chưa giữ lựa chọn ở `%s` sau phản biện" % item.id, DESIGN_FILE, item.line)
+            )
     return findings

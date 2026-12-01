@@ -119,7 +119,7 @@ def require_03_answered(ctx: Context) -> List[Finding]:
     return findings
 
 
-def _human_fields(ctx: Context, doc: Doc, rel: str, code: str, names: Sequence[str]) -> List[Finding]:
+def human_fields(ctx: Context, doc: Doc, rel: str, code: str, names: Sequence[str]) -> List[Finding]:
     """The † fields `names` hold what the person recorded (or their default without a record), and no
     item holding a recorded value is gone."""
     values = approvals.human_values(ctx.records, doc)
@@ -172,7 +172,7 @@ def require_04(ctx: Context) -> List[Finding]:
                 findings.append(
                     Finding(code, "câu `blocking` `%s` không có câu trả lời của người còn hiệu lực" % item.id, QUESTIONS_FILE, item.line)
                 )
-        findings += _human_fields(ctx, questions, QUESTIONS_FILE, code, ("Answer",))
+        findings += human_fields(ctx, questions, QUESTIONS_FILE, code, ("Answer",))
     doc, found = need(ctx, REQUIREMENTS_FILE, code)
     findings += found
     if doc is not None:
@@ -181,7 +181,7 @@ def require_04(ctx: Context) -> List[Finding]:
                 findings.append(
                     Finding(code, "người chưa xử lý lời báo `%s` (`Resolution`)" % item.id, REQUIREMENTS_FILE, item.line)
                 )
-        findings += _human_fields(ctx, doc, REQUIREMENTS_FILE, code, ("Risk", "Resolution"))
+        findings += human_fields(ctx, doc, REQUIREMENTS_FILE, code, ("Risk", "Resolution"))
     problem = approval_problem(ctx, "requirements")
     if problem is not None:
         findings.append(Finding(code, problem + ": người chạy `aw approve requirements`", REQUIREMENTS_FILE))
@@ -277,7 +277,7 @@ def require_11(ctx: Context) -> List[Finding]:
     doc, findings = need(ctx, REQUIREMENTS_FILE, code)
     if doc is None:
         return findings
-    return findings + _human_fields(ctx, doc, REQUIREMENTS_FILE, code, ("Durable",))
+    return findings + human_fields(ctx, doc, REQUIREMENTS_FILE, code, ("Durable",))
 
 
 def require_12(ctx: Context) -> List[Finding]:

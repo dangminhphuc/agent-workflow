@@ -263,7 +263,8 @@ máy ghi, trừ chỗ ghi khác.
 |---|---|
 | `work-item`, `requirements`, `design`, `review-report` | phiên bản artifact, kèm dấu vân tay từng khúc |
 | câu trả lời `Q-n` | câu hỏi, mức, giả định, câu trả lời; bản ghi nêu thêm `differs` (`yes`, `no`): câu trả lời có khác giả định không |
-| lựa chọn ở việc `high` | `DEC-n` trừ `Critique` |
+| quyết định được người duyệt hay giữ (`DEC-n`) | mục đó trừ `Durable` |
+| lựa chọn ở việc `high` (`DEC-n:choice`) | `DEC-n` trừ `Critique` và `Durable`; bản ghi nêu thêm `body`: dấu vân tay mục trừ `Chosen`, `Durable`, `Reason`, `Critique` |
 | lý do vượt ngưỡng | `Code` và lý do của task |
 | phụ thuộc mới | tên, phiên bản trong file khai phụ thuộc, lý do |
 | ngoại lệ | việc này, mục, lý do, và mã tại chỗ hoặc tên cùng hai phiên bản |

@@ -12,15 +12,15 @@ from __future__ import annotations
 import functools
 import re
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from aw import approvals, checks, judge, loop, packages
-from aw.checks import Context, approval_problem
+from aw.checks import Context, approval_problem, design
 from aw.checks.registry import IMPLEMENTED, SLICE
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
 from aw.console import Console, Refused, require_human
 from aw.contract import Contract, load_contract
-from aw.formats import ARTIFACT_FILES, OPEN_QUESTIONS, REQUIREMENTS
+from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS
 from aw.formats.read import HEAD, Doc, parse
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.pointers import shown
@@ -151,11 +151,24 @@ def _write_field(
     )
     human = approvals.human_values([*fresh.records, found], new_doc)
     saved = save_files(
-        ctx.work, {rel: new_text}, "aw: người ghi %s.%s" % (owner, name), human, None, found, keep_drafts=True, change=change
+        ctx.work,
+        {rel: new_text},
+        "aw: người ghi %s.%s" % (owner, name),
+        human,
+        None,
+        found,
+        keep_drafts=True,
+        change=change,
+        high_records=_high_records(fresh, spec, [*fresh.records, found]),
     )
     _refuse_unless(saved, "không ghi được")
     _update_draft(console, ctx.work, spec, rel, owner, name, value)
     return new_doc, found
+
+
+def _high_records(ctx: Context, spec: FileSpec, records: Sequence[approvals.Record]) -> Optional[Sequence[approvals.Record]]:
+    """What a save of `design.md` is held against in a `high` job; None for any other save."""
+    return records if spec is DESIGN and design.is_high(ctx) else None
 
 
 def _update_draft(console: Console, work: WorkDir, spec: FileSpec, rel: str, owner: str, name: str, value: str) -> None:
@@ -249,7 +262,7 @@ def save(work: WorkDir, arg: str, cwd: Path) -> str:
     if "approvals" in ctx.problems:
         raise Refused(ctx.problems["approvals"])
     built = ctx.state.pending.get(stage)
-    saved = save_files(work, {rel: text}, "aw: lưu %s" % rel, human, built)
+    saved = save_files(work, {rel: text}, "aw: lưu %s" % rel, human, built, high_records=_high_records(ctx, spec, ctx.records))
     _refuse_unless(saved, "không lưu `%s`" % rel)
     return "đã lưu %s/%s; gọi `aw next`" % (work.rel, rel)
 

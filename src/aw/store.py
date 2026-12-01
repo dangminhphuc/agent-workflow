@@ -14,9 +14,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
-from aw import approvals
+from aw import approvals, decisions
 from aw.console import Refused
-from aw.formats import ARTIFACT_FILES, OPEN_QUESTIONS, SOURCE, WORK_ITEM, source_path, spec_for
+from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, SOURCE, WORK_ITEM, source_path, spec_for
 from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.formats.work_item import MAX_SOURCE_NUMBER, SOURCE_COLUMNS, SOURCE_NUMBER
@@ -260,6 +260,43 @@ def _deleted_human(doc: Doc, human_values: Mapping[str, str], rel: str) -> List[
                     % (owner, name),
                 )
             )
+    return problems
+
+
+def _check_high(doc: Doc, records: Sequence[approvals.Record], rel: str) -> List[Problem]:
+    """In a `high` job a decision says what the person chose, or nothing (spec SP4b1 §5.3).
+
+    Without a record of a choice: `Chosen: none`, no `### Reason`, no `### Critique`. With one, while
+    the decision is as it was put to the person: their letter and reason. Once it is not: all three out.
+    """
+    problems: List[Problem] = []
+    for item in doc.items:
+        if _number(item.id, "DEC") is None:
+            continue
+        found = approvals.in_force(records, item.id + decisions.CHOICE, ("set",))
+        values = found.extra.get("values") if found is not None else None
+        stands = found is not None and found.extra.get("body") == decisions.body_digest(doc, item.id)
+        chosen = item.fields.get("Chosen", "")
+        reason = item.subsections.get("Reason")
+        said: Optional[str] = None
+        if stands and isinstance(values, dict):
+            letter = values.get(item.id + ".Chosen")
+            why = values.get(item.id + ".Reason")
+            if chosen != letter or reason is None or normalise_str(reason).strip() != normalise_str(str(why)).strip():
+                said = "người đã chọn ở `%s`; giữ đúng `Chosen` và `### Reason` người đã ghi" % item.id
+        elif chosen != "none" or reason is not None or "Critique" in item.subsections:
+            if found is None:
+                said = (
+                    "`%s` chỉ người chọn (`aw choose %s`): để `Chosen: none`, chưa có `### Reason` và `### Critique`"
+                    % (item.id, item.id)
+                )
+            else:
+                said = (
+                    "`%s` đã đổi sau khi người chọn: đặt lại `Chosen: none`, bỏ `### Reason` và `### Critique`; "
+                    "người chọn lại" % item.id
+                )
+        if said is not None:
+            problems.append(Problem(rel, item.field_lines.get("Chosen", item.line), said))
     return problems
 
 
@@ -574,6 +611,7 @@ def save_files(
     record: Optional[approvals.Record] = None,
     keep_drafts: bool = False,
     change: Optional[Callable[[State], None]] = None,
+    high_records: Optional[Sequence[approvals.Record]] = None,
 ) -> SaveResult:
     """Save Markdown artifacts (path in the work directory -> draft text) together, or none of them.
 
@@ -581,7 +619,8 @@ def save_files(
     field must hold its default. `built_from`: the input versions handed to the agent, recorded for
     every artifact saved. `record`: the person's record that wrote a † field, committed along;
     `keep_drafts`: the drafts of these files stay (a person's command writes the saved file only);
-    `change`: a change of `state.json` that goes into the same commit.
+    `change`: a change of `state.json` that goes into the same commit. `high_records`: given when the
+    job is `high`, the records `design.md` is held against: only the person chooses (`_check_high`).
     Sources go through `save_sources`.
     """
     state, problems = _load_state(work)
@@ -606,6 +645,8 @@ def save_files(
         doc, found = _prepare(work, state, rel, spec, text, human_values or {})
         saved_doc, unsure = _saved_doc(work, state, rel, spec)
         problems += found if unsure else found + _check_machine(doc, saved_doc, rel) + _kept_blocking(doc, saved_doc, rel)
+        if high_records is not None and spec is DESIGN and not found:
+            problems += _check_high(doc, high_records, rel)
         outputs[rel] = text
         docs[rel] = doc
     if problems:

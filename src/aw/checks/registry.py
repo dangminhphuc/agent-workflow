@@ -138,10 +138,12 @@ HUMAN: Dict[str, Entry] = {
     "CAP-plan-03": Check(("plan",), post=plan.plan_03),
     "CAP-require-04": Check(("require",), pre=require.require_04_alerts, post=require.require_04),
     "CAP-require-11": Check(("require",), post=require.require_11),
+    "CAP-design-04": Check(("design",), post=design.design_04),
+    "CAP-design-06": Check(("design",), post=design.design_06),
+    "CAP-design-07": Check(("design",), post=design.design_07),
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
-            "design": ("04", "06", "07"),
             "breakdown": ("05",),
             "implement": ("10", "13"),
             "verify": ("06", "07", "08", "15", "16"),
