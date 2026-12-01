@@ -7,7 +7,7 @@ import re
 from typing import List, Optional, Set, Tuple
 
 from aw import approvals
-from aw.checks import Context, Finding, need
+from aw.checks import Context, Finding, approval_problem, need
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import REQUIREMENTS_FILE
 from aw.declaration import pattern_regex
@@ -55,7 +55,7 @@ def matched(ctx: Context, task: Item) -> int:
     )
 
 
-def _limit(ctx: Context) -> int:
+def limit(ctx: Context) -> int:
     """The declared threshold; the default while the declaration cannot be read."""
     loaded = ctx.declaration
     return int(loaded.declaration.limit(_LIMIT) if loaded is not None else LIMITS[_LIMIT])
@@ -66,8 +66,8 @@ def over(ctx: Context) -> List[str]:
     parsed = ctx.parsed(TASKS_FILE)
     if parsed.doc is None or parsed.error is not None:
         return []
-    limit = _limit(ctx)
-    return [i.id for i in parsed.doc.items if i.id.startswith("TSK-") and matched(ctx, i) > limit]
+    threshold = limit(ctx)
+    return [i.id for i in parsed.doc.items if i.id.startswith("TSK-") and matched(ctx, i) > threshold]
 
 
 def reason_digest(task: Item) -> str:
@@ -131,7 +131,7 @@ def breakdown_04(ctx: Context) -> List[Finding]:
     for task in tasks:
         if task.id in wide and _blank(task.fields.get("Over threshold reason")):
             said = "`%s` khớp %d file, vượt ngưỡng %d: ghi `Over threshold reason`, hay thu hẹp `Code`, hay chia task"
-            findings.append(Finding(code, said % (task.id, matched(ctx, task), _limit(ctx)), TASKS_FILE, task.line))
+            findings.append(Finding(code, said % (task.id, matched(ctx, task), limit(ctx)), TASKS_FILE, task.line))
     return findings
 
 
@@ -243,6 +243,24 @@ def _job(ctx: Context) -> Tuple[List[str], List[str]]:
     return [], []
 
 
+def _must_run(ctx: Context) -> List[str]:
+    """The optional stages this work cannot skip: `design` of a `high` `bugfix` or `refactor`."""
+    optional, _ = _job(ctx)
+    return ["design"] if "design" in optional and is_high(ctx) else []
+
+
+def optional_skips(ctx: Context) -> List[str]:
+    """The optional stages this work does not run: recorded in `## Skipped stages` of a `requirements`
+    the person approved as it is now, and not one the work has to run."""
+    parsed = ctx.parsed(REQUIREMENTS_FILE)
+    if parsed.doc is None or parsed.error is not None or approval_problem(ctx, "requirements") is not None:
+        return []
+    optional, _ = _job(ctx)
+    required = _must_run(ctx)
+    recorded = {row.get("Stage", "").strip().strip("`") for row in parsed.doc.tables.get("Skipped stages", [])}
+    return [s for s in optional if s in recorded and s not in required]
+
+
 def inv_013(ctx: Context) -> List[Finding]:
     """Only an optional stage is recorded as skipped, with a reason; one that did not run is recorded;
     a `high` `bugfix` or `refactor` runs `design`."""
@@ -251,7 +269,7 @@ def inv_013(ctx: Context) -> List[Finding]:
     if requirements is None:
         return findings
     optional, _ = _job(ctx)
-    must_run = ["design"] if "design" in optional and is_high(ctx) else []
+    must_run = _must_run(ctx)
     recorded = set()
     for row in requirements.tables.get("Skipped stages", []):
         stage, reason = row.get("Stage", "").strip().strip("`"), row.get("Reason", "")

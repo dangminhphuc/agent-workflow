@@ -7,6 +7,7 @@ import re
 from typing import Any, List, Mapping, Optional, Sequence
 
 from aw.checks import Context, Finding, approval_problem
+from aw.checks.breakdown import optional_skips
 from aw.git import GitError
 from aw.pointers import resolve, shown
 from aw.secrets import scan_secrets
@@ -33,12 +34,20 @@ def _before(ctx: Context, stage: str) -> List[str]:
 def inv_001_inputs(ctx: Context, stage: str) -> List[Finding]:
     """Every artifact of an earlier stage that needs approval and exists is approved as it is now."""
     findings = []
-    for artifact in _approved_outputs(ctx, _before(ctx, stage)):
+    earlier = _before(ctx, stage)
+    skipped = _approved_outputs(ctx, [s for s in optional_skips(ctx) if s in earlier])
+    for artifact in _approved_outputs(ctx, earlier):
         if ctx.work.version(artifact) is None:
             continue
         problem = approval_problem(ctx, artifact)
-        if problem is not None:
-            findings.append(Finding("INV-001", problem))
+        if problem is None:
+            continue
+        if artifact in skipped:
+            problem = (
+                "việc đã bỏ `%s` nhưng còn bản chưa duyệt: người chạy `aw approve %s`, hoặc mở lại `require` để "
+                "không bỏ nữa (%s)" % (artifact, artifact, problem)
+            )
+        findings.append(Finding("INV-001", problem))
     return findings
 
 

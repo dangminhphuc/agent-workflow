@@ -15,7 +15,7 @@ from aw.cli import main
 from aw.git import Git
 from aw.store import WorkDir
 
-from .checks_data import DESIGN, NAME, QUESTIONS, REQUIREMENTS
+from .checks_data import DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN
 from .conftest import FakeConsole
 
 SOURCE_TEXT = "Khoá tài khoản sau 5 lần đăng nhập sai.\n\nTài khoản quản trị không bị khoá.\n"
@@ -160,3 +160,9 @@ class Flow:
         assert (step["stage"], step["step"]) == ("design", "work"), step
         self.draft("design.md", design)
         self.ok("save", "design.md")
+
+    def to_breakdown_saved(self, plan: str = TASK_PLAN) -> None:
+        step = self.next()
+        assert (step["stage"], step["step"]) == ("breakdown", "work"), step
+        self.draft("task-plan.md", plan)
+        self.ok("save", "task-plan.md")

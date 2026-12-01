@@ -21,7 +21,9 @@ from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from aw import approvals, decisions, judge
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import registry
+from aw.checks.breakdown import optional_skips, over, reason_digest
 from aw.checks.design import is_high
+from aw.checks.breakdown import TASKS_FILE
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record
 from aw.console import Refused
 from aw.formats import ARTIFACT_FILES
@@ -157,10 +159,21 @@ def unkept(ctx: Context) -> List[str]:
     return [i.id for i in doc.items if i.id.startswith("DEC-") and not decisions.kept(ctx, doc, i.id, high)]
 
 
+def unconfirmed(ctx: Context) -> List[str]:
+    """The tasks wider than the threshold whose reason the person has not confirmed as it is."""
+    doc = _doc(ctx, TASKS_FILE)
+    if doc is None:
+        return []
+    wide = over(ctx)
+    return [
+        i.id for i in doc.items if i.id in wide and approvals.valid(ctx.records, i.id, reason_digest(i), ("confirm",)) is None
+    ]
+
+
 def waiting(ctx: Context, stage: str) -> List[str]:
     """What the person must do for `stage`, in the order they do it: answer the `blocking` questions
     (the requirements may change with the answers), then resolve the alerts, then approve; for
-    `design`, agree to each decision, then approve."""
+    `design`, agree to each decision, then approve; for `breakdown`, confirm each wide task."""
     if stage == "require":
         questions = unanswered(ctx)
         if questions:
@@ -168,6 +181,8 @@ def waiting(ctx: Context, stage: str) -> List[str]:
         items = unresolved_alerts(ctx)
     elif stage == "design":
         items = unkept(ctx)
+    elif stage == "breakdown":
+        items = unconfirmed(ctx)
     else:
         items = []
     return items + [a for a in approved_outputs(ctx, stage) if approval_problem(ctx, a) is not None]
@@ -346,10 +361,15 @@ def _work(run: _Run, ctx: Context, stage: str, reasons: List[str]) -> Step:
 
 def _closable(ctx: Context, entry: Reopen) -> bool:
     """R8: a reopened stage closes once something changed: a version of an artifact it approves, or an
-    approval newer than the request."""
+    approval newer than the request. A stage that approves none closes once an output changed."""
     recorded = entry.extra.get("versions")
     asked = approvals.moment(str(entry.extra.get("at", "")))
-    for artifact in approved_outputs(ctx, entry.stage):
+    approved = approved_outputs(ctx, entry.stage)
+    if not approved:
+        if not isinstance(recorded, dict):
+            return True
+        return any(recorded.get(a) != ctx.work.version(a) for a in outputs(ctx, entry.stage))
+    for artifact in approved:
         if not isinstance(recorded, dict) or recorded.get(artifact) != ctx.work.version(artifact):
             return True
         found = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
@@ -431,20 +451,24 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
 # --- the loop ---------------------------------------------------------------------------------------
 
 
-def _order(ctx: Context) -> List[str]:
-    """The stages this work runs, in order (a job type's skipped stages left out)."""
+def order(ctx: Context) -> List[str]:
+    """The stages this work runs, in order: the job type's skipped stages left out, and the optional
+    ones an approved `requirements` records as skipped (`optional_skips`)."""
     job = ctx.job_type()
-    skipped: List[str] = []
+    skipped: List[str] = optional_skips(ctx)
     for found in ctx.contract.data["job_types"]["types"]:
         if found["id"] == job:
-            skipped = list(found["skipped"])
+            skipped += found["skipped"]
     return [s for s in ctx.contract.stage_ids() if s not in skipped]
 
 
 def _step(factory: ContextFactory, act: bool) -> Step:
     run = _Run(factory, act)
     ctx = factory()
-    for stage in _order(ctx):
+    # which stages are skipped is read again each round: the person's approval may come in between
+    for stage in ctx.contract.stage_ids():
+        if stage not in order(ctx):
+            continue
         if stage not in registry.IMPLEMENTED:
             raise NotImplementedStage(stage, registry.SLICE.get(stage, "sau"))
         step, ctx = _stage(run, ctx, stage)
@@ -496,8 +520,8 @@ def current_stage(ctx_factory: ContextFactory) -> str:
 
 
 def reopen_entry(ctx: Context, stage: str, because: str, reason: str, by: str) -> Reopen:
-    """A request to reopen `stage`, with the versions it approves now and the time (R8)."""
-    versions = _versions(ctx, approved_outputs(ctx, stage))
+    """A request to reopen `stage`, with the versions of its outputs now and the time (R8)."""
+    versions = _versions(ctx, outputs(ctx, stage))
     return Reopen(stage, because, reason, by, {"versions": versions, "at": _now()})
 
 

@@ -82,8 +82,8 @@ def at(flow: Flow) -> "tuple[str, str, List[str]]":
 
 
 def breakdown_is_next(flow: Flow) -> None:
-    code, out = flow.run("next")
-    assert code == 1 and "breakdown chưa làm, thuộc lát SP4b1" in out, out
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("breakdown", "work"), step
 
 
 def to_design(flow: Flow, requirements: str) -> None:

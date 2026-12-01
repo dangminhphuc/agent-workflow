@@ -12,13 +12,15 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from aw import approvals, decisions, judge
 from aw.checks import Context, approval_problem
+from aw.checks import breakdown
+from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.registry import IMPLEMENTED, stages_of
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record, effective_risk
 from aw.console import Refused
 from aw.formats import ARTIFACT_FILES, source_path
 from aw.formats.declaration import DOCUMENT_COLUMNS
-from aw.formats.read import HEAD, Doc
+from aw.formats.read import HEAD, Doc, Item
 from aw.formats.scaffold import skeleton
 from aw.loop import (
     FILE_OF,
@@ -28,6 +30,7 @@ from aw.loop import (
     not_ready,
     outputs,
     unanswered,
+    unconfirmed,
     unkept,
     unresolved_alerts,
     waiting,
@@ -458,6 +461,28 @@ def _high_decisions(ctx: Context) -> Optional[List[str]]:
     return out
 
 
+def task_view(ctx: Context, task: Item) -> List[str]:
+    """A task wider than the threshold, as the person confirms its reason."""
+    return [
+        "--- `%s` — %s" % (task.id, shown_text(task.title)),
+        "- số file ở điểm xuất phát mà `Code` khớp: %d (ngưỡng %d)" % (breakdown.matched(ctx, task), breakdown.limit(ctx)),
+        "- Code: %s" % shown_text(task.fields.get("Code", "")),
+        "- Over threshold reason: %s" % shown_text(task.fields.get("Over threshold reason", "")),
+    ]
+
+
+def _wide_tasks(ctx: Context) -> List[str]:
+    doc = ctx.parsed(TASKS_FILE).doc
+    out: List[str] = []
+    for task in unconfirmed(ctx):
+        item = doc.item(task) if doc is not None else None
+        if item is None:
+            continue
+        out += ["", "## Task vượt ngưỡng `%s`" % task] + task_view(ctx, item)
+        out.append("lệnh: `aw confirm %s` (đồng ý lý do), hoặc `aw reject task-plan <lý do>` (agent thu hẹp hay chia task)" % task)
+    return out
+
+
 def human(ctx: Context, stage: str) -> str:
     """The package `aw show` prints for `stage` (spec SP3b §5.5): the questions to answer, the alerts,
     the artifacts to approve with what they point at, the judgements, and a command for each."""
@@ -476,6 +501,8 @@ def human(ctx: Context, stage: str) -> str:
     if stage == "require":
         out += _questions_view(ctx)
     people = waiting(ctx, stage)
+    if stage == "breakdown":
+        out += _wide_tasks(ctx)
     if stage == "require" and not unanswered(ctx):
         alerts = unresolved_alerts(ctx)
         if alerts:

@@ -20,7 +20,7 @@ from aw.secrets import scan_secrets
 
 CheckFn = Callable[[Context], List[Finding]]
 PRE, POST = "pre", "post"
-IMPLEMENTED = ("plan", "require", "design")
+IMPLEMENTED = ("plan", "require", "design", "breakdown")
 # the slice that implements each later stage
 SLICE: Dict[str, str] = {
     "design": "SP4b1",

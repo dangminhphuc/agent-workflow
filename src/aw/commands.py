@@ -15,8 +15,9 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from aw import approvals, checks, decisions, judge, loop, packages
-from aw.checks import Context, approval_problem, design
+from aw.checks import Context, approval_problem, breakdown, design
 from aw.checks.registry import IMPLEMENTED, SLICE
+from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE
 from aw.checks.require import QUESTIONS_FILE
 from aw.console import Console, Refused, require_human
@@ -31,6 +32,7 @@ from aw.store import WORK_ITEM_FILE, SaveResult, WorkDir, _parts, _version, save
 from aw.text import normalise, normalise_str
 
 APPROVABLE = ("work-item", "requirements", "design")
+REJECTABLE = APPROVABLE + ("task-plan",)  # a plan is not approved; the person may still send it back
 # († field, the kind of owner: an item prefix or `head`) -> the artifact
 HUMAN_FIELDS: Dict[Tuple[str, str], str] = {
     ("Risk", HEAD): "requirements",
@@ -41,6 +43,7 @@ HUMAN_FIELDS: Dict[Tuple[str, str], str] = {
 _QUESTION = re.compile(r"Q-[1-9][0-9]{0,8}")
 _ITEM = re.compile(r"([A-Z]+)-[1-9][0-9]{0,8}")
 _DECISION = re.compile(r"DEC-[1-9][0-9]{0,8}")
+_TASK = re.compile(r"TSK-[1-9][0-9]{0,8}")
 _REASON_LINES = 50
 _CAUSE = re.compile(r"[A-Z]{1,10}-[1-9][0-9]{0,8}")
 _TEXT_LIMIT = 2000
@@ -297,9 +300,10 @@ def _save_work_item(ctx: Context) -> str:
 # --- approve, reject --------------------------------------------------------------------------------
 
 
-def _artifact(name: str) -> str:
-    if name not in APPROVABLE:
-        raise Refused("duyệt được: %s" % ", ".join("`%s`" % a for a in APPROVABLE + ("declaration",)))
+def _artifact(name: str, allowed: Sequence[str] = APPROVABLE, what: str = "duyệt") -> str:
+    if name not in allowed:
+        more = ("declaration",) if what == "duyệt" else ()
+        raise Refused("%s được: %s" % (what, ", ".join("`%s`" % a for a in tuple(allowed) + more)))
     return name
 
 
@@ -317,6 +321,7 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
     version = _version(seen, artifact)
     if version is None:
         raise Refused("chưa có `%s` để duyệt" % artifact)
+    skipped = stage not in loop.order(ctx)  # left over from before the work skipped the stage
     if artifact == "design" and design.is_high(ctx):
         waiting = loop.unkept(ctx)
         if waiting:
@@ -325,7 +330,7 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
                 "`aw confirm %s`" % d if decisions.chosen(ctx, doc, d) else "`aw choose %s`" % d for d in waiting
             ]
             raise Refused("việc `high`: mỗi quyết định được chọn rồi giữ trước khi duyệt thiết kế: %s" % ", ".join(said))
-    problems = loop.not_ready(ctx, stage)
+    problems = [] if skipped else loop.not_ready(ctx, stage)
     if problems:
         raise Refused(
             "`%s` chưa đạt kiểm của máy hay bước chấm nên chưa trình được:\n%s"
@@ -353,6 +358,11 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
         view.append(
             "\n!!! CẢNH BÁO: lượt %s chấm bằng tay (by: manual) dù lời khai có lệnh chấm. Lệnh chấm có thể đã bị "
             "làm hỏng để né nó; chỉ duyệt khi bạn đã tự đọc kỹ." % ", ".join("`%s`" % k for k in manual)
+        )
+    if skipped:
+        view.append(
+            "\n!!! Việc này đã bỏ `%s`: bản dưới đây không qua kiểm hay chấm lại. Duyệt để các stage sau được đọc nó, "
+            "hoặc mở lại `require` để không bỏ nữa." % stage
         )
     changed = "`%s` đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % artifact
     if work.texts() != seen:  # something read for the view may be newer than `seen`: show nothing
@@ -396,7 +406,7 @@ def reject(console: Console, work: WorkDir, artifact: str, reason: str) -> str:
     """`aw reject <artifact> <lý do>`: the agent gets `work` with the reason while the artifact stays as rejected."""
     require_human(console)
     approvals.identity(work.git)
-    artifact = _artifact(artifact)
+    artifact = _artifact(artifact, REJECTABLE, "từ chối")
     reason = _typed(reason, "lý do")
     ctx = _build(work)
     version = ctx.work.version(artifact)
@@ -418,10 +428,44 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
     approvals.identity(work.git)
     if _DECISION.fullmatch(target):
         return _confirm_decision(console, work, target)
+    if _TASK.fullmatch(target):
+        return _confirm_task(console, work, target)
     raise Refused(
-        "xác nhận được: `DEC-n` (việc `high`); phụ thuộc mới, ngoại lệ, lời khai bị đụng thuộc lát SP4b2, SP4c; "
+        "xác nhận được: `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file); phụ thuộc mới, ngoại lệ, lời khai bị đụng thuộc lát SP4b2, SP4c; "
         "`%s` không phải đích hợp lệ" % shown(target)
     )
+
+
+def _confirm_task(console: Console, work: WorkDir, task: str) -> str:
+    """The person agrees to why a task wider than the threshold has to be that wide (CAP-breakdown-05)."""
+    ctx = _build(work)
+    if "approvals" in ctx.problems:
+        raise Refused(ctx.problems["approvals"])
+    problems = loop.not_ready(ctx, "breakdown")
+    if problems:
+        raise Refused(
+            "`task-plan` chưa đạt kiểm của máy hay bước chấm nên chưa trình được:\n%s"
+            % "\n".join("- %s" % packages.shown_text(p) for p in problems)
+        )
+    text, doc = _snapshot(ctx, TASKS_FILE)
+    item = doc.item(task)
+    if item is None:
+        raise Refused("không có `%s` trong %s" % (task, TASKS_FILE))
+    if task not in breakdown.over(ctx):
+        raise Refused("`%s` không vượt ngưỡng số file nên không có gì để xác nhận" % task)
+    if task not in loop.unconfirmed(ctx):
+        return "lý do của `%s` đã được xác nhận cho đúng `Code` này; không có gì để xác nhận" % task
+    console.write("\n".join(packages.task_view(ctx, item)))
+    console.write("\nXác nhận lý do vượt ngưỡng của `%s`" % task)
+    by = approvals.confirm(console, ctx.git)
+    fresh = _build(work)
+    if fresh.work.read(TASKS_FILE) != text:
+        raise Refused("%s đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % TASKS_FILE)
+    found = approvals.record(
+        "confirm", task, breakdown.reason_digest(item), by, after=approvals.newest_at(fresh.records, task)
+    )
+    _refuse_unless(save_record(work, found, "aw: người xác nhận %s" % task), "không ghi được dấu")
+    return "đã xác nhận lý do của `%s`; agent gọi `aw next`" % task
 
 
 # --- the decisions of a `high` design ----------------------------------------------------------------
@@ -679,6 +723,8 @@ def reopen(console: Console, work: WorkDir, stage: str, because: str, reason: st
         raise Refused("stage phải là một trong %s" % ", ".join("`%s`" % s for s in stages))
     if stage not in IMPLEMENTED:
         raise Refused("%s chưa làm, thuộc lát %s" % (stage, SLICE.get(stage, "sau")))
+    if stage not in loop.order(ctx):
+        raise Refused("việc này không chạy `%s`; muốn chạy lại stage đã bỏ thì mở lại `require` và sửa `## Skipped stages`" % stage)
     if not _CAUSE.fullmatch(because):
         raise Refused("`--because` phải là mã gây ra, như `Q-1`, `FIND-2`, `CMT-3`, `TSK-4`")
     reason = _typed(reason, "lý do")
