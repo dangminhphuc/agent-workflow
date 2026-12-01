@@ -245,11 +245,9 @@ class World:
         self.okp("approve", "requirements", answers=["yes"])
 
     def assert_design_is_next(self) -> None:
-        """`require` is done: the engine of this slice stops at `design`, and says whose it is."""
-        found = self.agent("next")
-        assert found.code == 1 and found.out == "", found
-        assert "SP4b1" in found.err.strip().splitlines()[-1], found  # the message goes to stderr
-        assert "design" in found.err
+        """`require` is done: the agent is handed `design`."""
+        step = self.next()
+        assert (step["stage"], step["step"]) == ("design", "work"), step
 
 
 @pytest.fixture

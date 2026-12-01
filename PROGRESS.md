@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4b1 đang làm theo `docs/plans/SP4b1-design-breakdown.md` (cách chạy: native): xong Task 6; làm Task 7.
+SP4b1 đang làm theo `docs/plans/SP4b1-design-breakdown.md` (cách chạy: native): xong Task 7; làm Task 8.
 
 SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị bỏ qua theo quyết định của người; CI Windows không chờ để đóng lát, nên chưa xác minh xanh trên Windows (run `46489723713`).
 

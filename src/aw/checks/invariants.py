@@ -1,4 +1,4 @@
-"""The invariants `plan` and `require` check (spec SP4a §5.3; `interface/invariants.md`)."""
+"""The invariants every stage checks (spec SP4a §5.3; `interface/invariants.md`)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from aw.store import tampered
 JUDGEMENT = re.compile(r"judgements/[^/]+\.json")
 _SHOWN_PATHS = 10
 # stages whose agent runs no command of the project (permission `run: không`)
-_NO_COMMANDS = ("plan", "require")
+_NO_COMMANDS = ("plan", "require", "design", "breakdown")
 
 
 def _approved_outputs(ctx: Context, stages: Sequence[str]) -> List[str]:
@@ -182,7 +182,7 @@ def _listed(paths: Sequence[str]) -> str:
 
 
 def inv_017(ctx: Context, stage: str) -> List[Finding]:
-    """`plan`, `require` write only the work directory and run no command of the project: nothing is
+    """A stage without `run` writes only the work directory and run no command of the project: nothing is
     changed outside `docs/aw/<work>/` (but `.aw/`), in the worktree or in commits since the branch
     left its target, and no command of the project is recorded for them."""
     findings: List[Finding] = []

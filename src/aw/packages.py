@@ -10,8 +10,9 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, judge
+from aw import approvals, decisions, judge
 from aw.checks import Context, approval_problem
+from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.registry import IMPLEMENTED, stages_of
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record, effective_risk
 from aw.console import Refused
@@ -27,8 +28,10 @@ from aw.loop import (
     not_ready,
     outputs,
     unanswered,
+    unkept,
     unresolved_alerts,
     waiting,
+    work_reasons,
 )
 from aw.markdown import Table, lex_blocks
 from aw.pointers import SOURCE, shown, split_list
@@ -177,6 +180,32 @@ def _output_lines(ctx: Context, stage: str) -> List[str]:
     return out
 
 
+_HIGH_STEPS = [
+    "",
+    "## Việc rủi ro cao: bốn bước, theo thứ tự",
+    "1. Bạn trình các quyết định (`DEC-n`: vấn đề, các phương án và đánh đổi), không đề xuất, không xếp hạng; "
+    "`Chosen: none`, chưa có `### Critique`, chưa cần `DES`.",
+    "2. Người chọn và ghi lý do (`aw choose DEC-n`). Bạn không ghi `Chosen`, `### Reason` thay người.",
+    "3. Bạn phản biện từng lựa chọn ở `### Critique`; người giữ (`aw confirm DEC-n`) hay chọn lại.",
+    "4. Bạn viết phần còn lại (`DES-n`, `## Trust boundaries`); rồi stage mới được kiểm.",
+    "Sửa một quyết định đã chọn (trừ `### Critique`) thì đặt lại `Chosen: none`, bỏ `### Reason`, `### Critique`.",
+]
+
+
+def decision_view(doc: Doc, dec: str, critique: bool) -> List[str]:
+    """One decision as the person reads it; without `### Critique` when they are choosing."""
+    item = doc.item(dec)
+    if item is None:
+        return []
+    out = ["--- `%s` — %s" % (dec, shown_text(item.title)), "- Serves: %s" % shown_text(item.fields.get("Serves", ""))]
+    if critique:
+        out.append("- Chosen: %s" % shown_text(item.fields.get("Chosen", "")))
+    for name, body in item.subsections.items():
+        if critique or name not in ("Critique", "Reason"):
+            out += ["", "### " + name, shown_text(body)]
+    return out
+
+
 def work(ctx: Context, step: Step) -> str:
     """The package of a `work` or `fix` step (spec SP3b §5.4)."""
     stage = step.stage
@@ -188,6 +217,8 @@ def work(ctx: Context, step: Step) -> str:
         out += ["", "### " + title] + ["- %s" % shown_text(i) for i in step.items]
     if step.warnings:
         out += ["", "### Báo sớm (chưa chặn)"] + ["- %s" % shown_text(w) for w in step.warnings]
+    if stage == "design" and is_high(ctx):
+        out += _HIGH_STEPS
     out += ["", "## Stage `%s`" % stage, spec["definition"], "", "## Capabilities", ""] + _capabilities(ctx, stage)
     out += ["## Invariants"] + _invariants(ctx, stage)
     out += ["", "## Not in this stage"] + ["- %s" % line for line in spec["not_in_stage"]]
@@ -391,12 +422,52 @@ def _questions_view(ctx: Context) -> List[str]:
     return out
 
 
+def _design_commands(ctx: Context) -> List[str]:
+    """The commands on single decisions, beside the approval of the design."""
+    doc = ctx.parsed(DESIGN_FILE).doc
+    found = [i.id for i in doc.items if i.id.startswith("DEC-")] if doc is not None else []
+    out = []
+    if found and not is_high(ctx) and unkept(ctx):
+        out.append("`aw approve design` hỏi lần lượt từng quyết định chưa duyệt (%s) rồi cả thiết kế" % ", ".join(unkept(ctx)))
+    out += ["lệnh: `aw set %s Durable yes` (giữ lâu dài thành tri thức; trước khi duyệt)" % dec for dec in found]
+    return out
+
+
+def _high_decisions(ctx: Context) -> Optional[List[str]]:
+    """What the person is asked while a `high` design walks its four steps; None when it does not."""
+    if work_reasons(ctx, "design"):
+        return None
+    held = decisions.gate(ctx)
+    doc = ctx.parsed(DESIGN_FILE).doc
+    if held is None or doc is None:
+        return None
+    kind, items, text = held
+    if kind != "human":
+        return ["", "Chưa có gì để trình: agent còn phải làm (`aw next`).", "- %s" % shown_text(text)]
+    out: List[str] = []
+    for dec in items:
+        chose = decisions.chosen(ctx, doc, dec)
+        out += ["", "## Quyết định `%s`" % dec] + decision_view(doc, dec, critique=chose)
+        if chose:
+            out += ["", "lệnh: `aw confirm %s` (giữ lựa chọn), hoặc `aw choose %s` (đổi)" % (dec, dec)]
+        else:
+            out += [
+                "",
+                "lệnh: `aw choose %s` (chọn và ghi lý do), hoặc `aw reject design <lý do>` (đòi thêm hay sửa phương án)" % dec,
+            ]
+    return out
+
+
 def human(ctx: Context, stage: str) -> str:
     """The package `aw show` prints for `stage` (spec SP3b §5.5): the questions to answer, the alerts,
     the artifacts to approve with what they point at, the judgements, and a command for each."""
     out = ["work: %s" % ctx.work.name, "stage: %s" % stage]
     if stage not in IMPLEMENTED:
         return "\n".join(out + ["", "stage `%s` chưa làm ở lát này" % stage]) + "\n"
+    if stage == "design":
+        walking = _high_decisions(ctx)
+        if walking is not None:
+            return "\n".join(out + walking) + "\n"
     problems = not_ready(ctx, stage)
     if problems:
         out += ["", "Chưa có gì để trình: agent còn phải làm (`aw next`). Còn:"]
@@ -429,6 +500,8 @@ def human(ctx: Context, stage: str) -> str:
                 "",
                 "lệnh: `aw approve %s` (duyệt), hoặc `aw reject %s <lý do>` (agent sửa theo lý do)" % (artifact, artifact),
             ]
+            if artifact == "design":
+                out += _design_commands(ctx)
     if not people:
         out += ["", "Không có gì chờ bạn ở stage này."]
     return "\n".join(out) + "\n"

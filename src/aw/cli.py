@@ -45,7 +45,7 @@ def _parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="kiểm khuôn aw/repo.md")
     check.add_argument("--run", action="store_true", help="chạy thử lệnh test, e2e (chỉ người)")
     approve = commands.add_parser("approve", help="đóng dấu duyệt (chỉ người)")
-    approve.add_argument("target", choices=["declaration", "work-item", "requirements"], help="thứ cần duyệt")
+    approve.add_argument("target", choices=["declaration", "work-item", "requirements", "design"], help="thứ cần duyệt")
     start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
     start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")
@@ -67,6 +67,8 @@ def _parser() -> argparse.ArgumentParser:
     setter.add_argument("owner", metavar="<mã|head>")
     setter.add_argument("field", metavar="<trường>")
     setter.add_argument("value", metavar="<giá trị>")
+    choose = commands.add_parser("choose", help="chọn phương án của một quyết định ở việc high (chỉ người)")
+    choose.add_argument("decision", metavar="<DEC-n>")
     confirm = commands.add_parser("confirm", help="xác nhận một phần (chỉ người)")
     confirm.add_argument("target", metavar="<đích>")
     reject = commands.add_parser("reject", help="từ chối một artifact (chỉ người)")
@@ -214,6 +216,8 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
         said = commands.answer(console, item, parsed.question)
     elif command == "set":
         said = commands.set_field(console, item, parsed.owner, parsed.field, parsed.value)
+    elif command == "choose":
+        said = commands.choose(console, item, parsed.decision)
     elif command == "confirm":
         said = commands.confirm(console, item, parsed.target)
     elif command == "reject":

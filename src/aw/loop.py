@@ -18,9 +18,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, judge
+from aw import approvals, decisions, judge
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import registry
+from aw.checks.design import is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record
 from aw.console import Refused
 from aw.formats import ARTIFACT_FILES
@@ -147,14 +148,26 @@ def unresolved_alerts(ctx: Context) -> List[str]:
     return [i.id for i in doc.items if i.id.startswith("ALERT-") and _blank(i.fields.get("Resolution"))]
 
 
+def unkept(ctx: Context) -> List[str]:
+    """The decisions of the design the person has not agreed to as they are now."""
+    doc = _doc(ctx, decisions.DESIGN_FILE)
+    if doc is None:
+        return []
+    high = is_high(ctx)
+    return [i.id for i in doc.items if i.id.startswith("DEC-") and not decisions.kept(ctx, doc, i.id, high)]
+
+
 def waiting(ctx: Context, stage: str) -> List[str]:
     """What the person must do for `stage`, in the order they do it: answer the `blocking` questions
-    (the requirements may change with the answers), then resolve the alerts, then approve."""
+    (the requirements may change with the answers), then resolve the alerts, then approve; for
+    `design`, agree to each decision, then approve."""
     if stage == "require":
         questions = unanswered(ctx)
         if questions:
             return questions
         items = unresolved_alerts(ctx)
+    elif stage == "design":
+        items = unkept(ctx)
     else:
         items = []
     return items + [a for a in approved_outputs(ctx, stage) if approval_problem(ctx, a) is not None]
@@ -271,15 +284,22 @@ def _fix(run: _Run, ctx: Context, stage: str, phase: str, found: List[Finding], 
 
 def _rejection(ctx: Context, stage: str) -> Optional[str]:
     """The person's rejection of an output of `stage`, while that output is as they rejected it."""
-    for artifact in approved_outputs(ctx, stage):
+    for artifact in outputs(ctx, stage):
         newest = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
         if newest is not None and newest.kind == "reject" and newest.digest == ctx.work.version(artifact):
             return "người duyệt từ chối `%s`: %s" % (artifact, newest.note or "(không ghi lý do)")
     return None
 
 
-def _work_reasons(ctx: Context, stage: str) -> List[str]:
-    inputs = input_versions(ctx, stage)
+def _counted(versions: Mapping[str, str]) -> Dict[str, str]:
+    """The inputs an output is held against: an answer that differs from its assumption changes
+    `requirements`, one that agrees makes nothing old (INV-005)."""
+    return {a: v for a, v in versions.items() if a != "open-questions"}
+
+
+def work_reasons(ctx: Context, stage: str) -> List[str]:
+    """Why the agent has to write the outputs of `stage` (again); empty when they stand."""
+    inputs = _counted(input_versions(ctx, stage))
     reasons = []
     for artifact in outputs(ctx, stage):
         if ctx.work.version(artifact) is None:
@@ -287,6 +307,7 @@ def _work_reasons(ctx: Context, stage: str) -> List[str]:
             continue
         entry = ctx.state.artifacts.get(artifact)
         built = entry.get("built_from") if isinstance(entry, dict) else None
+        built = _counted(built) if isinstance(built, dict) else None
         if built != inputs:
             changed = sorted(a for a in set(inputs) | set(built or {}) if (built or {}).get(a) != inputs.get(a))
             what = ", ".join("`%s`" % a for a in changed) if changed else "input"
@@ -350,9 +371,18 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
         text = "%s. Người duyệt chạy `aw approve declaration` (trên nhánh đích) rồi merge" % why
         return Step(stage, "human", ["declaration"], text), ctx
 
-    reasons = _work_reasons(ctx, stage)
+    reasons = work_reasons(ctx, stage)
     if reasons:
         return _work(run, ctx, stage, reasons), ctx
+
+    if stage == "design":
+        # a `high` design walks its four steps before any check of the stage; nothing here is counted
+        held = decisions.gate(ctx)
+        if held is not None:
+            kind, items, text = held
+            if kind == "work":
+                return _work(run, ctx, stage, [text]), ctx
+            return Step(stage, "human", items, text), ctx
 
     blocking, warned = registry.run(stage, registry.PRE, ctx)
     warnings = _findings_text(warned)

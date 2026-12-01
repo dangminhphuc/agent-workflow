@@ -113,7 +113,7 @@ def test_requirement_beside_its_paragraph_alert_and_untrusted_marked(flow: Flow)
     step = flow.next()
     assert step["items"] == ["requirements"]
     flow.ok("approve", "requirements", answers=["yes"])
-    assert flow.run("next")[0] == 1
+    assert flow.next()["stage"] == "design"
 
 
 def test_nothing_is_presented_before_it_passes(flow: Flow) -> None:

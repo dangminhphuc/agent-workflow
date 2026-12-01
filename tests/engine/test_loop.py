@@ -12,7 +12,7 @@ from aw.checks import Finding, registry
 from aw.git import Git
 from aw.state import State
 
-from .checks_data import QUESTIONS, REQUIREMENTS
+from .checks_data import DESIGN, QUESTIONS, REQUIREMENTS
 from .conftest import declaration_text, write_declaration
 from .flow_data import Flow
 
@@ -66,8 +66,7 @@ def test_blocking_question_stops_for_human_before_approval(flow: Flow) -> None:
     step = flow.next()
     assert (step["step"], step["items"]) == ("human", ["requirements"])
     flow.ok("approve", "requirements", answers=["yes"])
-    code, out = flow.run("next")
-    assert code == 1 and "design" in out
+    assert flow.next()["stage"] == "design"
 
 
 def test_differs_answer_reopens_finished_require(flow: Flow) -> None:
@@ -83,8 +82,7 @@ def test_differs_answer_reopens_finished_require(flow: Flow) -> None:
     flow.ok("save", "requirements.md")
     assert flow.next()["items"] == ["requirements"]
     flow.ok("approve", "requirements", answers=["yes"])
-    code, out = flow.run("next")
-    assert code == 1 and "design chưa làm" in out
+    assert flow.next()["stage"] == "design"
     assert state(flow).reopen == []
 
 
@@ -97,7 +95,7 @@ def test_reopened_stage_stays_open_while_nothing_changed(flow: Flow) -> None:
         assert (step["stage"], step["step"]) == ("require", "work")
     # a newer approval of the same version closes it
     flow.ok("approve", "requirements", answers=["yes"])
-    assert flow.run("next")[0] == 1
+    assert flow.next()["stage"] == "design"
     assert state(flow).reopen == []
 
 
@@ -174,7 +172,7 @@ def test_agent_cannot_reopen_forward(flow: Flow) -> None:
     flow.to_plan_approved()
     # a console where nobody types `yes` is the agent too
     assert flow.run("reopen", "require", "--because", "Q-1", "x", answers=["no"])[0] == 1
-    assert flow.run("reopen", "design", "--because", "Q-1", "x", answers=["yes"])[0] == 1
+    assert flow.run("reopen", "breakdown", "--because", "Q-1", "x", answers=["yes"])[0] == 1
     flow.ok("reopen", "plan", "--because", "Q-1", "nguồn", "thiếu", answers=["no"])
     assert [(r.stage, r.by) for r in state(flow).reopen] == [("plan", "agent")]
     assert flow.next()["stage"] == "plan"
@@ -196,11 +194,14 @@ def test_reopen_plan_new_source_makes_require_work_again(flow: Flow) -> None:
     assert state(flow).reopen == []
 
 
-def test_after_require_next_says_design_belongs_to_sp4b(flow: Flow, capsys: pytest.CaptureFixture[str]) -> None:
+def test_after_require_next_hands_out_design(flow: Flow) -> None:
     flow.to_require_done()
-    code, out = flow.run("next")
-    assert code == 1
-    assert "design chưa làm, thuộc lát SP4b1" in out
+    step = flow.next()
+    assert (step["stage"], step["step"], step["items"]) == ("design", "work", ["chưa có `design`"])
+    assert "## Existing code" in flow.read_draft("design.md")
+    assert state(flow).pending["design"]["requirements"] == flow.work.version("requirements")
+    out = flow.ok("next")
+    assert "CAP-design-01" in out and "## Việc rủi ro cao" not in out
 
 
 def test_unapproved_declaration_stops_for_human(

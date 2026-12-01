@@ -20,7 +20,7 @@ from aw.secrets import scan_secrets
 
 CheckFn = Callable[[Context], List[Finding]]
 PRE, POST = "pre", "post"
-IMPLEMENTED = ("plan", "require")
+IMPLEMENTED = ("plan", "require", "design")
 # the slice that implements each later stage
 SLICE: Dict[str, str] = {
     "design": "SP4b1",
@@ -56,7 +56,7 @@ def _later(stages: Tuple[str, ...]) -> Dict[str, str]:
     return {s: SLICE[s] for s in stages}
 
 
-_ALL_LATER = _later(tuple(SLICE))
+_ALL_LATER = _later(tuple(s for s in SLICE if s not in IMPLEMENTED))
 
 
 def _per_stage(fn: Callable[[Context, str], List[Finding]], stage: str) -> CheckFn:

@@ -11,7 +11,7 @@ Three digests of a `DEC`, each leaving out what may change under that mark:
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Sequence
+from typing import TYPE_CHECKING, List, Optional, Sequence, Tuple
 
 from aw import approvals
 from aw.formats.read import Doc
@@ -21,6 +21,15 @@ if TYPE_CHECKING:
     from aw.checks import Context
 
 CHOICE = ":choice"  # `DEC-n:choice` is the target of the record of a choice
+DESIGN_FILE = "design.md"
+_CHOOSE = (
+    "việc `high`: người chọn ở %s. In gói cho người bằng `aw show` (lệnh `aw choose <DEC-n>`); dừng ở đây, người làm "
+    "xong thì nhắn “tiếp”"
+)
+_KEEP = (
+    "việc `high`: người đọc phản biện rồi giữ (`aw confirm <DEC-n>`) hay đổi (`aw choose <DEC-n>`) ở %s. In gói bằng "
+    "`aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”"
+)
 
 
 def _digest(doc: Doc, dec: str, fields: Sequence[str], parts: Sequence[str]) -> str:
@@ -60,3 +69,44 @@ def kept(ctx: Context, doc: Doc, dec: str, high: bool) -> bool:
     if high and not chosen(ctx, doc, dec):
         return False
     return approvals.valid(ctx.records, dec, kept_digest(doc, dec), ("confirm",)) is not None
+
+
+def gate(ctx: Context) -> Optional[Tuple[str, List[str], str]]:
+    """The step of a `high` design before any check of the stage (spec SP4b1 §5.3, CAP-design-07):
+    (`work` or `human`, what it is about, what to do); None in a `normal` job, once the four steps are
+    walked, and while `design` cannot be read (the checks say why).
+
+    Worked out from the saved file and the records; nothing is remembered.
+    """
+    from aw.checks.design import is_high  # that module imports this one
+
+    parsed = ctx.parsed(DESIGN_FILE)
+    if parsed.doc is None or parsed.error is not None or not is_high(ctx):
+        return None
+    doc = parsed.doc
+    found = [i for i in doc.items if i.id.startswith("DEC-")]
+    unchosen = [i for i in found if not chosen(ctx, doc, i.id)]
+    reset = [i.id for i in unchosen if i.fields.get("Chosen") != "none" or {"Reason", "Critique"} & set(i.subsections)]
+    if reset:
+        said = (
+            "việc `high`: chỉ người chọn. Đặt lại `Chosen: none`, bỏ `### Reason` và `### Critique` ở %s, lưu, "
+            "rồi gọi `aw next`" % ", ".join(reset)
+        )
+        return "work", reset, said
+    if unchosen:
+        ids = [i.id for i in unchosen]
+        return "human", ids, _CHOOSE % ", ".join(ids)
+    uncriticised = [i.id for i in found if "Critique" not in i.subsections]
+    if uncriticised:
+        said = (
+            "việc `high`: viết `### Critique` (phản biện lựa chọn của người) ở %s; không sửa gì khác của quyết định, "
+            "lưu, rồi gọi `aw next`" % ", ".join(uncriticised)
+        )
+        return "work", uncriticised, said
+    unkept = [i.id for i in found if not kept(ctx, doc, i.id, True)]
+    if unkept:
+        return "human", unkept, _KEEP % ", ".join(unkept)
+    if not any(i.id.startswith("DES-") for i in doc.items):
+        said = "mọi quyết định đã được người giữ: viết phần còn lại của thiết kế (`DES-n`, `## Trust boundaries`), lưu, rồi gọi `aw next`"
+        return "work", ["design"], said
+    return None

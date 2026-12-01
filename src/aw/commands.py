@@ -14,14 +14,15 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, judge, loop, packages
+from aw import approvals, checks, decisions, judge, loop, packages
 from aw.checks import Context, approval_problem, design
 from aw.checks.registry import IMPLEMENTED, SLICE
-from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
+from aw.checks.design import DESIGN_FILE
+from aw.checks.require import QUESTIONS_FILE
 from aw.console import Console, Refused, require_human
 from aw.contract import Contract, load_contract
 from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS
-from aw.formats.read import HEAD, Doc, parse
+from aw.formats.read import HEAD, Doc, parse, render
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.pointers import shown
 from aw.secrets import scan_secrets
@@ -29,15 +30,18 @@ from aw.state import Reopen, State
 from aw.store import WORK_ITEM_FILE, SaveResult, WorkDir, _parts, _version, save_files, save_record, save_sources, tampered
 from aw.text import normalise, normalise_str
 
-APPROVABLE = ("work-item", "requirements")
-# † field -> (the artifact, the kind of owner: an item prefix or `head`)
-HUMAN_FIELDS: Dict[str, Tuple[str, str]] = {
-    "Risk": ("requirements", HEAD),
-    "Durable": ("requirements", "REQ"),
-    "Resolution": ("requirements", "ALERT"),
+APPROVABLE = ("work-item", "requirements", "design")
+# († field, the kind of owner: an item prefix or `head`) -> the artifact
+HUMAN_FIELDS: Dict[Tuple[str, str], str] = {
+    ("Risk", HEAD): "requirements",
+    ("Durable", "REQ"): "requirements",
+    ("Durable", "DEC"): "design",
+    ("Resolution", "ALERT"): "requirements",
 }
 _QUESTION = re.compile(r"Q-[1-9][0-9]{0,8}")
 _ITEM = re.compile(r"([A-Z]+)-[1-9][0-9]{0,8}")
+_DECISION = re.compile(r"DEC-[1-9][0-9]{0,8}")
+_REASON_LINES = 50
 _CAUSE = re.compile(r"[A-Z]{1,10}-[1-9][0-9]{0,8}")
 _TEXT_LIMIT = 2000
 _SOURCE_DRAFT = re.compile(r"([1-9][0-9]{0,5})\.md")
@@ -300,8 +304,9 @@ def _artifact(name: str) -> str:
 
 
 def approve(console: Console, work: WorkDir, artifact: str) -> str:
-    """`aw approve <work-item|requirements>`: show the artifact (only the parts changed since the last
-    approval), with the judgements, then record the person's approval of exactly that version."""
+    """`aw approve <work-item|requirements|design>`: show the artifact (only the parts changed since
+    the last approval), with the judgements, then record the person's approval of exactly that version.
+    For `design` of a `normal` job, each decision not agreed to as it is gets its own `yes` first."""
     require_human(console)
     approvals.identity(work.git)
     artifact = _artifact(artifact)
@@ -312,6 +317,14 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
     version = _version(seen, artifact)
     if version is None:
         raise Refused("chưa có `%s` để duyệt" % artifact)
+    if artifact == "design" and design.is_high(ctx):
+        waiting = loop.unkept(ctx)
+        if waiting:
+            doc = _snapshot(ctx, DESIGN_FILE)[1]
+            said = [
+                "`aw confirm %s`" % d if decisions.chosen(ctx, doc, d) else "`aw choose %s`" % d for d in waiting
+            ]
+            raise Refused("việc `high`: mỗi quyết định được chọn rồi giữ trước khi duyệt thiết kế: %s" % ", ".join(said))
     problems = loop.not_ready(ctx, stage)
     if problems:
         raise Refused(
@@ -326,8 +339,13 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
         if alerts:
             raise Refused("xử lý lời báo trước: `aw set %s Resolution not-followed|legitimate`" % alerts[0])
     reopened = any(r.stage == stage for r in ctx.state.reopen)
-    if approval_problem(ctx, artifact) is None and not reopened:
+    each = loop.unkept(ctx) if artifact == "design" else []
+    if approval_problem(ctx, artifact) is None and not reopened and not each:
         return "`%s` đã được duyệt ở phiên bản này; không có gì để duyệt" % artifact
+    for decision in each:
+        _agree(console, work, ctx, decision, seen)
+    if each:
+        ctx = _build(work)
     view = packages.artifact_view(ctx, artifact, seen)
     view += ["", "Kết quả chấm:"] + packages.judge_view(ctx, stage)
     manual = packages.manual_judged(ctx, stage)
@@ -352,6 +370,28 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
     return "đã duyệt `%s`; agent gọi `aw next`" % artifact
 
 
+def _agree(console: Console, work: WorkDir, ctx: Context, decision: str, seen: Dict[str, str]) -> None:
+    """Show one decision of a `normal` design and record the person's `yes` to it as it is."""
+    doc = _snapshot(ctx, DESIGN_FILE)[1]
+    changed = "`design` đã đổi trong lúc bạn đọc; chưa ghi gì thêm, chạy lại lệnh"
+    if work.texts() != seen:
+        raise Refused(changed)
+    console.write("\n".join(packages._part_text(ctx, "design", decision)))
+    console.write("\nDuyệt quyết định `%s`" % decision)
+    by = approvals.confirm(console, work.git)
+    fresh = _build(work)
+    if work.texts() != seen:
+        raise Refused(changed)
+    _record_kept(work, fresh, doc, decision, by)
+
+
+def _record_kept(work: WorkDir, ctx: Context, doc: Doc, decision: str, by: Dict[str, str]) -> None:
+    found = approvals.record(
+        "confirm", decision, decisions.kept_digest(doc, decision), by, after=approvals.newest_at(ctx.records, decision)
+    )
+    _refuse_unless(save_record(work, found, "aw: người duyệt %s" % decision), "không ghi được dấu")
+
+
 def reject(console: Console, work: WorkDir, artifact: str, reason: str) -> str:
     """`aw reject <artifact> <lý do>`: the agent gets `work` with the reason while the artifact stays as rejected."""
     require_human(console)
@@ -373,12 +413,168 @@ def reject(console: Console, work: WorkDir, artifact: str, reason: str) -> str:
 
 
 def confirm(console: Console, work: WorkDir, target: str) -> str:
-    """`aw confirm`: nothing of `plan` and `require` is confirmed apart (spec SP3a §5.7)."""
+    """`aw confirm <đích>`: the person agrees to one part apart from the whole (spec SP3a §5.7)."""
     require_human(console)
+    approvals.identity(work.git)
+    if _DECISION.fullmatch(target):
+        return _confirm_decision(console, work, target)
     raise Refused(
-        "không có gì để xác nhận riêng ở lát này (lý do vượt ngưỡng, phụ thuộc mới, ngoại lệ, lời khai bị đụng "
-        "thuộc lát SP4b1, SP4b2, SP4c); `%s` không phải đích hợp lệ" % shown(target)
+        "xác nhận được: `DEC-n` (việc `high`); phụ thuộc mới, ngoại lệ, lời khai bị đụng thuộc lát SP4b2, SP4c; "
+        "`%s` không phải đích hợp lệ" % shown(target)
     )
+
+
+# --- the decisions of a `high` design ----------------------------------------------------------------
+
+
+def _decision(work: WorkDir, dec: str) -> Tuple[Context, str, Doc]:
+    """The context, text and parse of the design in which the person acts on `dec`: a `high` job whose
+    `design` is saved, built from the inputs as they are, and has `dec` with at least two options."""
+    ctx = _build(work)
+    if "approvals" in ctx.problems:
+        raise Refused(ctx.problems["approvals"])
+    if not design.is_high(ctx):
+        raise Refused(
+            "chỉ việc mức `high` mới chọn và giữ từng quyết định; ở việc `normal` người duyệt bằng `aw approve design`"
+        )
+    stale = loop.work_reasons(ctx, "design")
+    if stale:
+        raise Refused(
+            "agent còn phải viết `design` (`aw next`):\n%s" % "\n".join("- %s" % packages.shown_text(s) for s in stale)
+        )
+    text, doc = _snapshot(ctx, DESIGN_FILE)
+    item = doc.item(dec)
+    if item is None:
+        raise Refused("không có `%s` trong %s" % (dec, DESIGN_FILE))
+    if len(design.options(item)) < 2:
+        raise Refused("`%s` chưa có đủ hai phương án; agent còn phải viết (`aw next`)" % dec)
+    return ctx, text, doc
+
+
+def choose(console: Console, work: WorkDir, dec: str) -> str:
+    """`aw choose DEC-n` (`high` jobs, CAP-design-07): the person reads the problem and the options —
+    never the critique of an earlier choice —, chooses, and gives the reason in their words; the file
+    gets `Chosen` and `### Reason`, loses `### Critique`, and the record of the choice goes in the same
+    commit."""
+    require_human(console)
+    approvals.identity(work.git)
+    if not _DECISION.fullmatch(dec):
+        raise Refused("quyết định phải viết `DEC-<số>`")
+    ctx, text, doc = _decision(work, dec)
+    console.write("\n".join(packages.decision_view(doc, dec, critique=False)))
+    item = doc.item(dec)
+    assert item is not None
+    letters = design.options(item)
+    letter = console.ask("Phương án bạn chọn (%s): " % "/".join(letters)).strip()
+    if letter not in letters:
+        raise Refused("phải gõ đúng chữ của một phương án (%s); chưa ghi gì" % ", ".join(letters))
+    console.write("Lý do bạn chọn, bằng lời của bạn; mỗi lần một dòng, dòng trống để kết.")
+    lines: List[str] = []
+    while True:
+        line = console.ask("lý do> ")
+        if not line.strip():
+            break
+        lines.append(_typed(line, "lý do"))
+        if len(lines) > _REASON_LINES:
+            raise Refused("lý do dài quá %d dòng; chưa ghi gì" % _REASON_LINES)
+    if not lines:
+        raise Refused("lý do rỗng; chưa ghi gì")
+    reason = "\n".join(lines)
+    new_text, new_doc = _with_choice(doc, dec, letter, reason)
+    console.write(packages.shown_text("Ghi ở `%s`: Chosen: %s, lý do:\n%s" % (dec, letter, reason)))
+    by = approvals.confirm(console, ctx.git)
+    fresh = _build(work)
+    if fresh.work.read(DESIGN_FILE) != text:
+        raise Refused("%s đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % DESIGN_FILE)
+    values = {dec + ".Chosen": letter, dec + ".Reason": reason}
+    target = dec + decisions.CHOICE
+    found = approvals.record(
+        "set",
+        target,
+        decisions.choice_digest(new_doc, dec),
+        by,
+        extra={"artifact": DESIGN.kind, "values": values, "body": decisions.body_digest(new_doc, dec)},
+        after=approvals.newest_at(fresh.records, target),
+    )
+    records = [*fresh.records, found]
+    saved = save_files(
+        work,
+        {DESIGN_FILE: new_text},
+        "aw: người chọn ở %s" % dec,
+        approvals.human_values(records, new_doc),
+        None,
+        found,
+        keep_drafts=True,
+        high_records=records,
+    )
+    _refuse_unless(saved, "không ghi được")
+    _choice_into_draft(console, work, dec, letter, reason, decisions.body_digest(new_doc, dec))
+    return "đã ghi lựa chọn `%s` ở `%s`; agent gọi `aw next` để phản biện" % (letter, dec)
+
+
+def _with_choice(doc: Doc, dec: str, letter: str, reason: str) -> Tuple[str, Doc]:
+    """`design` with the choice of `dec` written; Refused when the words typed would be anything but
+    the text of `### Reason`."""
+    before = parse(DESIGN, render(doc), DESIGN_FILE)[0]
+    item = before.item(dec)
+    assert item is not None
+    item.fields["Chosen"] = letter
+    item.subsections["Reason"] = reason
+    item.subsections.pop("Critique", None)
+    new_text = normalise_str(render(before))
+    new_doc, problems = parse(DESIGN, new_text, DESIGN_FILE)
+    held = new_doc.item(dec)
+    others = any(new_doc.parts.get(k) != v for k, v in doc.parts.items() if k != dec)
+    if (
+        problems
+        or others
+        or held is None
+        or held.fields != item.fields
+        or held.subsections != item.subsections
+        or held.body != item.body
+    ):
+        raise Refused(
+            "lý do làm `%s` sai khuôn (dòng mở bằng `#`, `<…>` hay ký tự đặc biệt?); chưa ghi gì" % DESIGN_FILE
+        )
+    return new_text, new_doc
+
+
+def _choice_into_draft(console: Console, work: WorkDir, dec: str, letter: str, reason: str, body: str) -> None:
+    """Give the agent's draft the person's choice too, while it puts the decision the same way."""
+    path = work.draft / DESIGN_FILE
+    if not path.is_file():
+        return
+    try:
+        doc, problems = parse(DESIGN, normalise(path.read_bytes()), DESIGN_FILE)
+        if problems or doc.item(dec) is None or decisions.body_digest(doc, dec) != body:
+            raise Refused("nháp khác bản đã lưu")
+        path.write_bytes(_with_choice(doc, dec, letter, reason)[0].encode("utf-8"))
+    except (OSError, UnicodeDecodeError, Refused):
+        console.write(
+            "chưa ghi được lựa chọn vào nháp %s; agent chép `Chosen` và `### Reason` từ bản đã lưu vào nháp trước khi lưu nó"
+            % DESIGN_FILE
+        )
+
+
+def _confirm_decision(console: Console, work: WorkDir, dec: str) -> str:
+    """The person keeps their choice in `dec` after reading the critique."""
+    ctx, text, doc = _decision(work, dec)
+    if not decisions.chosen(ctx, doc, dec):
+        raise Refused("bạn chưa chọn ở `%s` (như nó đang là): `aw choose %s`" % (dec, dec))
+    item = doc.item(dec)
+    assert item is not None
+    if "Critique" not in item.subsections:
+        raise Refused("`%s` chưa có `### Critique`; agent viết phản biện trước (`aw next`)" % dec)
+    if decisions.kept(ctx, doc, dec, True):
+        return "`%s` đã được bạn giữ như nó đang là; không có gì để xác nhận" % dec
+    console.write("\n".join(packages.decision_view(doc, dec, critique=True)))
+    console.write("\nGiữ lựa chọn ở `%s` (muốn đổi thì trả lời khác `yes` rồi `aw choose %s`)" % (dec, dec))
+    by = approvals.confirm(console, ctx.git)
+    fresh = _build(work)
+    if fresh.work.read(DESIGN_FILE) != text:
+        raise Refused("%s đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % DESIGN_FILE)
+    _record_kept(work, fresh, doc, dec, by)
+    return "đã giữ lựa chọn ở `%s`; agent gọi `aw next`" % dec
 
 
 # --- answer, set -------------------------------------------------------------------------------------
@@ -400,7 +596,9 @@ def answer(console: Console, work: WorkDir, qid: str) -> str:
     item = doc.item(qid)
     if item is None:
         raise Refused("không có `%s` trong %s" % (qid, QUESTIONS_FILE))
-    done = loop.current_stage(factory(work)) not in IMPLEMENTED
+    stages = ctx.contract.stage_ids()
+    now = loop.current_stage(factory(work))
+    done = now not in stages or stages.index(now) > stages.index("require")
     console.write(packages.shown_text(doc.text(qid)))
     given = _typed(console.ask("Câu trả lời của bạn (một dòng): "), "câu trả lời")
     if given.lower() in ("none", "todo"):
@@ -429,17 +627,22 @@ def _field_spec(spec: FileSpec, owner: str, name: str) -> FieldSpec:
 
 
 def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str) -> str:
-    """`aw set <id|head> <trường> <giá trị>`: `Risk` (head), `Durable` (REQ-n), `Resolution` (ALERT-n)."""
+    """`aw set <id|head> <trường> <giá trị>`: `Risk` (head), `Durable` (REQ-n, DEC-n),
+    `Resolution` (ALERT-n)."""
     require_human(console)
     approvals.identity(work.git)
-    if name not in HUMAN_FIELDS:
-        raise Refused("đặt được: %s" % ", ".join("`%s`" % n for n in HUMAN_FIELDS))
-    artifact, kind = HUMAN_FIELDS[name]
+    kinds = [k for n, k in HUMAN_FIELDS if n == name]
+    if not kinds:
+        names = dict.fromkeys(n for n, _ in HUMAN_FIELDS)
+        raise Refused("đặt được: %s" % ", ".join("`%s`" % n for n in names))
     m = _ITEM.fullmatch(owner)
-    if (kind == HEAD and owner != HEAD) or (kind != HEAD and (m is None or m.group(1) != kind)):
-        wanted = "`head`" if kind == HEAD else "`%s-<số>`" % kind
+    kind = HEAD if owner == HEAD else (m.group(1) if m is not None else "")
+    if kind not in kinds:
+        wanted = " hay ".join("`head`" if k == HEAD else "`%s-<số>`" % k for k in kinds)
         raise Refused("`%s` là trường của %s" % (name, wanted))
-    spec = REQUIREMENTS
+    artifact = HUMAN_FIELDS[name, kind]
+    rel = loop.FILE_OF[artifact]
+    spec = ARTIFACT_FILES[rel]
     field = _field_spec(spec, owner, name)
     allowed = list(field.values or ()) + ([field.default] if field.default and field.default not in (field.values or ()) else [])
     if value not in allowed:
@@ -447,16 +650,16 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     ctx = _build(work)
     if "approvals" in ctx.problems:
         raise Refused(ctx.problems["approvals"])
-    problems = loop.not_ready(ctx, "require")
+    problems = loop.not_ready(ctx, loop.stage_of(ctx, artifact) or "")
     if problems:
         raise Refused(
-            "`requirements` chưa đạt kiểm của máy hay bước chấm nên chưa trình được:\n%s"
-            % "\n".join("- %s" % packages.shown_text(p) for p in problems)
+            "`%s` chưa đạt kiểm của máy hay bước chấm nên chưa trình được:\n%s"
+            % (artifact, "\n".join("- %s" % packages.shown_text(p) for p in problems))
         )
-    snapshot = _snapshot(ctx, REQUIREMENTS_FILE)
+    snapshot = _snapshot(ctx, rel)
     doc = snapshot[1]
     if owner != HEAD and doc.item(owner) is None:
-        raise Refused("không có `%s` trong %s" % (owner, REQUIREMENTS_FILE))
+        raise Refused("không có `%s` trong %s" % (owner, rel))
     old = doc.head.get(name) if owner == HEAD else doc.item(owner).fields.get(name)  # type: ignore[union-attr]
     console.write("\n".join(packages._part_text(ctx, artifact, owner)))
     console.write("Đặt `%s` của `%s`: %s → %s" % (name, owner, shown(old or ""), value))
