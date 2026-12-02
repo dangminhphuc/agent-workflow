@@ -45,11 +45,12 @@ def test_registry_matches_contract() -> None:
 
 
 def test_no_pending_in_implemented_stages() -> None:
-    assert IMPLEMENTED == ("plan", "require", "design", "breakdown")
-    for code in codes_checked_at(list(IMPLEMENTED)):
+    assert IMPLEMENTED == ("plan", "require", "design", "breakdown", "implement")
+    done = IMPLEMENTED[:4]  # `implement` joins when its last task lands (SP4b2 Task 11)
+    for code in codes_checked_at(list(done)):
         entry = {**REGISTRY, **HUMAN}[code]
         assert isinstance(entry, Check), code
-        assert set(entry.stages) >= set(IMPLEMENTED) & all_stages(code), code
+        assert set(entry.stages) >= set(done) & all_stages(code), code
 
 
 # a rule that the person moved to a later slice than its stage (D-103.3)

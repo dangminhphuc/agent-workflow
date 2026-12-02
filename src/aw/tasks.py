@@ -12,7 +12,7 @@ from aw.checks.breakdown import TASKS_FILE, _patterns
 from aw.declaration import pattern_regex
 from aw.formats.read import Item
 from aw.state import State
-from aw.text import nfc
+from aw.text import nfc, set_digest
 
 STAGE = "implement"
 TODO, OPEN, WAITING, DONE = "todo", "open", "waiting", "done"
@@ -72,3 +72,31 @@ def reset(state: State, changed: Iterable[str]) -> None:
     found = entries(state)
     for tid in changed:
         found.pop(tid, None)
+
+
+def plan_digests(ctx: Context) -> Dict[str, str]:
+    """task id -> the digest of the task as the plan has it now (its title and fields)."""
+    return {i.id: set_digest({"title": i.title, "body": i.body, **{"f:" + k: str(v) for k, v in i.fields.items()}}) for i in items(ctx)}
+
+
+def stale(ctx: Context) -> List[str]:
+    """Tasks whose entry in the plan changed (or went) since the engine last saw the plan; none before the
+    first look. These go back to `todo`: the proof they have was for another task (spec SP4b2 §5.3)."""
+    seen = ctx.state.other.get("tasks_seen")
+    if not isinstance(seen, dict) or not isinstance(seen.get("items"), dict):
+        return []
+    now = plan_digests(ctx)
+    kept = entries(ctx.state)
+    return sorted(tid for tid in kept if tid in seen["items"] and seen["items"][tid] != now.get(tid) or tid not in now)
+
+
+def seen_plan(ctx: Context) -> bool:
+    """Whether the plan as it is now is the one the engine last saw."""
+    seen = ctx.state.other.get("tasks_seen")
+    return isinstance(seen, dict) and seen.get("plan") == ctx.work.version("task-plan")
+
+
+def observe(state: State, ctx: Context) -> None:
+    """Record the plan as seen and put the stale tasks back to `todo`."""
+    reset(state, stale(ctx))
+    state.other["tasks_seen"] = {"plan": ctx.work.version("task-plan"), "items": plan_digests(ctx)}

@@ -175,8 +175,8 @@ class Flow:
         self.ok("approve", "design", answers=["yes", "yes"])
 
     def to_breakdown_done(self, plan: str = TASK_PLAN) -> None:
-        """Through `breakdown`; what `next` then says is up to the slice (`implement` is the next stage)."""
+        """Through `breakdown`; `next` then is at `implement` (the step there depends on the repo)."""
         self.to_design_done()
         self.to_breakdown_saved(plan)
         code, out = self.run("next")  # runs the judge of the stage; nothing is left for a person
-        assert code == 1 and "implement" in out, out
+        assert "stage: implement" in out or "implement" in out and code == 1, out

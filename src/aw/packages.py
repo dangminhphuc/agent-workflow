@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, judge, redo
+from aw import approvals, decisions, judge, redo, tasks
 from aw.checks import Context, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
@@ -33,6 +33,7 @@ from aw.loop import (
     unanswered,
     unconfirmed,
     unkept,
+    tasks_waiting,
     unresolved_alerts,
     waiting,
     work_reasons,
@@ -253,6 +254,8 @@ def work(ctx: Context, step: Step) -> str:
     spec = ctx.contract.stage(stage)
     out = header(ctx, step)
     out += ["", "## Step", step.text]
+    if stage == "implement":
+        out += _implement_lines(ctx)
     if step.items:
         title = "Lỗi phải sửa" if step.kind in ("fix", "stuck") else "Lý do"
         out += ["", "### " + title] + ["- %s" % shown_text(i) for i in step.items]
@@ -501,6 +504,26 @@ def _high_decisions(ctx: Context) -> Optional[List[str]]:
     return out
 
 
+def _implement_lines(ctx: Context) -> List[str]:
+    """What the agent needs at `implement`: the open task, the commands it may run, the files changed outside its `Code`."""
+    out: List[str] = []
+    open_id = tasks.current(ctx)
+    item = next((i for i in tasks.items(ctx) if i.id == open_id), None)
+    if item is not None:
+        out += ["", "## Task đang mở", "- `%s` — %s" % (item.id, shown_text(item.title))]
+        out.append("- Code: %s" % shown_text(item.fields.get("Code", "")))
+        out.append("- Proof: %s" % shown_text(item.fields.get("Proof", "")))
+        stray = tasks.outside(ctx, item.id, [p for p in ctx.git.dirty() if not p.startswith("docs/aw/")])
+        if stray:
+            out.append("- file đang sửa ngoài `Code`, chưa khai ở `Outside plan`: %s" % ", ".join("`%s`" % shown(p) for p in stray))
+    if ctx.declaration is not None:
+        commands = ctx.declaration.declaration.commands("implement")
+        if commands:
+            out += ["", "## Lệnh được chạy ở stage này (`aw run -- <lệnh>`)"]
+            out += ["- `%s` (%s)" % (c.argv_text, c.kind) for c in commands]
+    return out
+
+
 def task_view(ctx: Context, task: Item) -> List[str]:
     """A task wider than the threshold, as the person confirms its reason."""
     return [
@@ -540,6 +563,9 @@ def human(ctx: Context, stage: str) -> str:
             out += ["", "## Bản còn lại của stage đã bỏ: `%s`" % artifact, shown_text(said)]
             out.append("lệnh: `aw approve %s`, hoặc `aw reopen require --because <mã> <lý do>`" % artifact)
         return "\n".join(out) + "\n"
+    if stage == "implement":
+        for tid in tasks_waiting(ctx):
+            out += ["", "## Task kiểm tay `%s`" % tid, "lệnh: `aw task record %s` (ghi bạn đã kiểm gì, thấy gì, vì sao không viết test)" % tid]
     problems = not_ready(ctx, stage)
     if problems:
         out += ["", "Chưa có gì để trình: agent còn phải làm (`aw next`). Còn:"]

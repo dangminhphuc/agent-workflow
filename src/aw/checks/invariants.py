@@ -216,6 +216,21 @@ def _ran_commands(ctx: Context, stage: str) -> List[Finding]:
                 findings.append(Finding("INV-017", "nhật ký lệnh không đọc được", "evidence/commands.json"))
             elif ran:
                 findings.append(Finding("INV-017", "`plan`, `require` không được chạy lệnh dự án; nhật ký ghi %d lệnh" % len(ran), "evidence/commands.json"))
+    if stage == "implement" and ctx.declaration is not None:
+        from aw import runner
+
+        declared = list(ctx.declaration.declaration.commands("implement"))
+        log = ctx.work.path / "evidence" / "commands.json"
+        try:
+            data = json.loads(log.read_bytes().decode("utf-8")) if log.exists() else {}
+            ran = [e for e in data.get("commands", []) if isinstance(e, Mapping) and e.get("stage") == "implement"]
+        except (OSError, UnicodeDecodeError, ValueError, RecursionError, AttributeError):
+            return findings + [Finding("INV-017", "nhật ký lệnh không đọc được", "evidence/commands.json")]
+        for e in ran:
+            argv = e.get("argv")
+            if not isinstance(argv, list) or runner.match(declared, [str(a) for a in argv]) is None:
+                findings.append(Finding("INV-017", "nhật ký ghi một lệnh không thuộc danh sách lệnh `implement` của lời khai", "evidence/commands.json"))
+                break
     return findings
 
 

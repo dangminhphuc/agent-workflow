@@ -20,7 +20,7 @@ from aw.secrets import scan_secrets
 
 CheckFn = Callable[[Context], List[Finding]]
 PRE, POST = "pre", "post"
-IMPLEMENTED = ("plan", "require", "design", "breakdown")
+IMPLEMENTED = ("plan", "require", "design", "breakdown", "implement")
 # the slice that implements each later stage
 SLICE: Dict[str, str] = {
     "design": "SP4b1",
@@ -125,7 +125,7 @@ REGISTRY: Dict[str, Entry] = {
     "INV-002": Pending("SP4c"),
     "INV-003": Check(("breakdown",), pre=breakdown.inv_003),
     "INV-004": Check(("breakdown",), pre=breakdown.inv_004),
-    "INV-005": Check(("design", "breakdown"), pre=breakdown.inv_005, pending_stages={"implement": "SP4b2", "verify": "SP4c"}),
+    "INV-005": Check(("design", "breakdown", "implement"), pre=breakdown.inv_005, pending_stages={"verify": "SP4c"}),
     "INV-006": Pending("SP4b2"),
     "INV-007": Pending("SP4c"),
     "INV-008": Pending("SP4b2"),

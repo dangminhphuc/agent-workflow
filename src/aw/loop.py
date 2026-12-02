@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, judge, redo
+from aw import approvals, decisions, evidence, judge, redo, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import registry
 from aw.checks.breakdown import optional_skips, over, reason_digest
@@ -33,12 +33,13 @@ from aw.formats.requirements import NONE
 from aw.formats.scaffold import skeleton
 from aw.state import Reopen, State
 from aw.store import save_state, write_draft
-from aw.text import set_digest
+from aw.text import digest, set_digest
 from aw.work import draft_item
 
 KINDS = ("work", "fix", "human", "session", "stuck", "done")
 PRE, JUDGE, POST = "pre", "judge", "post"
 _PHASES = (PRE, JUDGE, POST)
+STAGE_IMPLEMENT = "implement"
 DEFAULT_FAILURE_LIMIT = 3
 _AT = "%Y-%m-%dT%H:%M:%S.%fZ"
 # artifact -> its file in the work directory
@@ -77,6 +78,11 @@ def outputs(ctx: Context, stage: str) -> List[str]:
 
 def approved_outputs(ctx: Context, stage: str) -> List[str]:
     return [o["artifact"] for o in ctx.contract.stage(stage)["outputs"] if o.get("approval")]
+
+
+def written(ctx: Context, stage: str) -> List[str]:
+    """The outputs of `stage` the agent writes as files; the evidence a stage keeps is the machine's."""
+    return [a for a in outputs(ctx, stage) if a in FILE_OF]
 
 
 def input_versions(ctx: Context, stage: str) -> Dict[str, str]:
@@ -184,9 +190,16 @@ def waiting(ctx: Context, stage: str) -> List[str]:
         items = unkept(ctx)
     elif stage == "breakdown":
         items = unconfirmed(ctx)
+    elif stage == "implement":
+        items = ["aw task record %s" % t for t in tasks_waiting(ctx)]
     else:
         items = []
     return items + [a for a in approved_outputs(ctx, stage) if approval_problem(ctx, a) is not None]
+
+
+def tasks_waiting(ctx: Context) -> List[str]:
+    """Manual tasks committed and waiting for the record of a person."""
+    return [i.id for i in tasks.items(ctx) if tasks.status(ctx, i.id) == tasks.WAITING]
 
 
 # --- readiness for the person ----------------------------------------------------------------------
@@ -276,9 +289,12 @@ def _findings_text(found: Sequence[Finding]) -> List[str]:
     return [str(f) for f in found]
 
 
-def _fix(run: _Run, ctx: Context, stage: str, phase: str, found: List[Finding], warnings: List[str]) -> Step:
-    """`fix`, counted; `stuck` once a code failed `Failure limit` attempts in a row."""
-    attempt = _attempt(ctx, stage)
+def _fix(
+    run: _Run, ctx: Context, stage: str, phase: str, found: List[Finding], warnings: List[str], attempt: Optional[str] = None
+) -> Step:
+    """`fix`, counted; `stuck` once a code failed `Failure limit` attempts in a row. `attempt`: what one try
+    is when it is not the versions of the files of the stage (a task: its commit and the files it changed)."""
+    attempt = attempt if attempt is not None else _attempt(ctx, stage)
     limit = failure_limit(ctx)
     if run.act:
         _change(ctx, lambda s: _count(s, stage, phase, found, attempt), "aw: bộ đếm lỗi %s" % stage)
@@ -317,7 +333,7 @@ def work_reasons(ctx: Context, stage: str) -> List[str]:
     """Why the agent has to write the outputs of `stage` (again); empty when they stand."""
     inputs = _counted(input_versions(ctx, stage))
     reasons = []
-    for artifact in outputs(ctx, stage):
+    for artifact in written(ctx, stage):
         if ctx.work.version(artifact) is None:
             reasons.append("chưa có `%s`" % artifact)
             continue
@@ -363,6 +379,92 @@ def _work(run: _Run, ctx: Context, stage: str, reasons: List[str]) -> Step:
     return Step(stage, "work", reasons, "viết hay sửa artifact của stage theo gói, lưu bằng `aw save`, rồi gọi `aw next`")
 
 
+# --- the stage `implement` (spec SP4b2 §5.3) -------------------------------------------------------
+
+
+def _try_of(ctx: Context, tid: str, paths: Sequence[str]) -> str:
+    """One try at a task: the commit it stands at and what is in the files that changed since."""
+    entry = ctx.state.other.get("tasks", {}).get(tid, {})
+    parts = {"commit": digest(str(entry.get("commit", "")))}
+    for rel in paths:
+        path = ctx.git.root.joinpath(*rel.split("/"))
+        parts[rel] = digest(path.read_bytes().decode("utf-8", "replace")) if path.is_file() else "gone"
+    return set_digest(parts)
+
+
+def _dirty_code(ctx: Context) -> List[str]:
+    return [p for p in ctx.git.dirty() if not p.startswith("docs/aw/")]
+
+
+def _base_run(run: _Run, ctx: Context) -> Optional[Step]:
+    """The run of the tests at the starting commit, once (made by the machine before the first line of code)."""
+    saved = (evidence.load(ctx, "test") or {}).get("base")
+    if isinstance(saved, dict) and saved.get("key") == evidence.base_key(ctx):
+        return None
+    if not run.act:
+        return Step(STAGE_IMPLEMENT, "work", [], "chờ lượt chạy test ở điểm xuất phát: agent gọi `aw next`")
+    broken = evidence.ensure_base(ctx)
+    if broken is not None:
+        return Step(STAGE_IMPLEMENT, "human", ["declaration"], "%s. Người xem lệnh test trong lời khai rồi nhắn “tiếp”" % broken)
+    return None
+
+
+def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
+    """The steps of `implement` before its checks: base run, the tasks in order, code that no task owns, the run
+    on the change. None once every task is done and the run on the change is as the code is."""
+    stage = STAGE_IMPLEMENT
+    changed = tasks.stale(ctx)
+    if changed or not tasks.seen_plan(ctx):
+        if not run.act:
+            return Step(stage, "work", changed, "kế hoạch task đã đổi: agent gọi `aw next` để đặt lại các task trên")
+        _change(ctx, lambda s: tasks.observe(s, ctx), "aw: ghi kế hoạch task đã thấy")
+        ctx = run.factory()
+        if changed:
+            evidence.forget_final(ctx)
+            ctx = run.factory()
+    held = _base_run(run, ctx)
+    if held is not None:
+        return held
+    if run.act:
+        ctx = run.factory()
+    open_id = tasks.current(ctx)
+    if open_id is not None:
+        entry = ctx.state.other.get("tasks", {}).get(open_id, {})
+        item = next(i for i in tasks.items(ctx) if i.id == open_id)
+        last = entry.get("last")
+        if tasks.status(ctx, open_id) == tasks.WAITING:
+            return Step(stage, "human", [open_id], "task `%s` chờ bản kiểm tay: người chạy `aw task record %s`" % (open_id, open_id))
+        if last == "unknown-proof":
+            return Step(
+                stage, "human", [open_id],
+                "`Proof` của %s không thuộc danh sách lệnh `implement`: sửa kế hoạch (`aw reopen breakdown`) hay lời khai" % open_id,
+            )
+        if last in ("proof", "undeclared"):
+            why = (
+                "cách chứng minh của %s không đạt; sửa mã rồi `aw task done`" % open_id
+                if last == "proof"
+                else "file ngoài phần `Code` của %s chưa khai ở `Outside plan`; khai rồi `aw task done`" % open_id
+            )
+            attempt = _try_of(ctx, open_id, _dirty_code(ctx))
+            return _fix(run, ctx, stage, PRE, [Finding("task:%s" % open_id, why)], [], attempt)
+        return _work(run, ctx, stage, ["làm task `%s` — %s (`Code`: %s); xong thì `aw task done`" % (open_id, item.title, item.fields.get("Code", ""))])
+    dirty = _dirty_code(ctx)
+    if dirty:
+        stray = tasks.outside(ctx, "none", dirty)
+        if stray:
+            found = [Finding("CAP-implement-03", "file đổi khi không task nào mở, chưa khai ở `Outside plan` (Task: none): %s" % ", ".join("`%s`" % p for p in stray))]
+            return _fix(run, ctx, stage, PRE, found, [], _try_of(ctx, "none", dirty))
+        return _work(run, ctx, stage, ["có file đổi ngoài task đã khai; `aw task done` để commit (không chạy `Proof`)"])
+    todo = [i for i in tasks.items(ctx) if tasks.status(ctx, i.id) != tasks.DONE]
+    if todo:
+        return _work(run, ctx, stage, ["task kế là `%s` — %s; `aw task start`" % (todo[0].id, todo[0].title)])
+    if not evidence.final(ctx):
+        if not run.act:
+            return Step(stage, "work", [], "chờ lượt cuối trên thay đổi: agent gọi `aw next`")
+        evidence.run_final_tests(ctx)
+    return None
+
+
 def _closable(ctx: Context, entry: Reopen) -> bool:
     """R8: a reopened stage closes once something changed: a version of an artifact it approves, or an
     approval newer than the request. A stage that approves none closes once an output changed."""
@@ -399,6 +501,13 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
     if left:
         why = "; ".join(leftover_text(a, approval_problem(ctx, a) or "") for a in left)
         return Step(stage, "human", left, why + ". In gói cho người bằng `aw show`; dừng ở đây"), ctx
+
+    if stage == STAGE_IMPLEMENT:
+        gated = _implement_gate(run, ctx)
+        if gated is not None:
+            return gated, ctx
+        if run.act:
+            ctx = run.factory()
 
     reasons = work_reasons(ctx, stage)
     if reasons:

@@ -172,7 +172,7 @@ def test_agent_cannot_reopen_forward(flow: Flow) -> None:
     flow.to_plan_approved()
     # a console where nobody types `yes` is the agent too
     assert flow.run("reopen", "require", "--because", "Q-1", "x", answers=["no"])[0] == 1
-    assert flow.run("reopen", "implement", "--because", "Q-1", "x", answers=["yes"])[0] == 1
+    assert flow.run("reopen", "verify", "--because", "Q-1", "x", answers=["yes"])[0] == 1
     flow.ok("reopen", "plan", "--because", "Q-1", "nguồn", "thiếu", answers=["no"])
     assert [(r.stage, r.by) for r in state(flow).reopen] == [("plan", "agent")]
     assert flow.next()["stage"] == "plan"

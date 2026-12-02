@@ -47,7 +47,7 @@ def at(flow: Flow) -> Tuple[str, str, List[str]]:
 
 def implement_is_next(flow: Flow) -> None:
     code, out = flow.run("next")
-    assert code == 1 and "implement chưa làm, thuộc lát SP4b2" in out, out
+    assert "stage: implement" in out, out
 
 
 def records(flow: Flow, target: str) -> List[approvals.Record]:

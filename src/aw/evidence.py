@@ -123,3 +123,10 @@ def run_final_tests(ctx: Context) -> None:
     found = load(ctx, "test") or {}
     change = {"commit": head, "change_version": ctx.git.change_version(head), **run_tests(ctx, ctx.git.root)}
     save(ctx, "test", {**found, "change": change}, "aw: ghi lượt chạy test trên thay đổi")
+
+
+def forget_final(ctx: Context) -> None:
+    """Drop the run on the change (the plan changed under it): the next `aw next` makes it again."""
+    found = load(ctx, "test") or {}
+    if "change" in found:
+        save(ctx, "test", {k: v for k, v in found.items() if k != "change"}, "aw: kế hoạch đổi, bỏ lượt chạy cuối")
