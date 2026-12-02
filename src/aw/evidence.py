@@ -70,14 +70,15 @@ def run_tests(ctx: Context, root: Path) -> Dict[str, Any]:
     merged: Dict[str, str] = {}
     broken: Optional[str] = None
     for command in _test_commands(ctx):
-        ran = runner.execute(root, command, split_command(command.argv_text), masking)
+        ran = runner.execute(root, command, split_command(command.argv_text), masking, git=ctx.git if root == ctx.git.root else None)
         runs.append(ran.to_dict())
         for name, status in (ran.tests or {}).items():
             merged[name] = max(merged.get(name, "passed"), status, key=_RANK.__getitem__)
         failed = any(s in ("failure", "error") for s in (ran.tests or {}).values())
+        no_tests = ran.tests is not None and not ran.tests  # a report with no test (pytest exits 5): nothing to run yet
         if ran.problem is not None:
             broken = broken or ran.problem
-        elif ran.exit_code != 0 and not failed:
+        elif ran.exit_code != 0 and not failed and not no_tests:
             broken = broken or "lệnh `%s` thoát với mã %s mà không báo test nào hỏng" % (command.argv_text, ran.exit_code)
     if not runs:
         broken = "lời khai không có lệnh `test` nào cho `implement`"
@@ -91,7 +92,7 @@ def ensure_base(ctx: Context) -> Optional[str]:
     key = base_key(ctx)
     found = load(ctx, "test") or {}
     current = found.get("base")
-    if not (isinstance(current, dict) and current.get("key") == key):
+    if not (isinstance(current, dict) and current.get("key") == key and not current.get("broken")):
         if ctx.base is None:
             current = {"key": key, "commit": None, "status": "none", "tests": {}, "broken": False, "problem": None}
         else:

@@ -9,6 +9,8 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 from aw.checks import Context
 from aw.checks.breakdown import TASKS_FILE, _patterns
+from aw.checks.design import DESIGN_FILE
+from aw.checks.require import REQUIREMENTS_FILE
 from aw.declaration import pattern_regex
 from aw.formats.read import Item
 from aw.state import State
@@ -74,9 +76,28 @@ def reset(state: State, changed: Iterable[str]) -> None:
         found.pop(tid, None)
 
 
+def _linked(ctx: Context, item: Item) -> Dict[str, str]:
+    """The digest of each block of the requirements and the design that the task serves or is based on."""
+    refs = [r.strip().strip("`") for key in ("Serves", "Based on") for r in str(item.fields.get(key, "")).split(",")]
+    found: Dict[str, str] = {}
+    for rel in (REQUIREMENTS_FILE, DESIGN_FILE):
+        doc = ctx.parsed(rel).doc
+        if doc is None:
+            continue
+        for ref in refs:
+            block = doc.item(ref) if ref else None
+            if block is not None:
+                found["l:" + ref] = set_digest({"title": block.title, "body": block.body, **{"f:" + k: str(v) for k, v in block.fields.items()}})
+    return found
+
+
 def plan_digests(ctx: Context) -> Dict[str, str]:
-    """task id -> the digest of the task as the plan has it now (its title and fields)."""
-    return {i.id: set_digest({"title": i.title, "body": i.body, **{"f:" + k: str(v) for k, v in i.fields.items()}}) for i in items(ctx)}
+    """task id -> the digest of the task as the plan has it now (its title and fields) and of the blocks of the
+    requirements and the design it serves or rests on (spec SP4b2 §5.3: a block it rests on changed, it is not proved)."""
+    return {
+        i.id: set_digest({"title": i.title, "body": i.body, **{"f:" + k: str(v) for k, v in i.fields.items()}, **_linked(ctx, i)})
+        for i in items(ctx)
+    }
 
 
 def stale(ctx: Context) -> List[str]:

@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4b2: code xong 11 task (Task 11 chạy kịch bản đầu cuối trên `.pyz`; build hai lần cho cùng sha256). Còn: rà cả nhánh bằng reviewer mới, một lượt sửa, rồi **người** thử repo thật theo mục "Kết quả thử repo thật" cuối `docs/plans/SP4b2-implement.md` (Step 6, cùng lần thử SP4b1: D-103.1). Xong thì SP4c (`verify`, `deploy`, `aw import`, `INV-011`, `INV-018` chặn ở `verify`).
+SP4b2: code xong 11 task (Task 11 chạy kịch bản đầu cuối trên `.pyz`; build hai lần cho cùng sha256). Đã rà cả nhánh bằng reviewer mới và sửa một lượt (D-106; suite 1978 đạt, e2e 33 đạt). Còn: **người** thử repo thật theo mục "Kết quả thử repo thật" cuối `docs/plans/SP4b2-implement.md` (Step 6, cùng lần thử SP4b1: D-103.1). Xong thì SP4c (`verify`, `deploy`, `aw import`, `INV-011`, `INV-018` chặn ở `verify`).
 
 SP4b1: code xong, đã rà cả nhánh và sửa cả lỗi nhỏ. Còn: **người** thử repo thật (gộp với lần thử SP4b2).
 

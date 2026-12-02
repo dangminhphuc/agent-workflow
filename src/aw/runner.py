@@ -168,7 +168,20 @@ def execute(
     tests: Optional[Dict[str, str]] = None
     if problem is None and command.report is not None and command.kind == "test":
         tests, problem = _read_reports(root, command.report)
+    if command.report is not None:
+        _drop_reports(root, command.report, git)
     return Ran(list(argv), command.kind, code, tests, problem, output, now())
+
+
+def _drop_reports(root: Path, pattern: str, git: Optional[Git]) -> None:
+    """The report was made by this run and git does not track it: remove it, so that the tree stays as the agent left it."""
+    tracked = is_tracked(git) if git is not None else (lambda _rel: False)
+    for path in _matching(root, pattern):
+        if not tracked(path.relative_to(root).as_posix()):
+            try:
+                path.unlink()
+            except OSError:
+                pass
 
 
 def _read_reports(root: Path, pattern: str) -> Tuple[Optional[Dict[str, str]], Optional[str]]:

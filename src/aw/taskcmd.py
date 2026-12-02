@@ -148,7 +148,8 @@ def done(work: WorkDir) -> str:
     if ran.ok:
         _record_task(fresh, work, tid, found, {"status": DONE, "commit": commit, "change_version": version, "last": None}, "aw: %s xong" % tid)
         return "%s đạt cách chứng minh (%s)" % (tid, commit[:12])
-    _record_task(fresh, work, tid, found, {"status": OPEN, "commit": commit, "last": "proof"}, "aw: %s chưa đạt cách chứng minh" % tid)
+    tries = int(entries(fresh.state).get(tid, {}).get("tries", 0)) + 1  # one more run of the proof: one more try
+    _record_task(fresh, work, tid, found, {"status": OPEN, "commit": commit, "last": "proof", "tries": tries}, "aw: %s chưa đạt cách chứng minh" % tid)
     why = ran.problem or "mã thoát %s" % ran.exit_code
     bad = [n for n, s in (ran.tests or {}).items() if s in ("failure", "error")]
     raise Refused(

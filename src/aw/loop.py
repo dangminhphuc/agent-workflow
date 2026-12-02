@@ -292,7 +292,14 @@ def _findings_text(found: Sequence[Finding]) -> List[str]:
 
 
 def _fix(
-    run: _Run, ctx: Context, stage: str, phase: str, found: List[Finding], warnings: List[str], attempt: Optional[str] = None
+    run: _Run,
+    ctx: Context,
+    stage: str,
+    phase: str,
+    found: List[Finding],
+    warnings: List[str],
+    attempt: Optional[str] = None,
+    how: str = "sửa theo danh sách lỗi, lưu bằng `aw save`, rồi gọi `aw next`",
 ) -> Step:
     """`fix`, counted; `stuck` once a code failed `Failure limit` attempts in a row. `attempt`: what one try
     is when it is not the versions of the files of the stage (a task: its commit and the files it changed)."""
@@ -313,7 +320,7 @@ def _fix(
             "`aw continue` để cho thử tiếp" % (tried, limit)
         )
         return Step(stage, "stuck", items, text, warnings)
-    return Step(stage, "fix", items, "sửa theo danh sách lỗi, lưu bằng `aw save`, rồi gọi `aw next`", warnings)
+    return Step(stage, "fix", items, how, warnings)
 
 
 def _rejection(ctx: Context, stage: str) -> Optional[str]:
@@ -387,7 +394,7 @@ def _work(run: _Run, ctx: Context, stage: str, reasons: List[str]) -> Step:
 def _try_of(ctx: Context, tid: str, paths: Sequence[str]) -> str:
     """One try at a task: the commit it stands at and what is in the files that changed since."""
     entry = ctx.state.other.get("tasks", {}).get(tid, {})
-    parts = {"commit": digest(str(entry.get("commit", "")))}
+    parts = {"commit": digest(str(entry.get("commit", ""))), "tries": digest(str(entry.get("tries", 0)))}
     for rel in paths:
         path = ctx.git.root.joinpath(*rel.split("/"))
         parts[rel] = digest(path.read_bytes().decode("utf-8", "replace")) if path.is_file() else "gone"
@@ -401,7 +408,7 @@ def _dirty_code(ctx: Context) -> List[str]:
 def _base_run(run: _Run, ctx: Context) -> Optional[Step]:
     """The run of the tests at the starting commit, once (made by the machine before the first line of code)."""
     saved = (evidence.load(ctx, "test") or {}).get("base")
-    if isinstance(saved, dict) and saved.get("key") == evidence.base_key(ctx):
+    if isinstance(saved, dict) and saved.get("key") == evidence.base_key(ctx) and not saved.get("broken"):
         return None
     if not run.act:
         return Step(STAGE_IMPLEMENT, "work", [], "chờ lượt chạy test ở điểm xuất phát: agent gọi `aw next`")
@@ -447,8 +454,8 @@ def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
                 if last == "proof"
                 else "file ngoài phần `Code` của %s chưa khai ở `Outside plan`; khai rồi `aw task done`" % open_id
             )
-            attempt = _try_of(ctx, open_id, _dirty_code(ctx))
-            return _fix(run, ctx, stage, PRE, [Finding("task:%s" % open_id, why)], [], attempt)
+            attempt = _try_of(ctx, open_id, [] if last == "proof" else _dirty_code(ctx))
+            return _fix(run, ctx, stage, PRE, [Finding("task:%s" % open_id, why)], [], attempt, "sửa mã rồi `aw task done` (không phải `aw next`)")
         return _work(run, ctx, stage, ["làm task `%s` — %s (`Code`: %s); xong thì `aw task done`" % (open_id, item.title, item.fields.get("Code", ""))])
     dirty = _dirty_code(ctx)
     if dirty:

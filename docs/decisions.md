@@ -1336,3 +1336,21 @@ Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi b
 
 ### Chuyển cho SP6 (từ SP7)
 - **SP6**: tín hiệu bảo mật mặc định khi chạy (H5).
+
+### D-106 — Rà cả nhánh SP4b2: một lượt sửa (2026-12-02)
+
+Reviewer mới (model mạnh nhất) rà `c0a4602..HEAD`: 1 Critical, 9 Important, 4 Minor. Sửa Critical và Important trong một lượt, mỗi lỗi có test đỏ rồi xanh (`tests/engine/test_review_fixes.py`); Minor để lại.
+
+- Tên test trông như secret (id tham số) được thay bằng `<hidden:…>` ổn định ngay khi đọc JUnit; trước đó lượt chạy ở điểm xuất phát không bao giờ lưu được.
+- Báo cáo JUnit do máy tạo ra bị xoá sau khi đọc (không để cây làm việc bẩn); `run_tests` trên cây làm việc truyền `git`.
+- Lượt chạy hỏng ở điểm xuất phát không được giữ; báo cáo rỗng kèm mã thoát khác 0 (pytest mã 5) không phải lượt hỏng.
+- `basetree.sweep` chỉ dọn cây của lượt chạy đã bỏ (dấu `<cây>.alive` cũ quá 2 giờ), không dọn cây lượt khác đang dùng.
+- Bộ đếm lỗi của task đếm lần chạy `Proof` (`tries`), không đếm lần gọi `next`; lời nhắc nói `aw task done`.
+- Dấu vân của task gồm dấu vân khối REQ/DEC nó `Serves` / `Based on`: đổi quyết định thì task về `todo`.
+- Luật repo quá hạn thì giết cả nhóm tiến trình; đọc hết đầu ra, không cắt.
+- `aw approve touched` hiện đủ văn bản (qua `shown_text`), không cắt ở 4000 ký tự.
+- Phụ thuộc không đọc được chỉ chặn khi do thay đổi thêm vào (đã có ở điểm xuất phát thì bỏ qua).
+- Test của một lớp (`tests.test_a.TestX`) thuộc file `tests/test_a.py`.
+
+Để lại (Minor): tên file NFD ở `Outside plan`; `log_since` với repo SHA-256; `repro` khớp tên test mà bỏ phần file; ngoại lệ mất khi dòng dịch chuyển.
+

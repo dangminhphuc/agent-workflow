@@ -853,7 +853,7 @@ def approve_touched(console: Console, work: WorkDir) -> str:
         return "không có phần nào bị đụng chưa có dấu riêng"
     given = 0
     for target, value, text in wanted:
-        console.write("\n===== `%s` (%s)\n%s" % (target, value, packages.shown_text(text) if len(text) < 4000 else text[:4000]))
+        console.write("\n===== `%s` (%s)\n%s" % (target, value, packages.shown_text(text)))
         by = approvals.confirm(console, work.git, "Duyệt riêng `%s`? Gõ yes để duyệt: " % target)
         fresh = build(work)
         found = approvals.record("confirm", target, value, by, after=approvals.newest_at(fresh.records, target))

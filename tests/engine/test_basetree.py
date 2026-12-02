@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import time
 from pathlib import Path
 
 import pytest
@@ -64,6 +66,8 @@ def test_sweep_cleans_what_a_killed_run_left(repo: Git, tmp_path: Path) -> None:
 
     shutil.rmtree(gone)  # the directory of this one was lost
     assert len(other_trees(repo)) == 2
+    old = time.time() - basetree.STALE_AFTER - 60
+    os.utime(left, (old, old))  # the run that made it is long gone
     basetree.sweep(repo)
     assert other_trees(repo) == [] and not left.exists()
 

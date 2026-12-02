@@ -5,13 +5,15 @@ line; never the value of a secret (INV-015)."""
 from __future__ import annotations
 
 import fnmatch
+import os
 import re
 import subprocess
+import threading
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from aw import runner
+from aw import judge, runner
 from aw.checks import Context
 from aw.declaration import find_program, split_command
 from aw.git import Git
@@ -129,6 +131,18 @@ def with_suppression(root: Path, hits: Sequence[Hit], patterns: Sequence[str]) -
     return out
 
 
+def _read_all(stream: Any, box: bytearray) -> None:
+    """Everything the rule prints (a rule's hits are all of its lines: none may be dropped)."""
+    try:
+        while True:
+            chunk = os.read(stream.fileno(), 65536)
+            if not chunk:
+                return
+            box.extend(chunk)
+    except (OSError, ValueError):
+        return
+
+
 def rule_hits(root: Path, name: str, command: str, timeout: float) -> Tuple[List[Hit], Optional[str]]:
     """Run the command of a rule at `root`: its hits (lines `<file>:<line>: <message>`), and why it could not
     run (an exit code other than 0 and 1, a program not found, too long)."""
@@ -143,12 +157,17 @@ def rule_hits(root: Path, name: str, command: str, timeout: float) -> Tuple[List
         proc = runner._spawn(program, argv, root)
     except OSError as e:
         return [], "không chạy được: %s" % (e.strerror or "lỗi")
+    box = bytearray()
+    reader = threading.Thread(target=_read_all, args=(proc.stdout, box), daemon=True)
+    reader.start()
     try:
-        raw, _ = proc.communicate(timeout=timeout)
+        proc.wait(timeout)
     except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.communicate()
+        judge._kill(proc)  # the rule and everything it started
+        judge._reap(proc)
         return [], "chạy quá %g giây" % timeout
+    reader.join(5)
+    raw = bytes(box)
     if proc.returncode not in (0, 1):
         return [], "lệnh thoát với mã %s" % proc.returncode
     hits: List[Hit] = []

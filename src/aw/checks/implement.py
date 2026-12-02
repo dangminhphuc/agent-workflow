@@ -28,7 +28,12 @@ def _dotted(path: str) -> str:
 def _same_class(classname: str, path: str) -> bool:
     """A JUnit `classname` and a file: `tests.test_a` ~ `tests/test_a.py`, `com.x.Foo` ~ `src/test/java/com/x/Foo.java`."""
     wanted = _dotted(path)
-    return bool(classname) and (classname == wanted or wanted.endswith("." + classname) or classname.endswith("." + wanted))
+    return bool(classname) and (
+        classname == wanted
+        or wanted.endswith("." + classname)
+        or classname.endswith("." + wanted)
+        or classname.startswith(wanted + ".")  # a test of a class of the file: `tests.test_a.TestX`
+    )
 
 
 def covers(declared: str, test: str) -> bool:
@@ -329,9 +334,9 @@ def _tree_deps(ctx: Context, commit: Optional[str]) -> Tuple[Dict[str, str], Lis
 def new_deps(ctx: Context) -> Tuple[Dict[str, str], List[str]]:
     """name -> version of the direct dependencies on the change that the starting commit lacks; and what could not be read."""
     head = ctx.git.head("HEAD")
-    now, bad = _tree_deps(ctx, head)
-    before, _ = _tree_deps(ctx, ctx.base)
-    return {n: v for n, v in now.items() if n not in before}, bad
+    now, bad_now = _tree_deps(ctx, head)
+    before, bad_before = _tree_deps(ctx, ctx.base)
+    return {n: v for n, v in now.items() if n not in before}, [b for b in bad_now if b not in bad_before]
 
 
 def _dep_rows(ctx: Context) -> Dict[str, Dict[str, str]]:
@@ -576,9 +581,9 @@ def inv_012(ctx: Context) -> List[Finding]:
     for _, path in ctx.git.changed(ctx.base, head):
         if any(p.fullmatch(path) for p in patterns):
             out.append(Finding(code, "file `%s` là mã production mà việc `chore` không được đụng" % path))
-    before, _ = _tree_deps(ctx, ctx.base)
-    now, bad = _tree_deps(ctx, head)
-    out += [Finding(code, "không đọc được phụ thuộc: %s" % why, CHANGE_FILE) for why in bad]
+    before, bad_before = _tree_deps(ctx, ctx.base)
+    now, bad_now = _tree_deps(ctx, head)
+    out += [Finding(code, "không đọc được phụ thuộc: %s" % why, CHANGE_FILE) for why in bad_now if why not in bad_before]
     declared = {pydeps.canonical(r["Name"].strip("`")): (r["Old"].strip("`").strip(), r["New"].strip("`").strip()) for r in rows(ctx, "Library versions")}
     for name in sorted(n for n in now if n in before and now[n] != before[n]):
         if declared.get(name) != (before[name], now[name]):
