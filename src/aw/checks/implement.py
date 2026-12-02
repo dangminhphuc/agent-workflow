@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import re
+
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
-from aw import evidence, tasks
+from aw import evidence, scan, tasks
 from aw.checks import Context, Finding, need
 from aw.checks.breakdown import TASKS_FILE
 
@@ -132,3 +134,94 @@ def implement_03(ctx: Context) -> List[Finding]:
                 seen.add((tid, path))
                 out.append(Finding(code, "file `%s` đổi ở %s ngoài phần mã của nó mà chưa khai ở `Outside plan`" % (path, tid if owner else "lúc không có task")))
     return out
+
+
+# --- security: CAP-implement-05, 06, 07, 08 ----------------------------------------------------------
+
+_PENDING = "chưa làm, thuộc SP4d"
+
+
+def excused(ctx: Context, item: str) -> bool:
+    """Whether an exception the person confirmed covers `item` (spec SP4b2 §5.6; the exceptions arrive with
+    their own task, until then none does)."""
+    return False
+
+
+def _security(ctx: Context, code: str) -> Tuple[Optional[Dict[str, Any]], List[Finding]]:
+    found = evidence.load(ctx, "security")
+    if found is None or not evidence.security_final(ctx):
+        return None, [Finding(code, "chưa có kết quả quét trên phiên bản hiện tại của thay đổi: agent gọi `aw next`", evidence.SECURITY_FILE)]
+    return found, []
+
+
+def implement_05(ctx: Context) -> List[Finding]:
+    """CAP-implement-05: every group that must run ran; no secret that blocks (a new one, one in a file the change
+    touches) without an exception the person confirmed."""
+    code = "CAP-implement-05"
+    found, problems = _security(ctx, code)
+    if found is None:
+        return problems
+    out: List[Finding] = []
+    for name, state in sorted(found.get("groups", {}).items()):
+        if state == "pending" and name != "reputation":
+            item = "group:%s" % name
+            if not excused(ctx, item):
+                out.append(Finding(code, "nhóm quét `%s` %s (mục `%s`)" % (name, _PENDING, item), evidence.SECURITY_FILE))
+    for hit in found.get("findings", []):
+        if hit.get("group") == "secret" and hit.get("blocking") and not excused(ctx, scan.item_of(hit)):
+            why = "mới" if hit.get("new") else "có sẵn trong file thay đổi đụng tới"
+            out.append(Finding(code, "secret %s ở `%s` dòng %s (%s), mục `%s`" % (why, hit["file"], hit["line"], hit["kind"], scan.item_of(hit)), evidence.SECURITY_FILE))
+    return out
+
+
+def implement_06(ctx: Context) -> List[Finding]:
+    """CAP-implement-06: every machine rule of the repo ran, and none is broken newly (old breaks are recorded)."""
+    code = "CAP-implement-06"
+    found, problems = _security(ctx, code)
+    if found is None:
+        return problems
+    out: List[Finding] = []
+    for broken in found.get("rules", {}).get("broken", []):
+        item = "group:rule:%s" % broken["name"]
+        if not excused(ctx, item):
+            out.append(Finding(code, "luật `%s` không chạy được: %s (mục `%s`)" % (broken["name"], broken["problem"], item), evidence.SECURITY_FILE))
+    for hit in found.get("findings", []):
+        if str(hit.get("group", "")).startswith("rule:") and hit.get("blocking") and not excused(ctx, scan.item_of(hit)):
+            out.append(Finding(code, "vi phạm luật mới ở `%s` dòng %s: %s (mục `%s`)" % (hit["file"], hit["line"], hit["kind"], scan.item_of(hit)), evidence.SECURITY_FILE))
+    return out
+
+
+def implement_07(ctx: Context) -> List[Finding]:
+    """CAP-implement-07: each line the change adds that matches an inline switch has a row of `Suppressions`
+    (Location `code:<file>#L<n>`) with a reason."""
+    code = "CAP-implement-07"
+    if ctx.declaration is None:
+        return [Finding(code, "chưa đọc được lời khai")]
+    head = ctx.git.head("HEAD")
+    if head is None:
+        return []
+    patterns = []
+    for pattern in ctx.declaration.declaration.inline_suppressions():
+        try:
+            patterns.append(re.compile(pattern))
+        except re.error:
+            continue
+    declared = {r["Location"].strip("`"): r["Reason"].strip() for r in rows(ctx, "Suppressions")}
+    out: List[Finding] = []
+    for _, path in ctx.git.changed(ctx.base, head):
+        for number, text in ctx.git.added_lines(ctx.base, head, path):
+            if any(p.search(text) for p in patterns):
+                where = "code:%s#L%d" % (path, number)
+                if not declared.get(where):
+                    out.append(Finding(code, "chỗ tắt tại chỗ ở `%s` dòng %d chưa khai ở `Suppressions` (Location `%s`, kèm lý do)" % (path, number, where), "change.md"))
+    return out
+
+
+def implement_08(ctx: Context) -> List[Finding]:
+    """CAP-implement-08: the dependency reputation check is not done in this slice; a declaration that turns it
+    off says so in the result."""
+    if ctx.declaration is None:
+        return [Finding("CAP-implement-08", "chưa đọc được lời khai")]
+    if ctx.declaration.declaration.reputation() and not excused(ctx, "group:reputation"):
+        return [Finding("CAP-implement-08", "kiểm danh tiếng phụ thuộc %s (mục `group:reputation`)" % _PENDING, evidence.SECURITY_FILE)]
+    return []

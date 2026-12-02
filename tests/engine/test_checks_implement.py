@@ -75,3 +75,80 @@ def test_02_a_broken_run_blocks(repo: Git) -> None:
     assert evidence.ensure_base(ctx) is None
     evidence.run_final_tests(ctx)
     assert "hỏng" in said(implement.implement_02(implement_context(repo, base)))
+
+
+# --- CAP-implement-05, 06, 07, 08 ------------------------------------------------------------------
+
+from .implement_data import SCANS_OFF, TOKEN, scanned  # noqa: E402
+
+
+def secured(git: Git, base: Optional[str], **sections: str) -> Context:
+    """A context after the machine scanned the head against the base."""
+    ctx = scanned(git, base, **sections)
+    evidence.run_final_security(ctx)
+    return scanned(git, base, **sections)
+
+
+def test_05_needs_the_scan(repo: Git) -> None:
+    base = commit_tests(repo, {"t::a": "passed"})
+    assert "chưa có kết quả quét" in said(implement.implement_05(scanned(repo, base)))
+
+
+def test_05_a_new_secret_blocks_and_a_clean_change_passes(repo: Git) -> None:
+    base = commit_tests(repo, {"t::a": "passed"})
+    assert implement.implement_05(secured(repo, base)) == []
+    commit_tests(repo, {"t::a": "passed"}, {"src/leak.py": 'TOKEN = "%s"\n' % TOKEN}, message="rò")
+    found = implement.implement_05(secured(repo, base))
+    assert "src/leak.py" in said(found) and TOKEN not in said(found)
+
+
+def test_05_a_group_of_a_later_slice_blocks_unless_disabled(repo: Git) -> None:
+    base = commit_tests(repo, {"t::a": "passed"})
+    ctx = implement_context(repo, base)  # the declaration turns nothing off
+    evidence.run_final_security(ctx)
+    found = said(implement.implement_05(implement_context(repo, base)))
+    assert "sast" in found and "SP4d" in found and "group:sast" in found
+
+
+def test_05_old_secret_in_an_untouched_file_is_only_recorded(repo: Git) -> None:
+    commit_tests(repo, {"t::a": "passed"}, {"src/old.py": 'TOKEN = "%s"\n' % TOKEN}, message="cũ")
+    base = repo.head("HEAD")
+    commit_tests(repo, {"t::a": "passed"}, {"src/other.py": "x = 1\n"}, message="đổi")
+    assert implement.implement_05(secured(repo, base)) == []
+
+
+def test_06_a_new_rule_violation_blocks_and_an_old_one_is_recorded(repo: Git) -> None:
+    import sys
+
+    rule = "| Name | Rule | Command |\n|---|---|---|\n| layers | không gọi ngược | `%s check.py` |" % sys.executable
+    script = "import pathlib\nfor f in sorted(pathlib.Path('src').glob('*.py')):\n    for n, l in enumerate(f.read_text().splitlines(), 1):\n        if 'BAD' in l:\n            print('%s:%d: gọi ngược' % (f.as_posix(), n))\n"
+    commit_tests(repo, {"t::a": "passed"}, {"check.py": script, "src/old.py": "x = 'BAD'\n"}, message="cũ")
+    base = repo.head("HEAD")
+    assert implement.implement_06(secured(repo, base, Repository_rules=rule)) == []
+    commit_tests(repo, {"t::a": "passed"}, {"src/new.py": "y = 'BAD'\n"}, message="mới")
+    found = implement.implement_06(secured(repo, base, Repository_rules=rule))
+    assert "src/new.py" in said(found) and "src/old.py" not in said(found)
+
+
+def test_06_a_rule_that_cannot_run_blocks(repo: Git) -> None:
+    rule = "| Name | Rule | Command |\n|---|---|---|\n| layers | gì đó | `no-such-program-aw` |"
+    base = commit_tests(repo, {"t::a": "passed"})
+    found = implement.implement_06(secured(repo, base, Repository_rules=rule))
+    assert "layers" in said(found) and "không chạy được" in said(found)
+
+
+def test_07_new_suppression_needs_row(repo: Git) -> None:
+    base = commit_tests(repo, {"t::a": "passed"})
+    commit_tests(repo, {"t::a": "passed"}, {"src/q.py": "a = 1\nb = eval(x)  # nosec\n"}, message="tắt")
+    assert "src/q.py" in said(implement.implement_07(implement_context(repo, base)))
+    row = [["code:src/q.py#L2", "không dùng với dữ liệu ngoài"]]
+    assert implement.implement_07(implement_context(repo, base, change=CHANGE_ROWS(Suppressions=row))) == []
+    blank = [["code:src/q.py#L2", " "]]
+    assert implement.implement_07(implement_context(repo, base, change=CHANGE_ROWS(Suppressions=blank))) != []
+
+
+def test_08_reputation_pending_unless_off(repo: Git) -> None:
+    base = commit_tests(repo, {"t::a": "passed"})
+    assert "SP4d" in said(implement.implement_08(implement_context(repo, base)))
+    assert implement.implement_08(scanned(repo, base)) == []
+    assert SCANS_OFF

@@ -125,3 +125,15 @@ def built_flow(
     flow = Flow(git, monkeypatch, capsys)
     flow.to_breakdown_done(plan)
     return flow
+
+
+SCANS_OFF = (
+    "- Dependency reputation: off — repo không có phụ thuộc\n\n### Disabled groups\n"
+    "| Group | Reason |\n|---|---|\n| sast | chưa có bộ quét |\n| sca | không có phụ thuộc |\n\n### Added groups\nnone"
+)
+TOKEN = "ghp_" + "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bD1fH3jL5"  # a GitHub token by its shape; not a real one
+
+
+def scanned(git: Git, base: Optional[str], **sections: str) -> Context:
+    """A context at `base` whose declaration turns the groups of a later slice off (so `pending` stays out of the way)."""
+    return implement_context(git, base, loaded=declared(Security_scans=SCANS_OFF, **sections))

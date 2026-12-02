@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import aw
-from aw import basetree, runner
+from aw import basetree, runner, scan
 from aw.checks import Context
 from aw.console import Refused
 from aw.declaration import Command, split_command
@@ -130,3 +130,85 @@ def forget_final(ctx: Context) -> None:
     found = load(ctx, "test") or {}
     if "change" in found:
         save(ctx, "test", {k: v for k, v in found.items() if k != "change"}, "aw: kế hoạch đổi, bỏ lượt chạy cuối")
+
+
+RULE_TIMEOUT = 600.0
+
+
+def security_final(ctx: Context) -> bool:
+    """Whether a scan of the head of the work, for its version of the change and by this engine, is saved."""
+    found = load(ctx, "security") or {}
+    return found.get("change_version") == current_version(ctx) and found.get("scanner") == aw.__version__ and current_version(ctx) is not None
+
+
+def _scan_tree(ctx: Context, root: Path) -> Dict[str, Any]:
+    """The hits of the secret scan and of every rule of the repo at `root`, each with its switch in place."""
+    assert ctx.declaration is not None
+    declaration = ctx.declaration.declaration
+    patterns = declaration.inline_suppressions()
+    files = scan.tracked(root)
+    off = "secret" in declaration.disabled_groups()
+    hits = [] if off else scan.with_suppression(root, scan.secrets_in(root, files), patterns)
+    broken: List[Dict[str, str]] = []
+    ran: List[str] = []
+    for name, _, command in declaration.rules():
+        found, problem = scan.rule_hits(root, name, command, RULE_TIMEOUT)
+        if problem is not None:
+            broken.append({"name": name, "problem": problem})
+            continue
+        ran.append(name)
+        hits += scan.with_suppression(root, found, patterns)
+    return {"files": files, "hits": hits, "broken": broken, "ran": ran}
+
+
+def _base_scan(ctx: Context, found: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The scan at the starting commit, reused while its key is the same; None without a starting commit."""
+    if ctx.base is None:
+        return None
+    key = base_key(ctx)
+    saved = found.get("base")
+    if isinstance(saved, dict) and saved.get("key") == key:
+        return {
+            "files": saved["files"],
+            "hits": [scan.Hit.of(h) for h in saved["hits"]],
+            "broken": saved["broken"],
+            "ran": saved["ran"],
+            "key": key,
+        }
+    with basetree.checkout(ctx.git, ctx.base) as tree:
+        made = _scan_tree(ctx, tree)
+    return {**made, "key": key}
+
+
+def run_final_security(ctx: Context) -> None:
+    """The scan at the head of the work against the one at the starting commit, saved in `security.json`."""
+    head = ctx.git.head("HEAD")
+    if head is None or ctx.declaration is None:
+        raise Refused("chưa có commit hay chưa đọc được lời khai để quét")
+    found = load(ctx, "security") or {}
+    base = _base_scan(ctx, found)
+    now = _scan_tree(ctx, ctx.git.root)
+    touched = {p for _, p in ctx.git.changed(ctx.base, head)}
+    trees = [(ctx.git.root, now["files"])]
+    status = scan.groups(ctx, trees + ([(ctx.git.root, base["files"])] if base is not None else []))
+    declaration = ctx.declaration.declaration
+    saved: Dict[str, Any] = {
+        "format": FORMAT,
+        "work": ctx.work.name,
+        "change_version": ctx.git.change_version(head),
+        "scanner": aw.__version__,
+        "groups": status,
+        "disabled": declaration.disabled_groups(),
+        "findings": scan.compare(base["hits"] if base is not None else None, now["hits"], touched),
+        "rules": {"declared": [n for n, _, _ in declaration.rules()], "ran": now["ran"], "broken": now["broken"]},
+        "exceptions": found.get("exceptions", []),
+    }
+    if base is not None:
+        saved["base"] = {
+            "key": base["key"],
+            "files": base["files"],
+            "hits": [h.to_dict() for h in base["hits"]],
+            "broken": base["broken"],
+            "ran": base["ran"],
+        }
+    save(ctx, "security", saved, "aw: ghi kết quả quét trên thay đổi")

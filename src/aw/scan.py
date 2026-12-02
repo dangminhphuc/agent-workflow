@@ -1,0 +1,213 @@
+"""The scan of `implement` (spec SP4b2 §5.5): secrets and the machine rules of the repo, found on two trees
+(the starting commit and the change) and compared. A finding is where it is and what, with the digest of its
+line; never the value of a secret (INV-015)."""
+
+from __future__ import annotations
+
+import fnmatch
+import re
+import subprocess
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+
+from aw import runner
+from aw.checks import Context
+from aw.declaration import find_program, split_command
+from aw.git import Git
+from aw.secrets import scan_secrets
+from aw.text import digest
+
+SECRET = "secret"
+RULE = "rule:"
+_OWN = "docs/aw/"
+_CODE_LINE = re.compile(r"^(.+?):([1-9][0-9]*): (.*)$")
+_MAX_FILE = 4_000_000
+_HIDDEN = "(thông điệp giống secret, không ghi)"
+_IAC_NAMES = ("Dockerfile*", "*.tf", "docker-compose*.y*ml", "*.bicep")
+_PENDING = "chưa làm, thuộc SP4d"
+
+
+@dataclass(frozen=True)
+class Hit:
+    group: str  # `secret` or `rule:<name>`
+    file: str
+    line: int
+    kind: str  # the kind of secret, or the message of the rule
+    line_hash: str
+    suppressed_by: Optional[str] = None  # the pattern that matches the line or the one above
+
+    def key(self) -> Tuple[str, str, str, str]:
+        return (self.group, self.file, self.kind, self.line_hash)
+
+    def item(self) -> str:
+        return item_of(self.to_dict())
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "group": self.group,
+            "file": self.file,
+            "line": self.line,
+            "kind": self.kind,
+            "line_hash": self.line_hash,
+            "suppressed_by": self.suppressed_by,
+        }
+
+    @staticmethod
+    def of(found: Dict[str, Any]) -> "Hit":
+        return Hit(
+            str(found["group"]), str(found["file"]), int(found["line"]), str(found["kind"]), str(found["line_hash"]), found.get("suppressed_by")
+        )
+
+
+def item_of(found: Dict[str, Any]) -> str:
+    """The stable code of a finding that blocks (spec SP4b2 §5.6). Not stored: written like that the scan of
+    the save path would take it for an assignment of a secret."""
+    group = str(found["group"])
+    if group == SECRET:
+        return "secret:%s#L%s:%s" % (found["file"], found["line"], found["kind"])
+    return "rule:%s:%s#L%s" % (group[len(RULE) :], found["file"], found["line"])
+
+
+def tracked(root: Path) -> List[str]:
+    """The files git tracks at `root`, `docs/aw/` left out."""
+    out = Git(root).run("ls-files", "-z", "--full-name")
+    return sorted(p for p in out.split("\0") if p and not p.startswith(_OWN))
+
+
+def _lines_of(root: Path, rel: str) -> Optional[List[str]]:
+    path = root.joinpath(*rel.split("/"))
+    try:
+        if not path.is_file() or path.stat().st_size > _MAX_FILE:
+            return None
+        raw = path.read_bytes()
+    except OSError:
+        return None
+    if b"\0" in raw:
+        return None
+    try:
+        return raw.decode("utf-8").split("\n")
+    except UnicodeDecodeError:
+        return None
+
+
+def secrets_in(root: Path, files: Sequence[str]) -> List[Hit]:
+    """The secrets in the text files among `files` (UTF-8, no NUL), `docs/aw/` left out."""
+    found: List[Hit] = []
+    for rel in files:
+        if rel.startswith(_OWN):
+            continue
+        lines = _lines_of(root, rel)
+        if lines is None:
+            continue
+        for hit in scan_secrets("\n".join(lines)):
+            text = lines[hit.line - 1] if 0 < hit.line <= len(lines) else ""
+            found.append(Hit(SECRET, rel, hit.line, hit.kind, digest(text.rstrip("\r"))))
+    return found
+
+
+def suppressed(lines: Sequence[str], line: int, patterns: Sequence[str]) -> Optional[str]:
+    """The pattern that matches the line `line` (from 1) or the one above it."""
+    for number in (line, line - 1):
+        if 1 <= number <= len(lines):
+            for pattern in patterns:
+                try:
+                    if re.search(pattern, lines[number - 1]):
+                        return pattern
+                except re.error:
+                    continue
+    return None
+
+
+def with_suppression(root: Path, hits: Sequence[Hit], patterns: Sequence[str]) -> List[Hit]:
+    """Each hit with the pattern that switches it off in place, read from the tree at `root`."""
+    cache: Dict[str, List[str]] = {}
+    out: List[Hit] = []
+    for hit in hits:
+        lines = cache.setdefault(hit.file, _lines_of(root, hit.file) or [])
+        out.append(replace(hit, suppressed_by=suppressed(lines, hit.line, patterns)))
+    return out
+
+
+def rule_hits(root: Path, name: str, command: str, timeout: float) -> Tuple[List[Hit], Optional[str]]:
+    """Run the command of a rule at `root`: its hits (lines `<file>:<line>: <message>`), and why it could not
+    run (an exit code other than 0 and 1, a program not found, too long)."""
+    try:
+        argv = split_command(command)
+    except ValueError:
+        return [], "lệnh của luật không đọc được"
+    program = find_program(root, argv[0]) if argv else None
+    if program is None:
+        return [], "không tìm thấy chương trình của luật"
+    try:
+        proc = runner._spawn(program, argv, root)
+    except OSError as e:
+        return [], "không chạy được: %s" % (e.strerror or "lỗi")
+    try:
+        raw, _ = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+        return [], "chạy quá %g giây" % timeout
+    if proc.returncode not in (0, 1):
+        return [], "lệnh thoát với mã %s" % proc.returncode
+    hits: List[Hit] = []
+    for text in raw.decode("utf-8", "replace").splitlines():
+        m = _CODE_LINE.match(text)
+        if m is None:
+            continue
+        rel, line, message = m.group(1), int(m.group(2)), m.group(3).strip()
+        lines = _lines_of(root, rel) or []
+        at = lines[line - 1] if 0 < line <= len(lines) else ""
+        shown = _HIDDEN if scan_secrets(message) else message
+        hits.append(Hit(RULE + name, rel, line, shown, digest(at.rstrip("\r"))))
+    return hits, None
+
+
+def _is_iac(root: Path, rel: str) -> bool:
+    base = rel.rsplit("/", 1)[-1]
+    if any(fnmatch.fnmatch(base, pattern) for pattern in _IAC_NAMES):
+        return True
+    if base.endswith((".yml", ".yaml")):
+        lines = _lines_of(root, rel) or []
+        return any(l.startswith("apiVersion:") for l in lines) and any(l.startswith("kind:") for l in lines)
+    return False
+
+
+def groups(ctx: Context, trees: Sequence[Tuple[Path, Sequence[str]]]) -> Dict[str, str]:
+    """group -> `run`, `disabled`, `pending` (not done in this slice) or `not-applicable`."""
+    assert ctx.declaration is not None
+    declaration = ctx.declaration.declaration
+    off = declaration.disabled_groups()
+    found: Dict[str, str] = {SECRET: "disabled" if SECRET in off else "run"}
+    for name in ("sast", "sca"):
+        found[name] = "disabled" if name in off else "pending"
+    has = any(_is_iac(root, rel) for root, files in trees for rel in files)
+    kinds = {"iac": has, "container": any(r.rsplit("/", 1)[-1].startswith("Dockerfile") for _, files in trees for r in files)}
+    for name, applies in kinds.items():
+        found[name] = "disabled" if name in off else ("pending" if applies else "not-applicable")
+    for name, _, _ in declaration.added_groups():
+        found[name] = "disabled" if name in off else "pending"
+    if declaration.reputation():
+        found["reputation"] = "pending"
+    else:
+        found["reputation"] = "disabled"
+    return found
+
+
+def compare(base: Optional[List[Hit]], change: List[Hit], touched: Set[str]) -> List[Dict[str, Any]]:
+    """Each hit on the change: new (not on the starting commit by file, kind, digest of the line) or not, and
+    whether it blocks (spec SP4b2 §5.5). `base` None: nothing to compare with, every hit is new."""
+    old: Dict[Tuple[str, str, str, str], Hit] = {h.key(): h for h in base or []}
+    out: List[Dict[str, Any]] = []
+    for hit in change:
+        before = old.get(hit.key())
+        new = before is None
+        if hit.group == SECRET:
+            # a switch added with the change never frees a secret; one that was there, on the same line, does
+            freed = before is not None and before.suppressed_by is not None and hit.suppressed_by is not None
+            blocking = new or (hit.file in touched and not freed)
+        else:
+            blocking = new and hit.suppressed_by is None
+        out.append({**hit.to_dict(), "new": new, "blocking": blocking, "suppressed": hit.suppressed_by is not None})
+    return out

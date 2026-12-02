@@ -109,11 +109,15 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-implement-01": Check(("implement",), pre=implement.implement_01),
     "CAP-implement-02": Check(("implement",), pre=implement.implement_02),
     "CAP-implement-03": Check(("implement",), pre=implement.implement_03),
+    "CAP-implement-05": Check(("implement",), pre=implement.implement_05),
+    "CAP-implement-06": Check(("implement",), pre=implement.implement_06),
+    "CAP-implement-07": Check(("implement",), pre=implement.implement_07),
+    "CAP-implement-08": Check(("implement",), pre=implement.implement_08),
     # later stages
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
-            "implement": ( "04", "05", "06", "07", "08", "09", "11", "12", "14"),
+            "implement": ("04", "09", "11", "12", "14"),
             "verify": ("02", "04", "05", "13", "14", "17", "18"),
             "deploy": ("01", "04"),
             "operate": ("01",),
