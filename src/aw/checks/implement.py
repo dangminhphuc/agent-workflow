@@ -7,7 +7,7 @@ import re
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
-from aw import evidence, scan, tasks
+from aw import approvals, evidence, exceptions, scan, tasks
 from aw.checks import Context, Finding, need
 from aw.checks.breakdown import TASKS_FILE
 
@@ -141,10 +141,10 @@ def implement_03(ctx: Context) -> List[Finding]:
 _PENDING = "chưa làm, thuộc SP4d"
 
 
-def excused(ctx: Context, item: str) -> bool:
-    """Whether an exception the person confirmed covers `item` (spec SP4b2 §5.6; the exceptions arrive with
-    their own task, until then none does)."""
-    return False
+def excused(ctx: Context, item: str, key: Optional[str] = None) -> bool:
+    """Whether an item that blocks is not held against the change for now: a person confirmed an exception for
+    exactly this content, or one waits for them (`CAP-implement-13` asks them; the stage cannot end before)."""
+    return exceptions.status(ctx, item, key if key is not None else item)[0] != "none"
 
 
 def _security(ctx: Context, code: str) -> Tuple[Optional[Dict[str, Any]], List[Finding]]:
@@ -168,7 +168,7 @@ def implement_05(ctx: Context) -> List[Finding]:
             if not excused(ctx, item):
                 out.append(Finding(code, "nhóm quét `%s` %s (mục `%s`)" % (name, _PENDING, item), evidence.SECURITY_FILE))
     for hit in found.get("findings", []):
-        if hit.get("group") == "secret" and hit.get("blocking") and not excused(ctx, scan.item_of(hit)):
+        if hit.get("group") == "secret" and hit.get("blocking") and not excused(ctx, scan.item_of(hit), exceptions.key_of(hit)):
             why = "mới" if hit.get("new") else "có sẵn trong file thay đổi đụng tới"
             out.append(Finding(code, "secret %s ở `%s` dòng %s (%s), mục `%s`" % (why, hit["file"], hit["line"], hit["kind"], scan.item_of(hit)), evidence.SECURITY_FILE))
     return out
@@ -186,7 +186,7 @@ def implement_06(ctx: Context) -> List[Finding]:
         if not excused(ctx, item):
             out.append(Finding(code, "luật `%s` không chạy được: %s (mục `%s`)" % (broken["name"], broken["problem"], item), evidence.SECURITY_FILE))
     for hit in found.get("findings", []):
-        if str(hit.get("group", "")).startswith("rule:") and hit.get("blocking") and not excused(ctx, scan.item_of(hit)):
+        if str(hit.get("group", "")).startswith("rule:") and hit.get("blocking") and not excused(ctx, scan.item_of(hit), exceptions.key_of(hit)):
             out.append(Finding(code, "vi phạm luật mới ở `%s` dòng %s: %s (mục `%s`)" % (hit["file"], hit["line"], hit["kind"], scan.item_of(hit)), evidence.SECURITY_FILE))
     return out
 
@@ -225,3 +225,27 @@ def implement_08(ctx: Context) -> List[Finding]:
     if ctx.declaration.declaration.reputation() and not excused(ctx, "group:reputation"):
         return [Finding("CAP-implement-08", "kiểm danh tiếng phụ thuộc %s (mục `group:reputation`)" % _PENDING, evidence.SECURITY_FILE)]
     return []
+
+
+def implement_14(ctx: Context) -> List[Finding]:
+    """CAP-implement-14: every exception that counts has a reason and the mark of a person that still covers
+    exactly the work, the item, the content and the reason."""
+    code = "CAP-implement-14"
+    out: List[Finding] = []
+    for entry in exceptions.listed(ctx):
+        if not entry["reason"].strip():
+            out.append(Finding(code, "`%s` không có lý do" % entry["id"], evidence.SECURITY_FILE))
+            continue
+        mark = approvals.in_force(ctx.records, entry["id"], ("confirm", "reject"))
+        want = exceptions.sign(ctx.work.name, entry["item"], entry["key"], entry["reason"])
+        if mark is not None and mark.kind == "confirm" and mark.digest != want:
+            out.append(Finding(code, "dấu xác nhận của `%s` không còn khớp mục, nội dung và lý do hiện tại" % entry["id"], evidence.SECURITY_FILE))
+    return out
+
+
+def implement_13(ctx: Context) -> List[Finding]:
+    """CAP-implement-13: an exception waits for a person's mark."""
+    return [
+        Finding("CAP-implement-13", "`%s` chờ người: `aw confirm %s` hay `aw reject %s <lý do>`" % (i, i, i))
+        for i in exceptions.pending(ctx)
+    ]

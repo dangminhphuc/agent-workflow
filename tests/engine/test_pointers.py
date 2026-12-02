@@ -49,7 +49,8 @@ def test_item_of_the_work(tmp_path: Path) -> None:
     assert why("REQ-1", tmp_path) is None and why("Q-1", tmp_path) is None
     assert "không có mục `REQ-9`" in (why("REQ-9", tmp_path) or "")
     assert "chưa có `design.md`" in (why("DEC-3", tmp_path) or "")
-    assert "lát SP4b2" in (why("EXC-1", tmp_path) or "")
+    assert "không có trong kết quả quét" in (why("EXC-1", tmp_path) or "")
+    assert "lát SP4c" in (why("FIND-1", tmp_path) or "")
     assert "lát SP4c" in (why("FIND-4", tmp_path) or "")
     assert "không thuộc dạng nào" in (why("PROJ-42", tmp_path) or "")
 

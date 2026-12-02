@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, decisions, judge, loop, packages, redo, runner
+from aw import approvals, checks, decisions, exceptions, judge, loop, packages, redo, runner
 from aw.checks import Context, approval_problem, breakdown, design
 from aw.checks.registry import IMPLEMENTED, SLICE
 from aw.checks.breakdown import TASKS_FILE
@@ -417,6 +417,8 @@ def _record_kept(work: WorkDir, ctx: Context, doc: Doc, decision: str, by: Dict[
 
 def reject(console: Console, work: WorkDir, artifact: str, reason: str) -> str:
     """`aw reject <artifact> <lý do>`: the agent gets `work` with the reason while the artifact stays as rejected."""
+    if exceptions.EXC.fullmatch(artifact):
+        return exceptions.reject(console, work, artifact, reason)
     require_human(console)
     approvals.identity(work.git)
     artifact = _artifact(artifact, REJECTABLE, "từ chối")
@@ -443,8 +445,10 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
         return _confirm_decision(console, work, target)
     if _TASK.fullmatch(target):
         return _confirm_task(console, work, target)
+    if exceptions.EXC.fullmatch(target):
+        return exceptions.confirm(console, work, target)
     raise Refused(
-        "xác nhận được: `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file); phụ thuộc mới, ngoại lệ, lời khai bị đụng thuộc lát SP4b2, SP4c; "
+        "xác nhận được: `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); phụ thuộc mới thuộc lát SP4b2, lời khai bị đụng SP4c; "
         "`%s` không phải đích hợp lệ" % shown(target)
     )
 
@@ -823,3 +827,8 @@ def run_command(work: WorkDir, argv: List[str]) -> Tuple[int, str]:
         "lệnh thoát với mã %s%s" % (ran.exit_code if ran.exit_code is not None else "-", "; " + ran.problem if ran.problem else "")
     )
     return (0 if ran.ok else 1), "\n".join(lines)
+
+
+def exception_add(work: WorkDir, item: str, reason: str) -> str:
+    """`aw exception add <mục> <lý do>`: the agent asks for an exception to an item that blocks."""
+    return exceptions.add(work, item, reason)

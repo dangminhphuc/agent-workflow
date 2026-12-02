@@ -116,10 +116,12 @@ def built_flow(
     capsys: pytest.CaptureFixture[str],
     plan: str,
     job: Optional[str] = None,
+    scans_off: bool = False,
 ) -> Flow:
     git = copy_repo_from(judged_template, tmp_path / "repo")
     agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: none" % (judge_command(), judge_command())
-    write_declaration(git, declaration_text(Agent_commands=agents, Commands=COMMANDS))
+    extra = {"Security_scans": SCANS_OFF} if scans_off else {}
+    write_declaration(git, declaration_text(Agent_commands=agents, Commands=COMMANDS, **extra))
     approve(FakeConsole(["yes"]), git)
     commit_tests(git, {"t::a": "passed"}, {"src/app/__init__.py": "", "src/lib/__init__.py": ""}, message="mã")
     flow = Flow(git, monkeypatch, capsys)
@@ -137,3 +139,19 @@ TOKEN = "ghp_" + "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bD1fH3jL5"  # a GitHub token by its
 def scanned(git: Git, base: Optional[str], **sections: str) -> Context:
     """A context at `base` whose declaration turns the groups of a later slice off (so `pending` stays out of the way)."""
     return implement_context(git, base, loaded=declared(Security_scans=SCANS_OFF, **sections))
+
+
+def settle_later_codes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the checks of `implement` that a later task of SP4b2 brings pass (a checker that finds nothing), so
+    a test of one task is not stopped by the others (the real ones are tested with their own task)."""
+    from aw.checks import registry
+
+    for table in (registry.REGISTRY, registry.HUMAN):
+        for code, entry in list(table.items()):
+            pending = isinstance(entry, registry.Pending) and "-implement-" in code or code in (
+                "INV-006", "INV-008", "INV-010", "INV-012", "INV-018",
+            )
+            if pending and isinstance(entry, registry.Pending):
+                monkeypatch.setitem(table, code, registry.Check(("implement",)))
+            elif code == "INV-009" and isinstance(entry, registry.Check):
+                monkeypatch.setitem(table, code, registry.Check(entry.stages + ("implement",), pre=entry.pre))

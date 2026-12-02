@@ -37,7 +37,7 @@ ITEM_FILES: Dict[str, Optional[str]] = {
     "CMT": None,
     "OPS": None,
 }
-_LATER = {"FIND": "SP4c", "EXC": "SP4b2", "CMT": "SP4c", "OPS": "SP4c"}
+_LATER = {"FIND": "SP4c", "CMT": "SP4c", "OPS": "SP4c"}
 
 
 def shown(value: str) -> str:
@@ -131,6 +131,10 @@ def _item(ref: str, ctx: "Context") -> Optional[str]:
         known = ", ".join("`%s-n`" % p for p in ITEM_FILES)
         return "con trỏ `%s` không thuộc dạng nào: %s, `src:`, `code:`, `test:`, `doc:`, `artifact:`" % (shown(ref), known)
     rel = ITEM_FILES[m.group(1)]
+    if m.group(1) == "EXC":
+        from aw import exceptions
+
+        return None if any(e["id"] == ref for e in exceptions.listed(ctx)) else "`%s` không có trong kết quả quét (%s)" % (ref, "evidence/security.json")
     if rel is None:
         return "mục `%s-n` thuộc artifact chưa đọc được ở lát này (lát %s)" % (m.group(1), _LATER[m.group(1)])
     parsed = ctx.parsed(rel)

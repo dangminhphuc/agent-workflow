@@ -66,6 +66,12 @@ def _parser() -> argparse.ArgumentParser:
     task.add_parser("start", help="mở task kế, hay mở lại một task đã xong (agent)").add_argument("task", nargs="?", metavar="TSK-n")
     task.add_parser("done", help="commit mã của task và chạy cách chứng minh (agent)")
     task.add_parser("record", help="ghi bản kiểm tay của task (chỉ người)").add_argument("task", metavar="TSK-n")
+    exception = commands.add_parser("exception", help="ngoại lệ cho mục đang chặn ở implement").add_subparsers(
+        dest="exception_command", metavar="<việc>", required=True
+    )
+    added = exception.add_parser("add", help="đề nghị ngoại lệ (agent); người xác nhận bằng `aw confirm EXC-n`")
+    added.add_argument("item", metavar="<mục>")
+    added.add_argument("reason", nargs="+", metavar="<lý do>")
     running = commands.add_parser("run", help="chạy một lệnh của dự án trong danh sách của stage (agent)")
     running.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- <lệnh>")
     known = commands.add_parser("knowledge", help="tri thức liên quan tới mấy file")
@@ -238,6 +244,8 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
             said = taskcmd.done(item)
         else:
             said = taskcmd.record(console, item, parsed.task)
+    elif command == "exception":
+        said = commands.exception_add(item, parsed.item, " ".join(parsed.reason))
     elif command == "run":
         code, said = commands.run_command(item, [a for a in parsed.argv if a != "--"] if parsed.argv[:1] == ["--"] else parsed.argv)
         console.write(said)

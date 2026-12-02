@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, judge, redo, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, redo, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import registry
 from aw.checks.breakdown import optional_skips, over, reason_digest
@@ -191,7 +191,7 @@ def waiting(ctx: Context, stage: str) -> List[str]:
     elif stage == "breakdown":
         items = unconfirmed(ctx)
     elif stage == "implement":
-        items = ["aw task record %s" % t for t in tasks_waiting(ctx)]
+        items = ["aw task record %s" % t for t in tasks_waiting(ctx)] + ["aw confirm %s" % e for e in exceptions.pending(ctx)]
     else:
         items = []
     return items + [a for a in approved_outputs(ctx, stage) if approval_problem(ctx, a) is not None]
