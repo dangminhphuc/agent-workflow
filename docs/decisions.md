@@ -1238,6 +1238,12 @@ Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi b
 - Builder check do agent tự đọc (như D-088). Tiếp: plan `docs/plans/SP4b2-implement.md`; duyệt plan sau lần thử repo
   thật của SP4b1 (D-103.1).
 
+### D-105 — Người duyệt plan SP4b2, chọn cách chạy native (2026-12-02)
+- Duyệt `docs/plans/SP4b2-implement.md`; agent tự làm cả 11 task trong một phiên, cuối cùng một agent mới rà cả nhánh.
+  Người đã đổi ý so với D-103.1 (không chờ lần thử repo thật của SP4b1; Step 6 của Task 11 vẫn do người).
+- Chỗ cần người chọn: agent tự nghĩ hai lượt rồi chốt, ghi `Ruling:` vào sổ và báo ở cuối (như D-092). Không áp cho
+  thao tác phá huỷ, merge vào `main`, bước của người ở Task 11.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

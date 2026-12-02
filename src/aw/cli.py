@@ -22,7 +22,7 @@ from .store import WorkDir
 LATER_COMMANDS = {
     "task": "SP4b2",
     "run": "SP4b2",
-    "import": "SP4b2",
+    "import": "SP4c",
     "sync": "SP4c",
     "comment": "SP4c",
 }

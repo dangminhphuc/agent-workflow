@@ -20,7 +20,7 @@ import re
 import shlex
 import subprocess
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Callable, Dict, List, Mapping, Optional, Pattern, Sequence, Set, Tuple
@@ -87,6 +87,10 @@ class Declaration:
     _masking: Tuple[bool, List[str]]
     _patterns: Dict[str, List[str]]  # section -> path patterns
     _suppressions: List[str]
+    _disabled: Dict[str, str] = field(default_factory=dict)  # group -> reason
+    _added: List[Tuple[str, str, str]] = field(default_factory=list)  # name, command, report
+    _reputation: bool = True
+    _rules: List[Tuple[str, str, str]] = field(default_factory=list)  # name, rule, command
 
     def commands(self, stage: str) -> List[Command]:
         return [c for c in self._commands if c.stage == stage]
@@ -122,6 +126,22 @@ class Declaration:
 
     def knowledge_documents(self) -> List[str]:
         return list(self._patterns.get("Knowledge documents", []))
+
+    def disabled_groups(self) -> Dict[str, str]:
+        """The scan groups the declaration turns off, each with its reason; `default` turns none off."""
+        return dict(self._disabled)
+
+    def added_groups(self) -> List[Tuple[str, str, str]]:
+        """The scan groups it adds: (name, command, report)."""
+        return list(self._added)
+
+    def reputation(self) -> bool:
+        """Whether the dependency reputation check is on."""
+        return self._reputation
+
+    def rules(self) -> List[Tuple[str, str, str]]:
+        """The machine rules of the repo: (name, what must hold, command)."""
+        return list(self._rules)
 
     def inline_suppressions(self) -> List[str]:
         """The regular expressions that apply, the default set spelled out."""
@@ -178,6 +198,10 @@ class _Checker:
         self.masking: Tuple[bool, List[str]] = (True, ["default"])
         self.patterns: Dict[str, List[str]] = {}
         self.suppressions: List[str] = list(fmt.INLINE_SUPPRESSIONS)
+        self.disabled: Dict[str, str] = {}
+        self.added: List[Tuple[str, str, str]] = []
+        self.reputation = True
+        self.rule_rows: List[Tuple[str, str, str]] = []
         self.signature_required = False
         self.sections: Dict[str, Tuple[int, List[Block]]] = {}
         current: Optional[str] = None
@@ -470,7 +494,7 @@ class _Checker:
         found, rest = self.fields(name, blocks, ("Dependency reputation",))
         if "Dependency reputation" in found:
             at, value = found["Dependency reputation"]
-            self.switch(at, "Dependency reputation", value, fmt.DEPENDENCY_REPUTATION)
+            self.reputation = self.switch(at, "Dependency reputation", value, fmt.DEPENDENCY_REPUTATION)
         parts: Dict[str, List[Block]] = {}
         current: Optional[List[Block]] = None
         for block in rest:
@@ -492,6 +516,8 @@ class _Checker:
                 if not _BLANK_LEFT.search(row["Group"]) and _unquote(row["Group"]) not in fmt.SCAN_GROUPS:
                     groups = ", ".join("`%s`" % g for g in fmt.SCAN_GROUPS)
                     self.problem(at, "chỉ tắt được nhóm %s" % groups)
+                else:
+                    self.disabled[_unquote(row["Group"])] = row["Reason"]
         if parts.get("Added groups"):
             for at, row in self.table(name, parts["Added groups"], fmt.ADDED_COLUMNS):
                 self.ascii(at, _unquote(row["Name"]))
@@ -499,6 +525,7 @@ class _Checker:
                     self.problem(at, "tên nhóm khai thêm trùng nhóm có sẵn")
                 self.command(at, row["Command"])
                 self.report(at, row["Report"], (".sarif", ".json"), True)
+                self.added.append((_unquote(row["Name"]), _unquote(row["Command"]), _unquote(row["Report"])))
 
     def catalogue(self, name: str, line: int, blocks: List[Block]) -> None:
         if self.word(blocks) == "default":
@@ -509,6 +536,7 @@ class _Checker:
         for at, row in self.table(name, blocks, fmt.RULE_COLUMNS):
             self.ascii(at, _unquote(row["Name"]))
             self.command(at, row["Command"])
+            self.rule_rows.append((_unquote(row["Name"]), row["Rule"], _unquote(row["Command"])))
 
     def conventions(self, name: str, line: int, blocks: List[Block]) -> None:
         """Free text."""
@@ -622,6 +650,10 @@ def parse_declaration(text: str) -> Tuple[Optional[Declaration], List[Problem]]:
             checker.masking,
             checker.patterns,
             checker.suppressions,
+            checker.disabled,
+            checker.added,
+            checker.reputation,
+            checker.rule_rows,
         ),
         [],
     )

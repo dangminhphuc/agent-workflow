@@ -131,6 +131,29 @@ TASK_PLAN = """# Task plan
 Đếm số lần đăng nhập sai và khoá ở lần thứ năm.
 """
 
+CHANGE_TABLES = (
+    ("Outside plan", ("File", "Task", "Reason")),
+    ("Modified tests", ("Test", "Action", "Reason")),
+    ("Suppressions", ("Location", "Reason")),
+    ("New dependencies", ("Name", "Version", "Decision or reason")),
+    ("Library versions", ("Name", "Old", "New")),
+    ("Knowledge", ("Item", "Document")),
+    ("Tests", ("Requirement", "Test")),
+)
+
+
+def CHANGE_ROWS(**rows: List[List[str]]) -> str:  # noqa: N802
+    """A `change.md`; a keyword (`Outside_plan`…) gives the rows of that table, the others have none."""
+    out = ["# Change", ""]
+    for name, columns in CHANGE_TABLES:
+        out += ["## " + name, "", "| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
+        out += ["| " + " | ".join(row) + " |" for row in rows.get(name.replace(" ", "_"), [])]
+        out.append("")
+    return "\n".join(out)
+
+
+CHANGE = CHANGE_ROWS()
+
 VALID: Dict[str, str] = {
     "work-item.md": WORK_ITEM,
     "sources/1.md": SOURCE_1,

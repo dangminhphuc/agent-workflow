@@ -876,3 +876,21 @@ def test_find_program_ignores_the_current_directory_and_relative_path(
     monkeypatch.setenv("PATH", os.pathsep.join([".", "rel", str(good_dir)]))
     assert declaration.find_program(root, name) == str(good_dir / name)
     assert declaration.find_program(root, "./" + name) == os.path.join(str(root), "./" + name)
+
+
+def test_scan_and_rule_accessors_of_spec_sp4b2() -> None:
+    plain = good(declaration_text())
+    assert plain.disabled_groups() == {} and plain.added_groups() == [] and plain.reputation() is True
+    assert plain.rules() == []
+    found = good(
+        declaration_text(
+            Security_scans="- Dependency reputation: off — repo không có phụ thuộc\n\n### Disabled groups\n"
+            "| Group | Reason |\n|---|---|\n| sast | chưa có công cụ |\n| `container` | không có |\n\n### Added groups\n"
+            "| Name | Command | Report |\n|---|---|---|\n| license | `lic scan` | `.aw/lic.sarif` |",
+            Repository_rules="| Name | Rule | Command |\n|---|---|---|\n| layers | không gọi ngược | `check-layers` |",
+        )
+    )
+    assert found.disabled_groups() == {"sast": "chưa có công cụ", "container": "không có"}
+    assert found.added_groups() == [("license", "lic scan", ".aw/lic.sarif")]
+    assert found.reputation() is False
+    assert found.rules() == [("layers", "không gọi ngược", "check-layers")]

@@ -755,3 +755,46 @@ def test_worktrees_lists_paths_and_branches(repo: Git, tmp_path: Path) -> None:
     path = tmp_path / "việc một"
     repo.add_worktree(path, "aw/x", "HEAD")
     assert repo.worktrees() == [(repo.root.resolve(), "main"), (path.resolve(), "aw/x")]
+
+
+# --- SP4b2: the version of a change, what changed between two commits ------------------------------
+
+
+def commit_files(git: Git, files: Dict[str, bytes], message: str = "c") -> str:
+    for path, data in files.items():
+        put(git, path, data)
+    return git.commit(sorted(files), message)
+
+
+def test_change_version_ignores_docs_aw(repo: Git) -> None:
+    first = commit_files(repo, {"src/a.py": b"a\n"})
+    version = repo.change_version(first)
+    second = commit_files(repo, {"docs/aw/x/state.json": b"{}\n"})
+    assert repo.change_version(second) == version
+    third = commit_files(repo, {"src/a.py": b"b\n"})
+    assert repo.change_version(third) != version
+    assert version.startswith("sha256:") and len(version) == len("sha256:") + 64
+
+
+def test_changed_lists_add_modify_delete_with_odd_names(repo: Git) -> None:
+    base = commit_files(repo, {"src/old.py": b"x\n", "src/gone.py": b"y\n"})
+    (repo.root / "src/gone.py").unlink()
+    put(repo, "src/old.py", b"z\n")
+    put(repo, "src/b c.py", b"1\n")
+    put(repo, "src/ủa.py", b"2\n")
+    put(repo, "docs/aw/w/state.json", b"{}\n")
+    head = repo.commit(["src/gone.py", "src/old.py", "src/b c.py", "src/ủa.py", "docs/aw/w/state.json"], "d")
+    assert sorted(repo.changed(base, head)) == sorted(
+        [("D", "src/gone.py"), ("M", "src/old.py"), ("A", "src/b c.py"), ("A", "src/ủa.py")]
+    )
+    # no base: every file is an addition (the engine's own directory left out)
+    everything = dict((p, s) for s, p in repo.changed(None, head))
+    assert everything["src/old.py"] == "A" and "docs/aw/w/state.json" not in everything
+
+
+def test_added_lines_numbers_on_the_new_side(repo: Git) -> None:
+    base = commit_files(repo, {"src/a.py": b"one\ntwo\nthree\n"})
+    head = commit_files(repo, {"src/a.py": b"one\nTWO\nthree\nfour\n"})
+    assert repo.added_lines(base, head, "src/a.py") == [(2, "TWO"), (4, "four")]
+    assert repo.added_lines(None, head, "src/a.py") == [(1, "one"), (2, "TWO"), (3, "three"), (4, "four")]
+    assert repo.added_lines(base, head, "src/missing.py") == []

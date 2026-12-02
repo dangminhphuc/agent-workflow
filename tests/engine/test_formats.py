@@ -7,13 +7,15 @@ from typing import Dict, List, Optional
 
 import pytest
 
-from aw.formats import DESIGN, OPEN_QUESTIONS, REQUIREMENTS, SOURCE, TASK_PLAN, WORK_ITEM, spec_for
+from aw.formats import CHANGE, DESIGN, OPEN_QUESTIONS, REQUIREMENTS, SOURCE, TASK_PLAN, WORK_ITEM, spec_for
 from aw.formats.read import Problem, parse, render
 from aw.formats.scaffold import skeleton
 from aw.formats.schema import FileSpec
 from aw.secrets import scan_secrets
 from aw.text import digest, normalise_str
 
+from .checks_data import CHANGE as CHANGE_TEXT
+from .checks_data import CHANGE_ROWS
 from .checks_data import DESIGN as DESIGN_TEXT
 from .checks_data import TASK_PLAN as TASK_PLAN_TEXT
 
@@ -372,7 +374,7 @@ def test_spec_for_paths() -> None:
     assert spec_for("open-questions.md") is OPEN_QUESTIONS
     assert spec_for("sources/x.md") is None
     assert spec_for("design.md") is DESIGN and spec_for("task-plan.md") is TASK_PLAN
-    assert spec_for("change.md") is None
+    assert spec_for("change.md") is CHANGE
 
 
 def test_digest_of_part_is_of_its_text() -> None:
@@ -611,3 +613,17 @@ def test_design_and_task_plan_skeletons_report_only_their_blanks() -> None:
         assert problems and all("TODO" in p.message for p in problems), problems
     assert "### Option A" in skeleton(DESIGN) and "Critique" not in skeleton(DESIGN)
     assert "- Durable: no" in skeleton(DESIGN)
+
+
+def test_change_reads_and_renders() -> None:
+    assert spec_for("change.md") is CHANGE
+    doc, problems = parse(CHANGE, CHANGE_TEXT, "change.md")
+    assert problems == [] and render(doc) == normalise_str(CHANGE_TEXT)
+    text = CHANGE_ROWS(Outside_plan=[["src/b c.py", "TSK-1", "cấu hình"]], Tests=[["REQ-1", "test:tests/t.py::test_a"]])
+    doc, problems = parse(CHANGE, text, "change.md")
+    assert problems == [] and doc.tables["Outside plan"] == [{"File": "src/b c.py", "Task": "TSK-1", "Reason": "cấu hình"}]
+
+
+def test_change_wrong_columns_are_reported() -> None:
+    _, problems = parse(CHANGE, CHANGE_TEXT.replace("| File | Task | Reason |", "| File | Reason |"), "change.md")
+    assert any("Outside plan" in p.message for p in problems)

@@ -21,6 +21,8 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import List, Optional, Sequence, Tuple
 
+from aw.text import digest
+
 # inherited from a hook or a shell, these would point git away from `root`, change how it reads
 # paths, or make `git config` read one other file
 _DROPPED = (
@@ -49,6 +51,12 @@ _FALSE_VARIABLE = "AW_GIT_FALSE"
 _OBJECT_ID = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 _PSEUDO_REF = re.compile(r"@|[A-Z_]*HEAD")
 _REF_SUFFIX = re.compile(r"[~^:]")
+_HUNK = re.compile(r"@@ -[0-9]+(?:,[0-9]+)? \+([0-9]+)(?:,[0-9]+)? @@")
+
+
+def _own(path: str) -> bool:
+    """A file of the engine's own records, not part of a change."""
+    return path.startswith("docs/aw/")
 
 
 class GitError(Exception):
@@ -211,6 +219,43 @@ class Git:
             return []
         only = ["--", *_literal([prefix])] if prefix else []
         return sorted(self._names("ls-tree", "-r", "-z", "--name-only", "--full-tree", commit, *only))
+
+    def change_version(self, commit: str) -> str:
+        """The version of the change at `commit` (spec SP4b2 §5.1): a digest of its tree without `docs/aw/`,
+        so that saving an artifact or a mark does not change it."""
+        entries = [e for e in self._names("ls-tree", "-r", "-z", "--full-tree", commit) if not _own(e.split("\t", 1)[1])]
+        return digest("".join(e + "\n" for e in sorted(entries)))
+
+    def changed(self, base: Optional[str], commit: str) -> List[Tuple[str, str]]:
+        """`(A|M|D, path)` for each file that `commit` changed from `base`, `docs/aw/` left out; every file
+        of `commit` is an `A` when there is no base. A rename counts as a deletion and an addition."""
+        if base is None:
+            return [("A", p) for p in self.ls(commit, "") if not _own(p)]
+        fields = self._names("diff", "--name-status", "-z", "--no-renames", base, commit)
+        return [(fields[i], fields[i + 1]) for i in range(0, len(fields) - 1, 2) if not _own(fields[i + 1])]
+
+    def added_lines(self, base: Optional[str], commit: str, path: str) -> List[Tuple[int, str]]:
+        """The lines `commit` adds to `path` over `base`: (line number in `commit`, text); all of them
+        without a base. A file that is binary or missing has none."""
+        if base is None:
+            raw = self.show(commit, path)
+            if raw is None:
+                return []
+            lines = raw.decode("utf-8", "surrogateescape").split("\n")
+            if lines and lines[-1] == "":
+                lines.pop()
+            return list(enumerate(lines, 1))
+        out = self.run("diff", "-U0", "--no-renames", "--no-color", base, commit, "--", *_literal([path]))
+        found: List[Tuple[int, str]] = []
+        number = 0
+        for line in out.split("\n"):
+            m = _HUNK.match(line)
+            if m:
+                number = int(m.group(1))
+            elif number and line.startswith("+"):
+                found.append((number, line[1:]))
+                number += 1
+        return found
 
     def branches(self, pattern: str) -> List[str]:
         """Local branches matching `pattern` (such as `aw/*`), without `refs/heads/`."""
