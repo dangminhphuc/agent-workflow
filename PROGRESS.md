@@ -22,7 +22,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP4 | Runtime engine                   | brainstorm   | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b1 | ↳ `design`, `breakdown`        | đang làm | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
-| SP4b2 | ↳ `implement`                  | chưa bắt đầu | —    | —    |
+| SP4b2 | ↳ `implement`                  | spec chờ duyệt | `docs/specs/SP4b2-implement.md` | —    |
 | SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |

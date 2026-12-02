@@ -1214,6 +1214,24 @@ Người đọc lại.
 - Lựa chọn người đã ghi còn hiệu lực mà file ghi khác: gói bảo ghi lại đúng nó thay cho đặt `Chosen: none`.
 - `aw next` in “Báo sớm” cả ở bước chờ người, trước đó chỉ ở bước `work`, `fix`.
 
+### D-103 — Người chọn: mười ba điểm của SP4b2 (2026-12-02)
+Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi brainstorm.
+1. Viết spec SP4b2 ngay; plan chỉ duyệt sau khi người chạy xong lần thử repo thật của SP4b1. Cái giá: plan chờ người.
+2. Một lát, một spec, một plan. Loại: chia 4b2a/4b2b (4b2a không đưa được việc nào qua hết `implement`).
+3. Làm `INV-008`, `009`, `010`, `012` ở lát này; `INV-011` sang 4c cùng lệnh `performance`. Cái giá: việc `perf` bị
+   chặn ở `implement` tới 4c.
+4. Kiểm tay chỉ người ghi, qua `aw` ở terminal thật. Cái giá: chưa có đường cho “agent khác”.
+5. Test và quét trên điểm xuất phát chạy trong worktree tạm; dùng lại khi điểm xuất phát, lời khai, engine không đổi.
+6. `task done` commit cả cây làm việc; file đổi khi không có task mở phải khai ở `Outside plan`.
+7. `Proof` đạt: mã thoát 0; dòng `Kind: test` còn phải có báo cáo JUnit không test nào lỗi.
+8. Ngoại lệ: agent `aw exception add`, người `aw confirm EXC-n`; dấu phủ mục, lý do, vân tay mã tại chỗ. Secret khớp
+   theo vị trí và băm, không ghi giá trị.
+9. Phụ thuộc mới: chỉ file khai của Python; làm `CAP-implement-09`, `10`, `11`; ghim băm thuộc kiểm danh tiếng (4d).
+10. IaC, container: “chưa làm, 4d”, chặn khi repo có loại mã đó; lời khai tắt được.
+11. `aw import` chuyển sang 4c.
+12. `INV-018`: cảnh báo ở `implement` và lệnh duyệt riêng phần bị đụng; phần chặn ở `verify` thuộc 4c.
+13. Repo thật: đi tiếp việc đã dừng ở `breakdown` tới hết `implement`, test bằng `pytest --junitxml`.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
