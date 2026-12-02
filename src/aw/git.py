@@ -331,6 +331,29 @@ class Git:
                     self._delete_branch(branch, made_at)
             raise
 
+    def add_detached_worktree(self, path: Path, commit: str) -> None:
+        """A worktree at `path` (an empty directory or none) with `commit` checked out, on no branch."""
+        found = self.head(commit)
+        if found is None:
+            raise GitError("không tạo được worktree: không có commit nào ở `%s`" % commit)
+        self._checked(("worktree", "add", "--quiet", "--detach", "--no-checkout", "--", str(path), found))
+        try:
+            # filled from inside, as `add_worktree` does
+            Git(path).run("reset", "--hard", "--quiet", "--no-recurse-submodules")
+        except BaseException:
+            self.remove_worktree(path)
+            raise
+
+    def remove_worktree(self, path: Path) -> None:
+        """Remove the worktree at `path` (best effort)."""
+        with suppress(GitError):
+            self._checked(("worktree", "remove", "--force", "--", str(path)))
+
+    def prune_worktrees(self) -> None:
+        """Forget the worktrees whose directory is gone (best effort)."""
+        with suppress(GitError):
+            self._checked(("worktree", "prune"))
+
     def drop_worktree(self, path: Path, branch: str, made_at: str) -> None:
         """Undo `add_worktree`, best effort: remove the worktree, then the branch if it is still at `made_at`."""
         with suppress(GitError):
