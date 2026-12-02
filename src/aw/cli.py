@@ -21,7 +21,6 @@ from .store import WorkDir
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
     "task": "SP4b2",
-    "run": "SP4b2",
     "import": "SP4c",
     "sync": "SP4c",
     "comment": "SP4c",
@@ -64,6 +63,8 @@ def _parser() -> argparse.ArgumentParser:
     added = again.add_subparsers(dest="redo_command", metavar="<việc>", required=True).add_parser("add", help="thêm mục")
     added.add_argument("id", metavar="<mã>")
     added.add_argument("reason", nargs="+", metavar="<lý do>")
+    running = commands.add_parser("run", help="chạy một lệnh của dự án trong danh sách của stage (agent)")
+    running.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- <lệnh>")
     known = commands.add_parser("knowledge", help="tri thức liên quan tới mấy file")
     known.add_argument("paths", nargs="+", metavar="<đường dẫn>", help="file hay mẫu đường dẫn")
     answer = commands.add_parser("answer", help="trả lời một câu hỏi (chỉ người)")
@@ -227,6 +228,10 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
         said = commands.confirm(console, item, parsed.target)
     elif command == "reject":
         said = commands.reject(console, item, parsed.target, " ".join(parsed.reason))
+    elif command == "run":
+        code, said = commands.run_command(item, [a for a in parsed.argv if a != "--"] if parsed.argv[:1] == ["--"] else parsed.argv)
+        console.write(said)
+        return code
     elif command == "redo":
         said = commands.redo_add(item, parsed.id, " ".join(parsed.reason))
     elif command == "reopen":

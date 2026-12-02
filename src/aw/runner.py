@@ -1,0 +1,202 @@
+"""Run the commands of the project (spec SP4b2 §5.2–5.4, SP3b §5.9).
+
+A command is one declared line of `Commands`; it runs without a shell, at the root of the tree under
+examination, with nothing on its input. What is kept of what it printed has no line that looks like a
+secret and no personal data the declaration masks (INV-015).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import threading
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from aw import judge, junit
+from aw.console import Refused
+from aw.declaration import Command, _matching, find_program, is_tracked, split_command
+from aw.git import Git
+from aw.secrets import mask_pii, scan_secrets
+from aw.store import WorkDir
+
+RUN_TIMEOUT = 1800.0  # seconds, for one command of the project (plan SP4b2, chỗ tự đặt 1)
+TAIL = 4000  # characters of output kept: the end of it
+_KEEP_BYTES = 1 << 18
+COMMANDS_FILE = "evidence/commands.json"
+FORMAT = 1
+
+
+@dataclass(frozen=True)
+class Ran:
+    """One run: `exit_code` None when it did not end by itself; `tests` the statuses of the report of a
+    `test` command; `problem` why the run cannot count (no report, too slow, no program)."""
+
+    argv: List[str]
+    kind: str
+    exit_code: Optional[int]
+    tests: Optional[Dict[str, str]]
+    problem: Optional[str]
+    output: str
+    at: str
+
+    @property
+    def ok(self) -> bool:
+        if self.problem is not None or self.exit_code != 0:
+            return False
+        return self.tests is None or not any(s in ("failure", "error") for s in self.tests.values())
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "argv": self.argv,
+            "kind": self.kind,
+            "exit_code": self.exit_code,
+            "tests": self.tests,
+            "problem": self.problem,
+            "output": self.output,
+            "at": self.at,
+        }
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def match(commands: Sequence[Command], argv: Sequence[str]) -> Optional[Command]:
+    """The declared line `argv` is: equal to it, or, for a line ending in ` *`, starting with it."""
+    for command in commands:
+        try:
+            declared = split_command(command.argv_text)
+        except ValueError:
+            continue
+        if list(argv) == declared:
+            return command
+        if command.argv_text.endswith(" *") and len(argv) >= len(declared) and list(argv[: len(declared)]) == declared:
+            return command
+    return None
+
+
+def _spawn(program: str, argv: Sequence[str], root: Path) -> "subprocess.Popen[bytes]":
+    args = [program, *argv[1:]]
+    if sys.platform == "win32":
+        return subprocess.Popen(
+            args,
+            cwd=str(root),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+        )
+    return subprocess.Popen(
+        args,
+        cwd=str(root),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
+
+
+def _keep_end(stream: Any, box: bytearray) -> None:
+    try:
+        while True:
+            chunk = os.read(stream.fileno(), 65536)
+            if not chunk:
+                return
+            box.extend(chunk)
+            if len(box) > _KEEP_BYTES:
+                del box[: len(box) - _KEEP_BYTES]
+    except (OSError, ValueError):
+        return
+
+
+def _shown(raw: bytes, masking: Tuple[bool, List[str]]) -> str:
+    """The end of the output, with no line that looks like a secret, personal data masked."""
+    lines = raw.decode("utf-8", "replace").split("\n")
+    kept = [line for line in lines if not scan_secrets(line)]
+    text = mask_pii("\n".join(kept), masking[1], masking[0])
+    return text[-TAIL:]
+
+
+def _failed(argv: Sequence[str], kind: str, problem: str) -> Ran:
+    return Ran(list(argv), kind, None, None, problem, "", now())
+
+
+def execute(
+    root: Path,
+    command: Command,
+    argv: Sequence[str],
+    masking: Tuple[bool, List[str]],
+    timeout: float = RUN_TIMEOUT,
+    git: Optional[Git] = None,
+) -> Ran:
+    """Run `argv` (matched to `command`) at `root`. An old report that git does not track is removed first;
+    one that it tracks stops the run. A `test` command must leave a JUnit report."""
+    program = find_program(root, argv[0]) if argv else None
+    if program is None:
+        return _failed(argv, command.kind, "không tìm thấy chương trình của lệnh")
+    if command.report is not None:
+        old = _matching(root, command.report)
+        tracked = is_tracked(git) if git is not None else (lambda _rel: False)
+        if any(tracked(p.relative_to(root).as_posix()) for p in old):
+            return _failed(argv, command.kind, "`Report` khớp một file git đang theo dõi; máy không xoá nó")
+        for path in old:
+            try:
+                path.unlink()
+            except OSError as e:
+                return _failed(argv, command.kind, "không xoá được báo cáo cũ: %s" % (e.strerror or "lỗi"))
+    try:
+        proc = _spawn(program, argv, root)
+    except OSError as e:
+        return _failed(argv, command.kind, "không chạy được: %s" % (e.strerror or "lỗi"))
+    box = bytearray()
+    reader = threading.Thread(target=_keep_end, args=(proc.stdout, box), daemon=True)
+    reader.start()
+    try:
+        code: Optional[int] = proc.wait(timeout)
+        problem = None
+    except subprocess.TimeoutExpired:
+        judge._kill(proc)
+        judge._reap(proc)
+        code, problem = None, "chạy quá %g giây" % timeout
+    reader.join(5)
+    output = _shown(bytes(box), masking)
+    tests: Optional[Dict[str, str]] = None
+    if problem is None and command.report is not None and command.kind == "test":
+        tests, problem = _read_reports(root, command.report)
+    return Ran(list(argv), command.kind, code, tests, problem, output, now())
+
+
+def _read_reports(root: Path, pattern: str) -> Tuple[Optional[Dict[str, str]], Optional[str]]:
+    files = _matching(root, pattern)
+    if not files:
+        return None, "lệnh chạy xong mà không ghi báo cáo nào ở `Report`"
+    rank = {"passed": 0, "skipped": 1, "failure": 2, "error": 3}
+    merged: Dict[str, str] = {}
+    for path in files:
+        try:
+            for name, status in junit.read(path).items():
+                merged[name] = max(merged.get(name, "passed"), status, key=rank.__getitem__)
+        except junit.JunitError as e:
+            return None, str(e)
+    return merged, None
+
+
+def log(work: WorkDir, stage: str, ran: Ran) -> None:
+    """Append the run to `evidence/commands.json`; the output stays out of it (INV-017: what ran, when)."""
+    from aw import store
+
+    try:
+        saved = json.loads(work.read(COMMANDS_FILE) or "")
+        runs = list(saved["runs"]) if isinstance(saved, dict) else []
+    except (ValueError, KeyError):
+        runs = []
+    runs.append({"stage": stage, "argv": ran.argv, "exit_code": ran.exit_code, "at": ran.at})
+    saved = {"format": FORMAT, "work": work.name, "runs": runs}
+    result = store.save_json(work, COMMANDS_FILE, saved, "aw: ghi lệnh đã chạy ở %s" % stage)
+    if not result.ok:
+        raise Refused("; ".join(result.messages()))

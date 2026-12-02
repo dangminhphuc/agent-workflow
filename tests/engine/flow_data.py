@@ -166,3 +166,17 @@ class Flow:
         assert (step["stage"], step["step"]) == ("breakdown", "work"), step
         self.draft("task-plan.md", plan)
         self.ok("save", "task-plan.md")
+
+    def to_design_done(self) -> None:
+        self.to_require_done()
+        self.to_design_saved()
+        step = self.next()
+        assert (step["stage"], step["step"]) == ("design", "human"), step
+        self.ok("approve", "design", answers=["yes", "yes"])
+
+    def to_breakdown_done(self, plan: str = TASK_PLAN) -> None:
+        """Through `breakdown`; what `next` then says is up to the slice (`implement` is the next stage)."""
+        self.to_design_done()
+        self.to_breakdown_saved(plan)
+        code, out = self.run("next")  # runs the judge of the stage; nothing is left for a person
+        assert code == 1 and "implement" in out, out

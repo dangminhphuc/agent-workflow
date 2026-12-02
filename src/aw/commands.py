@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, decisions, judge, loop, packages, redo
+from aw import approvals, checks, decisions, judge, loop, packages, redo, runner
 from aw.checks import Context, approval_problem, breakdown, design
 from aw.checks.registry import IMPLEMENTED, SLICE
 from aw.checks.breakdown import TASKS_FILE
@@ -800,3 +800,24 @@ def continue_(console: Console, work: WorkDir) -> str:
     loop.reset_failures(ctx)
     return "đã đặt lại bộ đếm lỗi; agent gọi `aw next`"
 
+
+def run_command(work: WorkDir, argv: List[str]) -> Tuple[int, str]:
+    """`aw run -- <command>`: a line of `Commands` for the stage being worked on, run and logged
+    (spec SP4b2 §5.2). Anything else is refused. Returns (exit code, what to print)."""
+    stage = loop.current_stage(factory(work))
+    if stage != "implement":
+        raise Refused("`aw run` chạy lệnh của dự án ở stage `implement`; việc đang ở `%s`" % stage)
+    ctx = build(work)
+    if ctx.declaration is None:
+        raise Refused(ctx.problems.get("declaration") or "chưa đọc được lời khai")
+    declared = ctx.declaration.approved_or_raise()
+    command = runner.match(declared.commands(stage), argv) if argv else None
+    if command is None:
+        raise Refused("lệnh ngoài danh sách của stage `%s` trong lời khai; chỉ chạy được lệnh đã khai" % stage)
+    ran = runner.execute(work.git.root, command, argv, declared.masking(), git=work.git)
+    runner.log(work, stage, ran)
+    lines = [ran.output.rstrip()] if ran.output.strip() else []
+    lines.append(
+        "lệnh thoát với mã %s%s" % (ran.exit_code if ran.exit_code is not None else "-", "; " + ran.problem if ran.problem else "")
+    )
+    return (0 if ran.ok else 1), "\n".join(lines)

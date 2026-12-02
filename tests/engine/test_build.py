@@ -141,7 +141,6 @@ def test_build_unwritable_out(tmp_path: Path) -> None:
     "command, slice_",
     [
         ("task", "SP4b2"),
-        ("run", "SP4b2"),
         ("import", "SP4c"),
         ("sync", "SP4c"),
         ("comment", "SP4c"),
@@ -153,7 +152,7 @@ def test_later_command_is_refused(command: str, slice_: str, capsys: pytest.Capt
 
 
 def test_later_command_is_refused_with_any_arguments(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["run", "--", "pytest", "-q"]) == 1
+    assert main(["task", "--", "pytest", "-q"]) == 1
     assert "SP4b2" in capsys.readouterr().err
 
 
