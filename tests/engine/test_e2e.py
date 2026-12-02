@@ -27,6 +27,7 @@ from aw.git import Git
 
 from .checks_data import DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN
 from .conftest import copy_repo_from, declaration_text, judge_command, write_declaration
+from .implement_data import SCANS_OFF
 from .flow_data import SOURCE_TEXT, fill_item
 
 HERE = Path(__file__).resolve().parent
@@ -113,25 +114,90 @@ def pyz(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return out
 
 
+RUNNER = '''"""Runs the `unittest` tests of `tests/` and writes a JUnit report to the path given (standard library only)."""
+import io
+import os
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+
+sys.dont_write_bytecode = True
+
+suite = ET.Element("testsuite")
+
+
+class Result(unittest.TextTestResult):
+    def _case(self, test, tag=None):
+        case = ET.SubElement(suite, "testcase", classname=type(test).__module__, name=test._testMethodName)
+        if tag:
+            ET.SubElement(case, tag)
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self._case(test)
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self._case(test, "failure")
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self._case(test, "error")
+
+
+loaded = unittest.defaultTestLoader.discover("tests")
+result = unittest.TextTestRunner(resultclass=Result, stream=io.StringIO()).run(loaded)
+os.makedirs(os.path.dirname(sys.argv[1]) or ".", exist_ok=True)
+ET.ElementTree(suite).write(sys.argv[1])
+sys.exit(0 if result.wasSuccessful() else 1)
+'''
+APP_TEST = (
+    "import os\nimport unittest\n\n\nclass AppTest(unittest.TestCase):\n"
+    "    def test_app(self):\n        self.assertFalse(os.path.exists('src/app/broken.txt'))\n"
+)
+PY = shlex.quote(sys.executable)
+RUN = "%s tests/run.py .aw/junit.xml" % PY
+COMMANDS = (
+    "| Stage | Kind | Command | Report |\n|---|---|---|---|\n"
+    "| implement | test | `%s *` | `.aw/junit.xml` |\n| verify | e2e | `make e2e *` | none |" % RUN
+)
+PLAN = replaced(TASK_PLAN, "Proof: python -m pytest --junitxml=.aw/junit.xml", "Proof: " + RUN)
+TASK_2 = ("\n## TSK-2 — Hiện thông báo\n- Serves: REQ-1\n- Based on: DEC-1\n- Code: `src/lib/**`\n- Proof: %s\n\nHiện thông báo.\n" % RUN)
+TWO = PLAN + TASK_2
+TESTS_ROW = "| REQ-1 | `test:tests/test_app.py::test_app` |"
+
+
+def change_md(outside: str = "", deps: str = "") -> str:
+    """A `change.md`: the table rows given, and the row that ties REQ-1 to the test of the sample repo."""
+    return (
+        "# Change\n\n## Outside plan\n\n| File | Task | Reason |\n|---|---|---|\n%s\n\n## Modified tests\n\n"
+        "| Test | Action | Reason |\n|---|---|---|\n\n## Suppressions\n\n| Location | Reason |\n|---|---|\n\n"
+        "## New dependencies\n\n| Name | Version | Decision or reason |\n|---|---|---|\n%s\n\n## Library versions\n\n"
+        "| Name | Old | New |\n|---|---|---|\n\n## Knowledge\n\n| Item | Document |\n|---|---|\n\n## Tests\n\n"
+        "| Requirement | Test |\n|---|---|\n%s\n" % (outside, deps, TESTS_ROW)
+    )
+
+
 class World:
     """One repo, one judge command, and the two sides that talk to the `.pyz`."""
 
-    def __init__(self, pyz: Path, template: Path, tmp: Path) -> None:
+    def __init__(self, pyz: Path, template: Path, tmp: Path, scans_off: bool = True) -> None:
         self.pyz = pyz
         self.git = copy_repo_from(template, tmp / "my repo")
         self.repo = self.git.root
-        for rel, text in (("src/app/__init__.py", ""), ("tests/test_app.py", "def test_app():\n    assert True\n")):
+        for rel, text in (("src/app/__init__.py", ""), ("tests/test_app.py", APP_TEST), ("tests/run.py", RUNNER)):
             path = self.repo / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(text.encode("utf-8"))
-        self.git.commit(["src/app/__init__.py", "tests/test_app.py"], "mã mẫu")
+        self.git.commit(["src/app/__init__.py", "tests/test_app.py", "tests/run.py"], "mã mẫu")
         self.judge_dir = tmp / "judge dir"
         self.judge_dir.mkdir()
         shutil.copy(str(FAKE_JUDGE), str(self.judge_dir / "fake_judge.py"))
         self.judge()
         command = "%s %s" % (judge_command(), shlex.quote(str(self.judge_dir / "fake_judge.py")))
         agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: none" % (command, command)
-        write_declaration(self.git, declaration_text(Agent_commands=agents))
+        extra = {"Security_scans": SCANS_OFF} if scans_off else {}
+        write_declaration(self.git, declaration_text(Agent_commands=agents, Commands=COMMANDS, **extra))
         self.git.commit(["aw/repo.md"], "lời khai")
         self.tree = (tmp / "my repo.aw" / NAME).resolve()
         self.work = "docs/aw/%s" % NAME
@@ -264,11 +330,31 @@ class World:
         self.ok("save", "task-plan.md")
 
     def assert_implement_is_next(self) -> None:
-        """`breakdown` is done: the engine of this slice stops at `implement`, and says whose it is."""
+        """`breakdown` is done: `implement` is the stage the agent is handed."""
+        assert self.next()["stage"] == "implement"
+
+    def assert_verify_is_next(self) -> None:
+        """`implement` is done: the engine of this slice stops at `verify` and says whose it is."""
         found = self.agent("next")
         assert found.code == 1 and found.out == "", found
         last = found.err.strip().splitlines()[-1]  # the message goes to stderr
-        assert "implement" in last and "SP4b2" in last, found
+        assert "verify" in last and "SP4c" in last, found
+
+    def to_implement(self, plan: str = TWO) -> None:
+        self.to_design_done()
+        self.to_breakdown_saved(plan)
+        self.assert_implement_is_next()
+
+    def write(self, rel: str, text: str = "x = 1\n") -> None:
+        path = self.tree.joinpath(*rel.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-8"))
+
+    def task(self, rel: str, text: str = "x = 1\n") -> Result:
+        """The next task done the plain way: start, write one file, done."""
+        self.ok("task", "start")
+        self.write(rel, text)
+        return self.agent("task", "done")
 
     def assert_design_is_next(self) -> None:
         """`require` is done: the agent is handed `design`."""
@@ -705,3 +791,179 @@ def test_e2e_design_judge_fails(world: World) -> None:
     assert (step["stage"], step["step"]) == ("design", "fix"), step
     assert any("CAP-design-02" in item for item in step["items"])
     world.refused(world.person("approve", "design", answers=["yes", "yes"]), "chưa trình được")
+
+
+@pytest.fixture
+def world_scans_on(pyz: Path, repo_template: Path, tmp_path: Path) -> World:
+    """As `world`, with a declaration that does not switch the groups of a later slice off."""
+    found = World(pyz, repo_template, tmp_path, scans_off=False)
+    found.approve_declaration()
+    found.start()
+    return found
+
+
+# --- implement (spec SP4b2 §5.11); the other cases of the spec are in test_tasks, test_exceptions, test_repro,
+# --- test_checks_change and test_loop_implement, which run the same commands in process ------------------------
+
+
+def test_e2e_two_tasks_straight_line(world: World) -> None:
+    world.to_implement()
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("implement", "work") and any("TSK-1" in i for i in step["items"])
+    done = world.task("src/app/lock.py")
+    assert done.code == 0 and "TSK-1 đạt" in done.out, done
+    assert world.task("src/lib/notice.py").code == 0
+    assert world.next()["step"] == "work"  # `change.md` is left
+    world.draft("change.md", change_md())
+    world.ok("save", "change.md")
+    world.assert_verify_is_next()
+    saved = json.loads(world.saved("evidence/test.json"))
+    assert saved["base"]["tests"] == {"test_app::test_app": "passed"} and saved["change"]["tests"] == saved["base"]["tests"]
+    assert set(json.loads(world.saved("evidence/task.json"))["tasks"]) == {"TSK-1", "TSK-2"}
+    assert json.loads(world.saved("evidence/security.json"))["groups"]["secret"] == "run"
+    assert Git(world.tree).dirty() == []
+
+
+def test_e2e_proof_fails_three_times_stuck(world: World) -> None:
+    world.to_implement()
+    world.ok("task", "start")
+    kinds = []
+    for n in range(3):
+        world.write("src/app/broken.txt", "%d\n" % n)  # a try that differs each time; the test fails while this file is there
+        failed = world.agent("task", "done")
+        world.refused(failed, "cách chứng minh của TSK-1 không đạt")
+        kinds.append(world.next()["step"])
+    assert kinds == ["fix", "fix", "stuck"]
+    world.okp("continue", answers=["yes"])
+    assert world.next()["step"] == "fix"
+    (world.tree / "src" / "app" / "broken.txt").unlink()
+    assert world.agent("task", "done").code == 0
+
+
+def test_e2e_file_outside_code_declared(world: World) -> None:
+    world.to_implement()
+    world.ok("task", "start")
+    world.write("src/other.py")
+    world.refused(world.agent("task", "done"), "src/other.py", "Outside plan")
+    world.draft("change.md", change_md(outside="| src/other.py | TSK-1 | cấu hình dùng chung |"))
+    world.ok("save", "change.md")
+    assert world.agent("task", "done").code == 0
+    assert world.task("src/lib/notice.py").code == 0
+    world.assert_verify_is_next()
+
+
+def test_e2e_manual_task_recorded(world: World) -> None:
+    world.to_implement(replaced(PLAN, "Proof: " + RUN, "Proof: manual") + TASK_2)
+    done = world.task("src/app/lock.py")
+    assert done.code == 0 and "task record TSK-1" in done.out, done
+    step = world.next()
+    assert (step["step"], step["items"]) == ("human", ["TSK-1"]), step
+    world.refused(world.agent("task", "record", "TSK-1"), "chỉ chạy trong terminal")
+    world.okp("task", "record", "TSK-1", answers=["mở trang đăng nhập", "", "thấy khoá sau 5 lần", "", "giao diện", ""])
+    assert world.task("src/lib/notice.py").code == 0
+    world.draft("change.md", change_md())
+    world.ok("save", "change.md")
+    world.assert_verify_is_next()
+    manual = json.loads(world.saved("evidence/task.json"))["tasks"]["TSK-1"]["manual"]
+    assert manual["checked"] == "mở trang đăng nhập" and manual["by"]["name"]
+
+
+def test_e2e_new_secret_blocks_then_fixed(world: World) -> None:
+    world.to_implement(PLAN)
+    leak = 'TOKEN = "%s"\n' % SECRET
+    assert world.task("src/app/leak.py", leak).code == 0
+    world.draft("change.md", change_md())
+    world.ok("save", "change.md")
+    step = world.next()
+    assert step["step"] == "fix" and any("CAP-implement-05" in i for i in step["items"]), step
+    assert "src/app/leak.py" in world.saved("evidence/security.json")
+    assert SECRET not in json.dumps(step) and SECRET not in world.saved("evidence/security.json")
+    world.ok("task", "start", "TSK-1")
+    world.write("src/app/leak.py", "TOKEN = None\n")
+    assert world.agent("task", "done").code == 0
+    world.assert_verify_is_next()
+
+
+def test_e2e_sast_not_disabled_blocks(world_scans_on: World) -> None:
+    world = world_scans_on
+    world.to_implement(PLAN)
+    assert world.task("src/app/lock.py").code == 0
+    world.draft("change.md", change_md())
+    world.ok("save", "change.md")
+    step = world.next()
+    assert step["step"] == "fix" and any("sast" in i and "SP4d" in i for i in step["items"]), step
+    exc = world.ok("exception", "add", "group:sast", "chưa có bộ quét")
+    assert "EXC-1" in exc.out
+    assert world.next()["step"] == "fix"  # sca and the dependency check block too
+
+
+def test_e2e_dependency_with_a_reason_waits_for_the_person(world: World) -> None:
+    world.to_implement(PLAN)
+    world.draft("change.md", change_md(outside="| requirements.txt | TSK-1 | khai phụ thuộc |", deps="| requests | ==2.0 | cần gọi HTTP |"))
+    world.ok("save", "change.md")
+    world.ok("task", "start")
+    world.write("src/app/lock.py", "x = 1\n")
+    world.write("requirements.txt", "requests==2.0\n")
+    assert world.agent("task", "done").code == 0
+    step = world.next()
+    assert step["step"] == "human" and "aw confirm dep:requests" in " ".join(step["items"]), step
+    world.refused(world.person("confirm", "dep:requests", answers=["no"]), "không phải `yes`")
+    world.okp("confirm", "dep:requests", answers=["yes"])
+    world.assert_verify_is_next()
+
+
+def test_e2e_bugfix_repro_red_then_green(world: World) -> None:
+    approve_requirements(world, BUGFIX_SKIP, "bugfix")
+    world.to_breakdown_saved(replaced(PLAN, "- Based on: DEC-1\n", ""))
+    world.assert_implement_is_next()
+    world.draft("change.md", change_md(outside="| tests/test_bug.py | TSK-1 | test tái hiện |\n| src/app/fix.txt | TSK-1 | sửa lỗi |"))
+    world.ok("save", "change.md")
+    world.ok("task", "start")
+    world.write("tests/test_bug.py", "import os\nimport unittest\n\n\nclass Bug(unittest.TestCase):\n    def test_bug(self):\n        self.assertTrue(os.path.exists('src/app/fix.txt'))\n")
+    world.write("src/app/fix.txt", "fixed\n")
+    assert world.agent("task", "done").code == 0
+    said = world.ok("repro", "test:tests/test_bug.py::test_bug")
+    assert "hỏng ở điểm xuất phát" in said.out
+    world.refused(world.agent("repro", "test:tests/test_app.py::test_app"), "file mới")
+    repro = json.loads(world.saved("evidence/reproduction.json"))
+    assert repro["base"]["status"] == "failure"
+    world.assert_verify_is_next()
+    assert json.loads(world.saved("evidence/reproduction.json"))["change"]["status"] == "passed"
+
+
+def test_e2e_bugfix_repro_error_refused(world: World) -> None:
+    approve_requirements(world, BUGFIX_SKIP, "bugfix")
+    world.to_breakdown_saved(replaced(PLAN, "- Based on: DEC-1\n", ""))
+    world.assert_implement_is_next()
+    world.draft("change.md", change_md(outside="| tests/test_bug.py | TSK-1 | test tái hiện |\n| src/app/newmod.py | TSK-1 | mô-đun mới |"))
+    world.ok("save", "change.md")
+    world.ok("task", "start")
+    world.write("src/app/newmod.py", "VALUE = 1\n")
+    world.write("tests/test_bug.py", "import sys\nimport unittest\n\nsys.path.insert(0, 'src')\n\n\nclass Bug(unittest.TestCase):\n    def test_bug(self):\n        from app import newmod\n        self.assertEqual(newmod.VALUE, 1)\n")
+    assert world.agent("task", "done").code == 0
+    world.refused(world.agent("repro", "test:tests/test_bug.py::test_bug"), "`error`")
+    assert not (world.tree / world.work / "evidence" / "reproduction.json").exists()
+
+
+def test_e2e_reopen_task_after_last(world: World) -> None:
+    world.to_implement()
+    assert world.task("src/app/lock.py").code == 0
+    assert world.task("src/lib/notice.py").code == 0
+    world.ok("task", "start", "TSK-2")  # a fix after the last task: the task is open again, the stage is still `implement`
+    world.write("src/lib/notice.py", "x = 2\n")
+    assert world.agent("task", "done").code == 0
+    world.draft("change.md", change_md())
+    world.ok("save", "change.md")
+    world.assert_verify_is_next()
+    assert json.loads(world.saved("evidence/test.json"))["change"]["change_version"]
+
+
+def test_e2e_chore_touches_production(world: World) -> None:
+    approve_requirements(world, REQUIREMENTS, "chore")
+    world.to_breakdown_saved(replaced(PLAN, "- Based on: DEC-1\n", ""))
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py").code == 0
+    world.draft("change.md", change_md())
+    world.ok("save", "change.md")
+    step = world.next()
+    assert step["step"] == "fix" and any("INV-012" in i for i in step["items"]), step
