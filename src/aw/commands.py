@@ -324,6 +324,8 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
     """`aw approve <work-item|requirements|design>`: show the artifact (only the parts changed since
     the last approval), with the judgements, then record the person's approval of exactly that version.
     For `design` of a `normal` job, each decision not agreed to as it is gets its own `yes` first."""
+    if artifact == "touched":
+        return approve_touched(console, work)
     require_human(console)
     approvals.identity(work.git)
     artifact = _artifact(artifact)
@@ -836,3 +838,25 @@ def run_command(work: WorkDir, argv: List[str]) -> Tuple[int, str]:
 def exception_add(work: WorkDir, item: str, reason: str) -> str:
     """`aw exception add <mục> <lý do>`: the agent asks for an exception to an item that blocks."""
     return exceptions.add(work, item, reason)
+
+
+def approve_touched(console: Console, work: WorkDir) -> str:
+    """`aw approve touched`: each part of the declaration and each fence file the change touches, read in full,
+    gets its own mark (INV-018)."""
+    from aw.checks import implement
+
+    require_human(console)
+    approvals.identity(work.git)
+    ctx = build(work)
+    wanted = [(t, d, text) for t, d, text in implement.touched(ctx) if t in implement.unmarked(ctx)]
+    if not wanted:
+        return "không có phần nào bị đụng chưa có dấu riêng"
+    given = 0
+    for target, value, text in wanted:
+        console.write("\n===== `%s` (%s)\n%s" % (target, value, packages.shown_text(text) if len(text) < 4000 else text[:4000]))
+        by = approvals.confirm(console, work.git, "Duyệt riêng `%s`? Gõ yes để duyệt: " % target)
+        fresh = build(work)
+        found = approvals.record("confirm", target, value, by, after=approvals.newest_at(fresh.records, target))
+        _refuse_unless(save_record(work, found, "aw: người duyệt riêng %s" % target), "không ghi được dấu")
+        given += 1
+    return "đã ghi %d dấu duyệt riêng" % given

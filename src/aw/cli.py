@@ -11,7 +11,7 @@ from typing import List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, commands, declaration, init, knowledge, loop, packages, taskcmd, work
+from . import __version__, commands, declaration, evidence, init, knowledge, loop, packages, taskcmd, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -44,7 +44,7 @@ def _parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="kiểm khuôn aw/repo.md")
     check.add_argument("--run", action="store_true", help="chạy thử lệnh test, e2e (chỉ người)")
     approve = commands.add_parser("approve", help="đóng dấu duyệt (chỉ người)")
-    approve.add_argument("target", choices=["declaration", "work-item", "requirements", "design"], help="thứ cần duyệt")
+    approve.add_argument("target", choices=["declaration", "touched", "work-item", "requirements", "design"], help="thứ cần duyệt")
     start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
     start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")
@@ -72,6 +72,8 @@ def _parser() -> argparse.ArgumentParser:
     added = exception.add_parser("add", help="đề nghị ngoại lệ (agent); người xác nhận bằng `aw confirm EXC-n`")
     added.add_argument("item", metavar="<mục>")
     added.add_argument("reason", nargs="+", metavar="<lý do>")
+    repro = commands.add_parser("repro", help="khai test tái hiện lỗi của việc bugfix (agent)")
+    repro.add_argument("test", metavar="test:<file>::<tên>")
     running = commands.add_parser("run", help="chạy một lệnh của dự án trong danh sách của stage (agent)")
     running.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- <lệnh>")
     known = commands.add_parser("knowledge", help="tri thức liên quan tới mấy file")
@@ -244,6 +246,8 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
             said = taskcmd.done(item)
         else:
             said = taskcmd.record(console, item, parsed.task)
+    elif command == "repro":
+        said = evidence.repro(item, parsed.test)
     elif command == "exception":
         said = commands.exception_add(item, parsed.item, " ".join(parsed.reason))
     elif command == "run":

@@ -467,6 +467,8 @@ def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
             evidence.run_final_tests(ctx)
         if not evidence.security_final(ctx):
             evidence.run_final_security(ctx)
+    if run.act:
+        evidence.fill_repro(run.factory())
     return None
 
 

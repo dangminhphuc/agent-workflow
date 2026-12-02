@@ -584,3 +584,74 @@ def inv_012(ctx: Context) -> List[Finding]:
         if declared.get(name) != (before[name], now[name]):
             out.append(Finding(code, "thư viện `%s` đổi phiên bản (`%s` → `%s`) mà `Library versions` không ghi đúng cũ, mới" % (name, before[name], now[name]), CHANGE_FILE))
     return out
+
+
+def inv_008(ctx: Context) -> List[Finding]:
+    """INV-008 (`bugfix`): a test that failed at the starting commit and passes on this version of the change."""
+    code = "INV-008"
+    found = evidence.load(ctx, "reproduction")
+    if found is None:
+        return [Finding(code, "việc `bugfix` chưa khai test tái hiện lỗi: commit test mới rồi `aw repro test:<file>::<tên>`", evidence.REPRODUCTION_FILE)]
+    base, change = found.get("base"), found.get("change")
+    if not isinstance(base, dict) or base.get("status") != "failure":
+        return [Finding(code, "test tái hiện không hỏng (`failure`) ở điểm xuất phát", evidence.REPRODUCTION_FILE)]
+    if not isinstance(change, dict) or change.get("change_version") != evidence.current_version(ctx):
+        return [Finding(code, "chưa có kết quả của test tái hiện trên phiên bản thay đổi hiện tại: gọi `aw next`", evidence.REPRODUCTION_FILE)]
+    if change.get("status") != "passed":
+        return [Finding(code, "test tái hiện chưa `passed` trên thay đổi (đang `%s`)" % change.get("status"), evidence.REPRODUCTION_FILE)]
+    return []
+
+
+def touched(ctx: Context) -> List[Tuple[str, str, str]]:
+    """(target, digest, text) of each part of the declaration and each fence file the change touches."""
+    from aw.declaration import PATH, parse_declaration, part_digests
+
+    head = ctx.git.head("HEAD")
+    if head is None:
+        return []
+    out: List[Tuple[str, str, str]] = []
+    now_raw = ctx.git.show(head, PATH)
+    if now_raw is not None:
+        now, _ = parse_declaration(now_raw.decode("utf-8", "replace"))
+        old_raw = ctx.git.show(ctx.base, PATH) if ctx.base is not None else None
+        before: Dict[str, str] = {}
+        if old_raw is not None:
+            old, _ = parse_declaration(old_raw.decode("utf-8", "replace"))
+            before = part_digests(old.job) if old is not None else {}
+        if now is not None:
+            digests = part_digests(now.job)
+            for part, value in digests.items():
+                if before.get(part) != value:
+                    out.append(("declaration:%s" % part, value, now.job.text(part)))
+    if ctx.declaration is not None:
+        fences = [pattern_regex(p) for p in ctx.declaration.declaration.fence_files()]
+        for _, path in ctx.git.changed(ctx.base, head):
+            if any(f.fullmatch(path) for f in fences):
+                raw = ctx.git.show(head, path)
+                text = raw.decode("utf-8", "replace") if raw is not None else ""
+                out.append(("fence:%s" % path, digest(text), text))
+    return out
+
+
+def unmarked(ctx: Context) -> List[str]:
+    """The touched parts that no mark of a person covers as they are now."""
+    from aw import declaration as dec
+
+    repo_marks = dec.current_records(dec._records_at(ctx.git, "HEAD"))
+    out: List[str] = []
+    for target, value, _ in touched(ctx):
+        whole = repo_marks.get(target)
+        if approvals.valid(ctx.records, target, value, ("confirm",)) is not None:
+            continue
+        if target.startswith("declaration:") and whole is not None and whole.kind in ("approve", "confirm") and whole.digest == value:
+            continue
+        out.append(target)
+    return out
+
+
+def inv_018_warn(ctx: Context) -> List[Finding]:
+    """INV-018 at `implement`: a warning, the block is at `verify` (SP4c)."""
+    return [
+        Finding("INV-018", "`%s` bị thay đổi đụng tới mà chưa có dấu duyệt riêng; người chạy `aw approve touched` trước khi merge" % target)
+        for target in unmarked(ctx)
+    ]

@@ -46,11 +46,12 @@ def test_registry_matches_contract() -> None:
 
 def test_no_pending_in_implemented_stages() -> None:
     assert IMPLEMENTED == ("plan", "require", "design", "breakdown", "implement")
-    done = IMPLEMENTED[:4]  # `implement` joins when its last task lands (SP4b2 Task 11)
-    for code in codes_checked_at(list(done)):
+    for code in codes_checked_at(list(IMPLEMENTED)):
+        if code in DEFERRED:
+            continue
         entry = {**REGISTRY, **HUMAN}[code]
         assert isinstance(entry, Check), code
-        assert set(entry.stages) >= set(done) & all_stages(code), code
+        assert set(entry.stages) >= set(IMPLEMENTED) & all_stages(code), code
 
 
 # a rule that the person moved to a later slice than its stage (D-103.3)
@@ -116,11 +117,11 @@ def test_require_before_the_work_item_is_confirmed(item: WorkDir) -> None:
 
 
 def test_a_later_stage_is_pending_with_its_slice(item: WorkDir) -> None:
-    blocking, _ = run("implement", "pre", build(item, CONTRACT))
+    blocking, _ = run("verify", "pre", build(item, CONTRACT))
     pending = [f for f in blocking if isinstance({**REGISTRY, **HUMAN}[f.code], Pending)]
-    assert {f.message for f in pending} == {"chưa làm, thuộc lát SP4b2"}
-    assert "CAP-implement-01" in codes(blocking) and "INV-001" in codes(blocking)
-    assert run("implement", "post", build(item, CONTRACT)) == ([], [])
+    assert {f.message for f in pending} == {"chưa làm, thuộc lát SP4c"}
+    assert "INV-001" in codes(blocking)
+    assert run("verify", "post", build(item, CONTRACT)) == ([], [])
 
 
 def test_inv_017_a_file_changed_outside_the_work(item: WorkDir) -> None:

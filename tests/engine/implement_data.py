@@ -23,11 +23,18 @@ REPORT = ".aw/junit.xml"
 RUN_TESTS = '''import pathlib, sys
 
 lines = pathlib.Path("status.txt").read_text().splitlines() if pathlib.Path("status.txt").exists() else []
+for extra in sorted(pathlib.Path("tests").glob("*.status")) if pathlib.Path("tests").is_dir() else []:
+    lines += extra.read_text().splitlines()
+fixed = pathlib.Path("src/fixed.txt").exists()
 cases = []
 for line in lines:
     if not line.strip():
         continue
     name, status = line.split()
+    if status == "fixable":
+        status = "passed" if fixed else "failure"
+    if status == "brokenbase":
+        status = "passed" if fixed else "error"
     classname, _, test = name.partition("::")
     mark = {"passed": "", "failure": "<failure/>", "error": "<error/>", "skipped": "<skipped/>"}[status]
     cases.append('<testcase classname="%s" name="%s">%s</testcase>' % (classname, test, mark))

@@ -212,3 +212,63 @@ def run_final_security(ctx: Context) -> None:
             "ran": base["ran"],
         }
     save(ctx, "security", saved, "aw: ghi kết quả quét trên thay đổi")
+
+
+def _status_of(tests: Dict[str, str], name: str) -> Optional[str]:
+    """The status of the test called `name` (`<file>::<name>` points to it) in a report; None when absent."""
+    found = [s for n, s in tests.items() if n == name or n.endswith("::" + name)]
+    return max(found, key=_RANK.__getitem__) if found else None
+
+
+def _job(ctx: Context) -> Optional[str]:
+    return ctx.job_type()
+
+
+def repro(work: Any, pointer: str) -> str:
+    """`aw repro test:<file>::<tên>`: the test that reproduces the bug is new in the change and fails at the
+    starting commit (a `failure`, not an `error`); saved in `reproduction.json` (INV-008)."""
+    from aw import loop
+    from aw.commands import build, factory
+
+    if loop.current_stage(factory(work)) != "implement":
+        raise Refused("`aw repro` chỉ ở stage `implement`")
+    ctx = build(work)
+    if _job(ctx) != "bugfix":
+        raise Refused("`aw repro` chỉ cho việc `bugfix`")
+    if ctx.base is None or ctx.declaration is None:
+        raise Refused("không có điểm xuất phát để tái hiện lỗi")
+    if not pointer.startswith("test:") or "::" not in pointer:
+        raise Refused("con trỏ phải có dạng `test:<file>::<tên>`")
+    path, _, name = pointer[len("test:") :].partition("::")
+    head = ctx.git.head("HEAD")
+    assert head is not None
+    if ("A", path) not in ctx.git.changed(ctx.base, head):
+        raise Refused("`%s` phải là file mới của thay đổi (đã commit, chưa có ở điểm xuất phát)" % path)
+    content = ctx.git.show(head, path)
+    if content is None or not name:
+        raise Refused("không đọc được `%s` ở commit hiện tại" % path)
+    with basetree.checkout(ctx.git, ctx.base, {path: content}) as tree:
+        run = run_tests(ctx, tree)
+    status = _status_of(dict(run["tests"]), name)
+    if run["broken"] and status is None:
+        raise Refused("lượt chạy ở điểm xuất phát hỏng: %s" % run["problem"])
+    if status != "failure":
+        raise Refused(
+            "test `%s` ở điểm xuất phát có trạng thái `%s`, phải là `failure` (một `error` không phải tái hiện lỗi; vắng thì tên sai)"
+            % (name, status or "vắng")
+        )
+    save(ctx, "reproduction", {"test": pointer, "base": {"status": status, "commit": ctx.base}, "change": None}, "aw: ghi tái hiện lỗi")
+    fill_repro(build(work))
+    return "đã ghi tái hiện lỗi: `%s` hỏng ở điểm xuất phát; lượt cuối phải cho nó `passed`" % pointer
+
+
+def fill_repro(ctx: Context) -> None:
+    """Put the status of the reproducing test on the last run on the change into `reproduction.json`."""
+    found = load(ctx, "reproduction")
+    tests = (load(ctx, "test") or {}).get("change")
+    if found is None or not isinstance(tests, dict) or not final(ctx):
+        return
+    name = str(found.get("test", "")).partition("::")[2]
+    want = {"status": _status_of(dict(tests.get("tests", {})), name) or "absent", "change_version": tests.get("change_version")}
+    if found.get("change") != want:
+        save(ctx, "reproduction", {**found, "change": want}, "aw: ghi kết quả của test tái hiện trên thay đổi")
