@@ -257,6 +257,17 @@ class Git:
                 number += 1
         return found
 
+    def log_since(self, base: Optional[str]) -> List[Tuple[str, str]]:
+        """(commit, subject) of the commits after `base` up to HEAD, oldest first; all of them without a base."""
+        span = "%s..HEAD" % base if base is not None else "HEAD"
+        out = self.run("log", "--reverse", "--format=%H %s", span)
+        return [(line[:40], line[41:]) for line in out.splitlines() if len(line) > 41]
+
+    def commit_changes(self, commit: str) -> List[Tuple[str, str]]:
+        """`(A|M|D, path)` for each file the commit itself changed, `docs/aw/` left out."""
+        fields = self._names("diff-tree", "--no-commit-id", "--name-status", "-r", "-z", "--no-renames", "--root", commit)
+        return [(fields[i], fields[i + 1]) for i in range(0, len(fields) - 1, 2) if not _own(fields[i + 1])]
+
     def branches(self, pattern: str) -> List[str]:
         """Local branches matching `pattern` (such as `aw/*`), without `refs/heads/`."""
         refs = self.run("for-each-ref", "--format=%(refname)", "refs/heads/" + pattern)

@@ -254,11 +254,13 @@ def save(work: WorkDir, arg: str, cwd: Path) -> str:
         given = Path(arg)
         p = judge.save_result(ctx, given if given.is_absolute() else cwd / given)
         return "đã lưu kết quả chấm lượt `%s` (by: manual); gọi `aw next`" % p.key
-    outside = _outside(ctx)
+    rel, path, from_saved = _located(work, arg, cwd)
+    spec_of = ARTIFACT_FILES.get(rel)
+    # the statement of the change is written while the code is being changed (spec SP4b2 §5.2)
+    outside = [] if spec_of is not None and loop.stage_of(ctx, spec_of.kind) == "implement" else _outside(ctx)
     if outside:
         listed = ", ".join("`%s`" % shown(p) for p in outside[:10])
         raise Refused("INV-017: stage này chỉ được ghi thư mục việc; file đổi ngoài nó: %s. Bỏ các thay đổi đó rồi lưu lại" % listed)
-    rel, path, from_saved = _located(work, arg, cwd)
     if from_saved and (work.draft / rel).exists():
         raise Refused("có cả nháp `%s`; lưu nháp đó, hoặc xoá nó rồi lưu bản sửa tay" % rel)
     if rel.startswith("sources/"):

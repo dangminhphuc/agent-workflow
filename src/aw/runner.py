@@ -192,11 +192,11 @@ def log(work: WorkDir, stage: str, ran: Ran) -> None:
 
     try:
         saved = json.loads(work.read(COMMANDS_FILE) or "")
-        runs = list(saved["runs"]) if isinstance(saved, dict) else []
+        runs = list(saved["commands"]) if isinstance(saved, dict) else []
     except (ValueError, KeyError):
         runs = []
     runs.append({"stage": stage, "argv": ran.argv, "exit_code": ran.exit_code, "at": ran.at})
-    saved = {"format": FORMAT, "work": work.name, "runs": runs}
+    saved = {"format": FORMAT, "work": work.name, "commands": runs}
     result = store.save_json(work, COMMANDS_FILE, saved, "aw: ghi lệnh đã chạy ở %s" % stage)
     if not result.ok:
         raise Refused("; ".join(result.messages()))

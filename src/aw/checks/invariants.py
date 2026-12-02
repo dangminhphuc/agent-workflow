@@ -200,11 +200,34 @@ def _listed(paths: Sequence[str]) -> str:
     return ", ".join("`%s`" % shown(p) for p in paths[:_SHOWN_PATHS]) + more
 
 
+def _ran_commands(ctx: Context, stage: str) -> List[Finding]:
+    """`plan` and `require` run no command of the project: the log of commands shows none for them."""
+    findings: List[Finding] = []
+    if stage in _NO_COMMANDS:
+        log = ctx.work.path / "evidence" / "commands.json"
+        if log.exists():
+            try:
+                data = json.loads(log.read_bytes().decode("utf-8"))
+                entries = data.get("commands") if isinstance(data, Mapping) else None
+                ran = [e for e in entries if isinstance(e, Mapping) and e.get("stage") in _NO_COMMANDS] if isinstance(entries, list) else None
+            except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+                ran = None
+            if ran is None:
+                findings.append(Finding("INV-017", "nhật ký lệnh không đọc được", "evidence/commands.json"))
+            elif ran:
+                findings.append(Finding("INV-017", "`plan`, `require` không được chạy lệnh dự án; nhật ký ghi %d lệnh" % len(ran), "evidence/commands.json"))
+    return findings
+
+
 def inv_017(ctx: Context, stage: str) -> List[Finding]:
     """A stage without `run` writes only the work directory and run no command of the project: nothing is
     changed outside `docs/aw/<work>/` (but `.aw/`), in the worktree or in commits since the branch
     left its target, and no command of the project is recorded for them."""
     findings: List[Finding] = []
+    if (ctx.work.path / "evidence" / "test.json").exists():
+        # `implement` began: the code that changes under it is for CAP-implement-03 (a stage that is done
+        # does not judge it); what a stage may not do — run a command of the project — is still read below
+        return findings + _ran_commands(ctx, stage)
     try:
         dirty = _outside(ctx, ctx.git.dirty())
         fork = _fork(ctx)
@@ -224,17 +247,5 @@ def inv_017(ctx: Context, stage: str) -> List[Finding]:
         findings.append(
             Finding("INV-017", "nhánh việc có commit đổi file ngoài thư mục việc: %s; bỏ các thay đổi đó" % _listed(committed))
         )
-    if stage in _NO_COMMANDS:
-        log = ctx.work.path / "evidence" / "commands.json"
-        if log.exists():
-            try:
-                data = json.loads(log.read_bytes().decode("utf-8"))
-                entries = data.get("commands") if isinstance(data, Mapping) else None
-                ran = [e for e in entries if isinstance(e, Mapping) and e.get("stage") in _NO_COMMANDS] if isinstance(entries, list) else None
-            except (OSError, UnicodeDecodeError, ValueError, RecursionError):
-                ran = None
-            if ran is None:
-                findings.append(Finding("INV-017", "nhật ký lệnh không đọc được", "evidence/commands.json"))
-            elif ran:
-                findings.append(Finding("INV-017", "`plan`, `require` không được chạy lệnh dự án; nhật ký ghi %d lệnh" % len(ran), "evidence/commands.json"))
+    findings += _ran_commands(ctx, stage)
     return findings

@@ -7,11 +7,15 @@ import sys
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
+import pytest
+
 from aw.checks import Context
-from aw.declaration import Loaded
+from aw.declaration import Loaded, approve
 from aw.git import Git
 
-from .checks_data import context, loaded_declaration
+from .checks_data import TASK_PLAN, context, loaded_declaration
+from .conftest import FakeConsole, copy_repo_from, declaration_text, judge_command, write_declaration
+from .flow_data import Flow
 
 PY = sys.executable
 REPORT = ".aw/junit.xml"
@@ -37,6 +41,7 @@ COMMANDS = "\n".join(
         "| Stage | Kind | Command | Report |",
         "|---|---|---|---|",
         "| implement | test | `%s run_tests.py %s *` | `%s` |" % (PY, REPORT, REPORT),
+        "| implement | other | `%s -c 'print(7)'` | none |" % PY,
         "| verify | e2e | `make e2e *` | none |",
     ]
 )
@@ -74,3 +79,49 @@ def two_commits(git: Git, base: Dict[str, str], change: Dict[str, str]) -> Tuple
     first = commit_tests(git, base, message="điểm xuất phát")
     second = commit_tests(git, change, message="thay đổi")
     return first, second
+
+
+PROOF = "%s run_tests.py %s" % (PY, REPORT)
+# two tasks in a row; the second has a task of its own to touch
+PLAN = TASK_PLAN.replace("`src/app/**`", "`src/app/**`, status.txt").replace(
+    "Proof: python -m pytest --junitxml=.aw/junit.xml", "Proof: " + PROOF
+) + """
+## TSK-2 — Hiện thông báo
+- Serves: REQ-1
+- Based on: DEC-1
+- Code: `src/lib/**`, status.txt
+- Proof: %s
+
+Hiện thông báo khi tài khoản bị khoá.
+""" % PROOF
+
+
+def manual_plan(plan: str = PLAN) -> str:
+    """The first task of `plan` proved by hand."""
+    return plan.replace("Proof: " + PROOF, "Proof: manual", 1)
+
+
+@pytest.fixture
+def at_implement(
+    judged_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> Flow:
+    """A work whose plan is done (two tasks; `plan` of `at_implement_with` for another), the next stage `implement`."""
+    return built_flow(judged_template, tmp_path, monkeypatch, capsys, PLAN)
+
+
+def built_flow(
+    judged_template: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    plan: str,
+    job: Optional[str] = None,
+) -> Flow:
+    git = copy_repo_from(judged_template, tmp_path / "repo")
+    agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: none" % (judge_command(), judge_command())
+    write_declaration(git, declaration_text(Agent_commands=agents, Commands=COMMANDS))
+    approve(FakeConsole(["yes"]), git)
+    commit_tests(git, {"t::a": "passed"}, {"src/app/__init__.py": "", "src/lib/__init__.py": ""}, message="mã")
+    flow = Flow(git, monkeypatch, capsys)
+    flow.to_breakdown_done(plan)
+    return flow

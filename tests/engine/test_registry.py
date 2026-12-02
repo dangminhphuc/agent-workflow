@@ -145,6 +145,24 @@ def test_inv_017_a_commit_outside_the_work(item: WorkDir) -> None:
     assert codes(blocking) == ["INV-017"] and "commit" in blocking[0].message
 
 
+def test_inv_017_closed_stages_do_not_judge_the_code_of_implement(item: WorkDir) -> None:
+    # once `implement` began (its run of the tests at the base is saved) the code changes under it are the
+    # business of CAP-implement-03, not of the stages that are done
+    git = item.git
+    (git.root / "src.py").write_bytes(b"x = 1\n")
+    from aw.store import save_json
+
+    marker = item.path / "evidence" / "test.json"
+    assert save_json(item, "evidence/test.json", {"format": 1}, "dấu hiệu implement đã bắt đầu").ok
+    try:
+        assert run("plan", "pre", build(item, CONTRACT))[0] == []
+        marker.unlink()
+        assert "INV-017" in codes(run("plan", "pre", build(item, CONTRACT))[0])
+    finally:
+        (git.root / "src.py").unlink()
+        git.run("reset", "-q", "--hard", "HEAD~1")
+
+
 def test_inv_015_016_a_file_written_by_hand(item: WorkDir) -> None:
     ctx = build(item, CONTRACT)
     judgement = {

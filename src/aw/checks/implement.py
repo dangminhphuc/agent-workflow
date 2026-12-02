@@ -5,18 +5,14 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
-from aw import evidence
-from aw.checks import Context, Finding
+from aw import evidence, tasks
+from aw.checks import Context, Finding, need
+from aw.checks.breakdown import TASKS_FILE
 
 CHANGE_FILE = "change.md"
 
 
-def rows(ctx: Context, table: str) -> List[Dict[str, str]]:
-    """The rows of a table of `change.md`; none when there is no readable file (the checks that need it say so)."""
-    parsed = ctx.parsed(CHANGE_FILE)
-    if parsed.doc is None or parsed.error is not None:
-        return []
-    return list(parsed.doc.tables.get(table, []))
+rows = tasks.rows
 
 
 def _dotted(path: str) -> str:
@@ -81,4 +77,58 @@ def implement_02(ctx: Context) -> List[Finding]:
     for name, status in sorted(before.items()):
         if status == "passed" and name not in after and not any(covers(t, name) for t, _ in modified):
             out.append(Finding(code, "test `%s` đạt ở điểm xuất phát mà vắng trên thay đổi; khai ở `Modified tests` của change.md" % name, evidence.TEST_FILE))
+    return out
+
+
+def _proof_ok(entry: Dict[str, Any]) -> bool:
+    ran = entry.get("proof")
+    if not isinstance(ran, dict) or ran.get("problem") is not None or ran.get("exit_code") != 0:
+        return False
+    tests = ran.get("tests")
+    return not (isinstance(tests, dict) and any(s in ("failure", "error") for s in tests.values()))
+
+
+def _manual_ok(entry: Dict[str, Any]) -> bool:
+    manual = entry.get("manual")
+    return isinstance(manual, dict) and all(str(manual.get(k, "")).strip() for k in ("checked", "saw", "why_no_test")) and bool(manual.get("by"))
+
+
+def implement_01(ctx: Context) -> List[Finding]:
+    """CAP-implement-01: every task done, each by a proof the machine ran and saw pass, or by a manual
+    record with who, what, what was seen and why no test."""
+    code = "CAP-implement-01"
+    plan, problems = need(ctx, TASKS_FILE, code)
+    if plan is None:
+        return problems
+    saved = (evidence.load(ctx, "task") or {}).get("tasks", {})
+    out: List[Finding] = []
+    for item in tasks.items(ctx):
+        if tasks.status(ctx, item.id) != tasks.DONE:
+            out.append(Finding(code, "`%s` chưa xong (`aw task start`, `aw task done`)" % item.id, TASKS_FILE))
+            continue
+        entry = saved.get(item.id)
+        if not isinstance(entry, dict) or not (_proof_ok(entry) or _manual_ok(entry)):
+            out.append(Finding(code, "`%s` ghi là xong nhưng máy không thấy cách chứng minh đạt hay bản kiểm tay đủ ý" % item.id, evidence.TASK_FILE))
+    return out
+
+
+def implement_03(ctx: Context) -> List[Finding]:
+    """CAP-implement-03: each file a commit changed is in the code of the task it was made for, or declared
+    in `Outside plan` for that task (`none` for a commit no task owns)."""
+    code = "CAP-implement-03"
+    out: List[Finding] = []
+    seen = set()
+    plan = {i.id: i for i in tasks.items(ctx)}
+    for commit, subject in ctx.git.log_since(ctx.base):
+        owner = tasks.TASK_COMMIT.match(subject)
+        if ctx.base is None and not (owner or subject.startswith(tasks.OUTSIDE_SUBJECT)):
+            continue
+        tid = owner.group(1) if owner else "none"
+        for _, path in ctx.git.commit_changes(commit):
+            item = plan.get(tid)
+            if (item is not None and tasks.inside(item, path)) or tasks.declared_outside(ctx, tid, path):
+                continue
+            if (tid, path) not in seen:
+                seen.add((tid, path))
+                out.append(Finding(code, "file `%s` đổi ở %s ngoài phần mã của nó mà chưa khai ở `Outside plan`" % (path, tid if owner else "lúc không có task")))
     return out

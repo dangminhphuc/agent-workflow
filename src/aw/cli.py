@@ -11,7 +11,7 @@ from typing import List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, commands, declaration, init, knowledge, loop, packages, work
+from . import __version__, commands, declaration, init, knowledge, loop, packages, taskcmd, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -20,7 +20,6 @@ from .store import WorkDir
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
-    "task": "SP4b2",
     "import": "SP4c",
     "sync": "SP4c",
     "comment": "SP4c",
@@ -63,6 +62,10 @@ def _parser() -> argparse.ArgumentParser:
     added = again.add_subparsers(dest="redo_command", metavar="<việc>", required=True).add_parser("add", help="thêm mục")
     added.add_argument("id", metavar="<mã>")
     added.add_argument("reason", nargs="+", metavar="<lý do>")
+    task = commands.add_parser("task", help="task của implement").add_subparsers(dest="task_command", metavar="<việc>", required=True)
+    task.add_parser("start", help="mở task kế, hay mở lại một task đã xong (agent)").add_argument("task", nargs="?", metavar="TSK-n")
+    task.add_parser("done", help="commit mã của task và chạy cách chứng minh (agent)")
+    task.add_parser("record", help="ghi bản kiểm tay của task (chỉ người)").add_argument("task", metavar="TSK-n")
     running = commands.add_parser("run", help="chạy một lệnh của dự án trong danh sách của stage (agent)")
     running.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- <lệnh>")
     known = commands.add_parser("knowledge", help="tri thức liên quan tới mấy file")
@@ -228,6 +231,13 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
         said = commands.confirm(console, item, parsed.target)
     elif command == "reject":
         said = commands.reject(console, item, parsed.target, " ".join(parsed.reason))
+    elif command == "task":
+        if parsed.task_command == "start":
+            said = taskcmd.start(item, parsed.task)
+        elif parsed.task_command == "done":
+            said = taskcmd.done(item)
+        else:
+            said = taskcmd.record(console, item, parsed.task)
     elif command == "run":
         code, said = commands.run_command(item, [a for a in parsed.argv if a != "--"] if parsed.argv[:1] == ["--"] else parsed.argv)
         console.write(said)

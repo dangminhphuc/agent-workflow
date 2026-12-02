@@ -11,11 +11,12 @@ from typing import List, Tuple
 import pytest
 
 from aw import runner
-from aw.declaration import Command, approve
+from aw.declaration import Command
 from aw.git import Git
 
-from .conftest import FakeConsole, copy_repo_from, declaration_text, judge_command, write_declaration
+from .conftest import copy_repo_from
 from .flow_data import Flow
+from .implement_data import at_implement  # noqa: F401
 
 PY = sys.executable
 JUNIT_OK = '<testsuite><testcase classname="t" name="a"/></testsuite>'
@@ -119,36 +120,12 @@ def test_log_appends_runs(repo: Git) -> None:
     runner.log(item, "implement", ran)
     saved = json.loads(item.read("evidence/commands.json") or "")
     assert saved["format"] == 1 and saved["work"] == NAME
-    assert [r["argv"] for r in saved["runs"]] == [["make", "test"], ["make", "test"]]
-    assert saved["runs"][0]["stage"] == "implement" and saved["runs"][0]["exit_code"] == 0
-    assert "output" not in saved["runs"][0]
+    assert [r["argv"] for r in saved["commands"]] == [["make", "test"], ["make", "test"]]
+    assert saved["commands"][0]["stage"] == "implement" and saved["commands"][0]["exit_code"] == 0
+    assert "output" not in saved["commands"][0]
 
 
 # --- `aw run` ----------------------------------------------------------------------------------------
-
-COMMANDS = "\n".join(
-    [
-        "| Stage | Kind | Command | Report |",
-        "|---|---|---|---|",
-        "| implement | test | `python -m pytest --junitxml=.aw/junit.xml` | `.aw/junit.xml` |",
-        "| implement | other | `%s -c 'print(7)'` | none |" % PY,
-        "| verify | e2e | `make e2e *` | none |",
-    ]
-)
-
-
-@pytest.fixture
-def at_implement(
-    judged_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> Flow:
-    git = copy_repo_from(judged_template, tmp_path / "repo")
-    agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: none" % (judge_command(), judge_command())
-    write_declaration(git, declaration_text(Agent_commands=agents, Commands=COMMANDS))
-    approve(FakeConsole(["yes"]), git)
-    flow = Flow(git, monkeypatch, capsys)
-    flow.to_breakdown_done()
-    return flow
-
 
 def test_run_refuses_a_command_outside_the_list(at_implement: Flow) -> None:
     code, out = at_implement.run("run", "--", "echo", "hi")
@@ -160,7 +137,7 @@ def test_run_runs_a_declared_command_and_logs_it(at_implement: Flow) -> None:
     code, out = at_implement.run("run", "--", PY, "-c", "print(7)")
     assert code == 0 and "7" in out, out
     saved = json.loads(at_implement.work.read("evidence/commands.json") or "")
-    assert saved["runs"][0]["stage"] == "implement" and saved["runs"][0]["argv"] == [PY, "-c", "print(7)"]
+    assert saved["commands"][0]["stage"] == "implement" and saved["commands"][0]["argv"] == [PY, "-c", "print(7)"]
 
 
 def test_run_is_for_the_stage_that_runs_commands(
