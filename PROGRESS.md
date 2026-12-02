@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4b1: code xong, đã rà cả nhánh và sửa cả lỗi nhỏ. Còn: **người** thử repo thật theo mục cuối của `docs/plans/SP4b1-design-breakdown.md` (xem CI của commit mới nhất xanh trên ba hệ điều hành trước); đạt thì đánh dấu SP4b1 xong và bắt đầu spec SP4b2.
+SP4b1: code xong, đã rà cả nhánh và sửa cả lỗi nhỏ. Còn: **người** thử repo thật theo mục cuối của `docs/plans/SP4b1-design-breakdown.md` (xem CI của commit mới nhất xanh trên ba hệ điều hành trước); đạt thì đánh dấu SP4b1 xong. SP4b2: spec đã duyệt (D-104), plan `docs/plans/SP4b2-implement.md` viết xong, **người duyệt plan sau lần thử repo thật đó** (D-103.1), rồi chọn cách chạy.
 
 SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị bỏ qua theo quyết định của người; CI Windows không chờ để đóng lát, nên chưa xác minh xanh trên Windows (run `46489723713`).
 
@@ -22,7 +22,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP4 | Runtime engine                   | brainstorm   | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b1 | ↳ `design`, `breakdown`        | đang làm | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
-| SP4b2 | ↳ `implement`                  | spec chờ duyệt | `docs/specs/SP4b2-implement.md` | —    |
+| SP4b2 | ↳ `implement`                  | plan chờ duyệt | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
 | SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |

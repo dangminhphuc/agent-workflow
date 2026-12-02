@@ -50,7 +50,9 @@ Tên lệnh là tên tạm; SP4 chốt.
 | agent | `aw start <tên> --target <nhánh>` | tạo việc (§5.2) |
 | agent | `aw next` | tính và trả một bước (§5.3) |
 | agent | `aw save <file>` | đường lưu của spec 3a §5.8, rồi commit đúng file đó |
-| agent | `aw task start` / `aw task done` | mở task kế; commit mã, chạy cách chứng minh, ghi kết quả |
+| agent | `aw task start` / `aw task done` | mở task kế (`task start TSK-n`: mở lại một task đã xong); commit mã, chạy cách chứng minh, ghi kết quả |
+| agent | `aw repro test:<file>::<tên>`, `aw exception add <mục> <lý do>` | khai test tái hiện; đề nghị ngoại lệ (`docs/specs/SP4b2-implement.md` §5.2) |
+| người | `aw task record TSK-n`, `aw approve touched` | bản ghi kiểm tay; duyệt riêng phần lời khai, file hàng rào bị đụng (`docs/specs/SP4b2-implement.md` §5.2) |
 | agent | `aw run -- <lệnh>` | chạy lệnh trong danh sách của stage (§5.9) |
 | agent | `aw reopen <stage> --because <mã> <lý do>` | xin quay lại một stage trước (§5.7) |
 | agent | `aw sync` | merge đầu nhánh đích vào nhánh việc (§5.12) |

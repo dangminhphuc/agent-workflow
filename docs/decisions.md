@@ -1232,6 +1232,12 @@ Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi b
 12. `INV-018`: cảnh báo ở `implement` và lệnh duyệt riêng phần bị đụng; phần chặn ở `verify` thuộc 4c.
 13. Repo thật: đi tiếp việc đã dừng ở `breakdown` tới hết `implement`, test bằng `pytest --junitxml`.
 
+### D-104 — Người duyệt spec SP4b2 (2026-12-02)
+- Duyệt (“viết plan”) `docs/specs/SP4b2-implement.md` ở commit `4f84bd4`, gồm tám điều agent tự đặt (§7); đã sửa spec
+  3b §5.1 (`task start TSK-n`, `repro`, `exception add`, `task record`, `approve touched`) và spec 3a §5.6 (`test:`).
+- Builder check do agent tự đọc (như D-088). Tiếp: plan `docs/plans/SP4b2-implement.md`; duyệt plan sau lần thử repo
+  thật của SP4b1 (D-103.1).
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

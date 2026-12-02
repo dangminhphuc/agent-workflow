@@ -1,6 +1,6 @@
 # SP4b2 — Engine: `implement`
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-086, D-097, D-103 (`docs/decisions.md`). Luật của quy trình: `interface/`
+Trạng thái: **đã duyệt** (D-104). Quyết định nền: D-086, D-097, D-103 (`docs/decisions.md`). Luật của quy trình: `interface/`
 (`stages/04-implement.md`, `invariants.md`, `job-types.md`). Dữ liệu: `docs/specs/SP3a-data.md`. Vòng chạy:
 `docs/specs/SP3b-run.md` §5.8–5.11. Repo đích: `docs/specs/SP3c-repo.md`. Khung đã có: SP4a, SP4b1.
 

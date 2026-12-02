@@ -239,7 +239,8 @@ máy ghi, trừ chỗ ghi khác.
 - Phiên bản đang xét: trong báo cáo rà và bằng chứng là phiên bản thay đổi nó ghi; trong yêu cầu và thiết kế là điểm
   xuất phát; test “có ở điểm xuất phát” (INV-009) giải trên điểm xuất phát.
 - Với `code:`, máy giữ dấu vân tay các dòng được trỏ để nhận ra chúng đã đổi.
-- Giới hạn: `test:` chỉ chứng minh tên có trong file, không chứng minh đó là test chạy được; SP4 được làm chặt hơn.
+- `test:` giải khi file có và chứa đúng chuỗi `<tên>`; ở `## Tests` của `change.md`, test còn phải có trong báo cáo
+  JUnit của lượt máy chạy (`docs/specs/SP4b2-implement.md` §5.7).
 
 ### 5.7 Dấu duyệt và trường của người (D2)
 
