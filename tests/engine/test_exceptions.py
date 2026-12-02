@@ -106,7 +106,7 @@ def test_reject_returns_fix_step(
         write(flow, rel, text)
         flow.ok("task", "done")
     flow.next()
-    flow.draft("change.md", CHANGE_ROWS())
+    flow.draft("change.md", CHANGE_ROWS(Tests=[["REQ-1", "test:status.txt::a"]]))
     flow.ok("save", "change.md")
     assert flow.next()["step"] == "fix"
     for item in (ITEM, "secret:src/app/leak.py#L1:assignment"):
@@ -124,3 +124,32 @@ def test_pointer_exc_resolves(at_implement: Flow) -> None:
     assert "không có trong kết quả quét" in str(pointers.resolve("EXC-1", ctx_of(at_implement)))
     at_implement.ok("exception", "add", "group:sast", "chưa có")
     assert pointers.resolve("EXC-1", ctx_of(at_implement)) is None
+
+
+def test_new_dependency_without_decision_waits_for_a_person(
+    judged_template: Any, tmp_path: Any, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    settle_later_codes(monkeypatch)
+    flow = built_flow(judged_template, tmp_path, monkeypatch, capsys, PLAN, scans_off=True)
+    for rel, text in (("src/app/a.py", "a = 1\n"), ("requirements.txt", "requests==2.0\n")):
+        flow.ok("task", "start")
+        write(flow, rel, text)
+        if rel == "requirements.txt":
+            flow.draft("change.md", CHANGE_ROWS(Outside_plan=[[rel, "TSK-2", "khai phụ thuộc"]]))
+            flow.ok("save", "change.md")
+        flow.ok("task", "done")
+    flow.next()
+    flow.draft("change.md", CHANGE_ROWS(Outside_plan=[["requirements.txt", "TSK-2", "khai phụ thuộc"]], New_dependencies=[["requests", "==2.0", "cần gọi HTTP"]], Tests=[["REQ-1", "test:status.txt::a"]]))
+    flow.ok("save", "change.md")
+    found = flow.next()
+    assert found["step"] == "human" and "aw confirm dep:requests" in " ".join(found["items"])
+    assert "dep:requests" in flow.ok("show")
+    flow.ok("reject", "dep:requests", "không", "dùng", answers=["yes"])
+    assert flow.next()["step"] == "fix"
+    flow.draft("change.md", CHANGE_ROWS(Outside_plan=[["requirements.txt", "TSK-2", "khai phụ thuộc"]], New_dependencies=[["requests", "==2.0", "thay thế bằng lý do rõ hơn"]], Tests=[["REQ-1", "test:status.txt::a"]]))
+    flow.ok("save", "change.md")
+    assert flow.next()["step"] == "human"
+    flow.ok("confirm", "dep:requests", answers=["yes"])
+    assert flow.run("confirm", "dep:nope", answers=["yes"])[0] == 1
+    final = flow.run("next")
+    assert final[0] == 1 and "verify chưa làm, thuộc lát SP4c" in final[1], final

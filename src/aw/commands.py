@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, decisions, exceptions, judge, loop, packages, redo, runner
+from aw import approvals, checks, decisions, depcmd, exceptions, judge, loop, packages, redo, runner
 from aw.checks import Context, approval_problem, breakdown, design
 from aw.checks.registry import IMPLEMENTED, SLICE
 from aw.checks.breakdown import TASKS_FILE
@@ -419,6 +419,8 @@ def reject(console: Console, work: WorkDir, artifact: str, reason: str) -> str:
     """`aw reject <artifact> <lý do>`: the agent gets `work` with the reason while the artifact stays as rejected."""
     if exceptions.EXC.fullmatch(artifact):
         return exceptions.reject(console, work, artifact, reason)
+    if depcmd.DEP.fullmatch(artifact):
+        return depcmd.reject(console, work, artifact, reason)
     require_human(console)
     approvals.identity(work.git)
     artifact = _artifact(artifact, REJECTABLE, "từ chối")
@@ -447,8 +449,10 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
         return _confirm_task(console, work, target)
     if exceptions.EXC.fullmatch(target):
         return exceptions.confirm(console, work, target)
+    if depcmd.DEP.fullmatch(target):
+        return depcmd.confirm(console, work, target)
     raise Refused(
-        "xác nhận được: `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); phụ thuộc mới thuộc lát SP4b2, lời khai bị đụng SP4c; "
+        "xác nhận được: `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); `dep:<tên>` (phụ thuộc mới không có quyết định); lời khai bị đụng thuộc lát SP4c; "
         "`%s` không phải đích hợp lệ" % shown(target)
     )
 

@@ -15,6 +15,7 @@ from aw.checks import Context, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE, is_high
+from aw.checks import implement as implement_checks
 from aw.checks.registry import IMPLEMENTED, stages_of
 from aw.checks.invariants import leftover_skipped, leftover_text
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record, effective_risk
@@ -566,6 +567,10 @@ def human(ctx: Context, stage: str) -> str:
     if stage == "implement":
         for tid in tasks_waiting(ctx):
             out += ["", "## Task kiểm tay `%s`" % tid, "lệnh: `aw task record %s` (ghi bạn đã kiểm gì, thấy gì, vì sao không viết test)" % tid]
+        for name, (version, why) in sorted(implement_checks.deps_needing_people(ctx).items()):
+            if name in implement_checks.deps_waiting(ctx):
+                out += ["", "## Phụ thuộc mới `%s`" % name, "- phiên bản: %s" % shown_text(version), "- lý do: %s" % shown_text(why)]
+                out.append("lệnh: `aw confirm dep:%s`, hoặc `aw reject dep:%s <lý do>`" % (name, name))
     problems = not_ready(ctx, stage)
     if problems:
         out += ["", "Chưa có gì để trình: agent còn phải làm (`aw next`). Còn:"]

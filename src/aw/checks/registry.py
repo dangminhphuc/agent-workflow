@@ -82,6 +82,11 @@ def _invariant(fn: CheckFn) -> Check:
     return Check(IMPLEMENTED, pre=fn, pending_stages=_ALL_LATER)
 
 
+def _inv_009(ctx: Context, stage: str) -> List[Finding]:
+    """A warning at the stages before `implement`; there the test of each requirement that keeps behaviour."""
+    return implement.inv_009(ctx) if stage == "implement" else require.inv_009(ctx)
+
+
 REGISTRY: Dict[str, Entry] = {
     # plan
     "CAP-plan-01": Check(("plan",), pre=plan.plan_01),
@@ -109,16 +114,20 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-implement-01": Check(("implement",), pre=implement.implement_01),
     "CAP-implement-02": Check(("implement",), pre=implement.implement_02),
     "CAP-implement-03": Check(("implement",), pre=implement.implement_03),
+    "CAP-implement-04": Check(("implement",), pre=implement.implement_04),
     "CAP-implement-05": Check(("implement",), pre=implement.implement_05),
     "CAP-implement-06": Check(("implement",), pre=implement.implement_06),
     "CAP-implement-07": Check(("implement",), pre=implement.implement_07),
     "CAP-implement-08": Check(("implement",), pre=implement.implement_08),
+    "CAP-implement-09": Check(("implement",), pre=implement.implement_09),
+    "CAP-implement-11": Check(("implement",), pre=implement.implement_11),
+    "CAP-implement-12": Check(("implement",), pre=implement.implement_12),
     "CAP-implement-14": Check(("implement",), pre=implement.implement_14),
     # later stages
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
-            "implement": ("04", "09", "11", "12"),
+            "implement": (),
             "verify": ("02", "04", "05", "13", "14", "17", "18"),
             "deploy": ("01", "04"),
             "operate": ("01",),
@@ -131,13 +140,13 @@ REGISTRY: Dict[str, Entry] = {
     "INV-003": Check(("breakdown",), pre=breakdown.inv_003),
     "INV-004": Check(("breakdown",), pre=breakdown.inv_004),
     "INV-005": Check(("design", "breakdown", "implement"), pre=breakdown.inv_005, pending_stages={"verify": "SP4c"}),
-    "INV-006": Pending("SP4b2"),
+    "INV-006": Check(("implement",), pre=implement.inv_006),
     "INV-007": Pending("SP4c"),
     "INV-008": Pending("SP4b2"),
-    "INV-009": Check(("require", "design", "breakdown"), pre=require.inv_009, pending_stages={"implement": "SP4b2"}),
-    "INV-010": Pending("SP4b2"),
+    "INV-009": _Staged(("require", "design", "breakdown", "implement"), staged_pre=_inv_009),
+    "INV-010": Check(("implement",), pre=implement.inv_010),
     "INV-011": Pending("SP4c"),
-    "INV-012": Pending("SP4b2"),
+    "INV-012": Check(("implement",), pre=implement.inv_012),
     "INV-013": Check(("breakdown",), pre=breakdown.inv_013),
     "INV-014": _invariant(inv.inv_014),
     "INV-015": _invariant(inv.inv_015),
@@ -155,11 +164,12 @@ HUMAN: Dict[str, Entry] = {
     "CAP-design-06": Check(("design",), post=design.design_06),
     "CAP-design-07": Check(("design",), post=design.design_07),
     "CAP-breakdown-05": Check(("breakdown",), post=breakdown.breakdown_05),
+    "CAP-implement-10": Check(("implement",), post=implement.implement_10),
     "CAP-implement-13": Check(("implement",), post=implement.implement_13),
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
-            "implement": ("10",),
+            "implement": (),
             "verify": ("06", "07", "08", "15", "16"),
             "deploy": ("02", "03"),
             "operate": ("03",),

@@ -5,11 +5,15 @@ from __future__ import annotations
 import re
 
 import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-from aw import approvals, evidence, exceptions, scan, tasks
+from aw import approvals, evidence, exceptions, knowledge, pydeps, scan, tasks
 from aw.checks import Context, Finding, need
 from aw.checks.breakdown import TASKS_FILE
+from aw.checks.design import DESIGN_FILE
+from aw.checks.require import REQUIREMENTS_FILE
+from aw.declaration import pattern_regex
+from aw.text import digest
 
 CHANGE_FILE = "change.md"
 
@@ -249,3 +253,334 @@ def implement_13(ctx: Context) -> List[Finding]:
         Finding("CAP-implement-13", "`%s` chờ người: `aw confirm %s` hay `aw reject %s <lý do>`" % (i, i, i))
         for i in exceptions.pending(ctx)
     ]
+
+
+# --- the statement of the change: CAP-implement-04, 09, 10, 11, 12; INV-006, 009, 010, 012 -----------
+
+
+def _reports(ctx: Context) -> Optional[Tuple[Dict[str, str], Dict[str, str]]]:
+    """(tests at the starting commit, tests on the change); None while the machine has not run both."""
+    found = evidence.load(ctx, "test")
+    if found is None or not isinstance(found.get("base"), dict) or not isinstance(found.get("change"), dict):
+        return None
+    return dict(found["base"].get("tests", {})), dict(found["change"].get("tests", {}))
+
+
+def _gone(ctx: Context) -> Optional[List[str]]:
+    reports = _reports(ctx)
+    if reports is None:
+        return None
+    before, after = reports
+    return sorted(n for n in before if n not in after)
+
+
+def _renamed(ctx: Context, name: str) -> Optional[str]:
+    """The new name a row of `Modified tests` gives the test `name`, when it is on the change."""
+    reports = _reports(ctx)
+    for declared, action in declared_modified(ctx):
+        if covers(declared, name) and action.strip().startswith("renamed "):
+            new = action.strip()[len("renamed ") :].strip().strip("`")
+            if reports is not None and any(n == new or n.endswith("::" + new) for n in reports[1]):
+                return new
+    return None
+
+
+def implement_04(ctx: Context) -> List[Finding]:
+    """CAP-implement-04: a test of the starting commit that the change deletes or renames, and a file of tests it
+    edits, are declared in `Modified tests`."""
+    code = "CAP-implement-04"
+    reports = _reports(ctx)
+    head = ctx.git.head("HEAD")
+    if reports is None or head is None or ctx.base is None:
+        return []
+    before, _ = reports
+    out: List[Finding] = []
+    modified = declared_modified(ctx)
+    for name in _gone(ctx) or []:
+        rows_ = [a.strip() for t, a in modified if covers(t, name)]
+        if not any(a == "deleted" or a.startswith("renamed ") for a in rows_):
+            out.append(Finding(code, "test `%s` có ở điểm xuất phát mà vắng trên thay đổi: khai `deleted` hay `renamed <tên mới>` ở `Modified tests`" % name, CHANGE_FILE))
+    edited = {p for s, p in ctx.git.changed(ctx.base, head) if s in ("M", "D")}
+    for name in sorted(before):
+        classname, _, fn = name.partition("::")
+        for path in sorted(edited):
+            if not _same_class(classname, path):
+                continue
+            raw = ctx.git.show(ctx.base, path)
+            if raw is not None and fn and fn in raw.decode("utf-8", "replace") and not any(covers(t, name) for t, _ in modified):
+                out.append(Finding(code, "file `%s` chứa test `%s` và bị sửa: khai ở `Modified tests`" % (path, name), CHANGE_FILE))
+    return out
+
+
+def _tree_deps(ctx: Context, commit: Optional[str]) -> Tuple[Dict[str, str], List[str]]:
+    if commit is None:
+        return {}, []
+
+    def read(path: str) -> Optional[str]:
+        raw = ctx.git.show(commit, path)
+        try:
+            return raw.decode("utf-8") if raw is not None else None
+        except UnicodeDecodeError:
+            return None
+
+    return pydeps.direct(read, ctx.git.ls(commit, ""))
+
+
+def new_deps(ctx: Context) -> Tuple[Dict[str, str], List[str]]:
+    """name -> version of the direct dependencies on the change that the starting commit lacks; and what could not be read."""
+    head = ctx.git.head("HEAD")
+    now, bad = _tree_deps(ctx, head)
+    before, _ = _tree_deps(ctx, ctx.base)
+    return {n: v for n, v in now.items() if n not in before}, bad
+
+
+def _dep_rows(ctx: Context) -> Dict[str, Dict[str, str]]:
+    return {pydeps.canonical(r["Name"].strip("`")): r for r in rows(ctx, "New dependencies")}
+
+
+def _names_in(option: str) -> List[str]:
+    out: List[str] = []
+    for line in option.split("\n"):
+        m = re.match(r"\s*[-*]?\s*Dependencies\s*:\s*(.*)", line, re.I)
+        if m:
+            for part in m.group(1).split(","):
+                got = re.match(r"\s*`?([A-Za-z0-9][A-Za-z0-9._-]*)", part)
+                if got:
+                    out.append(pydeps.canonical(got.group(1)))
+    return out
+
+
+def _decision_names(ctx: Context, dec: str, name: str) -> Optional[str]:
+    """Why `dec` does not name the dependency `name` in its chosen option; None when it does."""
+    doc = ctx.parsed(DESIGN_FILE).doc
+    item = doc.item(dec) if doc is not None else None
+    if item is None:
+        return "`%s` không có trong design.md" % dec
+    chosen = item.fields.get("Chosen", "").strip()
+    option = item.subsections.get("Option %s" % chosen)
+    if not chosen or option is None:
+        return "`%s` chưa chọn phương án" % dec
+    if name not in _names_in(option):
+        return "phương án `%s` của `%s` không nêu `%s` ở dòng `Dependencies:`" % (chosen, dec, name)
+    return None
+
+
+def _points_to_decision(reason: str) -> Optional[str]:
+    m = re.fullmatch(r"`?(DEC-[1-9][0-9]*)`?", reason.strip())
+    return m.group(1) if m else None
+
+
+def implement_09(ctx: Context) -> List[Finding]:
+    """CAP-implement-09: each new direct dependency has a row in `New dependencies`, with a decision that names it
+    or a reason."""
+    code = "CAP-implement-09"
+    if ctx.git.head("HEAD") is None:
+        return []
+    new, bad = new_deps(ctx)
+    out = [Finding(code, "không đọc được phụ thuộc: %s" % why, "change.md") for why in bad]
+    table = _dep_rows(ctx)
+    for name in sorted(new):
+        row = table.get(name)
+        if row is None:
+            out.append(Finding(code, "phụ thuộc mới `%s` chưa khai ở `New dependencies` (Name, Version, Decision or reason)" % name, CHANGE_FILE))
+            continue
+        why = row["Decision or reason"].strip()
+        dec = _points_to_decision(why)
+        if dec is not None:
+            problem = _decision_names(ctx, dec, name)
+            if problem is not None:
+                out.append(Finding(code, "phụ thuộc `%s`: %s" % (name, problem), CHANGE_FILE))
+        elif not why:
+            out.append(Finding(code, "phụ thuộc `%s` không có quyết định và không có lý do" % name, CHANGE_FILE))
+    return out
+
+
+def dep_digest(work: str, name: str, version: str, reason: str) -> str:
+    """What the mark of a person on a dependency covers: the work, the name, the version in the file, the reason."""
+    return digest("\n".join([work, "dep:" + name, version, reason]))
+
+
+def deps_needing_people(ctx: Context) -> Dict[str, Tuple[str, str]]:
+    """name -> (version, reason) of the new dependencies that point to no decision."""
+    if ctx.git.head("HEAD") is None:
+        return {}
+    new, _ = new_deps(ctx)
+    table = _dep_rows(ctx)
+    out: Dict[str, Tuple[str, str]] = {}
+    for name, version in new.items():
+        row = table.get(name)
+        if row is None:
+            continue
+        why = row["Decision or reason"].strip()
+        if why and _points_to_decision(why) is None:
+            out[name] = (version, why)
+    return out
+
+
+def _dep_mark(ctx: Context, name: str, version: str, reason: str) -> Optional[approvals.Record]:
+    return approvals.in_force(ctx.records, "dep:" + name, ("confirm", "reject")) if reason else None
+
+
+def dep_state(ctx: Context, name: str, version: str, reason: str) -> str:
+    """`confirmed`, `rejected` or `pending` for the dependency as it is now."""
+    mark = _dep_mark(ctx, name, version, reason)
+    want = dep_digest(ctx.work.name, name, version, reason)
+    if mark is None or mark.digest != want:
+        return "pending"
+    return "rejected" if mark.kind == "reject" else "confirmed"
+
+
+def deps_waiting(ctx: Context) -> List[str]:
+    return sorted(n for n, (v, r) in deps_needing_people(ctx).items() if dep_state(ctx, n, v, r) == "pending")
+
+
+def implement_10(ctx: Context) -> List[Finding]:
+    """CAP-implement-10: a new dependency with no decision waits for a person."""
+    return [Finding("CAP-implement-10", "phụ thuộc `%s` không trỏ quyết định nào, chờ người: `aw confirm dep:%s`" % (n, n)) for n in deps_waiting(ctx)]
+
+
+def implement_11(ctx: Context) -> List[Finding]:
+    """CAP-implement-11: a dependency a person sent back is not counted; the agent drops it or writes the reason again."""
+    out: List[Finding] = []
+    for name, (version, reason) in sorted(deps_needing_people(ctx).items()):
+        if dep_state(ctx, name, version, reason) == "rejected":
+            out.append(Finding("CAP-implement-11", "người từ chối phụ thuộc `%s`: bỏ nó, thay nó, hay viết lại lý do ở `New dependencies`" % name, CHANGE_FILE))
+    return out
+
+
+def implement_12(ctx: Context) -> List[Finding]:
+    """CAP-implement-12: each requirement and decision a person marked `Durable: yes` has a knowledge document
+    the change adds or edits, and a row of `Knowledge` that points to it."""
+    code = "CAP-implement-12"
+    head = ctx.git.head("HEAD")
+    if head is None or ctx.declaration is None:
+        return []
+    marked: List[str] = []
+    for rel in (REQUIREMENTS_FILE, DESIGN_FILE):
+        doc = ctx.parsed(rel).doc
+        if doc is not None:
+            marked += [i.id for i in doc.items if i.fields.get("Durable") == "yes" and i.id.split("-")[0] in ("REQ", "DEC")]
+    if not marked:
+        return []
+    touched = {p for s, p in ctx.git.changed(ctx.base, head) if s in ("A", "M")}
+    found = {d.path: d for d in knowledge.documents(ctx.git, head, ctx.declaration.declaration.knowledge_documents())}
+    table = {r["Item"].strip("`"): r["Document"].strip().strip("`") for r in rows(ctx, "Knowledge")}
+    out: List[Finding] = []
+    for item in marked:
+        pointer = table.get(item, "")
+        path = pointer[len("doc:") :] if pointer.startswith("doc:") else ""
+        if not path:
+            out.append(Finding(code, "`%s` cần lưu bền: khai ở `Knowledge` một con trỏ `doc:<file>`" % item, CHANGE_FILE))
+        elif path not in touched:
+            out.append(Finding(code, "`%s` trỏ `%s` mà thay đổi không thêm hay sửa file đó" % (item, path), CHANGE_FILE))
+        elif path not in found or found[path].problem is not None:
+            out.append(Finding(code, "`%s`: `%s` không đúng khuôn tri thức (%s)" % (item, path, found[path].problem if path in found else "không phải tài liệu tri thức"), CHANGE_FILE))
+    return out
+
+
+def _requirements(ctx: Context) -> List[Any]:
+    doc = ctx.parsed(REQUIREMENTS_FILE).doc
+    return [i for i in doc.items if i.id.startswith("REQ-")] if doc is not None else []
+
+
+def _test_rows(ctx: Context) -> Dict[str, List[str]]:
+    out: Dict[str, List[str]] = {}
+    for r in rows(ctx, "Tests"):
+        out.setdefault(r["Requirement"].strip("`"), []).append(r["Test"].strip().strip("`"))
+    return out
+
+
+def _test_pointer(cell: str) -> Tuple[str, str]:
+    """(file, test name) of a `test:<file>::<tên>` pointer; empty strings when it is another shape."""
+    if not cell.startswith("test:") or "::" not in cell:
+        return "", ""
+    path, _, name = cell[len("test:") :].partition("::")
+    return path, name
+
+
+def inv_006(ctx: Context) -> List[Finding]:
+    """INV-006: each requirement has a row in `Tests` for a test that passed on the change and is in its file, or a
+    manual task that serves it with a person's record."""
+    code = "INV-006"
+    reports = _reports(ctx)
+    if reports is None:
+        return []
+    after = reports[1]
+    head = ctx.git.head("HEAD")
+    manual = _manual_served(ctx)
+    table = _test_rows(ctx)
+    out: List[Finding] = []
+    for req in _requirements(ctx):
+        if req.id in manual:
+            continue
+        good = False
+        for cell in table.get(req.id, []):
+            path, name = _test_pointer(cell)
+            raw = ctx.git.show(head, path) if head is not None and path else None
+            if name and raw is not None and name in raw.decode("utf-8", "replace") and any(
+                n.endswith("::" + name) and s == "passed" for n, s in after.items()
+            ):
+                good = True
+        if not good:
+            out.append(Finding(code, "`%s` chưa có test `passed` ở lượt cuối ghi ở `Tests` (`test:<file>::<tên>`), cũng chưa có task kiểm tay phục vụ nó" % req.id, CHANGE_FILE))
+    return out
+
+
+def _manual_served(ctx: Context) -> Set[str]:
+    """The requirements a manual task serves whose record is complete."""
+    saved = (evidence.load(ctx, "task") or {}).get("tasks", {})
+    served: Set[str] = set()
+    for item in tasks.items(ctx):
+        if item.fields.get("Proof", "").strip().strip("`") == "manual" and tasks.status(ctx, item.id) == tasks.DONE:
+            entry = saved.get(item.id)
+            if isinstance(entry, dict) and _manual_ok(entry):
+                served |= set(re.findall(r"REQ-[1-9][0-9]*", item.fields.get("Serves", "")))
+    return served
+
+
+def inv_009(ctx: Context) -> List[Finding]:
+    """INV-009 at `implement`: each requirement that keeps behaviour has a test that was on the starting commit."""
+    code = "INV-009"
+    reports = _reports(ctx)
+    if reports is None:
+        return []
+    before = reports[0]
+    table = _test_rows(ctx)
+    out: List[Finding] = []
+    for req in _requirements(ctx):
+        if req.fields.get("Kind") != "preserve":
+            continue
+        names = [_test_pointer(c)[1] for c in table.get(req.id, [])]
+        if not any(n and any(b.endswith("::" + n) for b in before) for n in names):
+            out.append(Finding(code, "`%s` giữ hành vi mà chưa có test có ở điểm xuất phát ghi ở `Tests` (`test:<file>::<tên>`)" % req.id, CHANGE_FILE))
+    return out
+
+
+def inv_010(ctx: Context) -> List[Finding]:
+    """INV-010: no test of the starting commit is gone from the change, unless declared as renamed to one that is there."""
+    return [
+        Finding("INV-010", "test `%s` có ở điểm xuất phát mà vắng trên thay đổi; việc này chỉ được đổi tên (`renamed <tên mới>`, tên mới có trên thay đổi)" % n, CHANGE_FILE)
+        for n in _gone(ctx) or []
+        if _renamed(ctx, n) is None
+    ]
+
+
+def inv_012(ctx: Context) -> List[Finding]:
+    """INV-012 (`chore`): no file of the change is production code; each library whose version changed is declared."""
+    code = "INV-012"
+    head = ctx.git.head("HEAD")
+    if head is None or ctx.declaration is None:
+        return []
+    patterns = [pattern_regex(p) for p in ctx.declaration.declaration.production()]
+    out: List[Finding] = []
+    for _, path in ctx.git.changed(ctx.base, head):
+        if any(p.fullmatch(path) for p in patterns):
+            out.append(Finding(code, "file `%s` là mã production mà việc `chore` không được đụng" % path))
+    before, _ = _tree_deps(ctx, ctx.base)
+    now, bad = _tree_deps(ctx, head)
+    out += [Finding(code, "không đọc được phụ thuộc: %s" % why, CHANGE_FILE) for why in bad]
+    declared = {pydeps.canonical(r["Name"].strip("`")): (r["Old"].strip("`").strip(), r["New"].strip("`").strip()) for r in rows(ctx, "Library versions")}
+    for name in sorted(n for n in now if n in before and now[n] != before[n]):
+        if declared.get(name) != (before[name], now[name]):
+            out.append(Finding(code, "thư viện `%s` đổi phiên bản (`%s` → `%s`) mà `Library versions` không ghi đúng cũ, mới" % (name, before[name], now[name]), CHANGE_FILE))
+    return out
