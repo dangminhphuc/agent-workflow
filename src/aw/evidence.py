@@ -1,0 +1,125 @@
+"""The runs of the tests, kept in `evidence/test.json` (spec SP4b2 §5.1, §5.4).
+
+One run at the starting commit, in a temporary tree, reused while the starting commit, the declaration and
+the engine are the same; one at the head of the work, for the version of the change it was made on.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import aw
+from aw import basetree, runner
+from aw.checks import Context
+from aw.console import Refused
+from aw.declaration import Command, split_command
+from aw.formats.read import render
+from aw.store import save_json
+from aw.text import digest
+
+TEST_FILE = "evidence/test.json"
+SECURITY_FILE = "evidence/security.json"
+TASK_FILE = "evidence/task.json"
+REPRODUCTION_FILE = "evidence/reproduction.json"
+FORMAT = 1
+_FILES = {"test": TEST_FILE, "security": SECURITY_FILE, "task": TASK_FILE, "reproduction": REPRODUCTION_FILE}
+_RANK = {"passed": 0, "skipped": 1, "failure": 2, "error": 3}
+
+
+def load(ctx: Context, name: str) -> Optional[Dict[str, Any]]:
+    """The evidence file `name` (`test`, `security`, `task`, `reproduction`) of the work; None if there is none."""
+    text = ctx.work.read(_FILES[name])
+    if text is None:
+        return None
+    try:
+        found = json.loads(text)
+    except ValueError:
+        return None
+    return found if isinstance(found, dict) and found.get("format") == FORMAT else None
+
+
+def save(ctx: Context, name: str, found: Dict[str, Any], message: str) -> None:
+    found = {**found, "format": FORMAT, "work": ctx.work.name}
+    result = save_json(ctx.work, _FILES[name], found, message)
+    if not result.ok:
+        raise Refused("; ".join(result.messages()))
+
+
+def base_key(ctx: Context) -> str:
+    """What the run at the starting commit depends on: that commit, the declaration read there, the engine."""
+    declared = ""
+    if ctx.declaration is not None:
+        declared = digest(render(ctx.declaration.declaration.job))
+    return digest("%s\n%s\n%s\n" % (ctx.base or "none", declared, aw.__version__))
+
+
+def _test_commands(ctx: Context) -> List[Command]:
+    if ctx.declaration is None:
+        return []
+    return [c for c in ctx.declaration.declaration.commands("implement") if c.kind == "test"]
+
+
+def run_tests(ctx: Context, root: Path) -> Dict[str, Any]:
+    """Every `test` command of `implement` run at `root`: the runs, the statuses merged, and whether the
+    run is broken (a command that gave no result, as against tests that failed)."""
+    assert ctx.declaration is not None
+    masking = ctx.declaration.declaration.masking()
+    runs: List[Dict[str, Any]] = []
+    merged: Dict[str, str] = {}
+    broken: Optional[str] = None
+    for command in _test_commands(ctx):
+        ran = runner.execute(root, command, split_command(command.argv_text), masking)
+        runs.append(ran.to_dict())
+        for name, status in (ran.tests or {}).items():
+            merged[name] = max(merged.get(name, "passed"), status, key=_RANK.__getitem__)
+        failed = any(s in ("failure", "error") for s in (ran.tests or {}).values())
+        if ran.problem is not None:
+            broken = broken or ran.problem
+        elif ran.exit_code != 0 and not failed:
+            broken = broken or "lệnh `%s` thoát với mã %s mà không báo test nào hỏng" % (command.argv_text, ran.exit_code)
+    if not runs:
+        broken = "lời khai không có lệnh `test` nào cho `implement`"
+    return {"commands": runs, "tests": merged, "broken": broken is not None, "problem": broken}
+
+
+def ensure_base(ctx: Context) -> Optional[str]:
+    """The run at the starting commit, made unless one with the same key is saved; why it is broken, or None."""
+    if ctx.declaration is None:
+        return "chưa đọc được lời khai"
+    key = base_key(ctx)
+    found = load(ctx, "test") or {}
+    current = found.get("base")
+    if not (isinstance(current, dict) and current.get("key") == key):
+        if ctx.base is None:
+            current = {"key": key, "commit": None, "status": "none", "tests": {}, "broken": False, "problem": None}
+        else:
+            with basetree.checkout(ctx.git, ctx.base) as tree:
+                current = {"key": key, "commit": ctx.base, **run_tests(ctx, tree)}
+        save(ctx, "test", {**found, "base": current}, "aw: ghi lượt chạy test ở điểm xuất phát")
+    if current.get("broken"):
+        return "lượt chạy test ở điểm xuất phát hỏng: %s" % current.get("problem")
+    return None
+
+
+def current_version(ctx: Context) -> Optional[str]:
+    """The version of the change at the head of the work; None before there is a commit."""
+    head = ctx.git.head("HEAD")
+    return ctx.git.change_version(head) if head is not None else None
+
+
+def final(ctx: Context) -> bool:
+    """Whether a run at the head of the work, for its version of the change, is saved."""
+    change = (load(ctx, "test") or {}).get("change")
+    return isinstance(change, dict) and change.get("change_version") == current_version(ctx)
+
+
+def run_final_tests(ctx: Context) -> None:
+    """The run at the head of the work (the tree of the work, clean of code that no task owns)."""
+    head = ctx.git.head("HEAD")
+    if head is None or ctx.declaration is None:
+        raise Refused("chưa có commit hay chưa đọc được lời khai để chạy test")
+    found = load(ctx, "test") or {}
+    change = {"commit": head, "change_version": ctx.git.change_version(head), **run_tests(ctx, ctx.git.root)}
+    save(ctx, "test", {**found, "change": change}, "aw: ghi lượt chạy test trên thay đổi")

@@ -52,6 +52,10 @@ def test_no_pending_in_implemented_stages() -> None:
         assert set(entry.stages) >= set(IMPLEMENTED) & all_stages(code), code
 
 
+# a rule that the person moved to a later slice than its stage (D-103.3)
+DEFERRED = {"INV-011": "SP4c"}
+
+
 def test_every_entry_covers_exactly_the_stages_of_its_code() -> None:
     order = CONTRACT.stage_ids()
     for code, entry in {**REGISTRY, **HUMAN}.items():
@@ -63,7 +67,7 @@ def test_every_entry_covers_exactly_the_stages_of_its_code() -> None:
         else:
             assert isinstance(entry, Pending)
             first = min(checked | warned, key=order.index)
-            assert entry.slice == SLICE[first], code
+            assert entry.slice == DEFERRED.get(code, SLICE[first]), code
 
 
 # --- run, on a work made by `aw start` and saved by the save path ----------------------------------
@@ -112,7 +116,8 @@ def test_require_before_the_work_item_is_confirmed(item: WorkDir) -> None:
 
 def test_a_later_stage_is_pending_with_its_slice(item: WorkDir) -> None:
     blocking, _ = run("implement", "pre", build(item, CONTRACT))
-    assert {f.message for f in blocking} == {"chưa làm, thuộc lát SP4b2"}
+    pending = [f for f in blocking if isinstance({**REGISTRY, **HUMAN}[f.code], Pending)]
+    assert {f.message for f in pending} == {"chưa làm, thuộc lát SP4b2"}
     assert "CAP-implement-01" in codes(blocking) and "INV-001" in codes(blocking)
     assert run("implement", "post", build(item, CONTRACT)) == ([], [])
 
