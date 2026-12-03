@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, judge, knowledge, review
+from aw import approvals, judge, keep, knowledge, review
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
 from aw.checks.design import is_high
@@ -153,6 +153,11 @@ def package(ctx: Context, n: int, errors: Sequence[str]) -> str:
         out.append("none")
     frame = judge._clean(report)
     out += ["", "## Frame", "", "Điền vào khung này; phần `By: machine` và bảng chỉ máy ghi giữ nguyên.", "", judge._fenced("frame", frame)]
+    kept = keep.from_entry(entry.get("kept"))
+    if kept:
+        out += ["", "## Kept", "", "Dòng được giữ đã có trong khung: để nguyên, hoặc bỏ và ghi ở `## Not kept` (cột `Conclusion`, `Round` như sau)."]
+        out += ["- `%s` — lượt %d" % (judge._clean(keep.label(k.section, k.key)).replace("\n", " "), k.round) for k in kept]
+        out += ["Mọi capability dưới đây vẫn phán cho phần khác so với lượt được giữ."]
     if errors:
         out += ["", "## Errors to fix", ""] + ["- %s" % judge._said(e) for e in errors]
     ids = ", ".join("`%s`" % c for c in p.capabilities)
@@ -271,6 +276,13 @@ def _verdict_record(ctx: Context, n: int, checked: Mapping[str, Any], by: str, d
         "report": report_digest(doc),
     }
     return judge.record_path("verify", number), json.dumps(obj, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+
+
+def _after(ctx: Context, n: int, checked: Mapping[str, Any]) -> None:
+    ctx._parsed.clear()
+    ctx.state = ctx.work.state()
+    if any(c["id"] == "CAP-verify-19" and c["verdict"] != "pass" for c in checked["capabilities"]):
+        keep.drop_acceptance(ctx, n)
 
 
 def _forget(state: State) -> None:
@@ -425,8 +437,7 @@ def run(ctx: Context, n: int, errors: Sequence[str], timeout: float = VERIFY_TIM
     )
     if not saved.ok:
         raise Rejected(saved.messages())
-    ctx._parsed.clear()
-    ctx.state = ctx.work.state()
+    _after(ctx, n, checked)
     return judge.Outcome(judge.JUDGED, "", None)
 
 
@@ -470,5 +481,5 @@ def accept_manual(ctx: Context, file: Path) -> str:
     saved = save_json(ctx.work, path, json.loads(record), "aw: phán rà lượt %d (manual)" % n, _forget)
     if not saved.ok:
         raise Refused("không lưu được kết quả rà:\n%s" % "\n".join(saved.messages()))
-    ctx.state = ctx.work.state()
+    _after(ctx, n, checked)
     return "đã lưu phán của lượt rà %d (by: manual); gọi `aw next`" % n

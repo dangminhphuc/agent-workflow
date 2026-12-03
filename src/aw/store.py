@@ -8,6 +8,7 @@ so the same save can simply be run again.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import dataclass
@@ -320,6 +321,21 @@ def _machine_items(doc: Optional[Doc]) -> Dict[str, Tuple[Any, ...]]:
         for i in doc.items
         if any(_number(i.id, prefix) is not None for prefix in prefixes)
     }
+
+
+def _review_kept(work: WorkDir, doc: Doc, rel: str) -> List[Problem]:
+    """The rows an agent's report says it kept are those the engine listed for the round (`CAP-verify-18`)."""
+    number = review_number(rel)
+    if number is None:
+        return []
+    from aw import keep
+
+    try:
+        found = json.loads(work.read("evidence/review.json") or "{}")
+        listed = keep.from_entry(found.get("rounds", {}).get(str(number), {}).get("kept", []))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return [Problem(rel, 0, "không đọc được danh sách được giữ ở `evidence/review.json`")]
+    return keep.check(doc, listed, rel)
 
 
 def _carried_ids(work: WorkDir, rel: str) -> Dict[str, Set[int]]:
@@ -716,7 +732,7 @@ def save_files(
         if not unsure:
             found = found + _check_machine(doc, saved_doc, rel) + _kept_blocking(doc, saved_doc, rel)
             if not engine:
-                found += _review_machine(doc, saved_doc, rel)
+                found += _review_machine(doc, saved_doc, rel) + _review_kept(work, doc, rel)
         problems += found
         if high_records is not None and spec is DESIGN and not found:
             problems += _check_high(doc, high_records, rel)

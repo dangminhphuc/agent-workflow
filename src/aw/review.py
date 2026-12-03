@@ -4,7 +4,7 @@ what has to be fixed, and the frame the engine puts down when it opens a round."
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from aw import approvals, evidence
 from aw.checks import Context
@@ -20,6 +20,9 @@ ARTIFACT = "review-report"
 _TASKS = "task-plan.md"
 _RATIO = "Over-declare ratio"
 _OWN = "docs/aw/"
+
+if TYPE_CHECKING:
+    from aw.keep import Kept
 
 
 @dataclass(frozen=True)
@@ -167,8 +170,8 @@ def _find_text(ident: str, title: str, fields: Dict[str, str], body: str) -> Lis
     return ["## %s — %s" % (ident, title)] + ["- %s: %s" % (n, fields.get(n, NONE)) for n in names] + ["", body.strip(), ""]
 
 
-def _frame(ctx: Context, number: int) -> Tuple[str, Dict[str, str]]:
-    """The report a round starts from, and the choices of a person it carries over."""
+def _frame(ctx: Context, number: int, kept: Sequence["Kept"]) -> Tuple[str, Dict[str, str]]:
+    """The report a round starts from, with the rows `kept`, and the choices of a person it carries over."""
     previous_number = approved(ctx)
     previous = doc(ctx, previous_number) if previous_number is not None else None
     old = finds(previous) if previous is not None else []
@@ -207,8 +210,11 @@ def _frame(ctx: Context, number: int) -> Tuple[str, Dict[str, str]]:
         if section.columns is None:
             continue
         out += ["## " + section.name, "", "| " + " | ".join(section.columns) + " |", "|" + "---|" * len(section.columns)]
+        rows = [k.row for k in kept if k.section == section.name]
         if section.name == "Verdicts":
-            out += ["| %s | pending | none | none | none |" % r for r in reqs]
+            done = {row[0]: row for row in rows}
+            rows = [done.get(r, (r, "pending", "none", "none", "none")) for r in reqs]
+        out += ["| " + " | ".join(row) + " |" for row in rows]
         out.append("")
     return "\n".join(out), human
 
@@ -219,7 +225,10 @@ def open_round(ctx: Context) -> int:
     if head is None:
         raise Refused("chưa có commit để rà")
     number = (current(ctx) or 0) + 1
-    text, human = _frame(ctx, number)
+    from aw import keep
+
+    kept = keep.candidates(ctx)
+    text, human = _frame(ctx, number, kept)
     requirements = ctx.parsed("requirements.md").doc
     parts = requirements.parts if requirements is not None else {}
     entry = {
@@ -227,7 +236,8 @@ def open_round(ctx: Context) -> int:
         "change_version": ctx.git.change_version(head),
         "inputs": inputs(ctx),
         "requirements": {k: v for k, v in parts.items() if k.startswith("REQ-")},
-        "kept": [],
+        "parts": {name: dict(ctx.state.artifacts.get(name, {}).get("parts", {})) for name in inputs(ctx)},
+        "kept": keep.to_entry(kept),
     }
     found = evidence.load(ctx, "review") or {}
     evidence.save(ctx, "review", {**found, "rounds": {**rounds(ctx), str(number): entry}}, "aw: mở lượt rà %d" % number)
