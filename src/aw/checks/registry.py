@@ -145,7 +145,7 @@ REGISTRY: Dict[str, Entry] = {
     "INV-008": Check(("implement",), pre=implement.inv_008),
     "INV-009": _Staged(("require", "design", "breakdown", "implement"), staged_pre=_inv_009),
     "INV-010": Check(("implement",), pre=implement.inv_010),
-    "INV-011": Pending("SP4c1"),
+    "INV-011": Check(("implement",), pre=implement.inv_011),
     "INV-012": Check(("implement",), pre=implement.inv_012),
     "INV-013": Check(("breakdown",), pre=breakdown.inv_013),
     "INV-014": _invariant(inv.inv_014),

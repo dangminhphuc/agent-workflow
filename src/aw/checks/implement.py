@@ -570,6 +570,32 @@ def inv_010(ctx: Context) -> List[Finding]:
     ]
 
 
+def inv_011(ctx: Context) -> List[Finding]:
+    """INV-011 (`perf`): measurements of the starting commit and of the change, taken the same way, by the machine.
+    Whether a target is met is for `verify`."""
+    code = "INV-011"
+    found = evidence.load(ctx, "performance")
+    if found is None:
+        return [Finding(code, "chưa có số đo do máy ghi (`performance.json`): agent gọi `aw next`")]
+    if ctx.base is None:
+        return [Finding(code, "việc `perf` có `Base: none`: không đo được số trước")]
+    if not evidence.performance_final(ctx):
+        return [Finding(code, "số đo đã cũ so với thay đổi hay lời khai: agent gọi `aw next`")]
+    out: List[Finding] = []
+    sides = {}
+    for key, name in (("base", "điểm xuất phát"), ("change", "thay đổi")):
+        side = found.get(key)
+        side = side if isinstance(side, dict) else {}
+        metrics = side.get("metrics")
+        if side.get("problem") is not None or not isinstance(metrics, dict) or not metrics:
+            out.append(Finding(code, "không có số đo trên %s: %s" % (name, side.get("problem") or "trống")))
+            continue
+        sides[key] = {str(m): str(v[1]) for m, v in metrics.items()}
+    if not out and sides["base"] != sides["change"]:
+        out.append(Finding(code, "số đo hai bên khác tập metric hay đơn vị"))
+    return out
+
+
 def inv_012(ctx: Context) -> List[Finding]:
     """INV-012 (`chore`): no file of the change is production code; each library whose version changed is declared."""
     code = "INV-012"

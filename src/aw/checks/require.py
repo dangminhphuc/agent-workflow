@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Sequence, Set
 
-from aw import approvals
+from aw import approvals, measure
 from aw.checks import Context, Finding, approval_problem, need
 from aw.formats import source_path
 from aw.formats.read import HEAD, Doc, Item
@@ -84,6 +84,10 @@ def require_01(ctx: Context) -> List[Finding]:
                 error = resolve(entry, ctx)
                 if error is not None:
                     findings.append(Finding(code, "con trỏ `%s` của `%s` không giải được: %s" % (entry, item.id, error), *where))
+        wanted = item.fields.get("Target")
+        if wanted is not None and measure.target(wanted) is None:
+            message = "`Target` của `%s` phải là `<metric> <= <số> <đơn vị>` hay `>=`" % item.id
+            findings.append(Finding(code, message, REQUIREMENTS_FILE, item.field_lines.get("Target", item.line)))
         criteria = [line.strip() for line in item.subsections.get("Criteria", "").split("\n")]
         if all(line.lstrip("-* ").strip() in _BLANK for line in criteria):
             findings.append(Finding(code, "`%s` không có tiêu chí chấp nhận nào ở `### Criteria`" % item.id, REQUIREMENTS_FILE, item.line))
@@ -321,5 +325,8 @@ def inv_009(ctx: Context) -> List[Finding]:
         if kind not in _JOB_KINDS[str(job)]:
             allowed = ", ".join("`%s`" % k for k in _JOB_KINDS[str(job)])
             findings.append(Finding(code, "`%s` của việc `%s` cần `Kind` là một trong %s" % (item.id, job, allowed), REQUIREMENTS_FILE, item.line))
+        elif kind == "performance" and measure.target(item.fields.get("Target", "")) is None:
+            message = "`%s` có `Kind: performance` cần `Target` đúng khuôn (mục tiêu bằng số)" % item.id
+            findings.append(Finding(code, message, REQUIREMENTS_FILE, item.line))
     return findings
 

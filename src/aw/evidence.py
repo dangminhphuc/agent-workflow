@@ -11,11 +11,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import aw
-from aw import basetree, runner, scan
+from aw import basetree, measure, runner, scan
 from aw.checks import Context
 from aw.console import Refused
 from aw.declaration import Command, split_command
 from aw.formats.read import render
+from aw.git import Git
 from aw.store import save_json
 from aw.text import digest
 
@@ -104,6 +105,34 @@ def ensure_base(ctx: Context) -> Optional[str]:
     if current.get("broken"):
         return "lượt chạy test ở điểm xuất phát hỏng: %s" % current.get("problem")
     return None
+
+
+def _measured(ctx: Context, git: Git) -> Dict[str, Any]:
+    assert ctx.declaration is not None
+    declaration = ctx.declaration.declaration
+    commands = [c for c in declaration.commands("implement") if c.kind == "performance"]
+    values, problem = measure.run(git, commands, declaration.masking())
+    return {"metrics": {name: [str(value), unit] for name, (value, unit) in values.items()}, "problem": problem}
+
+
+def run_performance(ctx: Context) -> None:
+    """The measurements of a `perf` work (INV-011): the same commands, at the starting commit and at the head."""
+    head = ctx.git.head("HEAD")
+    if head is None or ctx.declaration is None:
+        raise Refused("chưa có commit hay chưa đọc được lời khai để đo")
+    if ctx.base is None:
+        base: Dict[str, Any] = {"metrics": {}, "problem": "việc có `Base: none`: không có điểm xuất phát để đo"}
+    else:
+        with basetree.checkout(ctx.git, ctx.base) as tree:
+            base = _measured(ctx, Git(tree))
+    found = {"base": base, "change": _measured(ctx, ctx.git), "change_version": ctx.git.change_version(head), "key": base_key(ctx)}
+    save(ctx, "performance", found, "aw: ghi số đo trên điểm xuất phát và trên thay đổi")
+
+
+def performance_final(ctx: Context) -> bool:
+    """Whether the saved measurements are of the change, base, declaration and engine as they are."""
+    found = load(ctx, "performance") or {}
+    return found.get("change_version") == current_version(ctx) and found.get("key") == base_key(ctx)
 
 
 def current_version(ctx: Context) -> Optional[str]:

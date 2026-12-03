@@ -411,6 +411,6 @@ def test_inv_017_a_branch_from_the_fork_fast_forwarded_in_does_not_move_the_fork
         git.run("branch", "-q", "-D", "x")
 
 
-def test_inv_011_is_a_later_slice_than_implement() -> None:
-    # the performance command is SP4c's (D-103.3): a `perf` job is held at `implement` until then
-    assert REGISTRY["INV-011"] == Pending("SP4c1")
+def test_inv_011_is_checked_at_implement() -> None:
+    found = REGISTRY["INV-011"]
+    assert isinstance(found, Check) and found.stages == ("implement",)

@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import aw
-from aw import basetree, evidence, review, reviewer, runner, sarif
+from aw import basetree, evidence, measure, review, reviewer, runner, sarif
 from aw.checks import Context
 from aw.checks.design import is_high
 from aw.console import Refused
@@ -62,20 +62,16 @@ def _commands(ctx: Context, kind: str) -> List[Command]:
     return [c for c in ctx.declaration.declaration.commands("verify") if c.kind == kind]
 
 
-def _changed_files(git: Git) -> List[str]:
-    return [p for p in git.run("diff", "--name-only", "-z", "HEAD").split("\0") if p and not p.startswith("docs/aw/")]
-
-
 def run_command(ctx: Context, git: Git, command: Command) -> Tuple[runner.Ran, Optional[str]]:
     """One declared command at the tree of `git`, and why it does not pass (None: it does)."""
     assert ctx.declaration is not None
     head = git.head("HEAD")
-    already = _changed_files(git)
+    already = measure.changed_files(git)
     ran = runner.execute(
         git.root, command, split_command(command.argv_text), ctx.declaration.declaration.masking(),
         timeout=reviewer.VERIFY_TIMEOUT, git=git,
     )
-    changed = [p for p in _changed_files(git) if p not in already]
+    changed = [p for p in measure.changed_files(git) if p not in already]
     if already:
         return ran, "cây mã đã bị sửa trước lệnh này (%s)" % shown(already[0])
     if changed or git.head("HEAD") != head:
@@ -102,6 +98,35 @@ def _e2e(ctx: Context, rows: List[Row], blocked: Dict[str, str]) -> None:
             blocked["e2e:%d" % number] = _cell(why)
         count = "" if ran.tests is None else ", %d test" % len(ran.tests)
         rows.append(("e2e", PASS if why is None else FAIL, "%s: %s" % (command.argv_text, why or "đạt" + count)))
+
+
+def _targets(ctx: Context) -> List[Tuple[str, str]]:
+    """(REQ, `Target` as written) of every requirement that has one."""
+    doc = ctx.parsed("requirements.md").doc
+    return [(i.id, i.fields["Target"]) for i in doc.items if i.id.startswith("REQ-") and "Target" in i.fields] if doc else []
+
+
+def _measure(ctx: Context, rows: List[Row], blocked: Dict[str, str]) -> None:
+    assert ctx.declaration is not None
+    targets = _targets(ctx)
+    if not targets:
+        return
+    values, problem = measure.run(ctx.git, _commands(ctx, "performance"), ctx.declaration.declaration.masking())
+    for req, text in targets:
+        wanted = measure.target(text)
+        why = problem
+        detail = "%s: %s" % (req, why)
+        if wanted is None:
+            why = "`Target` sai khuôn"
+            detail = "%s: %s" % (req, why)
+        elif why is None:
+            got = values.get(wanted.metric)
+            measured = "không có số đo của `%s`" % wanted.metric if got is None else "%s %s %s" % (wanted.metric, got[0], got[1])
+            detail = "%s: %s (mục tiêu %s %s %s)" % (req, measured, wanted.op, wanted.value, wanted.unit)
+            why = None if measure.met(wanted, values) else detail
+        if why is not None:
+            blocked["measure:%s" % req] = _cell(why)
+        rows.append(("measure", PASS if why is None else FAIL, detail))
 
 
 def _scan(ctx: Context, git: Git, command: Command) -> Tuple[Optional[Tuple[List[sarif.Result], str]], str]:
@@ -191,6 +216,7 @@ def ensure(ctx: Context, n: int) -> None:
         blocked: Dict[str, str] = {}
         findings: Dict[str, Any] = {}
         _e2e(ctx, rows, blocked)
+        _measure(ctx, rows, blocked)
         if is_high(ctx):
             _dast(ctx, rows, blocked, findings)
         stored = {"key": wanted, "rows": [[_cell(c) for c in row] for row in rows], "blocking": blocked, "findings": findings}
