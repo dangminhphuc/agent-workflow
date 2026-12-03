@@ -245,7 +245,7 @@ tests/engine/: test_junit.py, test_runner.py, test_basetree.py, test_evidence.py
 - [ ] **Step 3:** `python tools/build.py --out dist/aw.pyz && AW_PYZ=dist/aw.pyz .venv/bin/pytest tests/engine/test_e2e.py` → mọi test đạt. Build hai lần, `sha256sum` bằng nhau.
 - [ ] **Step 4:** Đối chiếu: `test_no_pending_in_implemented_stages` thêm `implement`; mã còn `Pending` ở `implement` chỉ là `INV-011` (`SP4c`); `CAP-implement-08` và nhóm 4d là checker trả “chưa làm, thuộc SP4d” (không phải `Pending`).
 - [ ] **Step 5:** Commit `feat(aw): kịch bản đầu cuối SP4b2 (Task 11)`, push, `gh run watch`; đỏ thì sửa trong task này.
-- [ ] **Step 6 (người):** Repo thật (D-103.13): trong worktree của việc đã dừng ở `breakdown` (lần thử SP4b1), người thêm vào lời khai dòng `| implement | test | \`.venv/bin/pytest --junitxml=.aw/junit.xml *\` | \`.aw/junit.xml\` |` và duyệt lại phần `Commands`; agent làm theo gói tới khi `next` nói `verify` thuộc SP4c. Agent chuẩn bị lệnh, **không** gõ lệnh của người, không tự đánh dấu đạt. Ghi kết quả vào mục dưới.
+- [ ] **Step 6 (người):** Repo thật (D-103.13): trong worktree của việc đã dừng ở `breakdown` (lần thử SP4b1), lệnh test đã có sẵn trong lời khai duyệt trước `aw start` (`docs/trial/SP4b1-repo.md`; thêm sau thì không được đọc, `INV-014`); agent làm theo gói tới khi `next` nói `verify` thuộc SP4c. Agent chuẩn bị lệnh, **không** gõ lệnh của người, không tự đánh dấu đạt. Ghi kết quả vào mục dưới.
 - [ ] **Step 7:** Chỗ spec sai khi hiện thực ghi vào `docs/decisions.md` và sửa spec; `PROGRESS.md`: SP4b2 xong, bước tiếp theo SP4c. Commit, push.
 
 ## Kết quả thử repo thật

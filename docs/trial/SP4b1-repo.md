@@ -14,8 +14,8 @@ none
 ## Commands
 | Stage | Kind | Command | Report |
 |---|---|---|---|
-| implement | test | `python3 -m pytest --junitxml=.aw/junit.xml` | `.aw/junit.xml` |
-| verify | e2e | `python3 -m pytest tests/engine/test_e2e.py --junitxml=.aw/e2e.xml` | `.aw/e2e.xml` |
+| implement | test | `python3 -m pytest -o pythonpath=src --ignore=tests/engine/test_e2e.py --deselect=tests/engine/test_console.py --junitxml=.aw/junit.xml *` | `.aw/junit.xml` |
+| verify | e2e | `python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py --junitxml=.aw/e2e.xml` | `.aw/e2e.xml` |
 
 ## Agent commands
 - Judge: none

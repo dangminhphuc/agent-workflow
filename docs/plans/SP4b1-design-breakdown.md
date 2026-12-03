@@ -414,6 +414,7 @@ Làm trong một bản clone riêng (`aw init` đổi nhánh của bản đang �
 ```bash
 git clone --branch v2 https://github.com/dangminhphuc/agent-workflow aw-trial && cd aw-trial
 python3 tools/build.py --out dist/aw.pyz
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt   # giữ venv này bật khi mở agent
 AW="python3 -I -S $PWD/dist/aw.pyz"
 $AW init                                   # tạo nhánh aw/setup và aw/repo.md
 E=$(grep '^- Engine:' aw/repo.md)          # giữ dòng phiên bản của bản vừa build
@@ -428,5 +429,9 @@ cd ../aw-trial.aw/<YYYY-MM-DD>-<tên>
 Sau đó mở agent trong thư mục worktree đó với lời: “chạy `aw next` (đường dẫn `.pyz` ở trên), làm đúng gói nhận được,
 tới khi gói đòi người”. Người chạy các lệnh gói nêu (`approve`, `answer`, `choose`, `confirm`). Dừng khi `next` báo
 “implement chưa làm, thuộc lát SP4b2”; giữ nguyên worktree cho SP4b2.
+
+Lệnh test trong nháp lời khai đã chạy thử (2026-12-03) bằng `runner.execute` trong cây tạm: 1966 đạt, 2 bỏ qua, 1070 giây.
+Nó bỏ `test_e2e.py` (cả bộ mất 1727 giây, quá sát giới hạn 1800) và `test_console.py` (3 test cần `PYTHONPATH`). Venv phải
+bật ở cả terminal của người lẫn của agent: Python của máy không có pytest.
 
 Ghi kết quả: việc đã chọn, mức rủi ro, số lần người phải gõ lệnh, chỗ engine làm sai hay khó hiểu.
