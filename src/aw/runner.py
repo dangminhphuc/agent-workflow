@@ -29,12 +29,16 @@ TAIL = 4000  # characters of output kept: the end of it
 _KEEP_BYTES = 1 << 18
 COMMANDS_FILE = "evidence/commands.json"
 FORMAT = 1
+REPORT_LIMIT = 16 << 20  # bytes of a report taken as it is (`performance`, `dast`)
+_JUNIT_KINDS = ("test", "e2e")
+_RAW_KINDS = ("performance", "dast")
 
 
 @dataclass(frozen=True)
 class Ran:
     """One run: `exit_code` None when it did not end by itself; `tests` the statuses of the report of a
-    `test` command; `problem` why the run cannot count (no report, too slow, no program)."""
+    `test` or `e2e` command; `report` the bytes of the report of a `performance` or `dast` command
+    (never written out); `problem` why the run cannot count (no report, too slow, no program)."""
 
     argv: List[str]
     kind: str
@@ -43,6 +47,7 @@ class Ran:
     problem: Optional[str]
     output: str
     at: str
+    report: Optional[bytes] = None
 
     @property
     def ok(self) -> bool:
@@ -135,7 +140,7 @@ def execute(
     git: Optional[Git] = None,
 ) -> Ran:
     """Run `argv` (matched to `command`) at `root`. An old report that git does not track is removed first;
-    one that it tracks stops the run. A `test` command must leave a JUnit report."""
+    one that it tracks stops the run. A `test` command must leave a JUnit report; `performance` and `dast` a report."""
     program = find_program(root, argv[0]) if argv else None
     if program is None:
         return _failed(argv, command.kind, "không tìm thấy chương trình của lệnh")
@@ -166,11 +171,14 @@ def execute(
     reader.join(5)
     output = _shown(bytes(box), masking)
     tests: Optional[Dict[str, str]] = None
-    if problem is None and command.report is not None and command.kind == "test":
+    report: Optional[bytes] = None
+    if problem is None and command.report is not None and command.kind in _JUNIT_KINDS:
         tests, problem = _read_reports(root, command.report)
+    if problem is None and command.report is not None and command.kind in _RAW_KINDS:
+        report, problem = _raw_report(root, command.report)
     if command.report is not None:
         _drop_reports(root, command.report, git)
-    return Ran(list(argv), command.kind, code, tests, problem, output, now())
+    return Ran(list(argv), command.kind, code, tests, problem, output, now(), report)
 
 
 def _drop_reports(root: Path, pattern: str, git: Optional[Git]) -> None:
@@ -182,6 +190,22 @@ def _drop_reports(root: Path, pattern: str, git: Optional[Git]) -> None:
                 path.unlink()
             except OSError:
                 pass
+
+
+def _raw_report(root: Path, pattern: str) -> Tuple[Optional[bytes], Optional[str]]:
+    files = _matching(root, pattern)
+    if not files:
+        return None, "lệnh chạy xong mà không ghi báo cáo nào ở `Report`"
+    if len(files) > 1:
+        return None, "`Report` khớp nhiều hơn một file"
+    try:
+        with open(files[0], "rb") as f:
+            raw = f.read(REPORT_LIMIT + 1)
+    except OSError as e:
+        return None, "không đọc được báo cáo: %s" % (e.strerror or "lỗi")
+    if len(raw) > REPORT_LIMIT:
+        return None, "báo cáo lớn hơn %d byte" % REPORT_LIMIT
+    return raw, None
 
 
 def _read_reports(root: Path, pattern: str) -> Tuple[Optional[Dict[str, str]], Optional[str]]:
