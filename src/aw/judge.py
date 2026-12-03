@@ -678,11 +678,11 @@ def _feed(stream: IO[bytes], data: bytes) -> None:
             pass
 
 
-def _drain(stream: IO[bytes], box: List[bytes], done: threading.Event) -> None:
-    """Read up to OUTPUT_LIMIT + 1 bytes, then stop."""
+def _drain(stream: IO[bytes], box: List[bytes], done: threading.Event, limit: int) -> None:
+    """Read up to `limit` + 1 bytes, then stop."""
     size = 0
     try:
-        while size <= OUTPUT_LIMIT:
+        while size <= limit:
             chunk = os.read(stream.fileno(), 65536)
             if not chunk:
                 break
@@ -715,9 +715,11 @@ def _spawn(argv: Sequence[str], cwd: Path) -> "subprocess.Popen[bytes]":
     )
 
 
-def execute(argv: Sequence[str], cwd: Path, data: bytes, timeout: float) -> Tuple[Optional[bytes], str]:
+def execute(
+    argv: Sequence[str], cwd: Path, data: bytes, timeout: float, limit: int = OUTPUT_LIMIT
+) -> Tuple[Optional[bytes], str]:
     """Run `argv` with `data` on stdin: (stdout, "") when it ended with code 0 in time with at most
-    OUTPUT_LIMIT bytes; (None, why) otherwise. Never waits past `timeout` for the command, nor for a
+    `limit` bytes; (None, why) otherwise. Never waits past `timeout` for the command, nor for a
     process it left holding the output."""
     try:
         proc = _spawn(argv, cwd)
@@ -727,16 +729,16 @@ def execute(argv: Sequence[str], cwd: Path, data: bytes, timeout: float) -> Tupl
     box: List[bytes] = []
     done = threading.Event()
     threading.Thread(target=_feed, args=(proc.stdin, data), daemon=True).start()
-    threading.Thread(target=_drain, args=(proc.stdout, box, done), daemon=True).start()
+    threading.Thread(target=_drain, args=(proc.stdout, box, done, limit), daemon=True).start()
     deadline = time.monotonic() + timeout
     if not done.wait(timeout):
         _kill(proc)
         _reap(proc)
         return None, "lệnh chấm chạy quá %g giây" % timeout
-    if sum(len(c) for c in box) > OUTPUT_LIMIT:
+    if sum(len(c) for c in box) > limit:
         _kill(proc)
         _reap(proc)
-        return None, "lệnh chấm in quá %d byte" % OUTPUT_LIMIT
+        return None, "lệnh chấm in quá %d byte" % limit
     try:
         code = proc.wait(max(0.0, deadline - time.monotonic()))
     except subprocess.TimeoutExpired:

@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, decisions, depcmd, exceptions, judge, loop, packages, redo, runner
+from aw import approvals, checks, decisions, depcmd, exceptions, judge, loop, packages, redo, review, reviewer, runner
 from aw.checks import Context, approval_problem, breakdown, design
 from aw.checks.registry import IMPLEMENTED, SLICE
 from aw.checks.breakdown import TASKS_FILE
@@ -22,7 +22,7 @@ from aw.checks.design import DESIGN_FILE
 from aw.checks.require import QUESTIONS_FILE
 from aw.console import Console, Refused, require_human
 from aw.contract import Contract, load_contract
-from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS
+from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS, review_number, spec_for
 from aw.formats.read import HEAD, Doc, parse, render
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.pointers import shown
@@ -252,7 +252,10 @@ def save(work: WorkDir, arg: str, cwd: Path) -> str:
     ctx = _build(work)
     if arg.endswith(judge.RESULT_SUFFIX):
         given = Path(arg)
-        p = judge.save_result(ctx, given if given.is_absolute() else cwd / given)
+        file = given if given.is_absolute() else cwd / given
+        if file.name == reviewer.RESULT_NAME:
+            return reviewer.accept_manual(ctx, file)
+        p = judge.save_result(ctx, file)
         return "đã lưu kết quả chấm lượt `%s` (by: manual); gọi `aw next`" % p.key
     rel, path, from_saved = _located(work, arg, cwd)
     spec_of = ARTIFACT_FILES.get(rel)
@@ -267,7 +270,10 @@ def save(work: WorkDir, arg: str, cwd: Path) -> str:
         raise Refused("nguồn được lưu cùng work item: `aw save %s`" % WORK_ITEM_FILE)
     if rel == WORK_ITEM_FILE:
         return _save_work_item(ctx)
-    spec = ARTIFACT_FILES.get(rel)
+    number = review_number(rel)
+    if number is not None and number != review.current(ctx):
+        raise Refused("chỉ lưu được báo cáo của lượt rà hiện tại; `aw next` mở lượt")
+    spec = spec_for(rel) if number is not None else ARTIFACT_FILES.get(rel)
     if spec is None:
         known = ", ".join("`%s`" % name for name in sorted(ARTIFACT_FILES))
         raise Refused("không lưu được `%s`; lưu được: %s, và `<lượt>%s` của bước chấm" % (shown(rel), known, judge.RESULT_SUFFIX))
@@ -281,6 +287,8 @@ def save(work: WorkDir, arg: str, cwd: Path) -> str:
     human = approvals.human_values(ctx.records, parse(spec, text, rel)[0]) if "approvals" not in ctx.problems else {}
     if "approvals" in ctx.problems:
         raise Refused(ctx.problems["approvals"])
+    if number is not None:
+        human = reviewer.human_values(ctx, number, text)
     built = ctx.state.pending.get(stage)
     saved = save_files(work, {rel: text}, "aw: lưu %s" % rel, human, built, high_records=_high_records(ctx, spec, ctx.records))
     _refuse_unless(saved, "không lưu `%s`" % rel)

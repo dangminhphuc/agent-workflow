@@ -679,6 +679,7 @@ def save_files(
     change: Optional[Callable[[State], None]] = None,
     high_records: Optional[Sequence[approvals.Record]] = None,
     engine: bool = False,
+    records: Optional[Mapping[str, str]] = None,
 ) -> SaveResult:
     """Save Markdown artifacts (path in the work directory -> draft text) together, or none of them.
 
@@ -689,6 +690,7 @@ def save_files(
     `change`: a change of `state.json` that goes into the same commit. `high_records`: given when the
     job is `high`, the records `design.md` is held against: only the person chooses (`_check_high`).
     Sources go through `save_sources`. `engine`: the engine writes what only it may write in a report.
+    `records`: JSON files of the engine (path -> text) that go into the same commit.
     """
     state, problems = _load_state(work)
     if state is None:
@@ -728,6 +730,7 @@ def save_files(
             return SaveResult(False, problems, [])
     if change is not None:
         change(state)
+    outputs.update(records or {})
     return _save(work, state, outputs, docs, message, built_from, [] if keep_drafts else sorted(drafts), record=record)
 
 

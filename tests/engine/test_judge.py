@@ -769,3 +769,10 @@ def test_breakdown_pass_without_design_reads_no_design_artifact(repo: Git) -> No
     assert "- design:" not in judge.package(ctx, p)
     ctx = make(repo, None, {"task-plan.md": TASK_PLAN, "design.md": DESIGN})
     assert judge.passes(ctx, "breakdown")[0].artifacts == ("work-item", "requirements", "design", "task-plan")
+
+
+def test_execute_takes_a_larger_limit(tmp_path: Path) -> None:
+    argv = [sys.executable, "-c", "import sys; sys.stdout.write('x' * ((1 << 20) + 10))"]
+    assert judge.execute(argv, tmp_path, b"", 30)[0] is None
+    out, why = judge.execute(argv, tmp_path, b"", 30, limit=2 << 20)
+    assert out is not None and len(out) == (1 << 20) + 10, why

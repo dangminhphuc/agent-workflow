@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4c1: plan `docs/plans/SP4c1-verify.md` đã duyệt, chạy native (D-109). Đang code, trước lần thử repo thật (D-110): Task 1–3 xong, tiếp Task 4.
+SP4c1: plan `docs/plans/SP4c1-verify.md` đã duyệt, chạy native (D-109). Đang code, trước lần thử repo thật (D-110): Task 1–4 xong, tiếp Task 5.
 
 SP4b2: code xong 11 task (Task 11 chạy kịch bản đầu cuối trên `.pyz`; build hai lần cho cùng sha256). Đã rà cả nhánh bằng reviewer mới và sửa một lượt (D-106; suite 1978 đạt, e2e 33 đạt). Còn: **người** thử repo thật theo mục "Kết quả thử repo thật" cuối `docs/plans/SP4b2-implement.md` (Step 6, cùng lần thử SP4b1: D-103.1). Xong thì SP4c1.
 
