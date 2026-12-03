@@ -306,7 +306,7 @@ def work(ctx: Context, step: Step) -> str:
 
 def step_text(ctx: Context, step: Step) -> str:
     """What `aw next` prints for `step`."""
-    if step.kind in ("work", "fix"):
+    if step.kind in ("work", "fix") and step.stage != "verify":  # at `verify` the engine drives the reviewer
         return work(ctx, step)
     out = header(ctx, step) + ["", step.text]
     if step.items:

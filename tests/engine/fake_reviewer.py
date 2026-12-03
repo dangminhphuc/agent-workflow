@@ -2,7 +2,7 @@
 
 The package it read is kept in `stdin.txt`. The answer is built from the frame in the package: the
 report is the frame itself (`report` replaces it), every capability the package asks about passes
-with `pointers`. `mode`: `ok`, `prose`, `exit`, `hang`. `edit`: a file (relative to the cwd) it appends
+with `pointers`. `replace`: pairs [pattern, text] applied to the report (multi-line regex). `mode`: `ok`, `prose`, `exit`, `hang`. `edit`: a file (relative to the cwd) it appends
 to first; `commit`: whether it then commits that file.
 """
 
@@ -45,7 +45,12 @@ def main() -> int:
         {"id": code, "verdict": "pass", "pointers": config.get("pointers", ["artifact:work-item"]), "note": "ổn"}
         for code in re.findall(r"^### (CAP-verify-[0-9]+) — ", text, re.MULTILINE)
     ]
-    answer = {"format": 1, "report": config.get("report") or frame.group(3) + "\n", "capabilities": capabilities, "findings": []}
+    report = config.get("report") or frame.group(3) + "\n"
+    for pattern in config.get("strip", []):
+        report = re.sub(pattern, "", report, flags=re.MULTILINE)
+    for pattern, said in config.get("replace", []):
+        report = re.sub(pattern, lambda m: said, report, count=1, flags=re.MULTILINE)
+    answer = {"format": 1, "report": report, "capabilities": capabilities, "findings": []}
     sys.stdout.buffer.write(("```json\n%s\n```\n" % json.dumps(answer)).encode("utf-8"))
     return 0
 

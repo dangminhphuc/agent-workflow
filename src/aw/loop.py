@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, redo, review, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, machine_runs, redo, review, reviewer, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import registry
@@ -32,6 +32,7 @@ from aw.formats import ARTIFACT_FILES
 from aw.formats.read import Doc
 from aw.formats.requirements import NONE
 from aw.formats.scaffold import skeleton
+from aw.pointers import split_list
 from aw.state import Reopen, State
 from aw.store import save_state, write_draft
 from aw.text import digest, set_digest
@@ -41,6 +42,9 @@ KINDS = ("work", "fix", "human", "session", "stuck", "done")
 PRE, JUDGE, POST = "pre", "judge", "post"
 _PHASES = (PRE, JUDGE, POST)
 STAGE_IMPLEMENT = "implement"
+STAGE_VERIFY = "verify"
+_REVIEW_LOOP = "review_loop"  # state.other: how many runs of the review command, and why the last report was refused
+_BY_MACHINE = ("CAP-verify-04", "CAP-verify-05", "CAP-verify-14")  # checked once the machine has run
 DEFAULT_FAILURE_LIMIT = 3
 _AT = "%Y-%m-%dT%H:%M:%S.%fZ"
 # artifact -> its file in the work directory
@@ -223,6 +227,9 @@ def not_ready(ctx: Context, stage: str) -> List[str]:
             problems.append("lượt chấm `%s` chưa có kết quả hiện hành: agent chạy `aw next`" % p.key)
         else:
             problems += [str(f) for f in judge.evaluate(ctx, found)]
+    number = review.current(ctx)
+    if stage == STAGE_VERIFY and number is not None:
+        problems += [str(f) for f in reviewer.evaluate(ctx, number)]
     return problems
 
 
@@ -358,6 +365,8 @@ def work_reasons(ctx: Context, stage: str) -> List[str]:
     rejected = _rejection(ctx, stage)
     if rejected is not None:
         reasons.append(rejected)
+    if stage == "breakdown":
+        reasons += ["phát hiện `%s` của báo cáo đã duyệt chưa có task nào ghi nó ở `Fixes`" % f for f in review.unplanned(ctx)]
     return reasons
 
 
@@ -504,6 +513,203 @@ def _closable(ctx: Context, entry: Reopen) -> bool:
     return False
 
 
+# --- the stage `verify` (spec SP4c1 §5.2) -----------------------------------------------------------
+
+
+def _loop_state(ctx: Context) -> Tuple[int, List[str]]:
+    """(runs of the review command so far, why its last report could not be saved)."""
+    found = ctx.state.other.get(_REVIEW_LOOP)
+    found = found if isinstance(found, dict) else {}
+    tries, errors = found.get("tries"), found.get("errors")
+    return tries if type(tries) is int else 0, [str(e) for e in errors] if isinstance(errors, list) else []
+
+
+def _ran_review(run: _Run, errors: Sequence[str]) -> Context:
+    ctx = run.factory()
+    tries = _loop_state(ctx)[0] + 1
+    _change(ctx, lambda s: s.other.update({_REVIEW_LOOP: {"tries": tries, "errors": list(errors)}}), "aw: một lượt rà")
+    return run.factory()
+
+
+def _review_attempt(ctx: Context) -> str:
+    return digest("%d\n%s\n" % (_loop_state(ctx)[0], ctx.work.version(review.ARTIFACT)))
+
+
+def _says_merge(ctx: Context, n: int) -> bool:
+    report = review.doc(ctx, n)
+    return report is not None and report.head.get("Merge verdict") == "merge"
+
+
+def _report_problems(ctx: Context, n: int) -> Tuple[List[Finding], List[Finding]]:
+    """What the reviewer has to fix in the report of round `n`: (its shape and verdicts, what the machine
+    found failing that the report does not answer yet)."""
+    found = registry.run(STAGE_VERIFY, registry.PRE, ctx)[0]
+    shape = [f for f in found if f.code not in _BY_MACHINE] + reviewer.evaluate(ctx, n)
+    ran = _says_merge(ctx, n) and machine_runs.ready(ctx, n)
+    return shape, [f for f in found if ran and f.code in _BY_MACHINE]
+
+
+def _refused_by_person(ctx: Context, n: int) -> List[str]:
+    """What a person said no to, while it is as they refused it."""
+    out = []
+    rejected = _rejection(ctx, STAGE_VERIFY)
+    if rejected is not None:
+        out.append(rejected)
+    if not _says_merge(ctx, n):
+        return out
+    now = exceptions.blocking(ctx)
+    for entry in exceptions.listed(ctx):
+        if entry["item"] in now and exceptions.state_of(ctx, entry, now[entry["item"]]) == "rejected":
+            out.append("người duyệt từ chối ngoại lệ `%s` (`%s`): ghi mục đó thành phát hiện `block`, hay viết lại lý do" % (entry["id"], entry["item"]))
+    for target, value, _ in implement_checks.touched(ctx):
+        newest = approvals.in_force(ctx.records, target, ("confirm", "reject"))
+        if newest is not None and newest.kind == "reject" and newest.digest == value:
+            out.append("người duyệt từ chối phần bị đụng `%s`: %s" % (target, newest.note or "(không ghi lý do)"))
+    return out
+
+
+def _unfixed(ctx: Context) -> List[str]:
+    """The findings to fix of the approved report of the current round, when every one has its task and
+    the change is still the one that was reviewed: nothing was fixed."""
+    number = review.current(ctx)
+    if number is None or review.approved(ctx) != number or review.unplanned(ctx):
+        return []
+    entry = review.rounds(ctx).get(str(number)) or {}
+    return review.to_fix(ctx) if entry.get("change_version") == evidence.current_version(ctx) else []
+
+
+def _questions_waited(ctx: Context, n: int) -> List[str]:
+    """For a `do-not-merge` with nothing to fix: the unanswered questions its `pending` rows name."""
+    report = review.doc(ctx, n)
+    if report is None or _says_merge(ctx, n):
+        return []
+    if any(i.fields.get("Level") == "block" or i.fields.get("Choice") == "fix" for i in review.finds(report)):
+        return []
+    asked = ctx.parsed(QUESTIONS_FILE).doc
+    waiting_ids = {i.id for i in (asked.items if asked is not None else []) if i.fields.get("Answer", NONE) in ("", NONE)}
+    named = [
+        q
+        for row in report.tables.get("Verdicts", [])
+        if row.get("Verdict") == "pending"
+        for q in split_list(row.get("Questions", ""))
+    ]
+    return list(dict.fromkeys(q for q in named if q in waiting_ids))
+
+
+def _review(run: _Run, ctx: Context, n: int) -> Tuple[Optional[Step], Context]:
+    """Steps 2 and 3: one run of the review agent when it has not reviewed or has something to fix.
+    None once the report stands."""
+    stage = STAGE_VERIFY
+    done = reviewer.done(ctx, n)
+    shape, machine = _report_problems(ctx, n) if done else ([], [])
+    refused = _refused_by_person(ctx, n) if done else []
+    stored = _loop_state(ctx)[1]
+    if done and not (shape or machine or refused or stored):
+        return None, ctx
+    limit = failure_limit(ctx)
+    held = [c for c, e in ctx.state.failures.items() if isinstance(e, dict) and e.get("stage") == stage]
+    over = _over(ctx.state, sorted(held), limit)
+    errors = stored + _findings_text(shape + machine) + refused
+    if over:
+        tried = ", ".join("`%s` %d lần" % pair for pair in over)
+        text = "đã thử %s mà vẫn không đạt (trần lỗi %d). Người xem rồi chạy `aw continue` để cho thử tiếp" % (tried, limit)
+        return Step(stage, "stuck", errors, text), ctx
+    if not run.act:
+        return Step(stage, "work", errors, "chờ agent rà: agent gọi `aw next`"), ctx
+    again = "agent rà phải sửa báo cáo; gọi `aw next` để rà lại"
+    try:
+        outcome = reviewer.run(ctx, n, errors)
+    except reviewer.Rejected as e:
+        ctx = _ran_review(run, e.errors)
+        found = [Finding("verify:report", x) for x in e.errors]
+        return _fix(run, ctx, stage, PRE, found, [], _review_attempt(ctx), again), ctx
+    except Refused as e:
+        return Step(stage, "human", [str(e)], "không rà được; người xem lời trên và xử lý, rồi nhắn “tiếp”"), ctx
+    if outcome.kind == judge.SESSION:
+        ctx = run.factory()
+        result = "%s/%s/%s" % (judge.PACKAGES, ctx.work.name, reviewer.RESULT_NAME)
+        text = (
+            "lượt rà %d cần một phiên agent khác (%s). Bảo người mở phiên mới và đưa gói `%s`; phiên đó lưu báo cáo, "
+            "ghi kết quả vào `%s` rồi chạy `aw save %s`. Dừng ở đây." % (n, outcome.reason, outcome.package_path, result, result)
+        )
+        if shape or machine:
+            counted = _fix(run, ctx, stage, PRE if shape else JUDGE, shape or machine, [], _review_attempt(ctx), again)
+            if counted.kind == "stuck":
+                return counted, ctx
+        return Step(stage, "session", errors, text), ctx
+    ctx = _ran_review(run, [])
+    shape, machine = _report_problems(ctx, n)
+    if shape or machine:
+        return _fix(run, ctx, stage, PRE if shape else JUDGE, shape or machine, [], _review_attempt(ctx), again), ctx
+    refused = _refused_by_person(ctx, n)
+    if refused:
+        return Step(stage, "fix", refused, again), ctx
+    return None, ctx
+
+
+def _verify_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
+    """The nine steps of spec SP4c1 §5.2. None once the report says `merge`, is approved and nothing is
+    left to fix; `peek` runs nothing and writes nothing."""
+    stage = STAGE_VERIFY
+    unfixed = _unfixed(ctx)
+    if unfixed:
+        found = [Finding("verify:unfixed", "phát hiện chưa được sửa: `%s` đã có task mà mã không đổi" % f) for f in unfixed]
+        return _fix(run, ctx, stage, PRE, found, [], how="sửa mã qua một task (`aw reopen breakdown`), rồi gọi `aw next`"), ctx
+    if review.needed(ctx):
+        if not run.act:
+            return Step(stage, "work", [], "chờ mở lượt rà: agent gọi `aw next`"), ctx
+        try:
+            review.open_round(ctx)
+        except Refused as e:
+            return Step(stage, "human", [str(e)], "không mở được lượt rà; người xem lời trên"), ctx
+
+        def fresh(s: State) -> None:
+            s.other.pop(_REVIEW_LOOP, None)
+            _forget_stage(s, stage)
+
+        _change(run.factory(), fresh, "aw: bắt đầu lượt rà")
+        ctx = run.factory()
+    number = review.current(ctx)
+    assert number is not None
+
+    held, ctx = _review(run, ctx, number)
+    if held is not None:
+        return held, ctx
+
+    if _says_merge(ctx, number) and not machine_runs.ready(ctx, number):
+        if not run.act:
+            return Step(stage, "work", [], "chờ máy chạy e2e, đo và quét động: agent gọi `aw next`"), ctx
+        try:
+            machine_runs.ensure(ctx, number)
+        except Refused as e:
+            return Step(stage, "human", [str(e)], "máy không chạy được kiểm của lượt rà; người xem lời trên"), ctx
+        ctx = run.factory()
+        failed = _report_problems(ctx, number)[1]
+        if failed:
+            how = "agent rà ghi kết quả không đạt thành phát hiện hay ngoại lệ; gọi `aw next`"
+            return _fix(run, ctx, stage, JUDGE, failed, [], _review_attempt(ctx), how), ctx
+    _forget(run, ctx, stage, (PRE, JUDGE))
+
+    questions = _questions_waited(ctx, number)
+    if questions:
+        items = ["aw answer %s" % q for q in questions]
+        return Step(stage, "human", items, "chưa kết luận được vì câu hỏi đang chờ; người trả lời rồi nhắn “tiếp”"), ctx
+    people = review.people(ctx, number)
+    if approval_problem(ctx, review.ARTIFACT) is not None:
+        people.append(review.ARTIFACT)
+    if people:
+        text = "chờ người duyệt: %s. In gói cho người bằng `aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”" % ", ".join(people)
+        return Step(stage, "human", people, text), ctx
+    post = registry.run(stage, registry.POST, ctx)[0]
+    if post:
+        return _fix(run, ctx, stage, POST, post, []), ctx
+    _forget(run, ctx, stage, (POST,))
+    left = review.to_fix(ctx)
+    if left:  # `breakdown` comes first and asks for a task for each; only a job that skips it gets here
+        return Step(stage, "human", left, "còn phát hiện cần sửa mà việc này không chạy `breakdown`; người quyết định"), ctx
+    return None, ctx
+
+
 def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context]:
     """The step of `stage`, or None when it is done."""
     loaded = ctx.declaration
@@ -520,6 +726,9 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
     if left:
         why = "; ".join(leftover_text(a, approval_problem(ctx, a) or "") for a in left)
         return Step(stage, "human", left, why + ". In gói cho người bằng `aw show`; dừng ở đây"), ctx
+
+    if stage == STAGE_VERIFY:
+        return _verify_gate(run, ctx)
 
     if stage == STAGE_IMPLEMENT:
         gated = _implement_gate(run, ctx)
@@ -606,7 +815,7 @@ def _step(factory: ContextFactory, act: bool) -> Step:
     for stage in ctx.contract.stage_ids():
         if stage not in order(ctx):
             continue
-        if stage not in registry.IMPLEMENTED or stage == "verify":  # the loop of `verify`: SP4c1 Task 10
+        if stage not in registry.IMPLEMENTED:
             raise NotImplementedStage(stage, registry.SLICE.get(stage, "sau"))
         step, ctx = _stage(run, ctx, stage)
         asked = [r for r in ctx.state.reopen if r.stage == stage]

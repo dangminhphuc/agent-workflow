@@ -44,7 +44,7 @@ def _parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="kiểm khuôn aw/repo.md")
     check.add_argument("--run", action="store_true", help="chạy thử lệnh test, e2e (chỉ người)")
     approve = commands.add_parser("approve", help="đóng dấu duyệt (chỉ người)")
-    approve.add_argument("target", choices=["declaration", "touched", "work-item", "requirements", "design"], help="thứ cần duyệt")
+    approve.add_argument("target", choices=["declaration", "touched", "work-item", "requirements", "design", "review-report"], help="thứ cần duyệt")
     start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
     start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")

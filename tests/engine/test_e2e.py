@@ -334,11 +334,10 @@ class World:
         assert self.next()["stage"] == "implement"
 
     def assert_verify_is_next(self) -> None:
-        """`implement` is done: the engine of this slice stops at `verify` and says whose it is."""
+        """`implement` is done: the work is at `verify` (no review command here, so it asks for a session)."""
         found = self.agent("next")
-        assert found.code == 1 and found.out == "", found
-        last = found.err.strip().splitlines()[-1]  # the message goes to stderr
-        assert "verify" in last and "SP4c1" in last, found
+        assert found.code == 0 and "stage: verify" in found.out, found
+        assert "step: session" in found.out, found
 
     def to_implement(self, plan: str = TWO) -> None:
         self.to_design_done()
