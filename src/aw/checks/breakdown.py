@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from typing import List, Optional, Set, Tuple
 
-from aw import approvals
+from aw import approvals, review
 from aw.checks import Context, Finding, approval_problem, need
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import REQUIREMENTS_FILE
@@ -27,6 +27,7 @@ _MANUAL = "manual"
 _ANY_MORE = " *"
 _NOT_COUNTED = ("open-questions", "review-report")  # INV-005 does not count these inputs
 _REQ = re.compile(r"REQ-[1-9][0-9]{0,8}")
+_FIND = re.compile(r"FIND-[1-9][0-9]{0,8}")
 _DEC = re.compile(r"DEC-[1-9][0-9]{0,8}")
 
 
@@ -42,6 +43,11 @@ def _tasks(ctx: Context, code: str) -> Tuple[List[Item], List[Finding]]:
 def _patterns(task: Item) -> List[str]:
     entries = (e.strip().strip("`").strip() for e in task.fields.get("Code", "").split(","))
     return [e for e in entries if e not in _BLANK]
+
+
+def code_patterns(task: Item) -> List["re.Pattern[str]"]:
+    """The `Code` of `task` as expressions over paths."""
+    return [pattern_regex(p) for p in _patterns(task)]
 
 
 def matched(ctx: Context, task: Item) -> int:
@@ -199,13 +205,15 @@ def inv_003(ctx: Context) -> List[Finding]:
                 findings.append(Finding(code, "`%s` phục vụ `%s` không giải được: %s" % (task.id, shown(entry), error), *where))
             else:
                 served.add(entry)
-        if fixes is not None and not _blank(fixes):
-            # a finding of `verify` cannot be read before that slice
-            why = resolve(split_list(fixes)[0], ctx) or "chưa đọc được báo cáo rà (lát SP4c1)"
-            findings.append(Finding(code, "`%s` sửa `%s` không giải được: %s" % (task.id, shown(fixes), why), *where))
+        for entry in [] if _blank(fixes) else split_list(task.fields.get("Fixes", "")):
+            error = resolve(entry, ctx) if _FIND.fullmatch(entry) else "`Fixes` chỉ nhận `FIND-n`"
+            if error is not None:
+                findings.append(Finding(code, "`%s` sửa `%s` không giải được: %s" % (task.id, shown(entry), error), *where))
     for item in requirements.items:
         if item.id.startswith("REQ-") and item.id not in served:
             findings.append(Finding(code, "`%s` không có task nào phục vụ" % item.id, TASKS_FILE))
+    for ident in review.unplanned(ctx):
+        findings.append(Finding(code, "phát hiện `%s` phải sửa mà chưa có task nào ghi `Fixes` nó" % ident, TASKS_FILE))
     return findings
 
 

@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, redo, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, redo, review, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import registry
@@ -91,6 +91,8 @@ def input_versions(ctx: Context, stage: str) -> Dict[str, str]:
     found: Dict[str, str] = {}
     for entry in ctx.contract.stage(stage)["inputs"]:
         version = ctx.work.version(entry["artifact"])
+        if stage == "breakdown" and entry["artifact"] == review.ARTIFACT:
+            version = review.fixed_version(ctx)  # a round that only opened asks nothing of the plan
         if version is not None:
             found[entry["artifact"]] = version
     return found

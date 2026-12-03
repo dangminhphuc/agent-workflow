@@ -23,8 +23,10 @@ TEST_FILE = "evidence/test.json"
 SECURITY_FILE = "evidence/security.json"
 TASK_FILE = "evidence/task.json"
 REPRODUCTION_FILE = "evidence/reproduction.json"
+REVIEW_FILE = "evidence/review.json"
+PERFORMANCE_FILE = "evidence/performance.json"
 FORMAT = 1
-_FILES = {"test": TEST_FILE, "security": SECURITY_FILE, "task": TASK_FILE, "reproduction": REPRODUCTION_FILE}
+_FILES = {"test": TEST_FILE, "security": SECURITY_FILE, "task": TASK_FILE, "reproduction": REPRODUCTION_FILE, "review": REVIEW_FILE, "performance": PERFORMANCE_FILE}
 _RANK = {"passed": 0, "skipped": 1, "failure": 2, "error": 3}
 
 
