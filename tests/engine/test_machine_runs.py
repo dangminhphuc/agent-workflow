@@ -72,7 +72,7 @@ def started(
     if rows is None:
         rows = ["| verify | e2e | `%s e2e` | `e2e.xml` |", "| verify | dast | `%s dast` | `dast.sarif` |"]
     table = ["| Stage | Kind | Command | Report |", "|---|---|---|---|", "| implement | test | `make test` | `r.xml` |"]
-    table += [row % run for row in rows]
+    table += [row.replace("%s", run) for row in rows]
     declaration = loaded_declaration(Commands="\n".join(table))
     files: Dict[str, Optional[str]] = {"work-item.md": WORK_ITEM, "requirements.md": requirements, "task-plan.md": TASK_PLAN}
     ctx = context(repo.root, files, git=repo, base=base, declaration=declaration)
