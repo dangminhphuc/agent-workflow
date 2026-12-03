@@ -606,7 +606,7 @@ def _step(factory: ContextFactory, act: bool) -> Step:
     for stage in ctx.contract.stage_ids():
         if stage not in order(ctx):
             continue
-        if stage not in registry.IMPLEMENTED:
+        if stage not in registry.IMPLEMENTED or stage == "verify":  # the loop of `verify`: SP4c1 Task 10
             raise NotImplementedStage(stage, registry.SLICE.get(stage, "sau"))
         step, ctx = _stage(run, ctx, stage)
         asked = [r for r in ctx.state.reopen if r.stage == stage]

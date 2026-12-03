@@ -680,6 +680,17 @@ def unmarked(ctx: Context) -> List[str]:
     return out
 
 
+def inv_018(ctx: Context) -> List[Finding]:
+    """INV-018 at `verify`: a report that says `merge` needs every touched part marked."""
+    from aw import review
+
+    number = review.current(ctx)
+    report = review.doc(ctx, number) if number is not None else None
+    if report is None or report.head.get("Merge verdict") != "merge":
+        return []
+    return [Finding("INV-018", "`%s` bị thay đổi đụng tới mà chưa có dấu duyệt riêng: người chạy `aw approve touched`" % t) for t in unmarked(ctx)]
+
+
 def inv_018_warn(ctx: Context) -> List[Finding]:
     """INV-018 at `implement`: a warning, the block is at `verify` (SP4c)."""
     return [

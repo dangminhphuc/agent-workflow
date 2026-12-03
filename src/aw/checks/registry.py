@@ -14,13 +14,13 @@ from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple, Union
 
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
-from aw.checks import breakdown, design, implement, plan, require
+from aw.checks import breakdown, design, implement, plan, require, verify
 from aw.contract import Contract
 from aw.secrets import scan_secrets
 
 CheckFn = Callable[[Context], List[Finding]]
 PRE, POST = "pre", "post"
-IMPLEMENTED = ("plan", "require", "design", "breakdown", "implement")
+IMPLEMENTED = ("plan", "require", "design", "breakdown", "implement", "verify")
 # the slice that implements each later stage
 SLICE: Dict[str, str] = {
     "design": "SP4b1",
@@ -87,6 +87,15 @@ def _inv_009(ctx: Context, stage: str) -> List[Finding]:
     return implement.inv_009(ctx) if stage == "implement" else require.inv_009(ctx)
 
 
+def _inv_018_warn(ctx: Context, stage: str) -> List[Finding]:
+    """A warning at `implement`; the block is at `verify`, after the person has had the chance to mark."""
+    return implement.inv_018_warn(ctx) if stage == "implement" else []
+
+
+def _inv_018(ctx: Context, stage: str) -> List[Finding]:
+    return implement.inv_018(ctx) if stage == "verify" else []
+
+
 REGISTRY: Dict[str, Entry] = {
     # plan
     "CAP-plan-01": Check(("plan",), pre=plan.plan_01),
@@ -123,12 +132,18 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-implement-11": Check(("implement",), pre=implement.implement_11),
     "CAP-implement-12": Check(("implement",), pre=implement.implement_12),
     "CAP-implement-14": Check(("implement",), pre=implement.implement_14),
+    # verify
+    "CAP-verify-02": Check(("verify",), pre=verify.report_checks),
+    **{
+        "CAP-verify-%s" % n: Check(("verify",), pre=getattr(verify, "verify_%s" % n))
+        for n in ("04", "05", "13", "14", "18")
+    },
+    "CAP-verify-17": Check(("verify",), post=verify.verify_17),
     # later stages
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
             "implement": (),
-            "verify": ("02", "04", "05", "13", "14", "17", "18"),
             "deploy": ("01", "04"),
             "operate": ("01",),
         }.items()
@@ -136,12 +151,12 @@ REGISTRY: Dict[str, Entry] = {
     },
     # invariants
     "INV-001": _staged(pre=inv.inv_001_inputs, post=inv.inv_001_outputs),
-    "INV-002": Pending("SP4c1"),
+    "INV-002": Check(("verify",), post=verify.inv_002),
     "INV-003": Check(("breakdown",), pre=breakdown.inv_003),
     "INV-004": Check(("breakdown",), pre=breakdown.inv_004),
-    "INV-005": Check(("design", "breakdown", "implement"), pre=breakdown.inv_005, pending_stages={"verify": "SP4c1"}),
+    "INV-005": Check(("design", "breakdown", "implement", "verify"), pre=breakdown.inv_005),
     "INV-006": Check(("implement",), pre=implement.inv_006),
-    "INV-007": Pending("SP4c1"),
+    "INV-007": Check(("verify",), pre=verify.inv_007),
     "INV-008": Check(("implement",), pre=implement.inv_008),
     "INV-009": _Staged(("require", "design", "breakdown", "implement"), staged_pre=_inv_009),
     "INV-010": Check(("implement",), pre=implement.inv_010),
@@ -152,7 +167,7 @@ REGISTRY: Dict[str, Entry] = {
     "INV-015": _invariant(inv.inv_015),
     "INV-016": _invariant(inv.inv_016),
     "INV-017": _staged(pre=inv.inv_017),
-    "INV-018": Check(("implement",), pre=implement.inv_018_warn, pending_stages={"verify": "SP4c1"}),
+    "INV-018": _Staged(("implement", "verify"), staged_pre=_inv_018_warn, staged_post=_inv_018),
 }
 
 # capabilities judged by a person: their mark or † field still matches the content
@@ -167,10 +182,13 @@ HUMAN: Dict[str, Entry] = {
     "CAP-implement-10": Check(("implement",), post=implement.implement_10),
     "CAP-implement-13": Check(("implement",), post=implement.implement_13),
     **{
+        "CAP-verify-%s" % n: Check(("verify",), post=getattr(verify, "verify_%s" % n))
+        for n in ("06", "07", "08", "15", "16")
+    },
+    **{
         code: Pending(SLICE[stage])
         for stage, codes in {
             "implement": (),
-            "verify": ("06", "07", "08", "15", "16"),
             "deploy": ("02", "03"),
             "operate": ("03",),
         }.items()

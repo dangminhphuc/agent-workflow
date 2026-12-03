@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 
 import pytest
 
-from aw import approvals, commands, exceptions, keep, packages, review, reviewer
+from aw import approvals, commands, exceptions, keep, loop, packages, review, reviewer
 from aw.checks import Context
 from aw.console import Refused
 from aw.git import Git
@@ -157,7 +157,8 @@ def test_touched_part_can_be_rejected(at_verify: Work) -> None:
     assert "aw approve touched" not in at_verify.people()
 
 
-def test_approve_report_refused_until_people_done(at_verify: Work) -> None:
+def test_approve_report_refused_until_people_done(at_verify: Work, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(loop, "not_ready", lambda ctx, stage: [])  # the checkers: test_checks_verify.py
     at_verify.report("do-not-merge", FIND % (1, "block"), FIND % (2, "should-fix"))
     with pytest.raises(Refused, match="agent"):
         commands.approve(yes(), at_verify.work, "review-report")
@@ -170,13 +171,21 @@ def test_approve_report_refused_until_people_done(at_verify: Work) -> None:
     assert review.approved(at_verify.ctx()) == 1
 
 
-def test_choice_after_approval_needs_new_approval(at_verify: Work) -> None:
+def test_choice_after_approval_needs_new_approval(at_verify: Work, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(loop, "not_ready", lambda ctx, stage: [])  # the checkers: test_checks_verify.py
     at_verify.report("do-not-merge", FIND % (1, "block"), FIND % (2, "should-fix"))
     at_verify.judged()
     commands.set_field(yes(), at_verify.work, "FIND-2", "Choice", "skip")
     commands.approve(yes(), at_verify.work, "review-report")
     commands.set_field(yes(), at_verify.work, "FIND-2", "Choice", "fix")
     assert review.approved(at_verify.ctx()) is None
+
+
+def test_approve_report_refused_on_machine_findings(at_verify: Work) -> None:
+    at_verify.report("do-not-merge", FIND % (1, "block"))
+    at_verify.judged()
+    with pytest.raises(Refused, match="kiểm của máy"):
+        commands.approve(yes(), at_verify.work, "review-report")
 
 
 def test_manual_review_warned(at_verify: Work) -> None:

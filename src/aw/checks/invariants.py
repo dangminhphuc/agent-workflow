@@ -141,6 +141,20 @@ def current(ctx: Context, result: Any) -> bool:
     return all(isinstance(v, str) and ctx.work.version(str(a)) == v for a, v in versions.items())
 
 
+def _reviewed(ctx: Context, result: Any) -> Optional[Context]:
+    """The context at the commit under review when `result` is of the current round and report; else None."""
+    from aw import review, reviewer
+
+    number = review.current(ctx)
+    if number is None or result.get("round") != number:
+        return None
+    found = reviewer.verdicts(ctx, number)
+    entry = review.rounds(ctx).get(str(number)) or {}
+    if found is None or found.get("number") != result.get("number") or not entry.get("commit"):
+        return None
+    return ctx.at(str(entry["commit"]))
+
+
 def inv_016(ctx: Context) -> List[Finding]:
     """Over `judgements/*.json`: each judgement still current has every `pass` resolved."""
     findings: List[Finding] = []
@@ -160,7 +174,11 @@ def inv_016(ctx: Context) -> List[Finding]:
         if not isinstance(result, Mapping) or "versions" not in result:
             findings.append(Finding("INV-016", "kết quả chấm sai hình (thiếu `versions`)", rel))
             continue
-        if current(ctx, result):
+        if result.get("stage") == "verify":
+            at = _reviewed(ctx, result)
+            if at is not None:
+                findings += unresolved_passes(at, result, rel)
+        elif current(ctx, result):
             findings += unresolved_passes(ctx, result, rel)
     return findings
 
@@ -234,11 +252,32 @@ def _ran_commands(ctx: Context, stage: str) -> List[Finding]:
     return findings
 
 
+def _changed_under_review(ctx: Context) -> List[Finding]:
+    """At `verify` no code changes: nothing dirty outside the work, and the change is the one of the round."""
+    from aw import review
+
+    try:
+        dirty = _outside(ctx, ctx.git.dirty())
+        head = ctx.git.head("HEAD")
+        version = ctx.git.change_version(head) if head is not None else None
+    except GitError as e:
+        return [Finding("INV-017", "không đọc được git: %s" % e)]
+    if dirty:
+        return [Finding("INV-017", "stage `verify` không được đổi mã; file đổi ngoài thư mục việc: %s" % _listed(dirty))]
+    number = review.current(ctx)
+    entry = review.rounds(ctx).get(str(number)) if number is not None else None
+    if isinstance(entry, dict) and entry.get("change_version") != version:
+        return [Finding("INV-017", "mã đã đổi từ lúc mở lượt rà: agent gọi `aw next` để mở lượt mới")]
+    return []
+
+
 def inv_017(ctx: Context, stage: str) -> List[Finding]:
     """A stage without `run` writes only the work directory and run no command of the project: nothing is
     changed outside `docs/aw/<work>/` (but `.aw/`), in the worktree or in commits since the branch
     left its target, and no command of the project is recorded for them."""
     findings: List[Finding] = []
+    if stage == "verify":
+        return _changed_under_review(ctx)
     if (ctx.work.path / "evidence" / "test.json").exists():
         # `implement` began: the code that changes under it is for CAP-implement-03 (a stage that is done
         # does not judge it); what a stage may not do — run a command of the project — is still read below
