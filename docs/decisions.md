@@ -1262,6 +1262,11 @@ Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi b
 11. Góp ý PR: người dán bằng `aw comment`, agent phân loại, người quyết từng mục.
 12. `aw import` chỉ nhập thành nháp, không bỏ bước nào.
 
+### D-108 — Người duyệt spec SP4c1 (2026-12-03)
+- Duyệt (“Duyệt, viết plan”) `docs/specs/SP4c1-verify.md` ở commit `6895047`, gồm tám điều agent tự đặt (§7); đã sửa spec
+  3a §5.4, 3b §5.1, §5.6. Spec chưa được ai rà độc lập.
+- Tiếp: plan `docs/plans/SP4c1-verify.md`, chờ người duyệt.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

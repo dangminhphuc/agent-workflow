@@ -1,6 +1,6 @@
 # SP3b — Vòng chạy
 
-Trạng thái: **đã duyệt** (D-081), sửa theo D-084, D-088, D-098. Quyết định nền: D-067, D-069…D-072, D-079, D-080
+Trạng thái: **đã duyệt** (D-081), sửa theo D-084, D-088, D-098, D-108. Quyết định nền: D-067, D-069…D-072, D-079, D-080
 (`docs/decisions.md`). Luật của quy trình: `interface/`. Dữ liệu: `docs/specs/SP3a-data.md`.
 
 ## 1. Mục tiêu và vì sao
@@ -58,6 +58,7 @@ Tên lệnh là tên tạm; SP4 chốt.
 | agent | `aw sync` | merge đầu nhánh đích vào nhánh việc (§5.12) |
 | người | `aw show` | in gói đang chờ (§5.5) |
 | người | `aw approve` `answer` `confirm` `set` `reject` | đóng dấu (spec 3a §5.7) |
+| người | `aw accept`, `aw read-sensitive` | ghi lời chấp nhận; ghi người đã đọc mã nhạy cảm (`docs/specs/SP4c1-verify.md` §5.1) |
 | người | `aw choose DEC-n` | việc `high`: chọn phương án và ghi lý do (`docs/specs/SP4b1-design-breakdown.md` §5.2) |
 | agent | `aw redo add <mã> <lý do>` | thêm mục vào danh sách làm lại (§5.7) |
 | người | `aw reopen`, `aw continue`, `aw comment` | mở lại; cho chạy tiếp sau trần lỗi; đưa góp ý PR vào |
@@ -123,7 +124,8 @@ Máy ghi `built_from` lúc phát gói (spec 3a §5.9). Agent không phải đọ
 - Agent chấm (D-071): máy dựng gói chấm, khởi lệnh chấm khai trong lời khai, kiểm file kết quả rồi lưu. Mỗi stage một
   lượt; `CAP-require-09` một lượt riêng bằng lệnh `Judge isolated`, gói chứa sẵn chữ các đoạn `untrusted`. Việc agent chấm không có công cụ do cấu
   hình lệnh chấm bảo đảm; máy không kiểm được.
-- Agent rà ở `verify` và agent đọc tín hiệu ở `operate`: máy khởi bằng lệnh rà khai trong lời khai; nó đi cùng vòng
+- Agent rà ở `verify`: máy khởi bằng lệnh `Review` của lời khai; lệnh trả báo cáo, máy lưu
+  (`docs/specs/SP4c1-verify.md` §5.4). Agent đọc tín hiệu ở `operate`: máy khởi bằng cùng lệnh; nó đi cùng vòng
   `next` / `save` trong phiên của nó. Capability `agent` của `verify` do chính nó phán, không có lượt chấm thêm.
 - Không khai lệnh hay lệnh hỏng: bước `session`; người mở phiên mới và bảo agent làm gói đó. Máy không chứng minh được
   phiên đó mới; kết quả ghi là khởi bằng tay.

@@ -133,7 +133,7 @@ cầu `met` (đạt) · `partial` (đạt một phần) · `not-met` (không đ�
 | Chỗ | Nội dung | Phục vụ |
 |---|---|---|
 | đầu file | `Proposed risk`, `Risk reason`, `Risk`† | CAP-require-07, 04 |
-| `## REQ-n` | `Sources` (con trỏ đoạn hay `Q-n`), `Kind` (`preserve`, `restructure`, `performance`; chỉ `refactor`, `perf`), `Durable`†, phát biểu, `### Criteria` | CAP-require-01, 02, 11; INV-009 |
+| `## REQ-n` | `Sources` (con trỏ đoạn hay `Q-n`), `Kind` (`preserve`, `restructure`, `performance`; chỉ `refactor`, `perf`), `Durable`†, `Target` (mục tiêu bằng số, `docs/specs/SP4c1-verify.md` §5.6), phát biểu, `### Criteria` | CAP-require-01, 02, 11; INV-009 |
 | `## Out of scope` | bảng: đoạn, lý do | CAP-require-06 |
 | `## No abuse cases` | lý do (việc `high` không có câu lạm dụng) | CAP-require-10 |
 | `## ALERT-n` | đoạn chứa câu nhắm vào agent; `Resolution`† (`not-followed`, `legitimate`) | CAP-require-09, 04 |
@@ -180,6 +180,7 @@ cầu `met` (đạt) · `partial` (đạt một phần) · `not-met` (không đ�
 | `## Security catalogue` | việc `high`: hạng mục, kết quả, con trỏ hay lý do, `Kept from` | CAP-verify-12, 18 |
 | `## Behaviour changes` | `bugfix`: thay đổi, con trỏ hành vi đã định nghĩa, `Kept from` | CAP-verify-11, 18 |
 | `## Machine results` | kiểm thử đầu-cuối, đo tải, quét động; chỉ máy ghi | CAP-verify-04, 05, 14 |
+| `## Performance impact` | khi không yêu cầu nào có `Target`: `none` kèm lý do và con trỏ `code:` | CAP-verify-05 |
 | `## EXC-n` | mục đề nghị ngoại lệ, lý do | CAP-verify-16, 17 |
 | `## Sensitive code readers`†, `## Acceptance`† | tên người đọc mã nhạy cảm; tên và lời chấp nhận | CAP-verify-06, 07 |
 | `## Not kept` | bảng: kết luận, lượt, lý do agent bỏ nó khỏi danh sách được giữ | CAP-verify-18 |

@@ -1,6 +1,6 @@
 # SP4c1 — Engine: `verify` và đo hiệu năng
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-107. Luật: `interface/stages/05-verify.md`, `interface/invariants.md`.
+Trạng thái: **đã duyệt** (D-108). Quyết định nền: D-107. Luật: `interface/stages/05-verify.md`, `interface/invariants.md`.
 Dữ liệu: `docs/specs/SP3a-data.md` §5.4–5.7. Vòng chạy: `docs/specs/SP3b-run.md` §5.6, 5.7. Khung đã có: SP4a, SP4b1, SP4b2.
 
 ## 1. Mục tiêu và vì sao
@@ -187,7 +187,7 @@ Cấu trúc module, mã lỗi, câu chữ, trường JSON phụ.
 7. Cách đổi mức SARIF khi thiếu điểm số.
 8. Thêm lệnh `accept`, `read-sensitive`. **Sửa spec 3b §5.1.**
 
-Các chỗ “Sửa spec” làm khi người duyệt.
+Các chỗ “Sửa spec” đã sửa.
 
 ## 8. Xong SP4c1 khi
 - Người duyệt spec và plan; người đã thử SP4b1, SP4b2.
