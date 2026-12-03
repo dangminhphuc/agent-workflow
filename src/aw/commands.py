@@ -10,11 +10,13 @@ is to the eye (`packages.shown_text`); what the person types is checked before i
 from __future__ import annotations
 
 import functools
+import json
 import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from aw import approvals, checks, decisions, depcmd, exceptions, judge, loop, packages, redo, review, reviewer, runner
+from aw import evidence, machine_runs
 from aw.checks import Context, approval_problem, breakdown, design
 from aw.checks.registry import IMPLEMENTED, SLICE
 from aw.checks.breakdown import TASKS_FILE
@@ -22,7 +24,7 @@ from aw.checks.design import DESIGN_FILE
 from aw.checks.require import QUESTIONS_FILE
 from aw.console import Console, Refused, require_human
 from aw.contract import Contract, load_contract
-from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS, review_number, spec_for
+from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS, REVIEW, review_number, spec_for
 from aw.formats.read import HEAD, Doc, parse, render
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.pointers import shown
@@ -40,10 +42,10 @@ from aw.store import (
     save_state,
     tampered,
 )
-from aw.text import normalise, normalise_str
+from aw.text import digest, normalise, normalise_str
 
 APPROVABLE = ("work-item", "requirements", "design")
-REJECTABLE = APPROVABLE + ("task-plan",)  # a plan is not approved; the person may still send it back
+REJECTABLE = APPROVABLE + ("task-plan", "review-report")  # a plan is not approved; the person may still send it back
 # († field, the kind of owner: an item prefix or `head`) -> the artifact
 HUMAN_FIELDS: Dict[Tuple[str, str], str] = {
     ("Risk", HEAD): "requirements",
@@ -59,6 +61,7 @@ _REASON_LINES = 50
 _CAUSE = re.compile(r"[A-Z]{1,10}-[1-9][0-9]{0,8}")
 _TEXT_LIMIT = 2000
 _SOURCE_DRAFT = re.compile(r"([1-9][0-9]{0,5})\.md")
+_EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 
 @functools.lru_cache(maxsize=None)
@@ -108,7 +111,8 @@ def _snapshot(ctx: Context, rel: str) -> Tuple[str, Doc]:
     if parsed.doc is None or parsed.error is not None:
         raise Refused(parsed.error or "chưa có `%s`" % rel)
     text = ctx.work.read(rel)
-    spec = ARTIFACT_FILES[rel]
+    spec = spec_for(rel)
+    assert spec is not None
     doc = parse(spec, text, rel)[0] if text is not None else None
     if text is None or doc is None or doc.parts != parsed.doc.parts:
         raise Refused("%s đã đổi trong lúc đọc; chưa ghi gì, chạy lại lệnh" % rel)
@@ -334,6 +338,8 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
     For `design` of a `normal` job, each decision not agreed to as it is gets its own `yes` first."""
     if artifact == "touched":
         return approve_touched(console, work)
+    if artifact == "review-report":
+        return _approve_report(console, work)
     require_human(console)
     approvals.identity(work.git)
     artifact = _artifact(artifact)
@@ -710,6 +716,8 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     `Resolution` (ALERT-n)."""
     require_human(console)
     approvals.identity(work.git)
+    if name == "Choice":
+        return _set_choice(console, work, owner, value)
     kinds = [k for n, k in HUMAN_FIELDS if n == name]
     if not kinds:
         names = dict.fromkeys(n for n, _ in HUMAN_FIELDS)
@@ -843,6 +851,170 @@ def run_command(work: WorkDir, argv: List[str]) -> Tuple[int, str]:
     return (0 if ran.ok else 1), "\n".join(lines)
 
 
+def _round(ctx: Context) -> Tuple[int, str, Doc]:
+    """The current round, its report as saved, and its parse."""
+    if "approvals" in ctx.problems:
+        raise Refused(ctx.problems["approvals"])
+    number = review.current(ctx)
+    if number is None:
+        raise Refused("chưa mở lượt rà; agent gọi `aw next`")
+    text, doc = _snapshot(ctx, review.path(number))
+    return number, text, doc
+
+
+def _set_choice(console: Console, work: WorkDir, owner: str, value: str) -> str:
+    """`aw set FIND-n Choice fix|skip`: whether a `should-fix` finding of the current round is fixed."""
+    ctx = _build(work)
+    number, text, doc = _round(ctx)
+    item = doc.item(owner)
+    if item is None or not owner.startswith("FIND-") or item.fields.get("Level") != "should-fix":
+        raise Refused("chỉ chọn được cho phát hiện `should-fix` của lượt rà hiện tại")
+    if value not in ("fix", "skip"):
+        raise Refused("`Choice` nhận: `fix`, `skip`")
+    rel = review.path(number)
+    new_text = normalise_str(_with_field(text, doc, owner, "Choice", value))
+    shown_part = ["%s — %s" % (owner, packages.shown_text(item.title)), packages.shown_text(item.body)]
+    console.write("\n".join(shown_part))
+    console.write("Đặt `Choice` của `%s`: %s → %s" % (owner, shown(item.fields.get("Choice", "")), value))
+    by = approvals.confirm(console, work.git)
+    fresh = _build(work)
+    if fresh.work.read(rel) != text:
+        raise Refused("%s đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % rel)
+    key = "%s.Choice" % owner
+    target = "review-report:%s" % owner
+    covered = json.dumps([item.title, sorted((k, v) for k, v in item.fields.items() if k != "Choice"), item.body])
+    found = approvals.record(
+        "set", target, digest(covered), by,
+        extra={"artifact": "review-report", "values": {key: value}},
+        after=approvals.newest_at(fresh.records, target),
+    )
+    human = {**reviewer.human_values(fresh, number, new_text), key: value}
+    saved = save_files(work, {rel: new_text}, "aw: người chọn %s" % owner, human, None, found, keep_drafts=True)
+    _refuse_unless(saved, "không ghi được")
+    return "đã đặt `Choice` của `%s` là `%s`; agent gọi `aw next`" % (owner, value)
+
+
+def _merging(work: WorkDir) -> Tuple[Context, int, str, Doc]:
+    """The current round when its report says `merge` and the change is the one it reviews."""
+    ctx = _build(work)
+    number, text, doc = _round(ctx)
+    if doc.head.get("Merge verdict") != "merge":
+        raise Refused("báo cáo của lượt này không cho phán quyết `merge`: không cần lời này")
+    entry = review.rounds(ctx).get(str(number)) or {}
+    if entry.get("change_version") != evidence.current_version(ctx):
+        raise Refused("thay đổi đã khác bản của lượt rà; agent gọi `aw next`")
+    return ctx, number, text, doc
+
+
+def _add_row(
+    console: Console, work: WorkDir, number: int, text: str, table: str, row: Dict[str, str],
+    target: str, covered: str,
+) -> None:
+    """A person's row in a machine table of the report, with its record, in one commit."""
+    rel = review.path(number)
+    by = approvals.confirm(console, work.git)
+    fresh = _build(work)
+    again = review.acceptance_digest(fresh) if target.startswith("acceptance:") else review.sensitive_digest(fresh)
+    if fresh.work.read(rel) != text or again != covered:
+        raise Refused("nội dung đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh")
+    doc = parse(REVIEW, text, rel)[0]
+    doc.tables[table] = [row]
+    new_text = normalise_str(render(doc))
+    found = approvals.record(
+        "set", target, covered, by, extra={"name": row["Name"]}, after=approvals.newest_at(fresh.records, target)
+    )
+    saved = save_files(
+        work, {rel: new_text}, "aw: người ghi `%s` của lượt rà %d" % (table, number),
+        reviewer.human_values(fresh, number, new_text), None, found, keep_drafts=True, engine=True,
+    )
+    _refuse_unless(saved, "không ghi được")
+
+
+def _cell(value: str) -> str:
+    return value.replace("|", "/")
+
+
+def accept(console: Console, work: WorkDir) -> str:
+    """`aw accept`: who asked for the change accepts it against the requirements (CAP-verify-07)."""
+    require_human(console)
+    approvals.identity(work.git)
+    ctx, number, text, doc = _merging(work)
+    covered = review.acceptance_digest(ctx)
+    console.write("\n".join(packages.artifact_view(ctx, "requirements")))
+    name = _typed(console.ask("Tên người yêu cầu thay đổi: "), "tên")
+    words: List[str] = []
+    console.write("Lời chấp nhận (dòng trống để kết thúc):")
+    while len(words) < _REASON_LINES:
+        line = console.ask("> ")
+        if not line.strip():
+            break
+        words.append(_typed(line, "lời chấp nhận"))
+    said = _typed(" / ".join(words), "lời chấp nhận")
+    row = {"Name": _cell(name), "Words": _cell(said), "Kept from": "none"}
+    console.write("Ghi lời chấp nhận của %s: %s" % (row["Name"], row["Words"]))
+    _add_row(console, work, number, text, review.ACCEPTANCE, row, "acceptance:%d" % number, covered)
+    return "đã ghi lời chấp nhận; xem `aw show`"
+
+
+def read_sensitive(console: Console, work: WorkDir) -> str:
+    """`aw read-sensitive`: a named person read the sensitive code the change touches (CAP-verify-06)."""
+    require_human(console)
+    approvals.identity(work.git)
+    ctx, number, text, doc = _merging(work)
+    files = review.sensitive_files(ctx)
+    if not files:
+        raise Refused("thay đổi không đụng file mã nhạy cảm nào")
+    covered = review.sensitive_digest(ctx)
+    assert ctx.base is not None or not files
+    for path in files:
+        diff = ctx.git.run("diff", "--no-ext-diff", "--no-textconv", ctx.base or _EMPTY_TREE, "HEAD", "--", ":(top,literal)" + path)
+        diff = diff.encode("utf-8", "replace").decode("utf-8")
+        lines = ["(dòng có secret, không in)" if scan_secrets(x) else x for x in diff.split("\n")]
+        console.write("\n===== `%s`\n%s" % (shown(path), packages.shown_text("\n".join(lines))))
+    name = _cell(_typed(console.ask("Tên người đã đọc mã trên: "), "tên"))
+    row = {"Name": name, "Kept from": "none"}
+    _add_row(console, work, number, text, review.READERS, row, "sensitive:%d" % number, covered)
+    return "đã ghi %s đã đọc %d file mã nhạy cảm; xem `aw show`" % (name, len(files))
+
+
+def _approve_report(console: Console, work: WorkDir) -> str:
+    """`aw approve review-report`: the last mark of a round (CAP-verify-08)."""
+    require_human(console)
+    approvals.identity(work.git)
+    seen = work.texts()
+    ctx = _build(work)
+    number, text, doc = _round(ctx)
+    version = _version(seen, "review-report")
+    assert version is not None
+    if not reviewer.done(ctx, number):
+        raise Refused("agent rà chưa rà xong bản báo cáo này; agent gọi `aw next`")
+    if doc.head.get("Merge verdict") == "merge" and not machine_runs.ready(ctx, number):
+        raise Refused("chưa có kết quả máy chạy cho bản này; agent gọi `aw next`")
+    problems = loop.not_ready(ctx, "verify") if "verify" in IMPLEMENTED else []
+    if problems:
+        raise Refused(
+            "báo cáo chưa đạt kiểm của máy; agent còn phải làm:\n%s"
+            % "\n".join("- %s" % packages.shown_text(p) for p in problems)
+        )
+    left = review.people(ctx, number)
+    if left:
+        raise Refused("còn việc của bạn trước khi duyệt: %s" % ", ".join("`%s`" % c for c in left))
+    if approval_problem(ctx, "review-report") is None:
+        return "`review-report` đã được duyệt ở phiên bản này; không có gì để duyệt"
+    console.write(packages.human(ctx, "verify"))
+    console.write("\nDuyệt `review-report` phiên bản %s" % version)
+    by = approvals.confirm(console, work.git)
+    fresh = _build(work)
+    if work.texts() != seen:
+        raise Refused("`review-report` đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh")
+    found = approvals.record(
+        "approve", "review-report", version, by, _parts(seen, "review-report"),
+        after=approvals.newest_at(fresh.records, "review-report"),
+    )
+    _refuse_unless(save_record(work, found, "aw: duyệt review-report"), "không ghi được dấu")
+    return "đã duyệt `review-report`; agent gọi `aw next`"
+
+
 def exception_add(work: WorkDir, item: str, reason: str) -> str:
     """`aw exception add <mục> <lý do>`: the agent asks for an exception to an item that blocks."""
     return exceptions.add(work, item, reason)
@@ -860,11 +1032,21 @@ def approve_touched(console: Console, work: WorkDir) -> str:
     if not wanted:
         return "không có phần nào bị đụng chưa có dấu riêng"
     given = 0
+    reviewing = review.current(ctx) is not None
     for target, value, text in wanted:
         console.write("\n===== `%s` (%s)\n%s" % (target, value, packages.shown_text(text)))
-        by = approvals.confirm(console, work.git, "Duyệt riêng `%s`? Gõ yes để duyệt: " % target)
+        kind, note = "confirm", None
+        if reviewing:
+            said = console.ask("Duyệt riêng `%s`? Gõ yes để duyệt, no để từ chối: " % target).strip()
+            if said == "no":
+                kind, note = "reject", _typed(console.ask("Lý do từ chối: "), "lý do")
+            elif said != "yes":
+                raise Refused("không gõ yes hay no; chưa ghi gì thêm")
+            by = approvals.identity(work.git)
+        else:
+            by = approvals.confirm(console, work.git, "Duyệt riêng `%s`? Gõ yes để duyệt: " % target)
         fresh = build(work)
-        found = approvals.record("confirm", target, value, by, after=approvals.newest_at(fresh.records, target))
+        found = approvals.record(kind, target, value, by, note=note, after=approvals.newest_at(fresh.records, target))
         _refuse_unless(save_record(work, found, "aw: người duyệt riêng %s" % target), "không ghi được dấu")
         given += 1
     return "đã ghi %d dấu duyệt riêng" % given

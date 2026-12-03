@@ -96,6 +96,8 @@ def _parser() -> argparse.ArgumentParser:
     reopen.add_argument("--because", required=True, metavar="<mã>")
     reopen.add_argument("reason", nargs="+", metavar="<lý do>")
     commands.add_parser("continue", help="cho agent thử tiếp sau trần lỗi (chỉ người)")
+    commands.add_parser("accept", help="ghi lời chấp nhận của người yêu cầu (chỉ người)")
+    commands.add_parser("read-sensitive", help="đọc mã nhạy cảm bị đụng và ghi tên (chỉ người)")
     return p
 
 
@@ -237,6 +239,10 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
         said = commands.choose(console, item, parsed.decision)
     elif command == "confirm":
         said = commands.confirm(console, item, parsed.target)
+    elif command == "accept":
+        said = commands.accept(console, item)
+    elif command == "read-sensitive":
+        said = commands.read_sensitive(console, item)
     elif command == "reject":
         said = commands.reject(console, item, parsed.target, " ".join(parsed.reason))
     elif command == "task":

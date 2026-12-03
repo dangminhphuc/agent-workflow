@@ -37,10 +37,66 @@ def _normal(entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def listed(ctx: Context) -> List[Dict[str, Any]]:
-    """The exceptions as `security.json` holds them, each with its item and key; anything of another shape is left out."""
+    """The exceptions of `security.json` and of the current report, each with its item and key; anything of
+    another shape is left out."""
     found = evidence.load(ctx, "security") or {}
     out = [_normal(e) for e in found.get("exceptions", []) if isinstance(e, dict)]
-    return [e for e in out if e is not None]
+    return [e for e in out if e is not None] + _in_report(ctx)
+
+
+_AT_LINE = re.compile(r"(?P<path>.+)#L(?P<line>[1-9][0-9]{0,8})")
+
+
+def _in_report(ctx: Context) -> List[Dict[str, Any]]:
+    """The `EXC-n` of the current report of review: only `dast:…` and `notes:<phụ thuộc>`, about what they
+    say now."""
+    from aw import review
+
+    number = review.current(ctx)
+    report = review.doc(ctx, number) if number is not None else None
+    wanted = [i for i in (report.items if report is not None else []) if i.id.startswith("EXC-")]
+    if not wanted:
+        return []
+    now = _verify_blocking(ctx)
+    out = []
+    for item in wanted:
+        name = item.fields.get("Item", "").strip().strip("`")
+        if name.startswith(("dast:", "notes:")):
+            key = now.get(name, "")
+            out.append({"id": item.id, "reason": item.fields.get("Reason", ""), "item": name, "key": key})
+    return out
+
+
+def _verify_blocking(ctx: Context) -> Dict[str, str]:
+    """item -> content, of what an exception of `verify` may be about: new findings of the dynamic scan (or
+    that it did not run), and each library of a `chore` whose version changed."""
+    from aw import review
+    from aw.checks import implement
+
+    number = review.current(ctx)
+    if number is None:
+        return {}
+    version = evidence.current_version(ctx)
+    stored = (review.rounds(ctx).get(str(number)) or {}).get("machine") or {}
+    out: Dict[str, str] = {}
+    for code, why in (stored.get("blocking") or {}).items():
+        if not code.startswith("dast:"):
+            continue
+        finding = (stored.get("findings") or {}).get(code)
+        at = _AT_LINE.fullmatch(str((finding or {}).get("location")))
+        lines = scan._lines_of(ctx.git.root, at.group("path")) if at is not None else None
+        if at is not None and lines is not None and int(at.group("line")) <= len(lines):
+            out[code] = "%s %s" % (code, digest(lines[int(at.group("line")) - 1]))
+        else:
+            out[code] = digest("%s\n%s\n%s\n" % (json.dumps(finding, sort_keys=True), why, version))
+    if ctx.job_type() == "chore":
+        head = ctx.git.head("HEAD")
+        before = implement._tree_deps(ctx, ctx.base)[0]
+        after = implement._tree_deps(ctx, head)[0]
+        for name in after:
+            if name in before and before[name] != after[name]:
+                out["notes:%s" % name] = "%s %s -> %s" % (name, before[name], after[name])
+    return out
 
 
 def sign(work_name: str, item: str, key: str, reason: str) -> str:
@@ -73,7 +129,8 @@ def _parts(ctx: Context) -> Dict[str, Dict[str, Any]]:
 
 def blocking(ctx: Context) -> Dict[str, str]:
     """item -> key of the content that blocks now."""
-    return {item: (p["item"] if "item" in p else key_of(p)) for item, p in _parts(ctx).items()}
+    found = {item: (p["item"] if "item" in p else key_of(p)) for item, p in _parts(ctx).items()}
+    return {**found, **_verify_blocking(ctx)}
 
 
 def state_of(ctx: Context, entry: Dict[str, Any], key: str) -> str:
@@ -116,6 +173,12 @@ def pending(ctx: Context) -> List[str]:
     )
 
 
+def pending_in_report(ctx: Context) -> List[str]:
+    """The exceptions of the current report that wait for a person."""
+    now = _verify_blocking(ctx)
+    return [e["id"] for e in _in_report(ctx) if e["item"] in now and state_of(ctx, e, now[e["item"]]) == "pending"]
+
+
 # --- the agent -------------------------------------------------------------------------------------
 
 
@@ -125,7 +188,7 @@ def add(work: WorkDir, item: str, reason: str) -> str:
     from aw import loop
 
     if loop.current_stage(factory(work)) != "implement":
-        raise Refused("đề nghị ngoại lệ chỉ ở stage `implement`")
+        raise Refused("đề nghị ngoại lệ chỉ ở stage `implement`; ở `verify` agent rà ghi `EXC-n` trong báo cáo")
     ctx = build(work)
     reason = _typed(reason, "lý do")
     now = blocking(ctx)
@@ -161,6 +224,8 @@ def scan_safe(value: str) -> str:
 
 def _snippet(ctx: Context, item: str) -> List[str]:
     """The lines around a code item, a line that holds a secret never printed."""
+    if item.startswith(("dast:", "notes:")):
+        return ["nội dung: %s" % scan_safe(blocking(ctx).get(item, "không còn"))]
     m = re.fullmatch(r"(?:secret:(?P<f1>.+?)#L(?P<n1>[0-9]+):.+|rule:.+?:(?P<f2>.+?)#L(?P<n2>[0-9]+))", item)
     if m is None:
         return ["(không phải một dòng mã)"]
@@ -185,7 +250,7 @@ def _target(work: WorkDir, ident: str) -> Tuple[Context, Dict[str, Any], str]:
         raise Refused(ctx.problems["approvals"])
     entry = next((e for e in listed(ctx) if e["id"] == ident), None)
     if entry is None:
-        raise Refused("không có `%s` trong kết quả quét" % ident)
+        raise Refused("không có `%s` trong kết quả quét hay báo cáo rà (ở `verify` chỉ nhận mục `dast:…`, `notes:…`)" % ident)
     now = blocking(ctx)
     if entry["item"] not in now or state_of(ctx, entry, now[entry["item"]]) == "stale":
         raise Refused("`%s` nói về nội dung đã đổi hay không còn chặn; agent đề nghị lại sau `aw next`" % ident)

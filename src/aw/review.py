@@ -11,7 +11,7 @@ from aw.checks import Context
 from aw.console import Refused
 from aw.formats import REVIEW, review_number, review_path
 from aw.formats.read import Doc, Item
-from aw.formats.review import BLOCK, DO_NOT_MERGE, MACHINE, NONE, SHOULD_FIX
+from aw.formats.review import BLOCK, DO_NOT_MERGE, MACHINE, MERGE, NONE, SHOULD_FIX
 from aw.pointers import split_list
 from aw.store import save_files
 from aw.text import digest, nfc
@@ -160,6 +160,80 @@ def _wide_findings(ctx: Context) -> List[MachineFinding]:
 
 def machine_findings(ctx: Context) -> List[MachineFinding]:
     return _scan_findings(ctx) + _wide_findings(ctx)
+
+
+# --- what the person still has to do (spec SP4c1 §5.8) ----------------------------------------------
+
+ACCEPTANCE, READERS = "Acceptance", "Sensitive code readers"
+
+
+def acceptance_digest(ctx: Context) -> str:
+    return digest("%s\n%s\n" % (evidence.current_version(ctx), ctx.work.version("requirements")))
+
+
+def sensitive_digest(ctx: Context) -> str:
+    return digest("%s\n" % evidence.current_version(ctx))
+
+
+def sensitive_files(ctx: Context) -> List[str]:
+    """The files of the sensitive part of the code that the change touches."""
+    from aw.declaration import pattern_regex
+
+    head = ctx.git.head("HEAD")
+    if head is None or ctx.declaration is None:
+        return []
+    wanted = [pattern_regex(p) for p in ctx.declaration.declaration.sensitive()]
+    return sorted(p for _, p in ctx.git.changed(ctx.base, head) if any(w.fullmatch(nfc(p)) for w in wanted))
+
+
+def recorded(ctx: Context, n: int, table: str) -> bool:
+    """Whether the report of round `n` holds a reader or an acceptance that stands: a kept row, or a row
+    whose record still covers the change as it is."""
+    report = doc(ctx, n)
+    rows = report.tables.get(table, []) if report is not None else []
+    if any(r.get("Kept from", NONE) != NONE for r in rows):
+        return True
+    if table == ACCEPTANCE:
+        target, wanted = "acceptance:%d" % n, acceptance_digest(ctx)
+    else:
+        target, wanted = "sensitive:%d" % n, sensitive_digest(ctx)
+    return bool(rows) and approvals.valid(ctx.records, target, wanted, ("set",)) is not None
+
+
+def review_blocking(ctx: Context) -> List[str]:
+    """The `review-blocking` questions that have no answer."""
+    questions = ctx.parsed("open-questions.md").doc
+    return [
+        i.id
+        for i in (questions.items if questions is not None else [])
+        if i.fields.get("Level") == "review-blocking" and i.fields.get("Answer", NONE) in (NONE, "")
+    ]
+
+
+def people(ctx: Context, n: int) -> List[str]:
+    """The commands the person still has to run before approving the report of round `n`."""
+    from aw import exceptions
+    from aw.checks import implement
+
+    report = doc(ctx, n)
+    if report is None:
+        return []
+    out = [
+        "aw set %s Choice fix|skip" % i.id
+        for i in finds(report)
+        if i.fields.get("Level") == SHOULD_FIX and i.fields.get("Choice", NONE) == NONE
+    ]
+    if report.head.get("Merge verdict") != MERGE:
+        return out
+    out += ["aw confirm %s" % e for e in exceptions.pending_in_report(ctx)]
+    if implement.unmarked(ctx):
+        out.append("aw approve touched")
+    out += ["aw answer %s" % q for q in review_blocking(ctx)]
+    if sensitive_files(ctx) and not recorded(ctx, n, READERS):
+        out.append("aw read-sensitive")
+    if not recorded(ctx, n, ACCEPTANCE):
+        out.append("aw accept")
+    return out
 
 
 # --- opening a round --------------------------------------------------------------------------------

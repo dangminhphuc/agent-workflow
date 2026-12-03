@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, judge, redo, tasks
+from aw import approvals, decisions, judge, keep, redo, review, reviewer, tasks
 from aw.checks import Context, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
@@ -547,10 +547,53 @@ def _wide_tasks(ctx: Context) -> List[str]:
     return out
 
 
+def _verify_view(ctx: Context) -> List[str]:
+    """The report of the current round as the person reads it, in the order of spec SP4c1 §5.8."""
+    number = review.current(ctx)
+    assert number is not None
+    report = review.doc(ctx, number)
+    if report is None:
+        return ["", "chưa đọc được báo cáo `%s`" % review.path(number)]
+    finds = review.finds(report)
+
+    def find(item: Item) -> List[str]:
+        where = "%s ở %s" % (item.fields.get("Requirement", "none"), item.fields.get("Location", "none"))
+        return ["- %s — %s (%s)" % (item.id, shown_text(item.title), shown_text(where)), "  " + shown_text(item.body)]
+
+    def rows(name: str) -> List[str]:
+        return ["- " + " | ".join(shown_text(v) for v in row.values()) for row in report.tables.get(name, [])] or ["none"]
+
+    out = ["", "## Lượt rà %d: phán quyết merge `%s`" % (number, shown(report.head.get("Merge verdict", "")))]
+    verdicts = reviewer.verdicts(ctx, number)
+    if verdicts is not None and verdicts.get("by") != "command":
+        out.append("!!! CẢNH BÁO: lượt rà này làm bằng phiên mở tay (by: manual); chỉ duyệt khi bạn đã tự đọc kỹ.")
+    if verdicts is None:
+        out.append("agent rà chưa rà xong bản này: agent chạy `aw next`")
+    out += ["", "### Phát hiện mức chặn"]
+    out += [line for i in finds if i.fields.get("Level") == "block" for line in find(i)] or ["none"]
+    out += ["", "### Phán quyết từng yêu cầu"] + rows("Verdicts")
+    out += ["", "### Phát hiện nên sửa"]
+    for item in finds:
+        if item.fields.get("Level") == "should-fix":
+            out += find(item) + ["  lựa chọn: %s" % shown(item.fields.get("Choice", "none"))]
+    out += ["", "### Kết quả máy chạy"] + rows("Machine results")
+    out += ["", "### Kết luận được giữ từ lượt trước"]
+    kept = keep.from_entry((review.rounds(ctx).get(str(number)) or {}).get("kept"))
+    out += ["- %s — lượt %d" % (shown_text(keep.label(k.section, k.key)), k.round) for k in kept] or ["none"]
+    declared = ctx.declaration.declaration.review if ctx.declaration is not None else None
+    out += ["", "### Agent rà", "khởi bằng: %s" % ("lệnh `%s`" % shown_text(declared) if declared else "phiên mở tay")]
+    out += ["", "### Lệnh của bạn"]
+    out += ["lệnh: `%s`" % c for c in review.people(ctx, number)]
+    out.append("lệnh: `aw approve review-report` (sau cùng), hoặc `aw reject review-report <lý do>`")
+    return out
+
+
 def human(ctx: Context, stage: str) -> str:
     """The package `aw show` prints for `stage` (spec SP3b §5.5): the questions to answer, the alerts,
     the artifacts to approve with what they point at, the judgements, and a command for each."""
     out = ["work: %s" % ctx.work.name, "stage: %s" % stage]
+    if stage == "verify" and review.current(ctx) is not None:
+        return "\n".join(out + _verify_view(ctx)) + "\n"
     if stage not in IMPLEMENTED:
         return "\n".join(out + ["", "stage `%s` chưa làm ở lát này" % stage]) + "\n"
     if stage == "design":
