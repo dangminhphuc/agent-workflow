@@ -4,7 +4,9 @@
 
 ## Bước tiếp theo
 
-SP4b2: code xong 11 task (Task 11 chạy kịch bản đầu cuối trên `.pyz`; build hai lần cho cùng sha256). Đã rà cả nhánh bằng reviewer mới và sửa một lượt (D-106; suite 1978 đạt, e2e 33 đạt). Còn: **người** thử repo thật theo mục "Kết quả thử repo thật" cuối `docs/plans/SP4b2-implement.md` (Step 6, cùng lần thử SP4b1: D-103.1). Xong thì SP4c (`verify`, `deploy`, `aw import`, `INV-011`, `INV-018` chặn ở `verify`).
+SP4c1: spec `docs/specs/SP4c1-verify.md` chờ **người** duyệt. Duyệt xong: sửa spec 3a, 3b theo §7, rồi viết plan. Chỉ code sau khi người thử xong SP4b1, SP4b2 (D-107.2).
+
+SP4b2: code xong 11 task (Task 11 chạy kịch bản đầu cuối trên `.pyz`; build hai lần cho cùng sha256). Đã rà cả nhánh bằng reviewer mới và sửa một lượt (D-106; suite 1978 đạt, e2e 33 đạt). Còn: **người** thử repo thật theo mục "Kết quả thử repo thật" cuối `docs/plans/SP4b2-implement.md` (Step 6, cùng lần thử SP4b1: D-103.1). Xong thì SP4c1.
 
 SP4b1: code xong, đã rà cả nhánh và sửa cả lỗi nhỏ. Còn: **người** thử repo thật (gộp với lần thử SP4b2).
 
@@ -21,18 +23,19 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
-| SP4 | Runtime engine                   | brainstorm   | —    | —    |
+| SP4 | Runtime engine                   | đang làm     | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b1 | ↳ `design`, `breakdown`        | đang làm | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
-| SP4b2 | ↳ `implement`                  | code xong, chờ rà và thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
-| SP4c | ↳ `verify`, `deploy`            | chưa bắt đầu | —    | —    |
+| SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
+| SP4c1 | ↳ `verify`, đo hiệu năng | spec chờ duyệt | `docs/specs/SP4c1-verify.md` | — |
+| SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | chưa bắt đầu | — | — |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
 
-Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c → 4d (D-086, D-097).
+Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 
 Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` → `plan chờ duyệt` → `đang làm` → `xong`.
 

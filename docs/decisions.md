@@ -1244,6 +1244,24 @@ Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi b
 - Chỗ cần người chọn: agent tự nghĩ hai lượt rồi chốt, ghi `Ruling:` vào sổ và báo ở cuối (như D-092). Không áp cho
   thao tác phá huỷ, merge vào `main`, bước của người ở Task 11.
 
+### D-107 — Người chọn: mười hai điểm của SP4c (2026-12-03)
+Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi brainstorm.
+1. Chia 4c1 (`verify`, `INV-011`) và 4c2 (`deploy`, `sync`, `comment`, `import`). Cái giá: hết 4c1 chưa merge được việc nào.
+2. Viết spec và plan ngay; chỉ code sau khi người thử xong SP4b1, SP4b2. Cái giá: code chờ người.
+3. Rà bằng lệnh `Review`; không có thì người mở phiên mới. Cái giá: máy không chứng minh được phiên mở tay là mới.
+4. Có mục tiêu bằng số thì máy luôn đo; không có thì agent rà ghi “không ảnh hưởng” kèm lý do, hoặc phát hiện chặn. Cái
+   giá: agent có thể đoán sai.
+5. Kiểm thử đầu-cuối chỉ chạy khi báo cáo “nên merge”; không có lệnh thì chặn. Cái giá: lỗi lộ muộn hơn.
+6. Quét động làm ngay bằng lệnh đã khai, cả hai cây; không chạy được trên thay đổi thì chặn, trừ ngoại lệ. Cái giá: repo
+   phải có công cụ.
+7. Giữ kết luận giữa các lượt ngay ở 4c1; máy lập danh sách, agent chỉ bớt. Cái giá: phức tạp, cần nhiều test.
+8. 4c2 chỉ cho “không phát hành”; chọn phát hành thì chặn trước khi merge, chờ SP6.
+9. Máy tự nhận ra merge thường; squash, rebase thì người chỉ commit, máy so nội dung.
+10. `sync` không tính file đến từ nhánh đích là agent sửa; chỉ file xung đột phải khai. Cái giá: lỗi khi gộp không xung
+    đột phải dựa vào test.
+11. Góp ý PR: người dán bằng `aw comment`, agent phân loại, người quyết từng mục.
+12. `aw import` chỉ nhập thành nháp, không bỏ bước nào.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
