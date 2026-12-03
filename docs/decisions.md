@@ -1267,6 +1267,11 @@ Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi b
   3a §5.4, 3b §5.1, §5.6. Spec chưa được ai rà độc lập.
 - Tiếp: plan `docs/plans/SP4c1-verify.md`, chờ người duyệt.
 
+### D-109 — Người duyệt plan SP4c1, chọn cách chạy native (2026-12-03)
+- Duyệt `docs/plans/SP4c1-verify.md` ở commit `9978127`, gồm năm điều plan tự đặt; agent tự làm cả 11 task, cuối cùng một
+  agent mới rà cả nhánh.
+- D-107.2 vẫn giữ: chỉ bắt đầu Task 1 sau khi người thử xong SP4b1, SP4b2 trên repo thật.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)
