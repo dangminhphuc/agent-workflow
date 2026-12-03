@@ -55,7 +55,7 @@ def test_no_pending_in_implemented_stages() -> None:
 
 
 # a rule that the person moved to a later slice than its stage (D-103.3)
-DEFERRED = {"INV-011": "SP4c"}
+DEFERRED = {"INV-011": "SP4c1"}
 
 
 def test_every_entry_covers_exactly_the_stages_of_its_code() -> None:
@@ -119,7 +119,7 @@ def test_require_before_the_work_item_is_confirmed(item: WorkDir) -> None:
 def test_a_later_stage_is_pending_with_its_slice(item: WorkDir) -> None:
     blocking, _ = run("verify", "pre", build(item, CONTRACT))
     pending = [f for f in blocking if isinstance({**REGISTRY, **HUMAN}[f.code], Pending)]
-    assert {f.message for f in pending} == {"chưa làm, thuộc lát SP4c"}
+    assert {f.message for f in pending} == {"chưa làm, thuộc lát SP4c1"}
     assert "INV-001" in codes(blocking)
     assert run("verify", "post", build(item, CONTRACT)) == ([], [])
 
@@ -413,4 +413,4 @@ def test_inv_017_a_branch_from_the_fork_fast_forwarded_in_does_not_move_the_fork
 
 def test_inv_011_is_a_later_slice_than_implement() -> None:
     # the performance command is SP4c's (D-103.3): a `perf` job is held at `implement` until then
-    assert REGISTRY["INV-011"] == Pending("SP4c")
+    assert REGISTRY["INV-011"] == Pending("SP4c1")

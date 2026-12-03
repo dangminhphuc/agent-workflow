@@ -338,7 +338,7 @@ class World:
         found = self.agent("next")
         assert found.code == 1 and found.out == "", found
         last = found.err.strip().splitlines()[-1]  # the message goes to stderr
-        assert "verify" in last and "SP4c" in last, found
+        assert "verify" in last and "SP4c1" in last, found
 
     def to_implement(self, plan: str = TWO) -> None:
         self.to_design_done()

@@ -20,9 +20,9 @@ from .store import WorkDir
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
-    "import": "SP4c",
-    "sync": "SP4c",
-    "comment": "SP4c",
+    "import": "SP4c2",
+    "sync": "SP4c2",
+    "comment": "SP4c2",
 }
 
 

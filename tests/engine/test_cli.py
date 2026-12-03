@@ -262,4 +262,4 @@ def test_import_is_a_later_slice(capsys: pytest.CaptureFixture[str]) -> None:
     from aw import cli
 
     assert cli.main(["import", "design", "x.md"]) == 1
-    assert "SP4c" in capsys.readouterr().err
+    assert "SP4c2" in capsys.readouterr().err

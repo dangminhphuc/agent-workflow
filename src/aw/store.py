@@ -16,8 +16,9 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, 
 
 from aw import approvals, decisions
 from aw.console import Refused
-from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, SOURCE, WORK_ITEM, source_path, spec_for
+from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REVIEW, SOURCE, WORK_ITEM, review_number, source_path, spec_for
 from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
+from aw.formats.review import MACHINE, MACHINE_TABLES
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.formats.work_item import MAX_SOURCE_NUMBER, SOURCE_COLUMNS, SOURCE_NUMBER
 from aw.git import Git, GitError
@@ -107,12 +108,17 @@ class WorkDir:
 def artifact_of(rel: str) -> Optional[str]:
     if rel == WORK_ITEM_FILE or _SOURCE_FILE.fullmatch(rel):
         return WORK_ITEM.kind
-    spec = ARTIFACT_FILES.get(rel)
-    return spec.kind if spec is not None else None
+    spec = spec_for(rel)
+    return spec.kind if spec is not None and spec is not SOURCE else None
 
 
 def _files_of(texts: Mapping[str, str], artifact: str) -> Dict[str, str]:
-    return {rel: text for rel, text in texts.items() if artifact_of(rel) == artifact}
+    """The files that are `artifact` now; of the review reports, only that of the last round."""
+    found = {rel: text for rel, text in texts.items() if artifact_of(rel) == artifact}
+    if artifact == REVIEW.kind and found:
+        last = max(found, key=lambda rel: review_number(rel) or 0)
+        return {last: found[last]}
+    return found
 
 
 def _version(texts: Mapping[str, str], artifact: str) -> Optional[str]:
@@ -160,8 +166,12 @@ def _number(item_id: str, prefix: str) -> Optional[int]:
     return None
 
 
-def _check_ids(doc: Doc, previous: Optional[Doc], state: State, rel: str) -> List[Problem]:
-    """New ids continue the counter: an id once given and then deleted is never given again."""
+def _check_ids(
+    doc: Doc, previous: Optional[Doc], state: State, rel: str, carried: Mapping[str, Set[int]] = {}
+) -> List[Problem]:
+    """New ids continue the counter: an id once given and then deleted is never given again.
+
+    `carried`: ids of earlier rounds of review, which a later report copies."""
     problems: List[Problem] = []
     for item_spec in doc.spec.items:
         if not item_spec.counted:
@@ -171,6 +181,7 @@ def _check_ids(doc: Doc, previous: Optional[Doc], state: State, rel: str) -> Lis
         if previous is not None:
             before = {n for n in (_number(i.id, prefix) for i in previous.items) if n is not None}
         counter = max([state.ids.get(prefix, 0)] + list(before))
+        before |= carried.get(prefix, set())
         expected = counter + 1
         found = sorted((n, item.line) for n, item in ((_number(i.id, prefix), i) for i in doc.items) if n is not None)
         for number, line in found:
@@ -311,6 +322,51 @@ def _machine_items(doc: Optional[Doc]) -> Dict[str, Tuple[Any, ...]]:
     }
 
 
+def _carried_ids(work: WorkDir, rel: str) -> Dict[str, Set[int]]:
+    """The `FIND` ids of the reports of the rounds before `rel`; empty for any other file."""
+    number = review_number(rel)
+    if number is None:
+        return {}
+    found: Set[int] = set()
+    for other, text in work.texts().items():
+        earlier = review_number(other)
+        if earlier is not None and earlier < number:
+            ids = (_number(i.id, "FIND") for i in parse(REVIEW, text, other)[0].items)
+            found.update(n for n in ids if n is not None)
+    return {"FIND": found}
+
+
+def _but_choice(item: Optional[Tuple[Any, ...]]) -> Optional[Tuple[Any, ...]]:
+    """A finding without `Choice`, which is the person's: `_check_human` holds it."""
+    if item is None:
+        return None
+    return item[0], tuple(f for f in item[1] if f[0] != "Choice"), item[2]
+
+
+def _review_machine(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]:
+    """In a report, the machine findings and the tables of `MACHINE_TABLES` stay exactly as saved."""
+    if doc.spec is not REVIEW:
+        return []
+
+    def machine(of: Optional[Doc]) -> Dict[str, Tuple[Any, ...]]:
+        if of is None:
+            return {}
+        return {i.id: (i.title, tuple(i.fields.items()), i.body) for i in of.items if i.fields.get("By") == MACHINE}
+
+    def rows(of: Optional[Doc], name: str) -> List[Tuple[str, ...]]:
+        return [] if of is None else [tuple(r.values()) for r in of.tables.get(name, ())]
+
+    now, before = machine(doc), machine(previous)
+    problems = []
+    for id in sorted(set(now) | set(before)):
+        if _but_choice(now.get(id)) != _but_choice(before.get(id)):
+            problems.append(Problem(rel, 1, "`%s` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa" % id))
+    for name in MACHINE_TABLES:
+        if rows(doc, name) != rows(previous, name):
+            problems.append(Problem(rel, 1, "bảng `%s` chỉ máy ghi: phải giữ đúng như bản đã lưu" % name))
+    return problems
+
+
 def _check_machine(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]:
     """Items only the engine writes (`NOTICE-n`) stay exactly as saved: none added, removed or changed."""
     now, before = _machine_items(doc), _machine_items(previous)
@@ -392,7 +448,7 @@ def _prepare(
     previous, unsure = _saved_doc(work, state, rel, spec)
     if unsure:
         return doc, unsure
-    problems += _check_ids(doc, previous, state, rel)
+    problems += _check_ids(doc, previous, state, rel, _carried_ids(work, rel))
     problems += _check_human(doc, human_values, rel)
     return doc, sorted(problems, key=lambda p: p.line)
 
@@ -622,6 +678,7 @@ def save_files(
     keep_drafts: bool = False,
     change: Optional[Callable[[State], None]] = None,
     high_records: Optional[Sequence[approvals.Record]] = None,
+    engine: bool = False,
 ) -> SaveResult:
     """Save Markdown artifacts (path in the work directory -> draft text) together, or none of them.
 
@@ -631,7 +688,7 @@ def save_files(
     `keep_drafts`: the drafts of these files stay (a person's command writes the saved file only);
     `change`: a change of `state.json` that goes into the same commit. `high_records`: given when the
     job is `high`, the records `design.md` is held against: only the person chooses (`_check_high`).
-    Sources go through `save_sources`.
+    Sources go through `save_sources`. `engine`: the engine writes what only it may write in a report.
     """
     state, problems = _load_state(work)
     if state is None:
@@ -643,7 +700,7 @@ def save_files(
     outputs: Dict[str, str] = {}
     docs: Dict[str, Doc] = {}
     for rel, raw in sorted(drafts.items()):
-        spec = ARTIFACT_FILES.get(rel) if _safe(rel) else None
+        spec = spec_for(rel) if _safe(rel) else None
         if _SOURCE_FILE.fullmatch(rel):
             problems.append(Problem(rel, 0, "nguồn được lưu cùng `work-item.md`, để máy chia đoạn, bỏ secret và che dữ liệu cá nhân"))
             continue
@@ -654,7 +711,11 @@ def save_files(
         text = normalise_str(raw)
         doc, found = _prepare(work, state, rel, spec, text, human_values or {})
         saved_doc, unsure = _saved_doc(work, state, rel, spec)
-        problems += found if unsure else found + _check_machine(doc, saved_doc, rel) + _kept_blocking(doc, saved_doc, rel)
+        if not unsure:
+            found = found + _check_machine(doc, saved_doc, rel) + _kept_blocking(doc, saved_doc, rel)
+            if not engine:
+                found += _review_machine(doc, saved_doc, rel)
+        problems += found
         if high_records is not None and spec is DESIGN and not found:
             problems += _check_high(doc, high_records, rel)
         outputs[rel] = text

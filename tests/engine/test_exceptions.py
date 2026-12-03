@@ -152,4 +152,4 @@ def test_new_dependency_without_decision_waits_for_a_person(
     flow.ok("confirm", "dep:requests", answers=["yes"])
     assert flow.run("confirm", "dep:nope", answers=["yes"])[0] == 1
     final = flow.run("next")
-    assert final[0] == 1 and "verify chưa làm, thuộc lát SP4c" in final[1], final
+    assert final[0] == 1 and "verify chưa làm, thuộc lát SP4c1" in final[1], final

@@ -26,9 +26,9 @@ SLICE: Dict[str, str] = {
     "design": "SP4b1",
     "breakdown": "SP4b1",
     "implement": "SP4b2",
-    "verify": "SP4c",
-    "deploy": "SP4c",
-    "operate": "SP4c",
+    "verify": "SP4c1",
+    "deploy": "SP4c2",
+    "operate": "SP4d",
 }
 
 
@@ -136,23 +136,23 @@ REGISTRY: Dict[str, Entry] = {
     },
     # invariants
     "INV-001": _staged(pre=inv.inv_001_inputs, post=inv.inv_001_outputs),
-    "INV-002": Pending("SP4c"),
+    "INV-002": Pending("SP4c1"),
     "INV-003": Check(("breakdown",), pre=breakdown.inv_003),
     "INV-004": Check(("breakdown",), pre=breakdown.inv_004),
-    "INV-005": Check(("design", "breakdown", "implement"), pre=breakdown.inv_005, pending_stages={"verify": "SP4c"}),
+    "INV-005": Check(("design", "breakdown", "implement"), pre=breakdown.inv_005, pending_stages={"verify": "SP4c1"}),
     "INV-006": Check(("implement",), pre=implement.inv_006),
-    "INV-007": Pending("SP4c"),
+    "INV-007": Pending("SP4c1"),
     "INV-008": Check(("implement",), pre=implement.inv_008),
     "INV-009": _Staged(("require", "design", "breakdown", "implement"), staged_pre=_inv_009),
     "INV-010": Check(("implement",), pre=implement.inv_010),
-    "INV-011": Pending("SP4c"),
+    "INV-011": Pending("SP4c1"),
     "INV-012": Check(("implement",), pre=implement.inv_012),
     "INV-013": Check(("breakdown",), pre=breakdown.inv_013),
     "INV-014": _invariant(inv.inv_014),
     "INV-015": _invariant(inv.inv_015),
     "INV-016": _invariant(inv.inv_016),
     "INV-017": _staged(pre=inv.inv_017),
-    "INV-018": Check(("implement",), pre=implement.inv_018_warn, pending_stages={"verify": "SP4c"}),
+    "INV-018": Check(("implement",), pre=implement.inv_018_warn, pending_stages={"verify": "SP4c1"}),
 }
 
 # capabilities judged by a person: their mark or † field still matches the content

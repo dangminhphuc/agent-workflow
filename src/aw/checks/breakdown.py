@@ -201,7 +201,7 @@ def inv_003(ctx: Context) -> List[Finding]:
                 served.add(entry)
         if fixes is not None and not _blank(fixes):
             # a finding of `verify` cannot be read before that slice
-            why = resolve(split_list(fixes)[0], ctx) or "chưa đọc được báo cáo rà (lát SP4c)"
+            why = resolve(split_list(fixes)[0], ctx) or "chưa đọc được báo cáo rà (lát SP4c1)"
             findings.append(Finding(code, "`%s` sửa `%s` không giải được: %s" % (task.id, shown(fixes), why), *where))
     for item in requirements.items:
         if item.id.startswith("REQ-") and item.id not in served:

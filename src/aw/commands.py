@@ -454,7 +454,7 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
     if depcmd.DEP.fullmatch(target):
         return depcmd.confirm(console, work, target)
     raise Refused(
-        "xác nhận được: `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); `dep:<tên>` (phụ thuộc mới không có quyết định); lời khai bị đụng thuộc lát SP4c; "
+        "xác nhận được: `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); `dep:<tên>` (phụ thuộc mới không có quyết định); lời khai bị đụng thuộc lát SP4c1; "
         "`%s` không phải đích hợp lệ" % shown(target)
     )
 

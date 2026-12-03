@@ -154,7 +154,7 @@ def test_inv003_what_it_refuses(tmp_path: Path, old: str, new: str, message: str
 
 def test_inv003_fixes_does_not_resolve_in_this_slice(tmp_path: Path) -> None:
     found = breakdown.inv_003(plan(tmp_path, edit("- Serves: REQ-1", "- Fixes: FIND-2")))
-    assert "SP4c" in said(found) and "`REQ-1`" in said(found)
+    assert "SP4c1" in said(found) and "`REQ-1`" in said(found)
 
 
 def test_inv004_unknown_decision_fails(tmp_path: Path) -> None:

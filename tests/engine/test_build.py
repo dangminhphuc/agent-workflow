@@ -95,7 +95,7 @@ def test_pyz_runs_without_source(pyz: Path, tmp_path: Path) -> None:
 def test_pyz_passes_exit_code_through(pyz: Path, tmp_path: Path) -> None:
     out = run_python([str(pyz), "sync"], cwd=tmp_path, isolated=True)
     assert out.returncode == 1
-    assert "chưa làm, thuộc lát SP4c" in out.stderr
+    assert "chưa làm, thuộc lát SP4c2" in out.stderr
 
 
 @pytest.mark.parametrize("argv, code", [(["sync"], 1), (["--help"], 0)])
@@ -140,9 +140,9 @@ def test_build_unwritable_out(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "command, slice_",
     [
-        ("import", "SP4c"),
-        ("sync", "SP4c"),
-        ("comment", "SP4c"),
+        ("import", "SP4c2"),
+        ("sync", "SP4c2"),
+        ("comment", "SP4c2"),
     ],
 )
 def test_later_command_is_refused(command: str, slice_: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -152,7 +152,7 @@ def test_later_command_is_refused(command: str, slice_: str, capsys: pytest.Capt
 
 def test_later_command_is_refused_with_any_arguments(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["sync", "--", "pytest", "-q"]) == 1
-    assert "SP4c" in capsys.readouterr().err
+    assert "SP4c2" in capsys.readouterr().err
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
