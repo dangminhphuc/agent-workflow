@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Như Global Constraints của `docs/plans/SP4b2-implement.md`.
-- **Chưa code trước khi người thử xong SP4b1 và SP4b2** (D-107.2).
+- Code trước lần thử repo thật của SP4b1, SP4b2 (D-110).
 - `VERIFY_TIMEOUT = 3600` giây cho lệnh rà, e2e, đo, quét động.
 - Con trỏ `code:`, `test:`, `doc:` trong báo cáo giải ở commit được rà; chỗ khác giữ như cũ.
 - Báo cáo, kết quả máy, thông báo đều qua quét secret; không in giá trị secret.

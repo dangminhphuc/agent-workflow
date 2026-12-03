@@ -27,7 +27,7 @@ Phản mục tiêu:
 - Agent rà sửa được mã.
 
 ## 3. Ràng buộc
-Như SP4a §3. Chỉ thư viện chuẩn. Lệnh không qua shell. Code chỉ bắt đầu sau khi người thử xong SP4b1, SP4b2 (D-107.2).
+Như SP4a §3. Chỉ thư viện chuẩn. Lệnh không qua shell. Code làm trước lần thử repo thật (D-110).
 
 ## 4. Phương án
 

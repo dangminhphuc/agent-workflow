@@ -1272,6 +1272,10 @@ Người chọn “theo đề xuất” cho cả danh sách agent đưa ra khi b
   agent mới rà cả nhánh.
 - D-107.2 vẫn giữ: chỉ bắt đầu Task 1 sau khi người thử xong SP4b1, SP4b2 trên repo thật.
 
+### D-110 — Người chọn: code SP4c1 trước lần thử repo thật (2026-12-03)
+- Lời người: “Code SP4c1 trước đi”. Thay D-107.2 và phần chờ của D-109. Bước thử repo thật của SP4b1, SP4b2 vẫn do người.
+- Cái giá (đã nêu trước khi người chọn): lần thử tìm ra lỗi ở SP4b1, SP4b2 thì có thể phải sửa lại SP4c1.
+
 ## Đang mở
 
 ### Còn lại của SP2 (sửa ở lần chỉnh trình biên dịch sau)

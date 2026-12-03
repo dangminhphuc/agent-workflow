@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4c1: plan `docs/plans/SP4c1-verify.md` đã duyệt, chạy native (D-109). Chỉ bắt đầu Task 1 sau khi người thử xong SP4b1, SP4b2 (D-107.2).
+SP4c1: plan `docs/plans/SP4c1-verify.md` đã duyệt, chạy native (D-109). Đang code từ Task 1, trước lần thử repo thật (D-110).
 
 SP4b2: code xong 11 task (Task 11 chạy kịch bản đầu cuối trên `.pyz`; build hai lần cho cùng sha256). Đã rà cả nhánh bằng reviewer mới và sửa một lượt (D-106; suite 1978 đạt, e2e 33 đạt). Còn: **người** thử repo thật theo mục "Kết quả thử repo thật" cuối `docs/plans/SP4b2-implement.md` (Step 6, cùng lần thử SP4b1: D-103.1). Xong thì SP4c1.
 
@@ -27,7 +27,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b1 | ↳ `design`, `breakdown`        | đang làm | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
-| SP4c1 | ↳ `verify`, đo hiệu năng | plan đã duyệt, chờ thử SP4b1, SP4b2 | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
+| SP4c1 | ↳ `verify`, đo hiệu năng | đang làm | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | chưa bắt đầu | — | — |
 | SP4d | ↳ Bảo mật, `operate`, phát hành | chưa bắt đầu | —    | —    |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
