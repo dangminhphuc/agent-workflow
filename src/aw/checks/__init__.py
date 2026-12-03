@@ -8,7 +8,7 @@ Messages hold no secret (`aw.pointers.shown`).
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Tuple
 
 from aw import approvals
@@ -67,6 +67,7 @@ class Context:
     problems: Dict[str, str] = field(default_factory=dict)
     _parsed: Dict[str, Parsed] = field(default_factory=dict, repr=False)
     _base_files: Dict[str, Optional[str]] = field(default_factory=dict, repr=False)
+    view: Optional[str] = None  # when set, pointers read the files of this commit instead of the base
 
     # --- the work --------------------------------------------------------------------------------
 
@@ -122,9 +123,25 @@ class Context:
         """A file as committed at the base, normalised; None when there is none or it is not UTF-8."""
         if self.base is None:
             return None
+        return self._file_at(self.base, path)
+
+    def at(self, commit: str) -> "Context":
+        """This context with pointers read at `commit` (the version under review); `base` and the
+        declaration stay."""
+        return replace(self, view=commit, _base_files={})
+
+    def pointed_file(self, path: str) -> Optional[str]:
+        """The file a pointer names: at `view` when set, else at the base."""
+        return self._file_at(self.view, path) if self.view is not None else self.base_file(path)
+
+    def _file_at(self, commit: str, path: str) -> Optional[str]:
+        # the cache belongs to one commit: `at` starts a new one, and `base_file` is not mixed into it
+        if commit == self.base and self.view is not None:
+            raw = self.git.show(commit, path)
+            return normalise(raw) if raw is not None else None
         if path not in self._base_files:
             try:
-                raw = self.git.show(self.base, path)
+                raw = self.git.show(commit, path)
                 self._base_files[path] = normalise(raw) if raw is not None else None
             except (GitError, UnicodeDecodeError):
                 self._base_files[path] = None

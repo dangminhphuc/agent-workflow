@@ -152,9 +152,9 @@ def test_inv003_what_it_refuses(tmp_path: Path, old: str, new: str, message: str
     assert set(codes(found)) == {"INV-003"} and message in said(found), said(found)
 
 
-def test_inv003_fixes_does_not_resolve_in_this_slice(tmp_path: Path) -> None:
+def test_inv003_fixes_of_a_finding_that_is_nowhere(tmp_path: Path) -> None:
     found = breakdown.inv_003(plan(tmp_path, edit("- Serves: REQ-1", "- Fixes: FIND-2")))
-    assert "SP4c1" in said(found) and "`REQ-1`" in said(found)
+    assert "không có trong báo cáo rà" in said(found) and "`REQ-1`" in said(found)
 
 
 def test_inv004_unknown_decision_fails(tmp_path: Path) -> None:

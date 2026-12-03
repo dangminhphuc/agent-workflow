@@ -12,7 +12,7 @@ import unicodedata
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
-from aw.formats import source_path
+from aw.formats import review_number, source_path
 from aw.secrets import scan_secrets
 
 if TYPE_CHECKING:
@@ -37,7 +37,7 @@ ITEM_FILES: Dict[str, Optional[str]] = {
     "CMT": None,
     "OPS": None,
 }
-_LATER = {"FIND": "SP4c1", "CMT": "SP4c2", "OPS": "SP4d"}
+_LATER = {"CMT": "SP4c2", "OPS": "SP4d"}
 
 
 def shown(value: str) -> str:
@@ -58,15 +58,20 @@ def _plain_path(path: str) -> bool:
 
 
 def _base_text(path: str, ctx: "Context") -> Tuple[Optional[str], Optional[str]]:
-    """(text, None) of `path` at the base, or (None, why not)."""
+    """(text, None) of `path` where pointers are read, or (None, why not)."""
     if not _plain_path(path):
         return None, "đường dẫn `%s` không phải đường dẫn trong repo dạng `a/b.py`" % shown(path)
-    if ctx.base is None:
+    commit = ctx.view or ctx.base
+    if commit is None:
         return None, "việc không có điểm xuất phát (`Base: none`) nên không có file `%s`" % shown(path)
-    text = ctx.base_file(path)
+    text = ctx.pointed_file(path)
     if text is None:
-        return None, "không có file `%s` ở điểm xuất phát %s (hoặc file không phải UTF-8)" % (shown(path), ctx.base[:12])
+        return None, "không có file `%s` %s %s (hoặc file không phải UTF-8)" % (shown(path), _where(ctx), commit[:12])
     return text, None
+
+
+def _where(ctx: "Context") -> str:
+    return "ở phiên bản được rà" if ctx.view is not None else "ở điểm xuất phát"
 
 
 def slug(heading: str) -> str:
@@ -125,6 +130,15 @@ def _source(ref: str, ctx: "Context") -> Optional[str]:
     return None
 
 
+def _in_reports(ref: str, ctx: "Context") -> bool:
+    for rel in ctx.work.texts():
+        if review_number(rel) is not None:
+            doc = ctx.parsed(rel).doc
+            if doc is not None and doc.item(ref) is not None:
+                return True
+    return False
+
+
 def _item(ref: str, ctx: "Context") -> Optional[str]:
     m = ITEM.fullmatch(ref)
     if m is None or m.group(1) not in ITEM_FILES:
@@ -134,7 +148,11 @@ def _item(ref: str, ctx: "Context") -> Optional[str]:
     if m.group(1) == "EXC":
         from aw import exceptions
 
-        return None if any(e["id"] == ref for e in exceptions.listed(ctx)) else "`%s` không có trong kết quả quét (%s)" % (ref, "evidence/security.json")
+        if any(e["id"] == ref for e in exceptions.listed(ctx)) or _in_reports(ref, ctx):
+            return None
+        return "`%s` không có trong kết quả quét (%s)" % (ref, "evidence/security.json")
+    if m.group(1) == "FIND":
+        return None if _in_reports(ref, ctx) else "`%s` không có trong báo cáo rà nào" % ref
     if rel is None:
         return "mục `%s-n` thuộc artifact chưa đọc được ở lát này (lát %s)" % (m.group(1), _LATER[m.group(1)])
     parsed = ctx.parsed(rel)
@@ -161,7 +179,7 @@ def _code(rest: str, ctx: "Context") -> Optional[str]:
     if last < first:
         return "dải dòng `%s` ngược" % lines
     if last > count:
-        return "`%s` chỉ có %d dòng ở điểm xuất phát, không có dòng %d" % (shown(path), count, last)
+        return "`%s` chỉ có %d dòng %s, không có dòng %d" % (shown(path), count, _where(ctx), last)
     return None
 
 
@@ -173,7 +191,7 @@ def _test(rest: str, ctx: "Context") -> Optional[str]:
     if text is None:
         return error
     if name not in text:
-        return "`%s` ở điểm xuất phát không chứa `%s`" % (shown(path), shown(name))
+        return "`%s` %s không chứa `%s`" % (shown(path), _where(ctx), shown(name))
     return None
 
 
@@ -185,7 +203,7 @@ def _doc(rest: str, ctx: "Context") -> Optional[str]:
     if text is None:
         return error
     if anchor not in anchors(text):
-        return "`%s` ở điểm xuất phát không có heading `%s`" % (shown(path), shown(anchor))
+        return "`%s` %s không có heading `%s`" % (shown(path), _where(ctx), shown(anchor))
     return None
 
 

@@ -50,8 +50,7 @@ def test_item_of_the_work(tmp_path: Path) -> None:
     assert "không có mục `REQ-9`" in (why("REQ-9", tmp_path) or "")
     assert "chưa có `design.md`" in (why("DEC-3", tmp_path) or "")
     assert "không có trong kết quả quét" in (why("EXC-1", tmp_path) or "")
-    assert "lát SP4c1" in (why("FIND-1", tmp_path) or "")
-    assert "lát SP4c1" in (why("FIND-4", tmp_path) or "")
+    assert "không có trong báo cáo rà" in (why("FIND-1", tmp_path) or "")
     assert "không thuộc dạng nào" in (why("PROJ-42", tmp_path) or "")
 
 
@@ -119,3 +118,27 @@ def test_helpers() -> None:
     assert anchors("# A\n# A\n")[::2] == ["a", "a-1"]
     assert split_list("src:1.1, Q-1,") == ["src:1.1", "Q-1", ""]
     assert resolve("  ", None) == "con trỏ rỗng"  # type: ignore[arg-type]
+
+
+FIND = "## FIND-%d — lỗi\n- Level: block\n- Location: a\n- Requirement: none\n- By: agent\n- Items: none\n- Choice: none\n\nMô tả.\n"
+
+
+def test_code_pointer_at_change(base: Git, tmp_path: Path) -> None:
+    head = base.head("main")
+    assert head is not None
+    (base.root / "src/new.py").write_bytes(b"x = 1\n")
+    changed = base.commit(["src/new.py"], "change")
+    ctx = context(tmp_path, git=base, base=head)
+    assert "ở điểm xuất phát" in (resolve("code:src/new.py#L1-L1", ctx) or "")
+    seen = ctx.at(changed)
+    assert resolve("code:src/new.py#L1-L1", seen) is None
+    assert resolve("test:src/new.py::x", seen) is None
+    assert "phiên bản được rà" in (resolve("code:src/none.py#L1-L1", seen) or "")
+    assert seen.base == head and seen.declaration is ctx.declaration
+    assert resolve("code:src/new.py#L1-L1", ctx) is not None
+
+
+def test_find_resolves_in_any_round(tmp_path: Path) -> None:
+    ctx = context(tmp_path, {"review/1.md": FIND % 1, "review/2.md": FIND % 2})
+    assert resolve("FIND-1", ctx) is None and resolve("FIND-2", ctx) is None
+    assert "không có trong báo cáo rà" in (resolve("FIND-3", ctx) or "")
