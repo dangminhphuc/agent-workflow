@@ -39,9 +39,14 @@ def _normal(entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 def listed(ctx: Context) -> List[Dict[str, Any]]:
     """The exceptions of `security.json` and of the current report, each with its item and key; anything of
     another shape is left out."""
+    return of_implement(ctx) + _in_report(ctx)
+
+
+def of_implement(ctx: Context) -> List[Dict[str, Any]]:
+    """The exceptions of `security.json` only: what `implement` asks of the person."""
     found = evidence.load(ctx, "security") or {}
     out = [_normal(e) for e in found.get("exceptions", []) if isinstance(e, dict)]
-    return [e for e in out if e is not None] + _in_report(ctx)
+    return [e for e in out if e is not None]
 
 
 _AT_LINE = re.compile(r"(?P<path>.+)#L(?P<line>[1-9][0-9]{0,8})")
@@ -165,10 +170,10 @@ def in_force(ctx: Context, item: str, key: str) -> Optional[str]:
 
 
 def pending(ctx: Context) -> List[str]:
-    """The exceptions that wait for a person, by id."""
+    """The exceptions of `implement` that wait for a person, by id (those of a report: `pending_in_report`)."""
     now = blocking(ctx)
     return sorted(
-        (e["id"] for e in listed(ctx) if e["item"] in now and state_of(ctx, e, now[e["item"]]) == "pending"),
+        (e["id"] for e in of_implement(ctx) if e["item"] in now and state_of(ctx, e, now[e["item"]]) == "pending"),
         key=lambda i: int(i.split("-")[1]),
     )
 

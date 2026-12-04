@@ -50,6 +50,18 @@ def main() -> int:
         report = re.sub(pattern, "", report, flags=re.MULTILINE)
     for pattern, said in config.get("replace", []):
         report = re.sub(pattern, lambda m: said, report, count=1, flags=re.MULTILINE)
+    for name, rows in config.get("rows", {}).items():
+        pattern = r"(^## %s\n\n\|.*\n\|[-| ]*\|\n)(?:\|.*\n)*" % re.escape(name)
+        filled = "".join(row + "\n" for row in rows)
+        report = re.sub(pattern, lambda m: m.group(1) + filled, report, count=1, flags=re.MULTILINE)
+    added = config.get("add", "")
+    used = [int(n) for n in re.findall(r"^## FIND-([0-9]+)", report, re.MULTILINE)]
+    free = max(used, default=0)
+    while "{next}" in added:
+        free += 1
+        added = added.replace("{next}", str(free), 1)
+    if added:
+        report = re.sub(r"^## Verdicts", lambda m: added + "## Verdicts", report, count=1, flags=re.MULTILINE)
     answer = {"format": 1, "report": report, "capabilities": capabilities, "findings": []}
     sys.stdout.buffer.write(("```json\n%s\n```\n" % json.dumps(answer)).encode("utf-8"))
     return 0

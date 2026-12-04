@@ -241,7 +241,7 @@ def implement_14(ctx: Context) -> List[Finding]:
     exactly the work, the item, the content and the reason."""
     code = "CAP-implement-14"
     out: List[Finding] = []
-    for entry in exceptions.listed(ctx):
+    for entry in exceptions.of_implement(ctx):
         if not entry["reason"].strip():
             out.append(Finding(code, "`%s` không có lý do" % entry["id"], evidence.SECURITY_FILE))
             continue

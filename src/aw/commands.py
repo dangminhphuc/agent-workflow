@@ -221,11 +221,11 @@ def _refuse_unless(saved: SaveResult, what: str) -> None:
 
 def _located(work: WorkDir, arg: str, cwd: Path) -> Tuple[str, Path, bool]:
     """(path in the work directory, file, whether it is the saved file) of what `aw save <arg>` names:
-    a draft, or a saved file edited by hand; a bare name is looked for among the drafts, then the
-    saved files."""
+    a draft, or a saved file edited by hand; a bare name, and `review/<n>.md` as the review package
+    writes it, are looked for among the drafts, then the saved files."""
     given = Path(arg)
     candidates = [given if given.is_absolute() else cwd / given]
-    if not given.is_absolute() and "/" not in arg and "\\" not in arg:
+    if not given.is_absolute() and ("/" not in arg and "\\" not in arg or review_number(arg) is not None):
         candidates += [work.draft / arg, work.path / arg]
     for path in candidates:
         try:

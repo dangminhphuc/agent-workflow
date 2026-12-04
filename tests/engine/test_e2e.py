@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import pytest
 
@@ -181,7 +182,10 @@ def change_md(outside: str = "", deps: str = "") -> str:
 class World:
     """One repo, one judge command, and the two sides that talk to the `.pyz`."""
 
-    def __init__(self, pyz: Path, template: Path, tmp: Path, scans_off: bool = True) -> None:
+    def __init__(
+        self, pyz: Path, template: Path, tmp: Path, scans_off: bool = True,
+        review: str = "none", commands: str = "", sections: Optional[Dict[str, str]] = None,
+    ) -> None:
         self.pyz = pyz
         self.git = copy_repo_from(template, tmp / "my repo")
         self.repo = self.git.root
@@ -195,9 +199,10 @@ class World:
         shutil.copy(str(FAKE_JUDGE), str(self.judge_dir / "fake_judge.py"))
         self.judge()
         command = "%s %s" % (judge_command(), shlex.quote(str(self.judge_dir / "fake_judge.py")))
-        agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: none" % (command, command)
+        agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: %s" % (command, command, review)
         extra = {"Security_scans": SCANS_OFF} if scans_off else {}
-        write_declaration(self.git, declaration_text(Agent_commands=agents, Commands=COMMANDS, **extra))
+        extra.update(sections or {})
+        write_declaration(self.git, declaration_text(Agent_commands=agents, Commands=commands or COMMANDS, **extra))
         self.git.commit(["aw/repo.md"], "lời khai")
         self.tree = (tmp / "my repo.aw" / NAME).resolve()
         self.work = "docs/aw/%s" % NAME
@@ -966,3 +971,442 @@ def test_e2e_chore_touches_production(world: World) -> None:
     world.ok("save", "change.md")
     step = world.next()
     assert step["step"] == "fix" and any("INV-012" in i for i in step["items"]), step
+
+
+# --- verify (spec SP4c1 §5.10) ----------------------------------------------------------------------
+
+CONTROL = {
+    "e2e.py": "import pathlib, sys\nsys.exit(1 if (pathlib.Path(__file__).parent / 'e2e.fail').exists() else 0)\n",
+    "perf.py": (
+        "import pathlib, sys\nhere = pathlib.Path(__file__).parent\nout = pathlib.Path(sys.argv[1])\n"
+        "out.parent.mkdir(parents=True, exist_ok=True)\nout.write_bytes((here / 'perf.json').read_bytes())\n"
+    ),
+    "dast.py": (
+        "import pathlib, sys\nhere = pathlib.Path(__file__).parent\nif (here / 'dast.fail').exists():\n    sys.exit(3)\n"
+        "changed = pathlib.Path('src/app/lock.py').exists()\nsource = here / ('change.sarif' if changed else 'base.sarif')\n"
+        "out = pathlib.Path(sys.argv[1])\nout.parent.mkdir(parents=True, exist_ok=True)\nout.write_bytes(source.read_bytes())\n"
+    ),
+}
+AGENT_FIND = (
+    "## FIND-{n} — thiếu kiểm\n- Level: {level}\n- Location: src/app/lock.py\n- Requirement: REQ-1\n- By: agent\n"
+    "- Items: none\n- Choice: none\n\nThiếu một nhánh.\n\n"
+)
+CODE = "code:src/app/lock.py#L1-L1"
+TEST_POINTER = "test:tests/test_app.py::test_app"
+MET_ROW = "| REQ-1 | met | %s, %s | none | none |" % (CODE, TEST_POINTER)
+IMPACT_NONE = "## Performance impact\n\nnone — chỉ thêm một hằng số, không có vòng lặp. %s\n\n" % CODE
+
+
+def sarif_of(*rules: str) -> str:
+    results = [
+        {
+            "ruleId": rule, "level": "error", "message": {"text": "phát hiện " + rule},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/app/x.py"}, "region": {"startLine": 1}}}],
+        }
+        for rule in rules
+    ]
+    return json.dumps({"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "fake", "version": "1"}}, "results": results}]})
+
+
+class Verifying(World):
+    """A repo with a review command, e2e, measurement and dynamic scan commands the test controls."""
+
+    def __init__(
+        self, pyz: Path, template: Path, tmp: Path, review: bool = True, e2e: bool = True,
+        files: Optional[Dict[str, str]] = None, **sections: str,
+    ) -> None:
+        self.ctl = tmp / "ctl dir"
+        self.ctl.mkdir()
+        for name, text in CONTROL.items():
+            (self.ctl / name).write_text(text, encoding="utf-8")
+        shutil.copy(str(HERE / "fake_reviewer.py"), str(self.ctl / "fake_reviewer.py"))
+        self.measure(10)
+        self.scan()
+
+        def line(stage: str, kind: str, script: str, report: str = "") -> str:
+            command = "%s %s" % (PY, shlex.quote(str(self.ctl / script)))
+            return "| %s | %s | `%s%s` | %s |" % (stage, kind, command, " " + report if report else "", "`%s`" % report if report else "none")
+
+        rows = [
+            "| Stage | Kind | Command | Report |", "|---|---|---|---|", "| implement | test | `%s *` | `.aw/junit.xml` |" % RUN,
+            line("implement", "performance", "perf.py", ".aw/perf.json"),
+            line("verify", "performance", "perf.py", ".aw/perf.json"),
+            line("verify", "dast", "dast.py", ".aw/dast.sarif"),
+        ]
+        rows.append(line("verify", "e2e", "e2e.py") if e2e else "| verify | e2e | `make e2e *` | none |")
+        reviewer = "`%s %s`" % (PY, shlex.quote(str(self.ctl / "fake_reviewer.py"))) if review else "none"
+        super().__init__(pyz, template, tmp, review=reviewer, commands="\n".join(rows), sections=sections)
+        self.say()
+        for rel, text in (files or {}).items():
+            (self.repo / rel).write_text(text, encoding="utf-8")
+            self.git.commit([rel], "thêm " + rel)
+        self.approve_declaration()
+        self.start()
+
+    # -- what the commands answer --
+
+    def measure(self, value: float, metric: str = "p95") -> None:
+        (self.ctl / "perf.json").write_text(json.dumps([{"metric": metric, "value": value, "unit": "ms"}]), encoding="utf-8")
+
+    def scan(self, change: Sequence[str] = (), base: Sequence[str] = ()) -> None:
+        (self.ctl / "change.sarif").write_text(sarif_of(*change), encoding="utf-8")
+        (self.ctl / "base.sarif").write_text(sarif_of(*base), encoding="utf-8")
+
+    def say(
+        self, merge: str = "merge", finds: Sequence[str] = (), verdicts: Sequence[str] = (MET_ROW,),
+        impact: str = IMPACT_NONE, tables: Optional[Mapping[str, Sequence[str]]] = None, extra: str = "", **config: Any,
+    ) -> None:
+        """What the review command answers from now on. `finds`: levels; each gets the next free number."""
+        replace: List[List[str]] = [[r"Merge verdict: .*$", "Merge verdict: " + merge]]
+        rows = {"Verdicts": list(verdicts), "Security points": ["| điểm vào | %s | none |" % CODE]}
+        rows.update({k: list(v) for k, v in (tables or {}).items()})
+        strip = [r"^## (?:Performance impact)\b[^\n]*\n(?:(?!## ).*\n)*", r"^## (?:FIND|EXC)-\d+ — (?:thiếu kiểm|ngoại lệ)\n(?:(?!## ).*\n)*"]
+        added = "".join(AGENT_FIND.format(n="{next}", level=level) for level in finds) + extra + impact
+        (self.ctl / "fake_reviewer.json").write_text(
+            json.dumps({"strip": strip, "replace": replace, "rows": rows, "add": added, "pointers": ["artifact:work-item"], **config}), encoding="utf-8"
+        )
+
+    # -- the way to `verify` --
+
+    def built(self, requirements: str = REQUIREMENTS, job: str = "feature", plan: str = "", outside: str = "", design: str = "") -> None:
+        if job == "feature" and requirements == REQUIREMENTS:
+            self.to_design_done()
+            self.to_breakdown_saved(plan or PLAN)
+        else:
+            approve_requirements(self, requirements, job)
+            if design:
+                self.to_design_saved(design)
+                step = self.next()
+                assert step["step"] == "human", step
+                self.okp("approve", "design", answers=["yes"])
+            self.to_breakdown_saved(plan or replaced(PLAN, "- Based on: DEC-1\n", ""))
+        self.assert_implement_is_next()
+        assert self.task("src/app/lock.py").code == 0
+
+    def finish_implement(self, outside: str = "", deps: str = "") -> None:
+        self.draft("change.md", change_md(outside, deps))
+        self.ok("save", "change.md")
+
+    def at_verify(self, **kwargs: Any) -> None:
+        self.built(**kwargs)
+        self.finish_implement()
+
+    # -- the person --
+
+    def skip_open_choices(self, items: Sequence[str]) -> None:
+        for item in items:
+            if item.startswith("aw set "):
+                self.okp("set", item.split()[2], "Choice", "skip", answers=["yes"])
+
+    def accept(self) -> None:
+        self.okp("accept", answers=["Lan", "đạt", "", "yes"])
+
+    def approve_report(self) -> None:
+        self.okp("approve", "review-report", answers=["yes"])
+
+    def report(self, n: int = 1) -> str:
+        return self.saved("review/%d.md" % n)
+
+    def human_items(self) -> List[str]:
+        step = self.next()
+        assert (step["stage"], step["step"]) == ("verify", "human"), step
+        items: List[str] = step["items"]
+        return items
+
+    def git_tree_restore(self, rel: str) -> None:
+        Git(self.tree).run("checkout", "--", rel)
+
+    def assert_deploy_is_next(self) -> None:
+        self.refused(self.agent("next"), "deploy", "SP4c2")
+
+    def merge_through(self) -> None:
+        """The person's steps of a report that says `merge` and has nothing special."""
+        self.skip_open_choices(self.human_items())
+        self.accept()
+        self.approve_report()
+        self.assert_deploy_is_next()
+
+    def fixing(self) -> List[str]:
+        step = self.next()
+        assert (step["stage"], step["step"]) == ("verify", "fix"), step
+        items: List[str] = step["items"]
+        return items
+
+
+@pytest.fixture
+def verifying(pyz: Path, repo_template: Path, tmp_path: Path) -> Callable[..., Verifying]:
+    return lambda **kwargs: Verifying(pyz, repo_template, tmp_path, **kwargs)
+
+
+def test_e2e_verify_1_merge_straight_and_by_hand(verifying: Callable[..., Verifying]) -> None:
+    world = verifying()
+    world.at_verify()
+    world.say(edit="src/app/lock.py")  # a review command that changes the code: its answer is dropped
+    step = world.next()
+    assert step["step"] == "human" and "agent rà đã sửa cây việc" in " ".join(step["items"]), step
+    assert "agent rà sửa" in (world.tree / "src" / "app" / "lock.py").read_text(encoding="utf-8")  # not undone by the engine
+    world.git_tree_restore("src/app/lock.py")
+    world.say(mode="prose")  # no usable answer: a session started by hand
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("verify", "session"), step
+    report = world.report()
+    report = report.replace("Merge verdict: do-not-merge", "Merge verdict: merge")
+    report = re.sub(r"(?m)^\| REQ-1 \|.*$", MET_ROW, report)
+    report = re.sub(r"(?m)(^## Security points\n\n\|.*\n\|[-| ]*\|\n)", lambda m: m.group(1) + "| điểm vào | %s | none |\n" % CODE, report)
+    report = report.replace("## Verdicts", IMPACT_NONE + "## Verdicts")
+    world.draft("review/1.md", report)
+    world.ok("save", "review/1.md")
+    package = (world.tree / ".aw" / "judge" / NAME).glob("*.md")
+    asked = re.findall(r"(?m)^### (CAP-verify-\d+) — ", "".join(p.read_text(encoding="utf-8") for p in package))
+    assert asked
+    result = {"format": 1, "capabilities": [{"id": c, "verdict": "pass", "pointers": ["artifact:work-item"], "note": "ổn"} for c in sorted(set(asked))], "findings": []}
+    path = world.tree / ".aw" / "judge" / NAME / "verify-review.result.json"
+    path.write_text(json.dumps(result), encoding="utf-8")
+    world.ok("save", str(path))
+    world.skip_open_choices(world.human_items())
+    assert "CẢNH BÁO" in world.ok("show").out
+    world.accept()
+    world.approve_report()
+    world.assert_deploy_is_next()
+
+
+@pytest.mark.parametrize(
+    "said, wanted",
+    [
+        ({"finds": ["block"]}, "block"),
+        ({"verdicts": ["| REQ-1 | partial | none | none | none |"]}, "REQ-1"),
+        ({"verdicts": ["| REQ-1 | met | code:src/app/lock.py#L9-L9, %s | none | none |" % TEST_POINTER]}, "dòng 9"),
+    ],
+)
+def test_e2e_verify_2_merge_that_cannot_stand(verifying: Callable[..., Verifying], said: Dict[str, Any], wanted: str) -> None:
+    world = verifying()
+    world.at_verify()
+    world.say(**said)
+    assert wanted in " ".join(world.fixing())
+    world.say()
+    world.merge_through()
+
+
+def test_e2e_verify_3_e2e_failing(verifying: Callable[..., Verifying]) -> None:
+    world = verifying()
+    world.at_verify()
+    (world.ctl / "e2e.fail").write_text("x")
+    assert "e2e:1" in " ".join(world.fixing())
+    world.say("do-not-merge", finds=["block"])
+    assert "review-report" in world.human_items()
+
+
+def test_e2e_verify_3_e2e_missing_and_not_run_for_do_not_merge(verifying: Callable[..., Verifying]) -> None:
+    world = verifying(e2e=False)
+    world.at_verify()
+    world.say("do-not-merge", finds=["block"])
+    assert "review-report" in world.human_items()
+    assert "| e2e |" not in world.report()
+    world.say()
+    world.okp("reject", "review-report", "nhầm", answers=["yes"])
+    assert "e2e:1" in " ".join(world.fixing())
+
+
+def with_target(text: str = "p95 <= 20 ms") -> str:
+    return replaced(REQUIREMENTS, "- Durable: no\n", "- Durable: no\n- Target: %s\n" % text)
+
+
+@pytest.mark.parametrize("value, metric, passes", [(10, "p95", True), (30, "p95", False), (10, "p50", False)])
+def test_e2e_verify_4_target(verifying: Callable[..., Verifying], value: int, metric: str, passes: bool) -> None:
+    world = verifying()
+    world.at_verify(requirements=with_target(), design=NO_DECISION, plan=UNDECIDED_RUN)
+    world.measure(value, metric)
+    world.say(impact="")
+    if passes:
+        world.merge_through()
+    else:
+        assert "measure:REQ-1" in " ".join(world.fixing())
+
+
+def test_e2e_verify_4_no_target_needs_a_reason(verifying: Callable[..., Verifying]) -> None:
+    world = verifying()
+    world.at_verify()
+    world.say(impact="## Performance impact\n\nnone\n\n")
+    assert "Performance impact" in " ".join(world.fixing())
+    world.say()
+    world.merge_through()
+
+
+def test_e2e_verify_4_perf_job(verifying: Callable[..., Verifying]) -> None:
+    world = verifying()
+    kept = replaced(with_target(), "- Durable: no\n", "- Durable: no\n- Kind: performance\n")
+    world.at_verify(requirements=kept, job="perf", design=NO_DECISION, plan=UNDECIDED_RUN)
+    world.say(impact="")
+    world.merge_through()
+    assert json.loads(world.saved("evidence/performance.json"))
+
+
+def test_e2e_verify_5_high_dynamic_scan(verifying: Callable[..., Verifying]) -> None:
+    from aw.formats.declaration import SECURITY_CATALOGUE
+
+    world = verifying()
+    world.at_verify(requirements=HIGH, design=HIGH_DESIGN, plan=UNDECIDED_RUN)
+    catalogue = {"Security catalogue": ["| %s | not-applicable | không có mặt này | none |" % name for name, _ in SECURITY_CATALOGUE]}
+    world.scan(change=["R-new", "R-old"], base=["R-old"])
+    world.say(tables=catalogue)
+    said = " ".join(world.fixing())
+    assert "dast:R-new" in said and "dast:R-old" not in said
+    world.say(tables=catalogue, extra="## EXC-1 — ngoại lệ\n- Item: dast:R-new:src/app/x.py#L1\n- Reason: báo nhầm\n\n")
+    world.skip_open_choices(world.human_items())
+    items = world.human_items()
+    assert "aw confirm EXC-1" in items, items
+    world.okp("confirm", "EXC-1", answers=["yes"])
+    world.accept()
+    world.approve_report()
+    world.assert_deploy_is_next()
+
+
+def test_e2e_verify_5_scan_that_does_not_run(verifying: Callable[..., Verifying]) -> None:
+    from aw.formats.declaration import SECURITY_CATALOGUE
+
+    world = verifying()
+    world.at_verify(requirements=HIGH, design=HIGH_DESIGN, plan=UNDECIDED_RUN)
+    (world.ctl / "dast.fail").write_text("x")
+    world.say(tables={"Security catalogue": ["| %s | not-applicable | không có | none |" % n for n, _ in SECURITY_CATALOGUE]})
+    assert "dast:not-run" in " ".join(world.fixing())
+
+
+UNDECIDED_RUN = replaced(PLAN, "- Based on: DEC-1\n", "")
+
+HIGH_DESIGN = NO_DECISION + "\n## Trust boundaries" + REST.split("## Trust boundaries")[1]
+
+FIX_TASK = "\n## TSK-2 — Sửa kiểm\n- Serves: REQ-1\n- Fixes: %s\n- Code: `%s`\n- Proof: %s\n\nSửa.\n"
+
+
+def agent_find(report: str) -> str:
+    return next(m.group(1) for m in re.finditer(r"(?m)^## (FIND-\d+) — thiếu kiểm", report))
+
+
+def to_second_round(world: Verifying, code: str, rel: str) -> str:
+    """Round 1 says `do-not-merge` and is approved; a task fixes it by writing `rel`. Returns the finding."""
+    world.say("do-not-merge", finds=["block"])
+    world.skip_open_choices(world.human_items())
+    world.approve_report()
+    step = world.next()
+    found = agent_find(world.report())
+    assert (step["stage"], step["step"]) == ("breakdown", "work") and found in " ".join(step["items"]), step
+    world.draft("task-plan.md", UNDECIDED_RUN.replace("- Based on: DEC-1\n", "") if False else world.saved("task-plan.md") + FIX_TASK % (found, code, RUN))
+    world.ok("save", "task-plan.md")
+    step = world.next()
+    if step["stage"] == "breakdown":
+        assert step["step"] == "human", step
+        for item in step["items"]:
+            world.okp("approve" if item == "task-plan" else "confirm", item, answers=["yes"])
+        step = world.next()
+    assert step["stage"] == "implement", step
+    assert world.task(rel, "y = 2\n").code == 0
+    world.say()
+    if world.next()["stage"] == "implement":
+        world.finish_implement()
+        world.next()
+    assert world.report(2), "chưa mở lượt 2"
+    return found
+
+
+@pytest.mark.parametrize("code, rel, kept", [("src/lib/**", "src/lib/n.py", True), ("src/app/**", "src/app/lock.py", False)])
+def test_e2e_verify_6_second_round_keeps_what_did_not_change(
+    verifying: Callable[..., Verifying], code: str, rel: str, kept: bool
+) -> None:
+    world = verifying()
+    world.at_verify()
+    to_second_round(world, code, rel)
+    row = re.search(r"(?m)^\| điểm vào \|.*$", world.report(2))
+    assert row is not None
+    assert row.group(0).rstrip().endswith("| 1 |") == kept, world.report(2)
+
+
+def test_e2e_verify_6_agent_cannot_claim_a_row_is_kept(verifying: Callable[..., Verifying]) -> None:
+    world = verifying()
+    world.at_verify()
+    world.say(tables={"Security points": ["| điểm vào | %s | 7 |" % CODE]})
+    assert "giữ" in " ".join(world.fixing())
+
+
+def test_e2e_verify_7_choice_fix_and_edit_after_approval(verifying: Callable[..., Verifying]) -> None:
+    world = verifying()
+    world.at_verify()
+    world.say(finds=["should-fix"])
+    items = world.human_items()
+    found = agent_find(world.report())
+    world.skip_open_choices([i for i in items if found not in i])
+    world.okp("set", found, "Choice", "skip", answers=["yes"])
+    world.accept()
+    world.approve_report()
+    world.okp("set", found, "Choice", "fix", answers=["yes"])  # after the approval: it no longer covers the report
+    assert "review-report" in world.human_items()
+    world.approve_report()
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("breakdown", "work"), step
+
+
+def test_e2e_verify_7_rejected_touched_part(verifying: Callable[..., Verifying]) -> None:
+    world = verifying()
+    world.built()
+    world.write(".github/workflows/ci.yml", "on: push\n")
+    world.draft("change.md", change_md(outside="| .github/workflows/ci.yml | none | CI |"))
+    world.ok("save", "change.md")
+    assert world.agent("task", "done").code == 0
+    items = world.human_items()
+    assert "aw approve touched" in items, items
+    world.okp("approve", "touched", answers=["no", "không cần"])
+    world.say("do-not-merge", finds=["block"])
+    assert "review-report" in world.human_items()
+
+
+def test_e2e_verify_8_sensitive_code_acceptance_and_question(verifying: Callable[..., Verifying]) -> None:
+    world = verifying(Sensitive_code="- `src/app/**`")
+    world.to_plan_approved()
+    world.to_require_saved(questions=replaced(QUESTIONS, "- Level: non-blocking", "- Level: review-blocking"))
+    assert world.next()["step"] == "human"
+    world.okp("approve", "requirements", answers=["yes"])
+    world.to_design_saved()
+    assert world.next()["step"] == "human"
+    world.okp("approve", "design", answers=["yes", "yes"])
+    world.to_breakdown_saved(PLAN)
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py").code == 0
+    world.finish_implement()
+    items = world.human_items()
+    assert {"aw answer Q-1", "aw read-sensitive", "aw accept"} <= set(items), items
+    world.skip_open_choices(items)
+    world.refused(world.person("approve", "review-report", answers=["yes"]), "aw read-sensitive")
+    world.okp("read-sensitive", answers=["Minh", "yes"])
+    world.accept()
+    world.refused(world.person("approve", "review-report", answers=["yes"]), "aw answer Q-1")
+
+
+def test_e2e_verify_9_bugfix_needs_where_behaviour_was_defined(verifying: Callable[..., Verifying]) -> None:
+    world = verifying()
+    approve_requirements(world, BUGFIX_SKIP, "bugfix")
+    world.to_breakdown_saved(UNDECIDED_RUN)
+    world.assert_implement_is_next()
+    outside = "| tests/test_bug.py | TSK-1 | test tái hiện |"
+    world.draft("change.md", change_md(outside=outside))
+    world.ok("save", "change.md")
+    world.ok("task", "start")
+    world.write(
+        "tests/test_bug.py",
+        "import os\nimport unittest\n\n\nclass Bug(unittest.TestCase):\n    def test_bug(self):\n"
+        "        self.assertTrue(os.path.exists('src/app/lock.py'))\n",
+    )
+    world.write("src/app/lock.py")
+    assert world.agent("task", "done").code == 0
+    world.ok("repro", "test:tests/test_bug.py::test_bug")
+    world.say(tables={"Behaviour changes": ["| khoá sớm hơn | none | none |"]})
+    assert "khoá sớm hơn" in " ".join(world.fixing())
+
+
+def test_e2e_verify_9_chore_needs_release_notes(verifying: Callable[..., Verifying]) -> None:
+    world = verifying(files={"requirements.txt": "requests==2.0\n"})
+    approve_requirements(world, REQUIREMENTS, "chore")
+    world.to_breakdown_saved(replaced(UNDECIDED_RUN, "`src/app/**`", "requirements.txt"))
+    world.assert_implement_is_next()
+    assert world.task("requirements.txt", "requests==3.0\n").code == 0
+    world.draft("change.md", replaced(change_md(), "| Name | Old | New |\n|---|---|---|\n", "| Name | Old | New |\n|---|---|---|\n| requests | ==2.0 | ==3.0 |\n"))
+    world.ok("save", "change.md")
+    assert "requests" in " ".join(world.fixing())
