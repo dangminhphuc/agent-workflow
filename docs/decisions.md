@@ -1386,3 +1386,21 @@ Reviewer mới (model mạnh nhất) rà `c0a4602..HEAD`: 1 Critical, 9 Importan
 
 Để lại (Minor): tên file NFD ở `Outside plan`; `log_since` với repo SHA-256; `repro` khớp tên test mà bỏ phần file; ngoại lệ mất khi dòng dịch chuyển.
 
+
+### D-111 — Rà cả nhánh SP4c1: một lượt sửa (2026-12-04)
+
+Reviewer mới rà `5793db6..b2affe0` (model Opus: model mạnh hơn đòi usage credits): 0 Critical, 2 Important, 4 Minor.
+Mỗi lỗi sửa có test đỏ rồi xanh (`tests/engine/test_loop_verify.py`).
+
+- Báo cáo lượt sau được duyệt hay bị từ chối không còn làm `breakdown` coi kế hoạch là cũ; từ chối một lượt không rút
+  lại dấu duyệt của lượt trước.
+- Lời từ chối mà agent rà không trả lời được đếm vào trần lỗi.
+- Agent rà sửa hay commit mã (nâng từ Minor): mọi stage dừng chờ người tới khi cây mã đổi khác đi.
+- Đầu cuối bắt thêm hai lỗi, đã sửa: `aw save review/<n>.md` không tìm thấy nháp; `EXC-n` của báo cáo rà làm
+  `implement` đứng chờ người.
+
+Khác plan, người xem lại: phán của agent không bao giờ được giữ qua lượt (chỉ giữ dòng của báo cáo, người đọc mã nhạy
+cảm, lời chấp nhận); phần máy kiểm hình của `CAP-verify-01`, `11`, `12` chạy trong `CAP-verify-02`; đầu cuối chưa chạy
+đường “xác nhận ngoại lệ rồi mã đổi”.
+
+Chưa xanh: CI Windows (đỏ từ SP4b2).

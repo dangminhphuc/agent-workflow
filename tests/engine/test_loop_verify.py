@@ -10,7 +10,7 @@ import pytest
 
 from aw import commands, evidence, loop, review
 
-from .verify_flow import BLOCK, SHOULD, VerifyFlow, build
+from .verify_flow import BLOCK, IMPACT, MET, SHOULD, STRIP, VerifyFlow, build
 
 
 @pytest.fixture
@@ -181,3 +181,60 @@ def test_fix_at_verify_does_not_ask_the_worker_to_write(at_verify: VerifyFlow) -
     at_verify.say(verdict="| REQ-1 | partial | none | none | none |")
     code, out = at_verify.flow.run("next")
     assert code == 0 and "step: fix" in out and "REQ-1" in out and "## Outputs" not in out, out
+
+
+def to_round_two(v: VerifyFlow) -> None:
+    add_fix_task(v)
+    (v.flow.git.root / "src" / "app" / "c.py").write_text("c = 1\n", encoding="utf-8")
+    v.flow.ok("task", "done")
+    # round 2 keeps the security point of round 1: the answer leaves that row as the frame has it
+    replace = [[r"Merge verdict: .*$", "Merge verdict: merge"], [r"^\| REQ-1 \|.*$", MET], [r"^## Verdicts", IMPACT + "## Verdicts"]]
+    v.say(strip=STRIP[:1], replace=replace)
+    if v.next()["stage"] == "implement":
+        v.flow.draft("change.md", v.flow.work.read("change.md") or "")
+        v.flow.ok("save", "change.md")
+        v.next()
+    assert v.report(2) != ""
+
+
+def test_round_two_approved_goes_to_deploy_and_stays(at_verify: VerifyFlow) -> None:
+    to_round_two(at_verify)
+    for command in review.people(ctx(at_verify), 2):
+        if command.startswith("aw set "):
+            at_verify.flow.ok("set", command.split()[2], "Choice", "skip", answers=["yes"])
+    accept(at_verify)
+    approve_report(at_verify)
+    for _ in range(2):  # the approval does not lapse by itself
+        code, out = at_verify.flow.run("next")
+        assert code == 1 and "deploy chưa làm" in out, out
+
+
+def test_rejected_round_two_back_to_reviewer(at_verify: VerifyFlow) -> None:
+    to_round_two(at_verify)
+    at_verify.flow.ok("reject", "review-report", "chưa", "đủ", answers=["yes"])
+    found = at_verify.next()
+    assert found["stage"] == "verify", found
+
+
+def test_rejection_that_is_not_answered_gets_stuck(at_verify: VerifyFlow) -> None:
+    at_verify.say("do-not-merge", BLOCK)
+    at_verify.next()
+    at_verify.flow.ok("reject", "review-report", "sai", answers=["yes"])
+    assert [at_verify.next()["step"] for _ in range(3)] == ["fix", "fix", "stuck"]
+
+
+@pytest.mark.parametrize("commit", [True, False])
+def test_reviewer_that_changes_code_stays_stopped(at_verify: VerifyFlow, commit: bool) -> None:
+    at_verify.say(edit="src/app/a.py", commit=commit)
+    first = at_verify.next()
+    assert first["step"] == "human", first
+    at_verify.say()
+    for _ in range(2):
+        found = at_verify.next()
+        assert (found["stage"], found["step"]) == ("verify", "human"), found
+    git = at_verify.flow.git
+    if commit:
+        git.run("revert", "--no-edit", git.run("log", "-1", "--format=%H", "--", "src/app/a.py").strip())
+    else:
+        git.run("checkout", "--", "src/app/a.py")
+    assert at_verify.next()["step"] != "stuck"

@@ -53,13 +53,20 @@ def finds(report: Doc) -> List[Item]:
     return [i for i in report.items if i.id.startswith("FIND-")]
 
 
+def _stands(ctx: Context, number: int) -> bool:
+    """Whether the report of round `number`, as it is now, holds an approval. Only what a person said about
+    this very content counts: rejecting a later round takes nothing back from an earlier one."""
+    text = ctx.work.read(path(number))
+    if text is None:
+        return False
+    version = digest(text)
+    about = [r for r in ctx.records if r.digest == version]
+    return approvals.valid(about, ARTIFACT, version, ("approve", "reject")) is not None
+
+
 def approved(ctx: Context) -> Optional[int]:
     """The newest round whose report, as it is now, a person approved."""
-    for number in reversed(numbers(ctx)):
-        text = ctx.work.read(path(number))
-        if text is not None and approvals.valid(ctx.records, ARTIFACT, digest(text), ("approve", "reject")) is not None:
-            return number
-    return None
+    return next((n for n in reversed(numbers(ctx)) if _stands(ctx, n)), None)
 
 
 def _must_fix(item: Item) -> bool:
@@ -84,12 +91,13 @@ def unplanned(ctx: Context) -> List[str]:
 
 
 def fixed_version(ctx: Context) -> Optional[str]:
-    """The version of the approved report that asks for fixes: what `breakdown` is built from."""
-    number = approved(ctx)
-    if number is None or not to_fix(ctx):
-        return None
-    text = ctx.work.read(path(number))
-    return None if text is None else digest(text)
+    """The version of the newest approved report that asks for fixes: what `breakdown` is built from. A later
+    round with nothing to fix leaves it, so the plan made for those findings stays current."""
+    for number in reversed(numbers(ctx)):
+        report = doc(ctx, number)
+        if report is not None and _stands(ctx, number) and any(_must_fix(i) for i in finds(report)):
+            return digest(ctx.work.read(path(number)) or "")
+    return None
 
 
 def inputs(ctx: Context) -> Dict[str, str]:

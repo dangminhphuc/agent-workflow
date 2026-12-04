@@ -43,6 +43,7 @@ PRE, JUDGE, POST = "pre", "judge", "post"
 _PHASES = (PRE, JUDGE, POST)
 STAGE_IMPLEMENT = "implement"
 STAGE_VERIFY = "verify"
+_TAMPERED = "review_tampered"  # state.other: the tree as a review command left it after changing it
 _REVIEW_LOOP = "review_loop"  # state.other: how many runs of the review command, and why the last report was refused
 _BY_MACHINE = ("CAP-verify-04", "CAP-verify-05", "CAP-verify-14")  # checked once the machine has run
 DEFAULT_FAILURE_LIMIT = 3
@@ -516,6 +517,30 @@ def _closable(ctx: Context, entry: Reopen) -> bool:
 # --- the stage `verify` (spec SP4c1 §5.2) -----------------------------------------------------------
 
 
+def _tree_mark(ctx: Context) -> Optional[str]:
+    """The code as it is: the version of the change, and the content of each file not committed."""
+    head = ctx.git.head("HEAD")
+    if head is None:
+        return None
+    parts = {"change": digest(ctx.git.change_version(head))}
+    inside = ctx.work.rel + "/"
+    for rel in ctx.git.dirty():
+        if not rel.startswith(inside):
+            file = ctx.git.root.joinpath(*rel.split("/"))
+            parts["file " + rel] = digest(file.read_bytes().decode("utf-8", "replace")) if file.is_file() else "gone"
+    return set_digest(parts)
+
+
+def _tampered(ctx: Context) -> Optional[Step]:
+    """While the code is still as a review command left it, nothing goes on: no stage may commit or pass
+    what the reviewer wrote."""
+    found = ctx.state.other.get(_TAMPERED)
+    if not isinstance(found, dict) or found.get("mark") != _tree_mark(ctx):
+        return None
+    why = str(found.get("why", ""))
+    return Step(STAGE_VERIFY, "human", [why], "agent rà đã đổi mã; người bỏ thay đổi đó (hoàn lại hay revert commit), rồi nhắn “tiếp”")
+
+
 def _loop_state(ctx: Context) -> Tuple[int, List[str]]:
     """(runs of the review command so far, why its last report could not be saved)."""
     found = ctx.state.other.get(_REVIEW_LOOP)
@@ -616,6 +641,7 @@ def _review(run: _Run, ctx: Context, n: int) -> Tuple[Optional[Step], Context]:
         return Step(stage, "stuck", errors, text), ctx
     if not run.act:
         return Step(stage, "work", errors, "chờ agent rà: agent gọi `aw next`"), ctx
+    before = _tree_mark(ctx)
     again = "agent rà phải sửa báo cáo; gọi `aw next` để rà lại"
     try:
         outcome = reviewer.run(ctx, n, errors)
@@ -624,7 +650,12 @@ def _review(run: _Run, ctx: Context, n: int) -> Tuple[Optional[Step], Context]:
         found = [Finding("verify:report", x) for x in e.errors]
         return _fix(run, ctx, stage, PRE, found, [], _review_attempt(ctx), again), ctx
     except Refused as e:
-        return Step(stage, "human", [str(e)], "không rà được; người xem lời trên và xử lý, rồi nhắn “tiếp”"), ctx
+        why = str(e)
+        ctx = run.factory()
+        after = _tree_mark(ctx)
+        if after != before:
+            _change(ctx, lambda s: s.other.update({_TAMPERED: {"mark": after, "why": why}}), "aw: agent rà đã đổi mã")
+        return Step(stage, "human", [why], "không rà được; người xem lời trên và xử lý, rồi nhắn “tiếp”"), ctx
     if outcome.kind == judge.SESSION:
         ctx = run.factory()
         result = "%s/%s/%s" % (judge.PACKAGES, ctx.work.name, reviewer.RESULT_NAME)
@@ -642,8 +673,9 @@ def _review(run: _Run, ctx: Context, n: int) -> Tuple[Optional[Step], Context]:
     if shape or machine:
         return _fix(run, ctx, stage, PRE if shape else JUDGE, shape or machine, [], _review_attempt(ctx), again), ctx
     refused = _refused_by_person(ctx, n)
-    if refused:
-        return Step(stage, "fix", refused, again), ctx
+    if refused:  # counted: a reviewer that does not answer a rejection must not be run for ever
+        found = [Finding("verify:rejected", x) for x in refused]
+        return _fix(run, ctx, stage, POST, found, [], _review_attempt(ctx), again), ctx
     return None, ctx
 
 
@@ -811,6 +843,9 @@ def order(ctx: Context) -> List[str]:
 def _step(factory: ContextFactory, act: bool) -> Step:
     run = _Run(factory, act)
     ctx = factory()
+    tampered = _tampered(ctx)
+    if tampered is not None:
+        return tampered
     # which stages are skipped is read again each round: the person's approval may come in between
     for stage in ctx.contract.stage_ids():
         if stage not in order(ctx):
