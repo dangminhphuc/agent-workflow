@@ -38,6 +38,7 @@ class Hit:
     kind: str  # the kind of secret, or the message of the rule
     line_hash: str
     suppressed_by: Optional[str] = None  # the pattern that matches the line or the one above
+    level: str = "high"  # `low` … `critical`: of a scan group; a secret and a rule of the repo are `high`
 
     def key(self) -> Tuple[str, str, str, str]:
         return (self.group, self.file, self.kind, self.line_hash)
@@ -53,12 +54,14 @@ class Hit:
             "kind": self.kind,
             "line_hash": self.line_hash,
             "suppressed_by": self.suppressed_by,
+            "level": self.level,
         }
 
     @staticmethod
     def of(found: Dict[str, Any]) -> "Hit":
         return Hit(
-            str(found["group"]), str(found["file"]), int(found["line"]), str(found["kind"]), str(found["line_hash"]), found.get("suppressed_by")
+            str(found["group"]), str(found["file"]), int(found["line"]), str(found["kind"]), str(found["line_hash"]), found.get("suppressed_by"),
+            str(found.get("level", "high")),
         )
 
 

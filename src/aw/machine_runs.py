@@ -62,8 +62,9 @@ def _commands(ctx: Context, kind: str) -> List[Command]:
     return [c for c in ctx.declaration.declaration.commands("verify") if c.kind == kind]
 
 
-def run_command(ctx: Context, git: Git, command: Command) -> Tuple[runner.Ran, Optional[str]]:
-    """One declared command at the tree of `git`, and why it does not pass (None: it does)."""
+def run_command(ctx: Context, git: Git, command: Command, ok_codes: Tuple[int, ...] = (0,)) -> Tuple[runner.Ran, Optional[str]]:
+    """One declared command at the tree of `git`, and why it does not pass (None: it does). `ok_codes` are the
+    exit codes that count as a run (a scanner exits 1 when it found something)."""
     assert ctx.declaration is not None
     head = git.head("HEAD")
     already = measure.changed_files(git)
@@ -80,7 +81,7 @@ def run_command(ctx: Context, git: Git, command: Command) -> Tuple[runner.Ran, O
         return ran, ran.problem
     if ran.tests is not None and any(s in ("failure", "error") for s in ran.tests.values()):
         return ran, "có test hỏng: %s" % ", ".join(sorted(t for t, s in ran.tests.items() if s in ("failure", "error"))[:5])
-    if ran.exit_code != 0:
+    if ran.exit_code not in ok_codes:
         return ran, "thoát với mã %s" % ran.exit_code
     if ran.tests is not None and not any(s == "passed" for s in ran.tests.values()):
         return ran, "không có test nào đạt trong báo cáo"

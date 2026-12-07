@@ -25,6 +25,8 @@ class Result:
     location: Optional[str]
     message: str
     level: str
+    file: Optional[str] = None
+    line: Optional[int] = None
 
 
 def _kept(value: str) -> str:
@@ -69,6 +71,24 @@ def _location(result: Dict[str, Any]) -> Optional[str]:
     return _kept(uri) + ("#L%d" % line if type(line) is int else "")
 
 
+def _where(result: Dict[str, Any]) -> Tuple[Optional[str], Optional[int]]:
+    """The file (as the report writes it, `./` and `file://` left off) and the line of the first location."""
+    found = result.get("locations")
+    if not isinstance(found, list) or not found or not isinstance(found[0], dict):
+        return None, None
+    physical = found[0].get("physicalLocation")
+    artifact = physical.get("artifactLocation") if isinstance(physical, dict) else None
+    uri = artifact.get("uri") if isinstance(artifact, dict) else None
+    if not isinstance(physical, dict) or not isinstance(uri, str) or not uri:
+        return None, None
+    region = physical.get("region")
+    line = region.get("startLine") if isinstance(region, dict) else None
+    name = uri[len("file://") :] if uri.startswith("file://") else uri
+    while name.startswith("./"):
+        name = name[2:]
+    return _kept(name), (line if type(line) is int and line > 0 else None)
+
+
 def read(raw: bytes) -> Tuple[List[Result], str]:
     """The results of every run and the version of the scanner; SarifError when it is not SARIF."""
     try:
@@ -92,7 +112,8 @@ def read(raw: bytes) -> Tuple[List[Result], str]:
                 defined = rules.get(rule, {})
                 default = defined.get("defaultConfiguration")
                 level = found.get("level") or (default.get("level") if isinstance(default, dict) else None) or "warning"
-                out.append(Result(_kept(rule), _location(found), _kept(str(text or "")), _level(_score(found, defined), level)))
+                at, line = _where(found)
+                out.append(Result(_kept(rule), _location(found), _kept(str(text or "")), _level(_score(found, defined), level), at, line))
     except (UnicodeDecodeError, ValueError, KeyError, TypeError, AttributeError, RecursionError) as e:
         raise SarifError("báo cáo không đúng hình SARIF") from e
     return out, "; ".join(sorted(versions))
