@@ -1,0 +1,144 @@
+"""`aw sync` (SP4c2 Task 5)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from aw import commands, loop, sync
+from aw.console import Refused
+from aw.git import Git
+
+from .checks_data import CHANGE_ROWS
+from .test_git import commit_files, with_origin
+from .verify_flow import VerifyFlow, build
+
+CONFLICT = "src/app/a.py"  # the flow's task wrote `x = 1` here
+
+
+@pytest.fixture
+def at_verify(judged_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> VerifyFlow:
+    return build(judged_template, tmp_path, monkeypatch, capsys)
+
+
+@pytest.fixture
+def synced(at_verify: VerifyFlow, tmp_path: Path) -> VerifyFlow:
+    """`origin` exists and has `main`."""
+    with_origin(at_verify.flow.repo, tmp_path)
+    return at_verify
+
+
+def move_target(v: VerifyFlow, files: dict[str, bytes]) -> str:
+    """`main` goes on, here and on `origin`."""
+    head = commit_files(v.flow.repo, files, "nhánh đích đi tiếp")
+    assert v.flow.repo.push("refs/heads/main", "refs/heads/main") is None
+    return head
+
+
+def ctx(v: VerifyFlow) -> Any:
+    return commands.build(v.flow.work)
+
+
+def declare(v: VerifyFlow, *files: str) -> None:
+    rows = [[f, "TSK-2", "giải xung đột khi sync"] for f in files]
+    v.flow.draft("change.md", CHANGE_ROWS(Outside_plan=rows, Tests=[["REQ-1", "test:status.txt::a"]]))
+
+
+def resolve(v: VerifyFlow, name: str = CONFLICT, text: str = "x = 3\n") -> None:
+    (v.flow.git.root / name).write_text(text, encoding="utf-8")
+
+
+def test_sync_refuses_without_origin(at_verify: VerifyFlow) -> None:
+    with pytest.raises(Refused, match="origin"):
+        sync.start(at_verify.flow.work)
+
+
+def test_sync_refuses_dirty_tree(synced: VerifyFlow) -> None:
+    move_target(synced, {"mới.txt": b"x\n"})
+    (synced.flow.git.root / "lạ.txt").write_text("x\n", encoding="utf-8")
+    with pytest.raises(Refused, match="lạ.txt"):
+        sync.start(synced.flow.work)
+
+
+def test_sync_when_up_to_date_says_so(synced: VerifyFlow) -> None:
+    assert "không cần sync" in sync.start(synced.flow.work)
+
+
+def test_sync_clean_merge_reopens_plan_with_new_base(synced: VerifyFlow) -> None:
+    new = move_target(synced, {"mới.txt": b"x\n"})
+    said = sync.start(synced.flow.work)
+    assert "plan" in said
+    git = synced.flow.git
+    state = ctx(synced).state
+    assert len(git.parents(state.other["sync"]["merge"])) == 2
+    assert state.proposed_base == new and state.other["sync"]["target_head"] == new
+    assert [(r.stage, r.because, r.by) for r in state.reopen] == [("plan", "SYNC", "machine")]
+    assert git.is_ancestor(new, "HEAD")
+    step = loop.peek(commands.factory(synced.flow.work))
+    assert step.stage == "plan", step
+
+
+def test_sync_conflict_lists_files(synced: VerifyFlow) -> None:
+    move_target(synced, {CONFLICT: b"x = 2\n"})
+    said = sync.start(synced.flow.work)
+    assert CONFLICT in said and "--continue" in said
+    assert synced.flow.git.merging() and (synced.flow.work.draft / "change.md").exists()
+
+
+def test_next_refused_while_merging(synced: VerifyFlow) -> None:
+    move_target(synced, {CONFLICT: b"x = 2\n"})
+    sync.start(synced.flow.work)
+    for argv in (["next"], ["save", "change.md"], ["task", "done"], ["set", "head", "Risk", "low"]):
+        code, out = synced.flow.run(*argv)
+        assert code == 1 and "aw sync --continue" in out, (argv, out)
+
+
+def test_continue_refuses_unmerged_marker_and_undeclared(synced: VerifyFlow) -> None:
+    move_target(synced, {CONFLICT: b"x = 2\n"})
+    sync.start(synced.flow.work)
+    with pytest.raises(Refused, match="dấu xung đột"):
+        sync.continue_(synced.flow.work)  # the file still holds the markers
+    resolve(synced)
+    with pytest.raises(Refused, match="Outside plan"):
+        sync.continue_(synced.flow.work)  # settled but not declared
+    assert synced.flow.git.merging()
+
+
+def test_continue_finishes_when_declared(synced: VerifyFlow) -> None:
+    new = move_target(synced, {CONFLICT: b"x = 2\n"})
+    sync.start(synced.flow.work)
+    resolve(synced)
+    declare(synced, CONFLICT)
+    said = sync.continue_(synced.flow.work)
+    git = synced.flow.git
+    assert "plan" in said and not git.merging() and git.is_ancestor(new, "HEAD")
+    assert CONFLICT in (synced.flow.work.read("change.md") or "")
+    assert ctx(synced).state.proposed_base == new and git.dirty() == []
+
+
+def test_abort_restores_branch(synced: VerifyFlow) -> None:
+    before = synced.flow.git.head("HEAD")
+    move_target(synced, {CONFLICT: b"x = 2\n"})
+    sync.start(synced.flow.work)
+    assert "bỏ" in sync.abort(synced.flow.work)
+    assert not synced.flow.git.merging() and synced.flow.git.head("HEAD") == before and synced.flow.git.dirty() == []
+
+
+def test_plan_01_wants_synced_base(synced: VerifyFlow) -> None:
+    from aw.checks import plan
+
+    new = move_target(synced, {"mới.txt": b"x\n"})
+    sync.start(synced.flow.work)
+    found = plan.plan_01(ctx(synced))
+    assert any(new in f.message for f in found), [str(f) for f in found]
+
+
+def test_files_from_target_are_not_agent_edits(synced: VerifyFlow) -> None:
+    old_base = ctx(synced).state.proposed_base
+    new = move_target(synced, {"mới.txt": b"x\n"})
+    sync.start(synced.flow.work)
+    git = synced.flow.git
+    assert "mới.txt" in [p for _, p in git.changed(old_base, "HEAD")]
+    assert "mới.txt" not in [p for _, p in git.changed(new, "HEAD")]

@@ -85,6 +85,11 @@ def plan_01(ctx: Context) -> List[Finding]:
         _, problem = base_of(ctx.git, base)
         if problem is not None:
             findings.append(Finding(code, "`Base` không dùng được: %s" % problem, WORK_ITEM_FILE))
+    synced = ctx.state.other.get("sync")
+    if isinstance(synced, dict) and isinstance(synced.get("target_head"), str) and base != synced["target_head"]:
+        findings.append(
+            Finding(code, "sau `aw sync`, `Base` phải là đầu nhánh đích vừa kéo về: %s" % synced["target_head"], WORK_ITEM_FILE)
+        )
     return findings
 
 
