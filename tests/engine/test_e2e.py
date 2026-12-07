@@ -1564,7 +1564,10 @@ pathlib.Path("check-out.json").write_text(json.dumps({"format": "aw-reputation/1
 def tool_scans(tools: Path, ecosystem: str) -> str:
     for name, text in (("scan.py", FAKE_SCAN), ("lister.py", FAKE_LIST), ("check.py", FAKE_CHECK)):
         (tools / name).write_text(text, encoding="utf-8")
-    run = lambda name, *more: " ".join([PY, shlex.quote(str(tools / name)), *more])  # noqa: E731
+
+    def run(name: str, *more: str) -> str:
+        return " ".join([PY, shlex.quote(str(tools / name)), *more])
+
     return (
         "- Dependency reputation: on\n\n### Disabled groups\n| Group | Reason |\n|---|---|\n| sca | không dùng |\n| iac | không có |\n"
         "| container | không có |\n\n### Added groups\nnone\n\n### Group commands\n| Group | Command | Report |\n|---|---|---|\n"
