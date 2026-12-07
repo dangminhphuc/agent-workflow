@@ -32,7 +32,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP4b1 | ↳ `design`, `breakdown`        | đang làm | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
 | SP4c1 | ↳ `verify`, đo hiệu năng | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
-| SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | chưa bắt đầu | — | — |
+| SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | code xong, đã rà; chờ CI Windows và thử repo thật | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 chữ ký, 4d3 `operate`, 4d4 phát hành: D-116) | 4d1 plan đã duyệt, đang làm (native) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
