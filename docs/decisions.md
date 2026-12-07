@@ -1450,3 +1450,7 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
 ### D-117 — Spec SP4d1 viết xong, chờ duyệt; engine không phụ thuộc ngôn ngữ (2026-12-07)
 - Yêu cầu của người: engine không phụ thuộc ngôn ngữ lập trình. Hệ quả: không công cụ mặc định trong engine; repo khai lệnh từng nhóm (SARIF); phụ thuộc và danh tiếng qua hai hợp đồng JSON (`aw-deps/1`, `aw-reputation/1`) do lệnh repo khai, engine chỉ so và áp ngưỡng; `pydeps` thành lệnh liệt kê có sẵn. Sửa E5 và D-097 điểm 9 (Python chỉ là mẫu).
 - Spec: `docs/specs/SP4d1-scan.md` (chín điều agent tự đặt, §7). Chưa có người rà độc lập. Tiếp: người duyệt, rồi plan.
+
+### D-118 — Người duyệt spec SP4d1 (2026-12-07)
+- Duyệt (“sửa theo đề xuất”) `docs/specs/SP4d1-scan.md`, gồm chín điều agent tự đặt (§7). Đã sửa SP3c §5.2 (`Group commands`, `Dependency commands`) và §5.4 (hai giới hạn tuổi gói, tuổi bản). E5 và D-097 điểm 9 đổi nghĩa: Python chỉ là mẫu, không phải hệ sinh thái ưu tiên của engine. Spec mới chỉ do chính agent viết rà, chưa có người rà độc lập.
+- Tiếp: plan `docs/plans/SP4d1-scan.md`, chờ người duyệt.

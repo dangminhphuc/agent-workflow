@@ -94,7 +94,7 @@ Theo khuôn Markdown của spec 3a §5.3: heading, tên trường tiếng Anh; s
 | `Limits` | bảng §5.4 | từng dòng `default` | CAP-breakdown-04, CAP-implement-05, CAP-verify-13 |
 | `Inline suppressions` | mỗi dòng một biểu thức chính quy; dòng `default` gồm cả bộ mặc định | bộ mặc định | CAP-implement-07 |
 | `PII masking` | `Masking` (`on`, `off` kèm lý do); mẫu, dòng `default` như trên | bật, mẫu mặc định | CAP-plan-07 |
-| `Security scans` | nhóm tắt (kèm lý do); nhóm khai thêm (tên, lệnh, báo cáo SARIF); `Dependency reputation` (`on`, `off` kèm lý do) | không tắt, không thêm, kiểm danh tiếng bật | CAP-implement-05, 08 |
+| `Security scans` | nhóm tắt (kèm lý do); `Group commands` (nhóm, lệnh, báo cáo SARIF cho `sast`, `sca`, `iac`, `container`); nhóm khai thêm (tên, lệnh, báo cáo SARIF); `Dependency reputation` (`on`, `off` kèm lý do); `Dependency commands` (`list`, `check`: lệnh, báo cáo JSON) — hợp đồng ở spec SP4d1 §5.4–5.5 (D-118) | không tắt, không thêm, không lệnh (nhóm bật mà thiếu lệnh thì chặn), kiểm danh tiếng bật | CAP-implement-05, 08 |
 | `Security catalogue` | bảng: hạng mục, câu hỏi | bảy hạng mục §5.4 | CAP-verify-12 |
 | `Repository rules` | bảng: tên, điều phải đúng, lệnh | `none` | CAP-implement-06 |
 | `Conventions` | văn tự do, mục con `###` | `none` | CAP-verify-09 |
@@ -135,6 +135,8 @@ Bảng `Commands`: `Stage` (`implement`, `verify`, `deploy`), `Kind`, `Command`,
 | `Max files per task` — vượt thì ghi lý do | 30 |
 | `Over-declare ratio` — số file khớp chia số file đổi, vượt thì ghi phát hiện | 10 |
 | `Blocking severity` — phát hiện quét mới từ mức này trở lên thì chặn | `high` |
+| `Minimum package age (days)` — gói mới hơn số ngày này thì chặn (`CAP-implement-08`) | 14 |
+| `Minimum version age (days)` — bản vừa phát hành trong số ngày này thì chặn | 7 |
 | `Failure limit` — số lần không đạt liên tiếp trước khi dừng | 3 |
 
 **Tắt tại chỗ** (một bộ chung mọi hệ sinh thái): `nosec`, `# noqa`, `type: ignore`, `eslint-disable`, `@ts-ignore`,

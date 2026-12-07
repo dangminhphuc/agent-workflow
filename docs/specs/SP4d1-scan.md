@@ -1,6 +1,6 @@
 # SP4d1 — Engine: quét bảo mật đầy đủ và danh tiếng phụ thuộc
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-041, D-042, D-086 (E3, E4), D-097, D-116, và yêu cầu của người ngày 2026-12-07: **engine không phụ thuộc ngôn ngữ lập trình**. Luật: `interface/stages/04-implement.md` (`CAP-implement-05`, `06`, `08`, `09`–`11`, `13`, `14`), `interface/invariants.md`. Khung đã có: SP4b2 (`scan.py`, `evidence.py`, `exceptions.py`), SP4c1 (`sarif.py`, `machine_runs.py`).
+Trạng thái: **đã duyệt** (D-118). Quyết định nền: D-041, D-042, D-086 (E3, E4), D-097, D-116, và yêu cầu của người ngày 2026-12-07: **engine không phụ thuộc ngôn ngữ lập trình**. Luật: `interface/stages/04-implement.md` (`CAP-implement-05`, `06`, `08`, `09`–`11`, `13`, `14`), `interface/invariants.md`. Khung đã có: SP4b2 (`scan.py`, `evidence.py`, `exceptions.py`), SP4c1 (`sarif.py`, `machine_runs.py`).
 
 ## 1. Mục tiêu và vì sao
 
@@ -150,7 +150,7 @@ Cấu trúc module, mã lỗi, câu chữ, cách đưa danh sách vào lệnh `c
 9. Repo không dùng phụ thuộc phải tắt kiểm danh tiếng kèm lý do (§5.4).
 
 ## 8. Xong SP4d1 khi
-- Người duyệt spec (kèm sửa SP3c §5.2, `Limits`, E5/D-097.9) và plan.
+- Người duyệt plan (spec đã duyệt, D-118, kèm sửa SP3c §5.2, `Limits`, E5/D-097.9).
 - §1 đạt trên CI ba hệ điều hành; test hợp đồng hai ngôn ngữ giả và test canh phản mục tiêu xanh.
 - `CAP-implement-05` (các nhóm), `08`, `09`–`11` không còn “chưa làm”; ghi “chưa làm, thuộc SP4d” trong mã và test được dọn.
 - Chặng thử tay trên repo engine đã chạy, kết quả ghi vào plan.
