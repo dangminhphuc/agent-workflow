@@ -1446,3 +1446,7 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
 - **4d1** quét bảo mật đầy đủ (`sast`, `sca`, IaC, container, danh tiếng phụ thuộc, ghim băm); **4d2** chữ ký dấu duyệt (F7 của D-087; lỗ “xoá tệp dấu mới” của D-115 trước); **4d3** `operate`; **4d4** wrapper và phát hành (`Engine: <phiên bản> sha256:<hex>`, GitHub Releases). Mỗi lát có spec và plan riêng, làm lần lượt.
 - Loại: làm một spec cho cả 4d (bốn khối ít dính nhau, spec sẽ quá dài để rà).
 - Tiếp: brainstorm 4d1.
+
+### D-117 — Spec SP4d1 viết xong, chờ duyệt; engine không phụ thuộc ngôn ngữ (2026-12-07)
+- Yêu cầu của người: engine không phụ thuộc ngôn ngữ lập trình. Hệ quả: không công cụ mặc định trong engine; repo khai lệnh từng nhóm (SARIF); phụ thuộc và danh tiếng qua hai hợp đồng JSON (`aw-deps/1`, `aw-reputation/1`) do lệnh repo khai, engine chỉ so và áp ngưỡng; `pydeps` thành lệnh liệt kê có sẵn. Sửa E5 và D-097 điểm 9 (Python chỉ là mẫu).
+- Spec: `docs/specs/SP4d1-scan.md` (chín điều agent tự đặt, §7). Chưa có người rà độc lập. Tiếp: người duyệt, rồi plan.
