@@ -103,7 +103,4 @@ def test_find_ids_unique_over_rounds(work: WorkDir) -> None:  # noqa: F811
 
 def test_later_labels() -> None:
     from aw.checks.registry import SLICE
-    from aw.cli import LATER_COMMANDS
-
     assert (SLICE["verify"], SLICE["deploy"], SLICE["operate"]) == ("SP4c1", "SP4c2", "SP4d")
-    assert set(LATER_COMMANDS.values()) == {"SP4c2"}

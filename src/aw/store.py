@@ -1067,3 +1067,12 @@ def tampered(work: WorkDir) -> List[str]:
                 on_disk[rel] = None
     recorded = {rel: d for rel, d in state.files.items() if rel not in UNTRACKED}
     return sorted(rel for rel in set(on_disk) | set(recorded) if on_disk.get(rel) != recorded.get(rel))
+
+
+def save_import(work: WorkDir, artifact: str, text: str, message: str) -> SaveResult:
+    """Commit what the person gave `aw import` as `imports/<artifact>.md`; never over an earlier one."""
+    rel = "imports/%s.md" % artifact
+    if work.read(rel) is not None:
+        return SaveResult(False, [Problem(rel, 0, "đã có; không ghi đè")], [])
+    commit, error = _write_and_commit(work, {rel: text}, message)
+    return SaveResult(error is None, [Problem(rel, 0, error)] if error else [], [], commit)

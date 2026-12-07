@@ -93,18 +93,18 @@ def test_pyz_runs_without_source(pyz: Path, tmp_path: Path) -> None:
 
 
 def test_pyz_passes_exit_code_through(pyz: Path, tmp_path: Path) -> None:
-    out = run_python([str(pyz), "sync"], cwd=tmp_path, isolated=True)
+    out = run_python([str(pyz), "next"], cwd=tmp_path, isolated=True)  # not a repo: refused, exit 1
     assert out.returncode == 1
-    assert "chưa làm, thuộc lát SP4c2" in out.stderr
+    assert "not a git repository" in out.stderr
 
 
-@pytest.mark.parametrize("argv, code", [(["sync"], 1), (["--help"], 0)])
+@pytest.mark.parametrize("argv, code", [(["next"], 1), (["--help"], 0)])
 def test_output_is_utf8_whatever_the_locale(pyz: Path, tmp_path: Path, argv: List[str], code: int) -> None:
     # a piped stream on Windows takes the locale encoding, which cannot hold Vietnamese
     env = dict(os.environ, PYTHONIOENCODING="ascii")
     out = run_python([str(pyz), *argv], cwd=tmp_path, env=env)
     assert out.returncode == code, out.stderr
-    assert ("chưa làm" if code else "phiên bản") in out.stdout + out.stderr
+    assert ("lỗi" if code else "phiên bản") in out.stdout + out.stderr
 
 
 def test_build_default_out_is_dist(tmp_path: Path) -> None:
@@ -137,22 +137,10 @@ def test_build_unwritable_out(tmp_path: Path) -> None:
     assert "Traceback" not in proc.stderr
 
 
-@pytest.mark.parametrize(
-    "command, slice_",
-    [
-        ("import", "SP4c2"),
-        ("sync", "SP4c2"),
-        ("comment", "SP4c2"),
-    ],
-)
-def test_later_command_is_refused(command: str, slice_: str, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main([command]) == 1
-    assert "chưa làm, thuộc lát " + slice_ in capsys.readouterr().err
+def test_no_command_is_left_for_a_later_slice() -> None:
+    from aw.cli import LATER_COMMANDS
 
-
-def test_later_command_is_refused_with_any_arguments(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["sync", "--", "pytest", "-q"]) == 1
-    assert "SP4c2" in capsys.readouterr().err
+    assert LATER_COMMANDS == {}
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:

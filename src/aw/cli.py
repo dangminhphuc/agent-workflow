@@ -6,12 +6,12 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import List, NoReturn, Optional
+from typing import Dict, List, NoReturn, Optional
 
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, init, knowledge, loop, packages, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, importing, init, knowledge, loop, packages, sync, taskcmd, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -19,9 +19,7 @@ from .state import StateError
 from .store import WorkDir
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
-LATER_COMMANDS = {
-    "import": "SP4c2",
-}
+LATER_COMMANDS: Dict[str, str] = {}
 
 
 class _Parser(argparse.ArgumentParser):
@@ -46,6 +44,10 @@ def _parser() -> argparse.ArgumentParser:
     start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
     start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")
+    start.add_argument("--from", dest="from_branch", metavar="<nhánh>", help="nhận việc đã làm dở ở nhánh này")
+    imp = commands.add_parser("import", help="đưa tài liệu viết ở nơi khác cho agent (chỉ người)")
+    imp.add_argument("artifact", help="requirements, design hay task-plan")
+    imp.add_argument("file", type=Path)
     source = commands.add_parser("source", help="nguồn của việc").add_subparsers(dest="action", metavar="add")
     add = source.add_parser("add", help="gõ lời của bạn thành một nguồn (chỉ người)")
     add.add_argument("name", help="tên việc")
@@ -123,8 +125,8 @@ def _check_declaration(console: Console, git: Git, run: bool) -> int:
     return 0
 
 
-def _start(console: Console, git: Git, name: str, target: str) -> int:
-    tree = work.start(git, name, target)
+def _start(console: Console, git: Git, name: str, target: str, from_branch: Optional[str] = None) -> int:
+    tree = work.start(git, name, target, from_branch)
     base = work.current(Git(tree)).state().proposed_base
     console.write("đã tạo việc %s, nhánh `aw/%s`" % (name, name))
     console.write("worktree: %s" % tree)
@@ -239,7 +241,9 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
         console.write(sync.abort(item) if parsed.abort else sync.continue_(item) if parsed.continue_ else sync.start(item))
         return 0
     sync.refuse_while_merging(item)
-    if command == "comment":
+    if command == "import":
+        said = importing.add(console, item, parsed.artifact, parsed.file)
+    elif command == "comment":
         said = comments.add(console, item, Path(parsed.file) if parsed.file else None)
     elif command == "save":
         said = commands.save(item, parsed.file, Path.cwd())
@@ -293,7 +297,7 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "declaration":
         return _check_declaration(console, git, parsed.run)
     if parsed.command == "start":
-        return _start(console, git, parsed.name, parsed.target)
+        return _start(console, git, parsed.name, parsed.target, parsed.from_branch)
     if parsed.command == "source":
         item = work.current(git, parsed.name)
         number = work.add_person_source(item, console)

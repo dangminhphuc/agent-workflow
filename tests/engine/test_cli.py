@@ -258,8 +258,3 @@ def test_set_refuses_when_the_requirements_change_while_the_person_confirms(flow
     assert "- Risk: high" not in (flow.work.read("requirements.md") or "")
 
 
-def test_import_is_a_later_slice(capsys: pytest.CaptureFixture[str]) -> None:
-    from aw import cli
-
-    assert cli.main(["import", "design", "x.md"]) == 1
-    assert "SP4c2" in capsys.readouterr().err

@@ -22,7 +22,7 @@ from aw.formats import SOURCE, WORK_ITEM, source_path
 from aw.formats.read import TODO, parse
 from aw.formats.scaffold import skeleton
 from aw.formats.work_item import MAX_SOURCE_NUMBER, SOURCE_COLUMNS, SOURCE_NUMBER
-from aw.git import Git
+from aw.git import Git, GitError
 from aw.markdown import Heading, Table, lex_blocks
 from aw.secrets import scan_secrets
 from aw.state import State
@@ -156,7 +156,7 @@ def draft_item(base: str, target: str) -> str:
     return text.replace("- Target: %s\n" % TODO, "- Target: %s\n" % target, 1)
 
 
-def start(git: Git, name: str, target: str) -> Path:
+def start(git: Git, name: str, target: str, from_branch: Optional[str] = None) -> Path:
     """Create the work `name` for the branch `target`: its branch and worktree, `state.json`, a draft.
 
     Returns the worktree. Whatever fails leaves neither branch nor worktree behind.
@@ -183,9 +183,21 @@ def start(git: Git, name: str, target: str) -> Path:
     used = _taken(git, name, refs)
     if used is not None:
         raise Refused("tên việc `%s` đã có (%s); chọn tên khác" % (name, used))
+    fork: Optional[str] = None
+    if from_branch is not None:
+        _refuse_secret(from_branch, "tên nhánh --from")
+        sources = target_refs(git, from_branch)
+        start_at = git.head(sources[0]) if sources else None
+        if start_at is None or head is None:
+            raise Refused("`--from` phải là tên một nhánh đã có commit (không phải nhánh `aw/*`); không dùng được %s" % ascii(from_branch))
+        try:
+            fork = git.run("merge-base", sources[0], refs[0]).strip()
+        except GitError:
+            raise Refused("nhánh `%s` và nhánh đích `%s` không có tổ tiên chung" % (from_branch, target)) from None
+        head = start_at
     # code is every tracked file but the declaration and what the engine wrote
     code = any(not p.startswith(("aw/", ROOT + "/")) for p in git.ls(head, ""))
-    base = head if code else NO_BASE
+    base = fork if fork is not None else (head if code else NO_BASE)
 
     main = _main_worktree(git)
     home = main.parent / (main.name + ".aw")
