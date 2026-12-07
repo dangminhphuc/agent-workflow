@@ -1458,3 +1458,6 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
 ### D-119 — Plan SP4d1 viết xong, chờ duyệt (2026-12-07)
 - `docs/plans/SP4d1-scan.md`: sáu task (lời khai; chạy một nhóm; nhóm vào `implement`; hợp đồng phụ thuộc thay `pydeps`; kiểm danh tiếng; gợi ý `aw init`, test canh, đầu cuối, rà). Năm điều plan tự đặt thêm ở đầu plan; điều 1 (không có lệnh `list` thì chỉ chặn khi kiểm danh tiếng bật) lấp một chỗ spec §5.4 chưa nói.
 - Tiếp: người duyệt plan và chọn cách chạy (agent con hay native).
+
+### D-120 — Người duyệt plan SP4d1 (2026-12-07)
+- Duyệt (“duyệt plan”) `docs/plans/SP4d1-scan.md`, gồm năm điều plan tự đặt. Người chưa nêu cách chạy; agent làm native (tự làm cả sáu task, cuối cùng một agent mới rà cả nhánh) theo đề xuất, như D-114.
