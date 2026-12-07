@@ -1440,3 +1440,9 @@ Người chọn “theo đề xuất hết” cho danh sách agent đưa ra khi 
 - Còn lại (nhỏ, chưa sửa): M1 merge cục bộ chưa push bị coi là đã merge khi `origin` chưa có nhánh đích; M2 `start --from` tính điểm rẽ theo nhánh đích cục bộ; M3 dò dấu xung đột sai với CRLF; M4 đọc file không giới hạn (`/dev/zero`); M5 `aw-records` cục bộ mất commit chưa đẩy khi remote đi tiếp; M6 `records.pushed` fetch từ nơi chỉ đọc; M7 ssh vẫn có thể hỏi; M8 `Target` chưa kiểm bằng `check-ref-format`; M9 tên nhánh không NFC. Spec §5.2.2 nên ghi đường (b) duyệt từ cũ tới mới.
 - Còn chặn: Task 1 (CI Windows xanh) chờ run `47850948578`; người thử repo thật (`sync`, `comment`, một lần merge thật).
 
+
+### D-116 — SP4d cắt thành bốn lát (2026-12-07)
+Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E1 của D-086.
+- **4d1** quét bảo mật đầy đủ (`sast`, `sca`, IaC, container, danh tiếng phụ thuộc, ghim băm); **4d2** chữ ký dấu duyệt (F7 của D-087; lỗ “xoá tệp dấu mới” của D-115 trước); **4d3** `operate`; **4d4** wrapper và phát hành (`Engine: <phiên bản> sha256:<hex>`, GitHub Releases). Mỗi lát có spec và plan riêng, làm lần lượt.
+- Loại: làm một spec cho cả 4d (bốn khối ít dính nhau, spec sẽ quá dài để rà).
+- Tiếp: brainstorm 4d1.
