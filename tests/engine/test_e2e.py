@@ -1411,3 +1411,80 @@ def test_e2e_verify_9_chore_needs_release_notes(verifying: Callable[..., Verifyi
     world.draft("change.md", replaced(change_md(), "| Name | Old | New |\n|---|---|---|\n", "| Name | Old | New |\n|---|---|---|\n| requests | ==2.0 | ==3.0 |\n"))
     world.ok("save", "change.md")
     assert "requests" in " ".join(world.fixing())
+
+
+# --- deploy, sync, comment, import (SP4c2 Task 11) -----------------------------------------------------
+
+
+def at_deploy(world: Verifying, tmp_path: Path) -> Path:
+    """To the gate of `deploy`, with an `origin` that is a bare repo; returns the bare repo."""
+    from .test_git import with_origin
+
+    world.at_verify()
+    world.say()
+    world.merge_through()
+    with_origin(world.git, tmp_path)
+    return tmp_path / "origin.git"
+
+
+def confirm_delivery(world: Verifying) -> None:
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("deploy", "work"), step
+    frame = world.read_draft("delivery.md")
+    head = frame.partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
+    world.ok("save", "delivery.md")
+    world.okp("set", "head", "Release", "no: không cần phát hành", answers=["yes"])
+    world.okp("confirm", "rollback", answers=["yes"])
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("deploy", "human", ["merge"]), step
+
+
+def test_e2e_deploy_1_no_release_fast_forward(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    world = verifying()
+    bare = at_deploy(world, tmp_path)
+    confirm_delivery(world)
+    world.git.run("merge", "-q", "--ff-only", "aw/" + NAME)
+    assert world.git.push("refs/heads/main", "refs/heads/main") is None
+    found = world.ok("next")
+    assert "SP4d" in found.out, found
+    records = Git(bare).run("ls-tree", "-r", "--name-only", "aw-records")
+    assert "delivery-result.md" in records
+    result = Git(bare).run("show", "aw-records:%s" % [p for p in records.split() if p.endswith("delivery-result.md")][0])
+    assert "- Detected: fast-forward" in result and "- Released version: none" in result and "- Merged by:" in result
+
+
+def test_e2e_deploy_4_comment_secret_refused_and_later_comment_blocks(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    world = verifying()
+    at_deploy(world, tmp_path)
+    confirm_delivery(world)
+    note = tmp_path / "gop-y.txt"
+    note.write_text("lộ token ghp_" + "a1B2c3D4e5" * 4 + "\n", encoding="utf-8")
+    world.refused(world.person("comment", str(note)), "secret")
+    note.write_text("nên đặt tên khác\n", encoding="utf-8")
+    world.okp("comment", str(note))
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("deploy", "work") and step["items"] == ["CMT-1"], step
+
+
+def test_e2e_deploy_5_import_requirements_and_refusals(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    world = verifying()
+    doc = tmp_path / "tài liệu.md"
+    doc.write_text("# Yêu cầu\n\nKhoá sau 5 lần.\n", encoding="utf-8")
+    world.refused(world.person("import", "review-report", str(doc)), "không nhập")
+    assert "imports/requirements.md" in world.okp("import", "requirements", str(doc)).text
+    world.refused(world.person("import", "requirements", str(doc)), "đã có")  # never over an earlier one
+    world.refused(world.agent("import", "requirements", str(doc)), "terminal")
+
+
+def test_e2e_deploy_6_start_from(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    world = verifying()
+    git = world.git
+    fork = git.head("main") or ""
+    git.run("checkout", "-q", "-b", "việc-dở")
+    (world.repo / "dở.py").write_text("x = 1\n", encoding="utf-8")
+    git.commit(["dở.py"], "làm dở")
+    git.run("checkout", "-q", "main")
+    found = world.person("start", "2026-12-01-tiep-viec", "--target", "main", "--from", "việc-dở", cwd=world.repo)
+    assert found.code == 0 and fork in found.text, found
+    world.refused(world.person("start", "2026-12-02-khong-co", "--target", "main", "--from", "không-có", cwd=world.repo), "--from")
