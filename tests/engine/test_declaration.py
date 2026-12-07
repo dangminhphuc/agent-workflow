@@ -894,3 +894,79 @@ def test_scan_and_rule_accessors_of_spec_sp4b2() -> None:
     assert found.added_groups() == [("license", "lic scan", ".aw/lic.sarif")]
     assert found.reputation() is False
     assert found.rules() == [("layers", "không gọi ngược", "check-layers")]
+
+
+# --- SP4d1 Task 1: lệnh của nhóm quét và lệnh phụ thuộc -------------------------------------------
+
+_GROUPS = (
+    "- Dependency reputation: on\n\n### Disabled groups\nnone\n\n### Added groups\nnone\n\n"
+    "### Group commands\n| Group | Command | Report |\n|---|---|---|\n"
+    "| sast | `scan-code --sarif out.sarif` | `out.sarif` |\n| sca | `scan-deps` | `deps.json` |\n\n"
+    "### Dependency commands\n| Role | Command | Report |\n|---|---|---|\n"
+    "| list | `deps-list` | `list.json` |\n| check | `deps-check` | `check.json` |"
+)
+
+
+def test_group_and_dependency_commands_are_read() -> None:
+    found = good(declaration_text(Security_scans=_GROUPS))
+    groups = found.group_commands()
+    assert sorted(groups) == ["sast", "sca"]
+    assert groups["sast"] == Command("implement", "scan", "scan-code --sarif out.sarif", "out.sarif")
+    assert groups["sca"].report == "deps.json"
+    deps = found.dependency_commands()
+    assert sorted(deps) == ["check", "list"]
+    assert deps["list"] == Command("implement", "deps", "deps-list", "list.json")
+
+
+def test_old_declaration_without_the_new_tables_still_reads() -> None:
+    found = good(declaration_text(Security_scans="- Dependency reputation: on\n\n### Disabled groups\nnone\n\n### Added groups\nnone"))
+    assert found.group_commands() == {} and found.dependency_commands() == {}
+    assert good(declaration_text()).group_commands() == {}
+
+
+def test_none_is_allowed_in_the_new_tables() -> None:
+    text = "- Dependency reputation: on\n\n### Disabled groups\nnone\n\n### Added groups\nnone\n\n### Group commands\nnone\n\n### Dependency commands\nnone"
+    assert good(declaration_text(Security_scans=text)).dependency_commands() == {}
+
+
+@pytest.mark.parametrize(
+    "table, row, expected",
+    [
+        ("Group commands", "| dast | `x` | `o.sarif` |", "sast"),
+        ("Group commands", "| secret | `x` | `o.sarif` |", "sast"),
+        ("Group commands", "| sast | `x` | `o.xml` |", ".sarif"),
+        ("Group commands", "| sast | `x` | none |", "Report"),
+        ("Group commands", "| sast | `chạy` | `o.sarif` |", "ASCII"),
+        ("Dependency commands", "| scan | `x` | `o.json` |", "list"),
+        ("Dependency commands", "| list | `x` | `o.sarif` |", ".json"),
+        ("Dependency commands", "| list | `x` | none |", "Report"),
+    ],
+)
+def test_bad_rows_of_the_new_tables_are_refused(table: str, row: str, expected: str) -> None:
+    columns = "Group" if table == "Group commands" else "Role"
+    body = "| %s | Command | Report |\n|---|---|---|\n%s" % (columns, row)
+    text = "- Dependency reputation: on\n\n### Disabled groups\nnone\n\n### Added groups\nnone\n\n### %s\n%s" % (table, body)
+    problems = bad(declaration_text(Security_scans=text))
+    assert any(expected in p for p in problems), problems
+
+
+def test_one_row_per_group_and_per_role() -> None:
+    body = "| Group | Command | Report |\n|---|---|---|\n| sast | `a` | `a.sarif` |\n| sast | `b` | `b.sarif` |"
+    text = "- Dependency reputation: on\n\n### Disabled groups\nnone\n\n### Added groups\nnone\n\n### Group commands\n" + body
+    assert any("sast" in p and "lặp" in p for p in bad(declaration_text(Security_scans=text)))
+
+
+def test_age_limits_default_and_are_checked() -> None:
+    found = good(declaration_text())
+    assert found.limit("Minimum package age") == "14"
+    assert found.limit("Minimum version age") == "7"
+    assert good(declaration_text().replace("Minimum package age: default (14)", "Minimum package age: 30")).limit("Minimum package age") == "30"
+    for wrong in ("0", "1.5", "mot"):
+        text = declaration_text().replace("Minimum version age: default (7)", "Minimum version age: " + wrong)
+        assert any("Minimum version age" in p for p in bad(text)), wrong
+
+
+def test_a_limits_section_without_the_age_limits_still_reads() -> None:
+    four = "- Max files per task: 5\n- Over-declare ratio: 2\n- Blocking severity: low\n- Failure limit: 9"
+    found = good(declaration_text(Limits=four))
+    assert found.limit("Minimum package age") == "14"

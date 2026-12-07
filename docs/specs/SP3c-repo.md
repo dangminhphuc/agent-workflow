@@ -135,8 +135,8 @@ Bảng `Commands`: `Stage` (`implement`, `verify`, `deploy`), `Kind`, `Command`,
 | `Max files per task` — vượt thì ghi lý do | 30 |
 | `Over-declare ratio` — số file khớp chia số file đổi, vượt thì ghi phát hiện | 10 |
 | `Blocking severity` — phát hiện quét mới từ mức này trở lên thì chặn | `high` |
-| `Minimum package age (days)` — gói mới hơn số ngày này thì chặn (`CAP-implement-08`) | 14 |
-| `Minimum version age (days)` — bản vừa phát hành trong số ngày này thì chặn | 7 |
+| `Minimum package age` (số ngày) — gói mới hơn số ngày này thì chặn (`CAP-implement-08`) | 14 |
+| `Minimum version age` — bản vừa phát hành trong số ngày này thì chặn | 7 |
 | `Failure limit` — số lần không đạt liên tiếp trước khi dừng | 3 |
 
 **Tắt tại chỗ** (một bộ chung mọi hệ sinh thái): `nosec`, `# noqa`, `type: ignore`, `eslint-disable`, `@ts-ignore`,

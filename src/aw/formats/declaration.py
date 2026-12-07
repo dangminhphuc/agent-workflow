@@ -47,6 +47,10 @@ DECLARATION = FileSpec(
 COMMAND_COLUMNS = ("Stage", "Kind", "Command", "Report")
 DISABLED_COLUMNS = ("Group", "Reason")
 ADDED_COLUMNS = ("Name", "Command", "Report")
+GROUP_COLUMNS = ("Group", "Command", "Report")
+DEP_COLUMNS = ("Role", "Command", "Report")
+GROUP_COMMAND_NAMES = ("sast", "sca", "iac", "container")
+DEP_ROLES = ("list", "check")
 CATALOGUE_COLUMNS = ("Category", "Question")
 RULE_COLUMNS = ("Name", "Rule", "Command")
 DOCUMENT_COLUMNS = ("Stage", "Path")
@@ -85,7 +89,11 @@ LIMITS: Dict[str, str] = {
     "Over-declare ratio": "10",
     "Blocking severity": "high",
     "Failure limit": "3",
+    "Minimum package age": "14",
+    "Minimum version age": "7",
 }
+# written in a file made before SP4d1 without them: they take their default
+OPTIONAL_LIMITS = ("Minimum package age", "Minimum version age")
 INLINE_SUPPRESSIONS: Tuple[str, ...] = (
     r"nosec",
     r"# noqa",

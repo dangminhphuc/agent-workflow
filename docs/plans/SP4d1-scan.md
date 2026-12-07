@@ -51,7 +51,7 @@
 **Interfaces — Produces** (trên `Declaration`):
 - `group_commands() -> Dict[str, Command]` — nhóm (`sast`, `sca`, `iac`, `container`) → `Command(stage="implement", kind="scan", argv_text, report)`; nhóm khai thêm (`added_groups()`) không đổi.
 - `dependency_commands() -> Dict[str, Command]` — `list` / `check` → `Command(kind="deps")`.
-- `limit("Minimum package age (days)")` = `"14"`, `limit("Minimum version age (days)")` = `"7"` mặc định; thêm vào `fmt.LIMITS`.
+- `limit("Minimum package age")` = `"14"`, `limit("Minimum version age")` = `"7"` mặc định; thêm vào `fmt.LIMITS`.
 - `fmt.GROUP_COLUMNS = ("Group", "Command", "Report")`, `fmt.DEP_COLUMNS = ("Role", "Command", "Report")`, `fmt.GROUP_COMMAND_NAMES = ("sast", "sca", "iac", "container")`, `fmt.DEP_ROLES = ("list", "check")`.
 
 - [ ] **Step 1: Test.** Lời khai có `### Group commands` (`sast`, lệnh, `out.sarif`) và `### Dependency commands` (`list`, `check`, report `.json`) đọc được và trả đúng hai accessor; `Group` ngoài bốn tên, `Role` ngoài hai, `Report` sai đuôi (`.sarif`/`.json` cho nhóm, `.json` cho phụ thuộc), lệnh không ASCII hay có secret → có `Problem` đúng dòng; `none` được; thiếu `### Group commands` khi `## Security scans` không là `default` → `Problem` “ghi `none` nếu không có”; hai giới hạn: `default (14)` ổn, `0` và `1.5` bị từ chối.

@@ -52,7 +52,7 @@ Phản mục tiêu:
 - `### Added groups` giữ nguyên; từ nay chạy cùng đường với nhóm có sẵn (hôm nay chỉ nằm ở trạng thái “chưa làm”).
 - `### Dependency commands`: bảng `Role` (`list`, `check`), `Command`, `Report` (`.json`). `none` nếu không có.
 - `Dependency reputation: off` (kèm lý do) giữ nguyên nghĩa.
-- Thêm hai giới hạn vào `Limits`: `Minimum package age (days)` mặc định 14, `Minimum version age (days)` mặc định 7. Chỉ lời khai đổi được; agent không (`CAP-implement-08`).
+- Thêm hai giới hạn vào `Limits`: `Minimum package age` mặc định 14, `Minimum version age` mặc định 7. Chỉ lời khai đổi được; agent không (`CAP-implement-08`).
 - `aw init` gợi ý dòng mẫu theo những gì nhìn thấy trong repo (file khai phụ thuộc, Dockerfile, `*.tf`…); chỉ là gợi ý để người đọc, không tự ghi vào lời khai đã duyệt.
 
 ### 5.2 Chạy một nhóm

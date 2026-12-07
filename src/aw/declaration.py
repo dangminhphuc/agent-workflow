@@ -91,6 +91,8 @@ class Declaration:
     _added: List[Tuple[str, str, str]] = field(default_factory=list)  # name, command, report
     _reputation: bool = True
     _rules: List[Tuple[str, str, str]] = field(default_factory=list)  # name, rule, command
+    _group_commands: Dict[str, Command] = field(default_factory=dict)
+    _dep_commands: Dict[str, Command] = field(default_factory=dict)
 
     def commands(self, stage: str) -> List[Command]:
         return [c for c in self._commands if c.stage == stage]
@@ -134,6 +136,14 @@ class Declaration:
     def added_groups(self) -> List[Tuple[str, str, str]]:
         """The scan groups it adds: (name, command, report)."""
         return list(self._added)
+
+    def group_commands(self) -> Dict[str, Command]:
+        """The command of each scan group that has one (`sast`, `sca`, `iac`, `container`)."""
+        return dict(self._group_commands)
+
+    def dependency_commands(self) -> Dict[str, Command]:
+        """The `list` and `check` commands of the dependency reputation check, those declared."""
+        return dict(self._dep_commands)
 
     def reputation(self) -> bool:
         """Whether the dependency reputation check is on."""
@@ -202,6 +212,8 @@ class _Checker:
         self.added: List[Tuple[str, str, str]] = []
         self.reputation = True
         self.rule_rows: List[Tuple[str, str, str]] = []
+        self.group_cmds: Dict[str, Command] = {}
+        self.dep_cmds: Dict[str, Command] = {}
         self.signature_required = False
         self.sections: Dict[str, Tuple[int, List[Block]]] = {}
         current: Optional[str] = None
@@ -272,7 +284,9 @@ class _Checker:
                 self.problem(block.line, "`## %s`: mỗi mục là một dòng `- …`" % name)
         return found
 
-    def fields(self, name: str, blocks: Sequence[Block], names: Sequence[str]) -> Tuple[Dict[str, Tuple[int, str]], List[Block]]:
+    def fields(
+        self, name: str, blocks: Sequence[Block], names: Sequence[str], optional: Sequence[str] = ()
+    ) -> Tuple[Dict[str, Tuple[int, str]], List[Block]]:
         """The `- Name: value` items that open `blocks`, each of `names` once; and the blocks after them."""
         found: Dict[str, Tuple[int, str]] = {}
         refused: Set[str] = set()
@@ -300,7 +314,7 @@ class _Checker:
                 found[field] = (block.line, value)
         line = self.sections[name][0]
         for field in names:
-            if field in refused:
+            if field in refused or (field in optional and field not in found):
                 continue
             if field not in found:
                 self.problem(line, "`## %s`: thiếu trường `%s`" % (name, field))
@@ -418,7 +432,7 @@ class _Checker:
             self.problem(rest[0].line, "`## %s`: nội dung lạ" % name)
 
     def limit_fields(self, name: str, line: int, blocks: List[Block]) -> None:
-        found, rest = self.fields(name, blocks, tuple(fmt.LIMITS))
+        found, rest = self.fields(name, blocks, tuple(fmt.LIMITS), fmt.OPTIONAL_LIMITS)
         self.extra(name, rest)
         for field, (at, raw) in found.items():
             value = _unquote(raw)
@@ -499,7 +513,7 @@ class _Checker:
         current: Optional[List[Block]] = None
         for block in rest:
             if isinstance(block, Heading):
-                if block.text not in ("Disabled groups", "Added groups") or block.text in parts:
+                if block.text not in ("Disabled groups", "Added groups", "Group commands", "Dependency commands") or block.text in parts:
                     self.problem(block.line, "`## %s`: mục con lạ hay lặp lại" % name)
                 current = parts.setdefault(block.text, [])
             elif current is None:
@@ -526,6 +540,30 @@ class _Checker:
                 self.command(at, row["Command"])
                 self.report(at, row["Report"], (".sarif", ".json"), True)
                 self.added.append((_unquote(row["Name"]), _unquote(row["Command"]), _unquote(row["Report"])))
+        self.scan_commands("Group commands", parts, fmt.GROUP_COLUMNS, "Group", fmt.GROUP_COMMAND_NAMES, "scan", (".sarif", ".json"), self.group_cmds)
+        self.scan_commands("Dependency commands", parts, fmt.DEP_COLUMNS, "Role", fmt.DEP_ROLES, "deps", (".json",), self.dep_cmds)
+
+    def scan_commands(
+        self, title: str, parts: Dict[str, List[Block]], columns: Tuple[str, ...], key: str, names: Tuple[str, ...],
+        kind: str, endings: Tuple[str, ...], into: Dict[str, Command],
+    ) -> None:
+        """An optional table of `Security scans`: one command and one report per name, or `none`."""
+        if not parts.get(title):
+            return
+        for at, row in self.table("Security scans", parts[title], columns):
+            name = _unquote(row[key])
+            if not self.ascii(at, name):
+                continue
+            if not _BLANK_LEFT.search(row[key]) and name not in names:
+                self.problem(at, "`%s`: `%s` phải là một trong %s" % (title, key, ", ".join("`%s`" % n for n in names)))
+                continue
+            if name in into:
+                self.problem(at, "`%s`: `%s` lặp lại" % (title, name))
+                continue
+            command = self.command(at, row["Command"])
+            report = self.report(at, row["Report"], endings, True)
+            if command is not None and command != "none" and report is not None:
+                into[name] = Command("implement", kind, command, report)
 
     def catalogue(self, name: str, line: int, blocks: List[Block]) -> None:
         if self.word(blocks) == "default":
@@ -654,6 +692,8 @@ def parse_declaration(text: str) -> Tuple[Optional[Declaration], List[Problem]]:
             checker.added,
             checker.reputation,
             checker.rule_rows,
+            checker.group_cmds,
+            checker.dep_cmds,
         ),
         [],
     )
