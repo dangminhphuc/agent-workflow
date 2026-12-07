@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from aw import approvals
 from aw.console import Refused
@@ -67,6 +67,7 @@ class Context:
     problems: Dict[str, str] = field(default_factory=dict)
     _parsed: Dict[str, Parsed] = field(default_factory=dict, repr=False)
     _base_files: Dict[str, Optional[str]] = field(default_factory=dict, repr=False)
+    _deps: Dict[Tuple[str, str], Any] = field(default_factory=dict, repr=False)  # (commit, command) -> `deps.listing`
     view: Optional[str] = None  # when set, pointers read the files of this commit instead of the base
 
     # --- the work --------------------------------------------------------------------------------

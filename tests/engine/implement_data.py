@@ -130,7 +130,7 @@ def built_flow(
 ) -> Flow:
     git = copy_repo_from(judged_template, tmp_path / "repo")
     agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: none" % (judge_command(), judge_command())
-    extra = {"Security_scans": SCANS_OFF} if scans_off else {}
+    extra = {"Security_scans": SCANS_OFF if scans_off else SCANS_ON}
     write_declaration(git, declaration_text(Agent_commands=agents, Commands=COMMANDS, **extra))
     approve(FakeConsole(["yes"]), git)
     commit_tests(git, {"t::a": "passed"}, {"src/app/__init__.py": "", "src/lib/__init__.py": ""}, message="mã")
@@ -139,10 +139,16 @@ def built_flow(
     return flow
 
 
+# the dependencies of a Python repo as a command of the declaration lists them (`aw deplist`, SP4d1)
+LISTER = (
+    "### Dependency commands\n| Role | Command | Report |\n|---|---|---|\n| list | `%s -m aw deplist list.json` | `list.json` |" % CMD_PY
+)
 SCANS_OFF = (
     "- Dependency reputation: off — repo không có phụ thuộc\n\n### Disabled groups\n"
-    "| Group | Reason |\n|---|---|\n| sast | chưa có bộ quét |\n| sca | không có phụ thuộc |\n\n### Added groups\nnone"
+    "| Group | Reason |\n|---|---|\n| sast | chưa có bộ quét |\n| sca | không có phụ thuộc |\n\n### Added groups\nnone\n\n" + LISTER
 )
+# the groups are on and no command is declared for them (what a repo that declared nothing gets), but the lister is
+SCANS_ON = "- Dependency reputation: on\n\n### Disabled groups\nnone\n\n### Added groups\nnone\n\n" + LISTER
 TOKEN = "ghp_" + "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bD1fH3jL5"  # a GitHub token by its shape; not a real one
 
 

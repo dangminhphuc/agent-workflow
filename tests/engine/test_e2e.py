@@ -28,7 +28,7 @@ from aw.git import Git
 
 from .checks_data import DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN
 from .conftest import copy_repo_from, declaration_text, judge_command, write_declaration
-from .implement_data import SCANS_OFF
+from .implement_data import SCANS_OFF, SCANS_ON
 from .flow_data import SOURCE_TEXT, fill_item
 
 HERE = Path(__file__).resolve().parent
@@ -200,7 +200,7 @@ class World:
         self.judge()
         command = "%s %s" % (judge_command(), shlex.quote(str(self.judge_dir / "fake_judge.py")))
         agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: %s" % (command, command, review)
-        extra = {"Security_scans": SCANS_OFF} if scans_off else {}
+        extra = {"Security_scans": SCANS_OFF if scans_off else SCANS_ON}
         extra.update(sections or {})
         write_declaration(self.git, declaration_text(Agent_commands=agents, Commands=commands or COMMANDS, **extra))
         self.git.commit(["aw/repo.md"], "lời khai")

@@ -14,6 +14,7 @@ from aw.state import State
 from aw.store import save_files
 from aw.text import normalise_str
 
+from .implement_data import SCANS_ON
 from .checks_data import CONTRACT, REQUIREMENTS, TASK_PLAN, WORK_ITEM, context, loaded_declaration
 
 TEST_POINTER = "test:tests/test_a.py::test_lock"
@@ -39,6 +40,7 @@ class Verify:
         wanted.update(files or {})
         for rel, text in wanted.items():
             self.write(rel, text)
+        sections.setdefault("Security_scans", SCANS_ON)  # the lister of Python dependencies, as `implement_data` declares it
         self.declaration = loaded_declaration(**sections)
         work: Dict[str, Optional[str]] = {"work-item.md": work_item, "requirements.md": requirements, "task-plan.md": TASK_PLAN}
         first = context(repo.root, work, git=repo, base=self.base, declaration=self.declaration)

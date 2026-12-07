@@ -7,7 +7,7 @@ import re
 import os
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from aw import approvals, evidence, exceptions, knowledge, pydeps, scan, tasks
+from aw import approvals, deps, evidence, exceptions, knowledge, scan, tasks
 from aw.checks import Context, Finding, need
 from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE
@@ -332,17 +332,27 @@ def implement_04(ctx: Context) -> List[Finding]:
 
 
 def _tree_deps(ctx: Context, commit: Optional[str]) -> Tuple[Dict[str, str], List[str]]:
+    """name -> version of the direct dependencies at `commit`, as the `list` command of the declaration says (spec
+    SP4d1 §5.4); and what could not be read. No such command is a problem only while the dependency check is on."""
     if commit is None:
         return {}, []
-
-    def read(path: str) -> Optional[str]:
-        raw = ctx.git.show(commit, path)
-        try:
-            return raw.decode("utf-8") if raw is not None else None
-        except UnicodeDecodeError:
-            return None
-
-    return pydeps.direct(read, ctx.git.ls(commit, ""))
+    found, why = deps.listing_at(ctx, commit)
+    if found is None:
+        quiet = ctx.declaration is not None and not ctx.declaration.declaration.reputation() and "không có lệnh `list`" in why
+        return {}, [] if quiet else [why]
+    out: Dict[str, str] = {}
+    bad: List[str] = []
+    ecosystem: Dict[str, str] = {}
+    for d in found:
+        if not d.direct:
+            continue
+        name = deps.key(d.name)
+        if name in out and ecosystem[name] != d.ecosystem:
+            bad.append("`%s` có ở hai hệ sinh thái (`%s`, `%s`) trong danh sách của lệnh `list`; máy không chọn bừa" % (d.name, ecosystem[name], d.ecosystem))
+            continue
+        out[name] = d.version
+        ecosystem[name] = d.ecosystem
+    return out, bad
 
 
 def new_deps(ctx: Context) -> Tuple[Dict[str, str], List[str]]:
@@ -350,11 +360,12 @@ def new_deps(ctx: Context) -> Tuple[Dict[str, str], List[str]]:
     head = ctx.git.head("HEAD")
     now, bad_now = _tree_deps(ctx, head)
     before, bad_before = _tree_deps(ctx, ctx.base)
-    return {n: v for n, v in now.items() if n not in before}, [b for b in bad_now if b not in bad_before]
+    # what the command says about the head always counts: with it broken, what is new cannot be known
+    return {n: v for n, v in now.items() if n not in before}, bad_now + ["điểm xuất phát: %s" % b for b in bad_before if b not in bad_now]
 
 
 def _dep_rows(ctx: Context) -> Dict[str, Dict[str, str]]:
-    return {pydeps.canonical(r["Name"].strip("`")): r for r in rows(ctx, "New dependencies")}
+    return {deps.key(r["Name"].strip("`")): r for r in rows(ctx, "New dependencies")}
 
 
 def _names_in(option: str) -> List[str]:
@@ -365,7 +376,7 @@ def _names_in(option: str) -> List[str]:
             for part in m.group(1).split(","):
                 got = re.match(r"\s*`?([A-Za-z0-9][A-Za-z0-9._-]*)", part)
                 if got:
-                    out.append(pydeps.canonical(got.group(1)))
+                    out.append(deps.key(got.group(1)))
     return out
 
 
@@ -623,8 +634,8 @@ def inv_012(ctx: Context) -> List[Finding]:
             out.append(Finding(code, "file `%s` là mã production mà việc `chore` không được đụng" % path))
     before, bad_before = _tree_deps(ctx, ctx.base)
     now, bad_now = _tree_deps(ctx, head)
-    out += [Finding(code, "không đọc được phụ thuộc: %s" % why, CHANGE_FILE) for why in bad_now if why not in bad_before]
-    declared = {pydeps.canonical(r["Name"].strip("`")): (r["Old"].strip("`").strip(), r["New"].strip("`").strip()) for r in rows(ctx, "Library versions")}
+    out += [Finding(code, "không đọc được phụ thuộc: %s" % why, CHANGE_FILE) for why in bad_now]
+    declared = {deps.key(r["Name"].strip("`")): (r["Old"].strip("`").strip(), r["New"].strip("`").strip()) for r in rows(ctx, "Library versions")}
     for name in sorted(n for n in now if n in before and now[n] != before[n]):
         if declared.get(name) != (before[name], now[name]):
             out.append(Finding(code, "thư viện `%s` đổi phiên bản (`%s` → `%s`) mà `Library versions` không ghi đúng cũ, mới" % (name, before[name], now[name]), CHANGE_FILE))

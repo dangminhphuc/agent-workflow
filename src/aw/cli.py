@@ -11,7 +11,7 @@ from typing import Dict, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, knowledge, loop, packages, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, importing, init, knowledge, loop, packages, pydeps, sync, taskcmd, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -104,6 +104,8 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument("--continue", dest="continue_", action="store_true", help="hoàn tất sau khi giải xung đột")
     mode.add_argument("--abort", action="store_true", help="bỏ lần sync đang dở")
     commands.add_parser("read-sensitive", help="đọc mã nhạy cảm bị đụng và ghi tên (chỉ người)")
+    lister = commands.add_parser("deplist", help="liệt kê phụ thuộc trực tiếp của dự án Python ở thư mục hiện tại (`aw-deps/1`)")
+    lister.add_argument("out", help="file báo cáo JSON sẽ ghi")
     return p
 
 
@@ -288,7 +290,20 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
     return 0
 
 
+def _deplist(out: str) -> int:
+    """`aw deplist <file>`: the lister of Python dependencies; it needs no repo (it runs in a tree of any kind)."""
+    report, bad = pydeps.listing(Path.cwd())
+    if bad:
+        for why in bad:
+            print("aw: không đọc được phụ thuộc: %s" % why, file=sys.stderr)
+        return 1
+    Path(out).write_bytes(report)
+    return 0
+
+
 def _run(console: Console, parsed: argparse.Namespace) -> int:
+    if parsed.command == "deplist":
+        return _deplist(parsed.out)
     git = _repo()
     if parsed.command == "init":
         for line in init.run(git):

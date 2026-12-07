@@ -5,7 +5,10 @@ lock file. What cannot be read is said, not skipped."""
 from __future__ import annotations
 
 import fnmatch
+import json
+import os
 import re
+from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 _NAME = re.compile(r"([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(?:\[[^\]]*\])?\s*(.*)")
@@ -151,3 +154,30 @@ def direct(read: Callable[[str], Optional[str]], files: Sequence[str]) -> Tuple[
         else:
             _requirements(path, text, found, bad)
     return found, bad
+
+
+_SKIPPED = (".git", "node_modules", ".venv", "venv", "__pycache__", ".tox", ".aw")
+
+
+def listing(root: Path) -> Tuple[bytes, List[str]]:
+    """The direct dependencies of the Python project at `root` as the `aw-deps/1` report (`aw deplist`), and
+    what could not be read. It reads declaration files only, so `pinned` is always false: a repo that wants the
+    check of the pin lists its dependencies with a command that reads its lock file."""
+    files: List[str] = []
+    for folder, names, found in os.walk(root):
+        names[:] = sorted(n for n in names if n not in _SKIPPED)
+        base = Path(folder).relative_to(root)
+        files += [(base / n).as_posix() for n in found]
+
+    def read(path: str) -> Optional[str]:
+        try:
+            return (root / path).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return None
+
+    found_deps, bad = direct(read, [f for f in files if is_declaration(f)])
+    rows = [
+        {"ecosystem": "pypi", "name": name, "version": version, "direct": True, "pinned": False}
+        for name, version in sorted(found_deps.items())
+    ]
+    return json.dumps({"format": "aw-deps/1", "dependencies": rows}, ensure_ascii=False).encode("utf-8"), bad
