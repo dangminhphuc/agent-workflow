@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-SP4d đã cắt bốn lát (D-116); spec 4d1 (`docs/specs/SP4d1-scan.md`, D-117) đã duyệt (D-118); plan `docs/plans/SP4d1-scan.md` (D-119) đã duyệt (D-120), đang làm Task 1. SP4c2 vẫn còn Task 1 và lần thử repo thật của người.
+SP4d đã cắt bốn lát (D-116); spec 4d1 (`docs/specs/SP4d1-scan.md`, D-117) đã duyệt (D-118); plan `docs/plans/SP4d1-scan.md` (D-119) đã duyệt (D-120); code xong 6 task, đã rà cả nhánh và sửa một lượt (D-121; suite 2502 đạt). Còn: **người** thử repo thật với công cụ thật (mục cuối plan). Xong thì SP4d2 (brainstorm). SP4c2 vẫn còn Task 1 và lần thử repo thật của người.
 
 SP4c2: code xong Task 2–11 (D-115: đã rà cả nhánh bằng reviewer mới, sửa một lượt). Còn: Task 1 (CI Windows xanh; run `47850948578` chưa xong khi viết dòng này) và **người** thử repo thật có `origin` (`sync`, `comment`, một lần merge thật; ghi vào mục cuối `docs/plans/SP4c2-deploy-sync-comment-import.md`). Các lỗi nhỏ chưa sửa ở D-115. Xong thì SP4d (`operate`).
 
@@ -33,7 +33,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
 | SP4c1 | ↳ `verify`, đo hiệu năng | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | code xong, đã rà; chờ CI Windows và thử repo thật | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
-| SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 chữ ký, 4d3 `operate`, 4d4 phát hành: D-116) | 4d1 plan đã duyệt, đang làm (native) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
+| SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 chữ ký, 4d3 `operate`, 4d4 phát hành: D-116) | 4d1 code xong, chờ người thử repo thật (D-121) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
 | SP5 | Adapter                          | chưa bắt đầu | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
