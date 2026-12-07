@@ -1454,3 +1454,7 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
 ### D-118 — Người duyệt spec SP4d1 (2026-12-07)
 - Duyệt (“sửa theo đề xuất”) `docs/specs/SP4d1-scan.md`, gồm chín điều agent tự đặt (§7). Đã sửa SP3c §5.2 (`Group commands`, `Dependency commands`) và §5.4 (hai giới hạn tuổi gói, tuổi bản). E5 và D-097 điểm 9 đổi nghĩa: Python chỉ là mẫu, không phải hệ sinh thái ưu tiên của engine. Spec mới chỉ do chính agent viết rà, chưa có người rà độc lập.
 - Tiếp: plan `docs/plans/SP4d1-scan.md`, chờ người duyệt.
+
+### D-119 — Plan SP4d1 viết xong, chờ duyệt (2026-12-07)
+- `docs/plans/SP4d1-scan.md`: sáu task (lời khai; chạy một nhóm; nhóm vào `implement`; hợp đồng phụ thuộc thay `pydeps`; kiểm danh tiếng; gợi ý `aw init`, test canh, đầu cuối, rà). Năm điều plan tự đặt thêm ở đầu plan; điều 1 (không có lệnh `list` thì chỉ chặn khi kiểm danh tiếng bật) lấp một chỗ spec §5.4 chưa nói.
+- Tiếp: người duyệt plan và chọn cách chạy (agent con hay native).
