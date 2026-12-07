@@ -1434,3 +1434,9 @@ Người chọn “theo đề xuất hết” cho danh sách agent đưa ra khi 
 ### D-114 — Người duyệt plan SP4c2, chọn cách chạy native (2026-12-07)
 - Duyệt `docs/plans/SP4c2-deploy-sync-comment-import.md`, gồm sáu điều plan tự đặt; agent tự làm cả 11 task, cuối cùng một agent mới rà cả nhánh.
 - Lời người: “native”.
+
+### D-115 — Rà cả nhánh SP4c2 và sửa một lượt (2026-12-07)
+- Agent mới (model mạnh nhất) rà `5428b01..c3fa364`. Nghiêm trọng, đã sửa (mỗi lỗi có test đỏ rồi xanh): (C1) merge chỉ được nhận khi là fast-forward sạch, vì cổng chặn “nhánh đích đã đi tiếp” trước khi nhận merge — nay nhận merge trước, squash, merge commit, và đích đi tiếp sau merge đều xong việc; (I1) `aw import` bị coi là sửa lén (INV-015) — nay ghi vào `state.files`; (I2) agent đổi `Proposed` sau khi người quyết `fix` để mở cổng — nay `Proposed` khoá khi đã có `Decision`; (I3) `sync` dừng giữa merge và ghi trạng thái thì kẹt — nay `aw sync` lần sau hoàn tất.
+- Còn lại (nhỏ, chưa sửa): M1 merge cục bộ chưa push bị coi là đã merge khi `origin` chưa có nhánh đích; M2 `start --from` tính điểm rẽ theo nhánh đích cục bộ; M3 dò dấu xung đột sai với CRLF; M4 đọc file không giới hạn (`/dev/zero`); M5 `aw-records` cục bộ mất commit chưa đẩy khi remote đi tiếp; M6 `records.pushed` fetch từ nơi chỉ đọc; M7 ssh vẫn có thể hỏi; M8 `Target` chưa kiểm bằng `check-ref-format`; M9 tên nhánh không NFC. Spec §5.2.2 nên ghi đường (b) duyệt từ cũ tới mới.
+- Còn chặn: Task 1 (CI Windows xanh) chờ run `47850948578`; người thử repo thật (`sync`, `comment`, một lần merge thật).
+

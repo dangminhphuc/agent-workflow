@@ -4,6 +4,8 @@
 
 ## Bước tiếp theo
 
+SP4c2: code xong Task 2–11 (D-115: đã rà cả nhánh bằng reviewer mới, sửa một lượt). Còn: Task 1 (CI Windows xanh; run `47850948578` chưa xong khi viết dòng này) và **người** thử repo thật có `origin` (`sync`, `comment`, một lần merge thật; ghi vào mục cuối `docs/plans/SP4c2-deploy-sync-comment-import.md`). Các lỗi nhỏ chưa sửa ở D-115. Xong thì SP4d (`operate`).
+
 SP4c1: code xong 11 task, đã rà cả nhánh bằng reviewer mới và sửa một lượt (D-111; suite 2202 đạt, 2 bỏ qua). Còn: **người** thử repo thật (mục cuối `docs/plans/SP4c1-verify.md`, sau lần thử SP4b1, SP4b2). CI Windows đỏ từ SP4b2 (test khai lệnh với đường dẫn Windows không đặt trong nháy), chưa sửa. Tiếp theo: SP4c2 (brainstorm).
 
 SP4b2: code xong 11 task (Task 11 chạy kịch bản đầu cuối trên `.pyz`; build hai lần cho cùng sha256). Đã rà cả nhánh bằng reviewer mới và sửa một lượt (D-106; suite 1978 đạt, e2e 33 đạt). Còn: **người** thử repo thật theo mục "Kết quả thử repo thật" cuối `docs/plans/SP4b2-implement.md` (Step 6, cùng lần thử SP4b1: D-103.1). Xong thì SP4c1.
