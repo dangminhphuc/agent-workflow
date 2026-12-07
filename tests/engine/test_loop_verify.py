@@ -169,12 +169,12 @@ def test_rejected_report_back_to_reviewer(at_verify: VerifyFlow) -> None:
     assert "quá nặng" in (at_verify.folder / "stdin.txt").read_text(encoding="utf-8")
 
 
-def test_merge_approved_then_deploy_is_sp4c2(at_verify: VerifyFlow) -> None:
+def test_merge_approved_then_deploy(at_verify: VerifyFlow) -> None:
     at_verify.next()
     accept(at_verify)
     approve_report(at_verify)
     code, out = at_verify.flow.run("next")
-    assert code == 1 and "deploy chưa làm, thuộc lát SP4c2" in out, out
+    assert code == 0 and "stage: deploy" in out and "delivery" in out, out
 
 
 def test_fix_at_verify_does_not_ask_the_worker_to_write(at_verify: VerifyFlow) -> None:
@@ -206,7 +206,7 @@ def test_round_two_approved_goes_to_deploy_and_stays(at_verify: VerifyFlow) -> N
     approve_report(at_verify)
     for _ in range(2):  # the approval does not lapse by itself
         code, out = at_verify.flow.run("next")
-        assert code == 1 and "deploy chưa làm" in out, out
+        assert code == 0 and "stage: deploy" in out, out
 
 
 def test_rejected_round_two_back_to_reviewer(at_verify: VerifyFlow) -> None:

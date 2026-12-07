@@ -45,7 +45,7 @@ def test_registry_matches_contract() -> None:
 
 
 def test_no_pending_in_implemented_stages() -> None:
-    assert IMPLEMENTED == ("plan", "require", "design", "breakdown", "implement", "verify")
+    assert IMPLEMENTED == ("plan", "require", "design", "breakdown", "implement", "verify", "deploy")
     for code in codes_checked_at(list(IMPLEMENTED)):
         if code in DEFERRED:
             continue
@@ -117,9 +117,9 @@ def test_require_before_the_work_item_is_confirmed(item: WorkDir) -> None:
 
 
 def test_a_later_stage_is_pending_with_its_slice(item: WorkDir) -> None:
-    blocking, _ = run("deploy", "pre", build(item, CONTRACT))
+    blocking, _ = run("operate", "pre", build(item, CONTRACT))
     pending = [f for f in blocking if isinstance({**REGISTRY, **HUMAN}[f.code], Pending)]
-    assert {f.message for f in pending} == {"chưa làm, thuộc lát %s" % SLICE["deploy"]}
+    assert {f.message for f in pending} == {"chưa làm, thuộc lát %s" % SLICE["operate"]}
     assert "INV-001" in codes(blocking)
 
 

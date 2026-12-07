@@ -588,6 +588,24 @@ def _verify_view(ctx: Context) -> List[str]:
     return out
 
 
+def _deploy_view(ctx: Context) -> List[str]:
+    """What the person sees at `deploy`: `Release`, the rollback, the comments, and a command for each."""
+    from aw import comments
+    from aw.checks import deploy as deploy_checks
+
+    doc = deploy_checks.delivery(ctx)
+    out = ["", "## Giao (`delivery.md`)"]
+    if doc is None:
+        return out + ["chưa có: agent soạn rồi `aw save delivery.md`"]
+    out += ["- Release: %s" % shown(doc.head.get("Release", "")), "", shown_text(deploy_checks.rollback_text(doc))]
+    out += ["", "lệnh: `aw set head Release \"no: <lý do>\"`, rồi `aw confirm rollback`"]
+    for item in comments.items(ctx):
+        out += ["", "## Góp ý PR `%s`" % item.id] + _part_text(ctx, "comments", item.id)
+        out.append("lệnh: `aw set %s Decision fix` (chỉ `code`, `requirement`), `reply`, hay `\"skip: <lý do>\"`" % item.id)
+    out += ["", "Merge do bạn làm bằng cách của bạn (git hay GitHub), rồi nhắn “tiếp”; agent và máy không merge."]
+    return out
+
+
 def human(ctx: Context, stage: str) -> str:
     """The package `aw show` prints for `stage` (spec SP3b §5.5): the questions to answer, the alerts,
     the artifacts to approve with what they point at, the judgements, and a command for each."""
@@ -596,6 +614,8 @@ def human(ctx: Context, stage: str) -> str:
         return "\n".join(out + _verify_view(ctx)) + "\n"
     if stage not in IMPLEMENTED:
         return "\n".join(out + ["", "stage `%s` chưa làm ở lát này" % stage]) + "\n"
+    if stage == "deploy":
+        return "\n".join(out + _deploy_view(ctx)) + "\n"
     if stage == "design":
         walking = _high_decisions(ctx)
         if walking is not None:

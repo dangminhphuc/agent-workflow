@@ -14,13 +14,13 @@ from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple, Union
 
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
-from aw.checks import breakdown, design, implement, plan, require, verify
+from aw.checks import breakdown, deploy, design, implement, plan, require, verify
 from aw.contract import Contract
 from aw.secrets import scan_secrets
 
 CheckFn = Callable[[Context], List[Finding]]
 PRE, POST = "pre", "post"
-IMPLEMENTED = ("plan", "require", "design", "breakdown", "implement", "verify")
+IMPLEMENTED = ("plan", "require", "design", "breakdown", "implement", "verify", "deploy")
 # the slice that implements each later stage
 SLICE: Dict[str, str] = {
     "design": "SP4b1",
@@ -139,12 +139,13 @@ REGISTRY: Dict[str, Entry] = {
         for n in ("04", "05", "13", "14", "18")
     },
     "CAP-verify-17": Check(("verify",), post=verify.verify_17),
+    "CAP-deploy-01": Check(("deploy",), pre=deploy.gate_problems),
+    "CAP-deploy-04": Check(("deploy",), post=deploy.deploy_04),
     # later stages
     **{
         code: Pending(SLICE[stage])
         for stage, codes in {
             "implement": (),
-            "deploy": ("01", "04"),
             "operate": ("01",),
         }.items()
         for code in ("CAP-%s-%s" % (stage, n) for n in codes)
@@ -181,6 +182,8 @@ HUMAN: Dict[str, Entry] = {
     "CAP-breakdown-05": Check(("breakdown",), post=breakdown.breakdown_05),
     "CAP-implement-10": Check(("implement",), post=implement.implement_10),
     "CAP-implement-13": Check(("implement",), post=implement.implement_13),
+    "CAP-deploy-02": Check(("deploy",), post=deploy.deploy_02),  # the person merges; the agent has no command that merges
+    "CAP-deploy-03": Check(("deploy",), post=deploy.deploy_03),
     **{
         "CAP-verify-%s" % n: Check(("verify",), post=getattr(verify, "verify_%s" % n))
         for n in ("06", "07", "08", "15", "16")
@@ -189,7 +192,6 @@ HUMAN: Dict[str, Entry] = {
         code: Pending(SLICE[stage])
         for stage, codes in {
             "implement": (),
-            "deploy": ("02", "03"),
             "operate": ("03",),
         }.items()
         for code in ("CAP-%s-%s" % (stage, n) for n in codes)

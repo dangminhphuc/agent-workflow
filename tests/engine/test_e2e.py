@@ -1117,7 +1117,8 @@ class Verifying(World):
         Git(self.tree).run("checkout", "--", rel)
 
     def assert_deploy_is_next(self) -> None:
-        self.refused(self.agent("next"), "deploy", "SP4c2")
+        found = self.ok("next", "--json")
+        assert '"stage": "deploy"' in found.text, found
 
     def merge_through(self) -> None:
         """The person's steps of a report that says `merge` and has nothing special."""

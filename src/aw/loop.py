@@ -18,9 +18,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, machine_runs, redo, review, reviewer, target, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, machine_runs, merged, records, redo, review, reviewer, target, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
+from aw.checks import deploy as deploy_checks
 from aw.checks import registry
 from aw.checks.breakdown import optional_skips, over, reason_digest
 from aw.checks.design import is_high
@@ -43,6 +44,7 @@ PRE, JUDGE, POST = "pre", "judge", "post"
 _PHASES = (PRE, JUDGE, POST)
 STAGE_IMPLEMENT = "implement"
 STAGE_VERIFY = "verify"
+STAGE_DEPLOY = "deploy"
 _TAMPERED = "review_tampered"  # state.other: the tree as a review command left it after changing it
 _REVIEW_LOOP = "review_loop"  # state.other: how many runs of the review command, and why the last report was refused
 _BY_MACHINE = ("CAP-verify-04", "CAP-verify-05", "CAP-verify-14")  # checked once the machine has run
@@ -746,6 +748,79 @@ def _verify_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     return None, ctx
 
 
+def _result_text(found: merged.Merge, by: str) -> str:
+    lines = [
+        "# Delivery result",
+        "",
+        "- Merged version: %s" % found.merged_version,
+        "- Merge commit: %s" % found.commit,
+        "- Merged by: %s" % by,
+        "- Detected: %s" % found.detected,
+        "- Commit author: %s <%s>" % found.author,
+    ]
+    if found.mismatch is not None:
+        lines.append("- Mismatch: %s" % found.mismatch)
+    return "\n".join(lines + ["- Released version: none", ""])
+
+
+def _people_step(stage: str, found: Sequence[deploy_checks.Hold]) -> Step:
+    items = [i for h in found if h.kind == "human" for i in h.items]
+    why = "; ".join(h.text for h in found if h.kind == "human")
+    return Step(stage, "human", items, "chờ người: %s. In gói bằng `aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”" % why)
+
+
+def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
+    """`deploy` without a release (spec SP4c2 §5.2): the person sets `Release` and confirms, the gate opens, the
+    person merges, the machine recognises the merge and writes its result on the records branch. None once it is there."""
+    stage = STAGE_DEPLOY
+    name = ctx.work.name
+    result = records.read(ctx.git, name, deploy_checks.RESULT_FILE)
+    if result is not None:
+        if "- Mismatch:" in result:
+            text = "phiên bản đã merge khác phiên bản đã rà; không quay lại `implement` vì thay đổi đã merge. Mở việc mới bằng `aw start` với nguồn trỏ về việc này"
+            return Step(stage, "human", [deploy_checks.RESULT_FILE], text), ctx
+        if run.act and not records.pushed(ctx.git, name, deploy_checks.RESULT_FILE):
+            said = records.write(ctx.git, name, {deploy_checks.RESULT_FILE: result}, "aw: kết quả merge của %s" % name)
+            if said is not None:
+                return Step(stage, "human", [said], "kết quả merge chưa đẩy được lên `%s`; xem lời trên rồi nhắn “tiếp”" % records.RECORDS_BRANCH), ctx
+        return None, ctx
+    reasons = work_reasons(ctx, stage)
+    if reasons:
+        return _work(run, ctx, stage, reasons), ctx
+    blocking = [f for f in registry.run(stage, registry.PRE, ctx)[0] if not f.code.startswith("CAP-deploy-")]
+    if blocking:
+        return _fix(run, ctx, stage, registry.PRE, blocking, []), ctx
+    _forget(run, ctx, stage, (registry.PRE,))
+    fetched = target.refresh(ctx, fetch=run.act)
+    found = deploy_checks.holds(ctx)
+    if found:
+        if found[0].kind == "human":
+            return _people_step(stage, found), ctx
+        return Step(stage, "work", list(found[0].items), found[0].text), ctx
+    number = review.approved(ctx)
+    entry = review.rounds(ctx).get(str(number)) if number is not None else None
+    if fetched.head is None or not isinstance(entry, dict):
+        why = fetched.error or "không đọc được lượt rà đã duyệt"
+        return Step(stage, "human", [why], "không nhận ra merge được; người xem lời trên"), ctx
+    base = ctx.base
+    merge = merged.find(ctx.git, fetched.head, base, str(entry.get("commit")), str(entry.get("change_version")), ctx.git.head("HEAD"))
+    if merge is None:
+        differing = merged.differing(ctx.git, fetched.head, base, str(entry.get("commit")))
+        notes = ["lần fetch cuối: %s" % (fetched.last_fetch or "chưa fetch lần nào")]
+        notes += ["file chưa khớp bản đã rà: %s" % ", ".join(differing[:10])] if differing else []
+        if fetched.error:
+            notes.append("fetch lỗi: %s" % fetched.error)
+        text = "mọi điều kiện đã đạt: người merge bằng cách của bạn (git hay GitHub), đẩy lên `%s`, rồi nhắn “tiếp”. %s" % (target.name(ctx), "; ".join(notes))
+        return Step(stage, "human", ["merge"], text), ctx
+    confirmed = deploy_checks.confirmed(ctx)
+    if not run.act or confirmed is None:
+        return Step(stage, "work", [], "chờ máy ghi kết quả merge: agent gọi `aw next`"), ctx
+    said = records.write(ctx.git, name, {deploy_checks.RESULT_FILE: _result_text(merge, deploy_checks.person(confirmed))}, "aw: kết quả merge của %s" % name)
+    if said is not None:
+        return Step(stage, "human", [said], "đã thấy merge nhưng chưa ghi được lên `%s`; xem lời trên rồi nhắn “tiếp”" % records.RECORDS_BRANCH), ctx
+    return _deploy_gate(run, run.factory())
+
+
 def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context]:
     """The step of `stage`, or None when it is done."""
     loaded = ctx.declaration
@@ -765,6 +840,9 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
 
     if stage == STAGE_VERIFY:
         return _verify_gate(run, ctx)
+
+    if stage == STAGE_DEPLOY:
+        return _deploy_gate(run, ctx)
 
     if stage == STAGE_IMPLEMENT:
         gated = _implement_gate(run, ctx)

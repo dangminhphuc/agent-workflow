@@ -172,6 +172,9 @@ def _next(console: Console, git: Git, as_json: bool) -> int:
     try:
         step = loop.next_step(commands.factory(item))
     except loop.NotImplementedStage as e:
+        if e.stage == "operate":  # `deploy` is done: the work is merged
+            console.write("việc đã xong tới `deploy` (merge đã ghi); `operate` thuộc lát %s" % e.slice)
+            return 0
         print("aw: %s" % e, file=sys.stderr)
         return 1
     ctx = commands.build(item)

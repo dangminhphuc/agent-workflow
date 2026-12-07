@@ -465,6 +465,8 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
     """`aw confirm <đích>`: the person agrees to one part apart from the whole (spec SP3a §5.7)."""
     require_human(console)
     approvals.identity(work.git)
+    if target == "rollback":
+        return _confirm_rollback(console, work)
     if _DECISION.fullmatch(target):
         return _confirm_decision(console, work, target)
     if _TASK.fullmatch(target):
@@ -474,9 +476,43 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
     if depcmd.DEP.fullmatch(target):
         return depcmd.confirm(console, work, target)
     raise Refused(
-        "xác nhận được: `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); `dep:<tên>` (phụ thuộc mới không có quyết định); lời khai bị đụng thuộc lát SP4c1; "
+        "xác nhận được: `rollback` (`Release` và `## Rollback` của `delivery.md`), `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); `dep:<tên>` (phụ thuộc mới không có quyết định); lời khai bị đụng thuộc lát SP4c1; "
         "`%s` không phải đích hợp lệ" % shown(target)
     )
+
+
+def _confirm_rollback(console: Console, work: WorkDir) -> str:
+    """The person agrees to `Release` and `## Rollback` of `delivery.md` as they are, before they merge (CAP-deploy-03)."""
+    from aw.checks import deploy as deploy_checks
+
+    ctx = _build(work)
+    if "approvals" in ctx.problems:
+        raise Refused(ctx.problems["approvals"])
+    doc = deploy_checks.delivery(ctx)
+    if doc is None:
+        raise Refused("chưa có `delivery.md`; agent soạn rồi `aw save delivery.md`")
+    word = deploy_checks.release_word(doc)
+    if word == "none":
+        raise Refused("chưa đặt `Release`: `aw set head Release \"no: <lý do>\"`")
+    if word == "yes":
+        raise Refused("`Release: yes` chưa làm, thuộc SP6; đặt `Release` là `no: <lý do>` trước")
+    if deploy_checks.unwritten(deploy_checks.rollback_text(doc)):
+        raise Refused("`## Rollback` của `delivery.md` chưa viết; agent viết rồi `aw save delivery.md`")
+    if deploy_checks.confirmed(ctx) is not None:
+        return "`Release` và `## Rollback` đã được xác nhận đúng như bây giờ; không có gì để xác nhận"
+    console.write("\n".join(["--- `delivery.md`", "- Release: %s" % shown(doc.head.get("Release", "")), "", packages.shown_text(deploy_checks.rollback_text(doc))]))
+    console.write("\nXác nhận “không phát hành” và `## Rollback` này, trước khi bạn merge")
+    wanted = deploy_checks.rollback_digest(ctx)
+    by = approvals.confirm(console, ctx.git)
+    fresh = _build(work)
+    if deploy_checks.rollback_digest(fresh) != wanted or wanted is None:
+        raise Refused("delivery.md đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh")
+    found = approvals.record(
+        "confirm", deploy_checks.ROLLBACK_TARGET, wanted, by,
+        after=approvals.newest_at(fresh.records, deploy_checks.ROLLBACK_TARGET),
+    )
+    _refuse_unless(save_record(work, found, "aw: người xác nhận không phát hành và đường lui"), "không ghi được dấu")
+    return "đã xác nhận; người merge bằng cách của bạn rồi gọi `aw next`"
 
 
 def _confirm_task(console: Console, work: WorkDir, task: str) -> str:
