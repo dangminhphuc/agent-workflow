@@ -52,7 +52,13 @@ HUMAN_FIELDS: Dict[Tuple[str, str], str] = {
     ("Durable", "REQ"): "requirements",
     ("Durable", "DEC"): "design",
     ("Resolution", "ALERT"): "requirements",
+    ("Release", HEAD): "delivery",
+    ("Decision", "CMT"): "comments",
 }
+# artifacts whose † fields are set without the stage's checks passing first: the gate of `deploy`
+# needs the very field being set, and a comment belongs to no stage
+_NO_STAGE_CHECK = ("delivery", "comments")
+_WITH_REASON = {"Release": "no", "Decision": "skip"}
 _QUESTION = re.compile(r"Q-[1-9][0-9]{0,8}")
 _ITEM = re.compile(r"([A-Z]+)-[1-9][0-9]{0,8}")
 _DECISION = re.compile(r"DEC-[1-9][0-9]{0,8}")
@@ -732,12 +738,19 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     spec = ARTIFACT_FILES[rel]
     field = _field_spec(spec, owner, name)
     allowed = list(field.values or ()) + ([field.default] if field.default and field.default not in (field.values or ()) else [])
-    if value not in allowed:
-        raise Refused("`%s` nhận: %s" % (name, ", ".join("`%s`" % v for v in allowed)))
+    word = _WITH_REASON.get(name)
+    if word is not None and value.split(":", 1)[0].strip() == word:
+        reason = value.split(":", 1)[1].strip() if ":" in value else ""
+        if not reason:
+            raise Refused("`%s: <lý do>`: thiếu lý do" % word)
+        value = "%s: %s" % (word, _typed(reason, "lý do"))
+    elif value not in allowed:
+        shown_values = [("%s: <lý do>" % v if v == word else v) for v in allowed]
+        raise Refused("`%s` nhận: %s" % (name, ", ".join("`%s`" % v for v in shown_values)))
     ctx = _build(work)
     if "approvals" in ctx.problems:
         raise Refused(ctx.problems["approvals"])
-    problems = loop.not_ready(ctx, loop.stage_of(ctx, artifact) or "")
+    problems = [] if artifact in _NO_STAGE_CHECK else loop.not_ready(ctx, loop.stage_of(ctx, artifact) or "")
     if problems:
         raise Refused(
             "`%s` chưa đạt kiểm của máy hay bước chấm nên chưa trình được:\n%s"
@@ -747,6 +760,9 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     doc = snapshot[1]
     if owner != HEAD and doc.item(owner) is None:
         raise Refused("không có `%s` trong %s" % (owner, rel))
+    proposed = doc.item(owner).fields.get("Proposed", "") if name == "Decision" and owner != HEAD else ""  # type: ignore[union-attr]
+    if name == "Decision" and value == "fix" and proposed not in ("code", "requirement"):
+        raise Refused("`fix` chỉ cho góp ý `code` hay `requirement`; góp ý `question` thì `reply`, hay `skip: <lý do>`")
     old = doc.head.get(name) if owner == HEAD else doc.item(owner).fields.get(name)  # type: ignore[union-attr]
     console.write("\n".join(packages._part_text(ctx, artifact, owner)))
     console.write("Đặt `%s` của `%s`: %s → %s" % (name, owner, shown(old or ""), value))

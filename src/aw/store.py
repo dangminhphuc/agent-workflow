@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, 
 
 from aw import approvals, decisions
 from aw.console import Refused
-from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REVIEW, SOURCE, WORK_ITEM, review_number, source_path, spec_for
+from aw.formats import ARTIFACT_FILES, COMMENTS, DESIGN, OPEN_QUESTIONS, REVIEW, SOURCE, WORK_ITEM, review_number, source_path, spec_for
 from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
 from aw.formats.review import MACHINE, MACHINE_TABLES
 from aw.formats.schema import FieldSpec, FileSpec
@@ -396,6 +396,19 @@ def _check_machine(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]
     return problems
 
 
+def _comments_kept(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]:
+    """In `comments.md` the agent adds and removes no `CMT-n` and leaves the verbatim text as the engine wrote it."""
+    if doc.spec is not COMMENTS:
+        return []
+    now = {i.id: i.body for i in doc.items}
+    before = {i.id: i.body for i in previous.items} if previous is not None else {}
+    return [
+        Problem(rel, 1, "`%s` chỉ máy ghi: nguyên văn góp ý phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa mục" % id)
+        for id in sorted(set(now) | set(before))
+        if now.get(id) != before.get(id)
+    ]
+
+
 def _level_word(value: str) -> str:
     return re.split(r"[\s,;:]", value.strip(), maxsplit=1)[0]
 
@@ -733,6 +746,7 @@ def save_files(
             found = found + _check_machine(doc, saved_doc, rel) + _kept_blocking(doc, saved_doc, rel)
             if not engine:
                 found += _review_machine(doc, saved_doc, rel) + _review_kept(work, doc, rel)
+                found += _comments_kept(doc, saved_doc, rel)
         problems += found
         if high_records is not None and spec is DESIGN and not found:
             problems += _check_high(doc, high_records, rel)
