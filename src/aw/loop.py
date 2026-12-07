@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, machine_runs, redo, review, reviewer, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, machine_runs, redo, review, reviewer, target, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import registry
@@ -690,6 +690,10 @@ def _verify_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     if review.needed(ctx):
         if not run.act:
             return Step(stage, "work", [], "chờ mở lượt rà: agent gọi `aw next`"), ctx
+        fetched = target.refresh(ctx)  # D-080: rà xong rồi mới phải kéo nhánh đích về là rà hai lần
+        if target.behind(ctx, fetched):
+            text = "nhánh đích `%s` đã đi tiếp: chạy `aw sync` rồi `aw next`, chưa mở lượt rà" % target.name(ctx)
+            return Step(stage, "work", [], text), ctx
         try:
             review.open_round(ctx)
         except Refused as e:
