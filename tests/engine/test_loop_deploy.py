@@ -168,3 +168,31 @@ def test_agent_never_told_to_merge(at_deploy: Deploy) -> None:
         if step.kind in ("work", "fix"):
             assert "git merge" not in step.text and "git push" not in step.text, step
     assert json.loads(at_deploy.next()[1].strip().splitlines()[-1])["step"] == "human"
+
+
+def _finished(d: Deploy) -> None:
+    code, out = d.next()
+    assert code == 0 and "SP4d" in out, out
+    assert records.pushed(d.repo, NAME, "delivery-result.md")
+
+
+def test_squash_merge_finishes_work(at_deploy: Deploy) -> None:
+    at_deploy.to_gate()
+    at_deploy.repo.run("merge", "--squash", "aw/" + NAME)
+    at_deploy.repo.run("-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "squash")
+    assert at_deploy.repo.push("refs/heads/main", "refs/heads/main") is None
+    _finished(at_deploy)
+
+
+def test_merge_commit_finishes_work(at_deploy: Deploy) -> None:
+    at_deploy.to_gate()
+    at_deploy.repo.run("-c", "user.name=T", "-c", "user.email=t@example.invalid", "merge", "--no-ff", "-q", "-m", "merge", "aw/" + NAME)
+    assert at_deploy.repo.push("refs/heads/main", "refs/heads/main") is None
+    _finished(at_deploy)
+
+
+def test_target_moved_after_the_merge_still_finishes(at_deploy: Deploy) -> None:
+    at_deploy.to_gate()
+    at_deploy.merge_ff()
+    at_deploy.advance_target()
+    _finished(at_deploy)

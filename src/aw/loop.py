@@ -793,19 +793,22 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     _forget(run, ctx, stage, (registry.PRE,))
     fetched = target.refresh(ctx, fetch=run.act)
     found = deploy_checks.holds(ctx)
+    number = review.approved(ctx)
+    entry = review.rounds(ctx).get(str(number)) if number is not None else None
+    merge = None
+    if fetched.head is not None and isinstance(entry, dict):
+        merge = merged.find(ctx.git, fetched.head, ctx.base, str(entry.get("commit")), str(entry.get("change_version")), ctx.git.head("HEAD"))
+    if merge is not None:  # the target moved because of the merge (or after it): that is not a reason to sync
+        found = [h for h in found if h.items != ["aw sync"]]
     if found:
         if found[0].kind == "human":
             return _people_step(stage, found), ctx
         return Step(stage, "work", list(found[0].items), found[0].text), ctx
-    number = review.approved(ctx)
-    entry = review.rounds(ctx).get(str(number)) if number is not None else None
     if fetched.head is None or not isinstance(entry, dict):
         why = fetched.error or "không đọc được lượt rà đã duyệt"
         return Step(stage, "human", [why], "không nhận ra merge được; người xem lời trên"), ctx
-    base = ctx.base
-    merge = merged.find(ctx.git, fetched.head, base, str(entry.get("commit")), str(entry.get("change_version")), ctx.git.head("HEAD"))
     if merge is None:
-        differing = merged.differing(ctx.git, fetched.head, base, str(entry.get("commit")))
+        differing = merged.differing(ctx.git, fetched.head, ctx.base, str(entry.get("commit")))
         notes = ["lần fetch cuối: %s" % (fetched.last_fetch or "chưa fetch lần nào")]
         notes += ["file chưa khớp bản đã rà: %s" % ", ".join(differing[:10])] if differing else []
         if fetched.error:

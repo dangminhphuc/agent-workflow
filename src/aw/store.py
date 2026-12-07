@@ -402,11 +402,17 @@ def _comments_kept(doc: Doc, previous: Optional[Doc], rel: str) -> List[Problem]
         return []
     now = {i.id: i.body for i in doc.items}
     before = {i.id: i.body for i in previous.items} if previous is not None else {}
-    return [
+    out = [
         Problem(rel, 1, "`%s` chỉ máy ghi: nguyên văn góp ý phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa mục" % id)
         for id in sorted(set(now) | set(before))
         if now.get(id) != before.get(id)
     ]
+    if previous is not None:  # once the person decided, the kind they decided on stays
+        for item in doc.items:
+            old = previous.item(item.id)
+            if old is not None and old.fields.get("Decision", "none") != "none" and old.fields.get("Proposed") != item.fields.get("Proposed"):
+                out.append(Problem(rel, 1, "`%s` người đã quyết nên `Proposed` giữ như cũ" % item.id))
+    return out
 
 
 def _level_word(value: str) -> str:
@@ -1074,5 +1080,7 @@ def save_import(work: WorkDir, artifact: str, text: str, message: str) -> SaveRe
     rel = "imports/%s.md" % artifact
     if work.read(rel) is not None:
         return SaveResult(False, [Problem(rel, 0, "đã có; không ghi đè")], [])
-    commit, error = _write_and_commit(work, {rel: text}, message)
-    return SaveResult(error is None, [Problem(rel, 0, error)] if error else [], [], commit)
+    state, problems = _load_state(work)
+    if state is None:
+        return SaveResult(False, problems, [])
+    return _save(work, state, {rel: text}, {}, message, None, [])  # recorded in `state.files`: not "tampered"

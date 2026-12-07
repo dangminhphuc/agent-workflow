@@ -101,3 +101,11 @@ def test_start_from_missing_branch_refused(repo: Git) -> None:
     with pytest.raises(Refused, match="--from"):
         work.start(repo, NAME, "main", "không-có")
     assert repo.branches("aw/*") == []
+
+
+def test_import_is_not_tampering(repo: Git, tmp_path: Path) -> None:
+    from aw.store import tampered
+
+    item = started(repo)
+    importing.add(FakeConsole([]), item, "requirements", put(tmp_path))
+    assert tampered(item) == []

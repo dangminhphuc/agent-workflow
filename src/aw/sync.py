@@ -66,6 +66,10 @@ def start(work: WorkDir) -> str:
     if found.head is None or ref is None:
         raise Refused("không thấy nhánh đích")
     if not target.behind(ctx, found):
+        recorded = ctx.state.other.get("sync", {}).get("target_head") if isinstance(ctx.state.other.get("sync"), dict) else None
+        tip = git.head("HEAD") or ""
+        if recorded != found.head and found.head in git.parents(tip)[1:]:  # the merge was made, its record was not
+            return _finish(work, found.head, " (hoàn tất lần sync trước bị dừng giữa chừng)")
         return "nhánh việc đã chứa đầu nhánh đích `%s`; không cần sync" % target.name(ctx)
     conflicts = git.merge(ref)
     if not conflicts:

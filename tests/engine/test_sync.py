@@ -142,3 +142,16 @@ def test_files_from_target_are_not_agent_edits(synced: VerifyFlow) -> None:
     git = synced.flow.git
     assert "mới.txt" in [p for _, p in git.changed(old_base, "HEAD")]
     assert "mới.txt" not in [p for _, p in git.changed(new, "HEAD")]
+
+
+def test_sync_killed_between_merge_and_state_is_finished_by_the_next_sync(synced: VerifyFlow, monkeypatch: pytest.MonkeyPatch) -> None:
+    new = move_target(synced, {"mới.txt": b"x\n"})
+    real = sync.save_state  # type: ignore[attr-defined]
+    monkeypatch.setattr(sync, "save_state", lambda *a, **k: (_ for _ in ()).throw(Refused("chết giữa chừng")))
+    with pytest.raises(Refused):
+        sync.start(synced.flow.work)
+    monkeypatch.setattr(sync, "save_state", real)
+    said = sync.start(synced.flow.work)
+    state = ctx(synced).state
+    assert "hoàn tất" in said and state.proposed_base == new and state.other["sync"]["target_head"] == new
+    assert [(r.stage, r.because) for r in state.reopen] == [("plan", "SYNC")]

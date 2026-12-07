@@ -144,3 +144,13 @@ def test_skip_with_reason_decides(at_verify: Work, tmp_path: Path) -> None:
     fill(at_verify, "CMT-1", Proposed="code")
     commands.set_field(yes(), at_verify.work, "CMT-1", "Decision", "skip: không đáng")
     assert comments.blocking(at_verify.ctx()) == [] and at_verify.ctx().state.reopen == []
+
+
+
+def test_agent_cannot_reclassify_after_the_person_decided(at_verify: Work, tmp_path: Path) -> None:
+    comments.add(FakeConsole([]), at_verify.work, put(tmp_path, "sửa chỗ này"))
+    fill(at_verify, "CMT-1", Proposed="code")
+    commands.set_field(yes(), at_verify.work, "CMT-1", "Decision", "reply")
+    text = saved(at_verify).replace("- Proposed: code", "- Proposed: question", 1)
+    result = agent_save(at_verify, text)
+    assert not result.ok and "Proposed" in " ".join(result.messages())
