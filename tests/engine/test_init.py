@@ -143,3 +143,23 @@ def test_engine_line_from_pyz(pyz: Path, repo: Git) -> None:  # noqa: F811
     assert out.returncode == 0, out.stderr
     expected = "- Engine: %s sha256:%s" % (aw.__version__, hashlib.sha256(pyz.read_bytes()).hexdigest())
     assert expected in read(repo)
+
+
+def test_init_hints_at_the_commands_a_repo_still_has_to_declare(repo: Git) -> None:
+    put(repo, "Dockerfile", "FROM scratch\n")
+    put(repo, "infra/main.tf", "x\n")
+    put(repo, "package.json", "{}\n")
+    out = "\n".join(init.run(repo))
+    assert "container" in out and "iac" in out and "`list`" in out and "docs/samples/security-scans.md" in out
+    assert "aw deplist" not in out  # that lister reads Python projects only
+
+
+def test_init_names_the_python_lister_for_a_python_repo(repo: Git) -> None:
+    put(repo, "pyproject.toml", "[project]\n")
+    assert "aw deplist" in "\n".join(init.run(repo))
+
+
+def test_init_has_no_hint_for_what_the_repo_does_not_have(repo: Git) -> None:
+    out = "\n".join(init.run(repo))
+    assert "container" not in out and "iac" not in out and "`list`" not in out
+    assert "Security scans" in out  # the one line that says where sast, sca and the reputation are declared

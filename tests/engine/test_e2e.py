@@ -895,7 +895,7 @@ def test_e2e_sast_not_disabled_blocks(world_scans_on: World) -> None:
     world.draft("change.md", change_md())
     world.ok("save", "change.md")
     step = world.next()
-    assert step["step"] == "fix" and any("sast" in i and "SP4d" in i for i in step["items"]), step
+    assert step["step"] == "fix" and any("sast" in i and "chưa khai lệnh" in i for i in step["items"]), step
     exc = world.ok("exception", "add", "group:sast", "chưa có bộ quét")
     assert "EXC-1" in exc.out
     assert world.next()["step"] == "fix"  # sca and the dependency check block too
@@ -1529,3 +1529,82 @@ def test_e2e_deploy_3_sync_clean_and_conflict(verifying: Callable[..., Verifying
     world.refused(world.agent("sync", "--continue"), "xung đột")
     world.ok("sync", "--abort")
     assert world.ok("next").out
+
+
+# --- the groups and the reputation check with tools of the repo, two ecosystems (SP4d1) -------------------------
+
+FAKE_SCAN = """\
+import json, pathlib
+found = []
+for n, line in enumerate(pathlib.Path("src/app/lock.py").read_text().splitlines(), 1):
+    if "danger()" in line:
+        found.append({"ruleId": "R1", "level": "error", "message": {"text": "gọi nguy hiểm"}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": "src/app/lock.py"}, "region": {"startLine": n}}}]})
+doc = {"runs": [{"tool": {"driver": {"name": "fake-scan", "version": "1"}}, "results": found}]}
+pathlib.Path("out-sast.sarif").write_text(json.dumps(doc))
+raise SystemExit(1 if found else 0)
+"""
+FAKE_LIST = """\
+import json, pathlib, sys
+rows = []
+manifest = pathlib.Path("src/app/manifest.txt")
+for line in (manifest.read_text().splitlines() if manifest.exists() else []):
+    name, version = line.split()
+    rows.append({"ecosystem": sys.argv[1], "name": name, "version": version, "direct": True, "pinned": True})
+pathlib.Path("list.json").write_text(json.dumps({"format": "aw-deps/1", "dependencies": rows}))
+"""
+FAKE_CHECK = """\
+import datetime, json, pathlib, sys
+request = json.loads(pathlib.Path(sys.argv[1]).read_text())
+today = datetime.date.today().isoformat()
+results = [{"ecosystem": p["ecosystem"], "name": p["name"], "version": p["version"], "exists": True, "package_first_published": today, "version_published": "2020-01-01", "malicious": False} for p in request["packages"]]
+pathlib.Path("check-out.json").write_text(json.dumps({"format": "aw-reputation/1", "results": results}))
+"""
+
+
+def tool_scans(tools: Path, ecosystem: str) -> str:
+    for name, text in (("scan.py", FAKE_SCAN), ("lister.py", FAKE_LIST), ("check.py", FAKE_CHECK)):
+        (tools / name).write_text(text, encoding="utf-8")
+    run = lambda name, *more: " ".join([PY, shlex.quote(str(tools / name)), *more])  # noqa: E731
+    return (
+        "- Dependency reputation: on\n\n### Disabled groups\n| Group | Reason |\n|---|---|\n| sca | không dùng |\n| iac | không có |\n"
+        "| container | không có |\n\n### Added groups\nnone\n\n### Group commands\n| Group | Command | Report |\n|---|---|---|\n"
+        "| sast | `%s` | `out-sast.sarif` |\n\n### Dependency commands\n| Role | Command | Report |\n|---|---|---|\n"
+        "| list | `%s` | `list.json` |\n| check | `%s *` | `check-out.json` |" % (run("scan.py"), run("lister.py", ecosystem), run("check.py"))
+    )
+
+
+@pytest.mark.parametrize("ecosystem", ["npm", "cargo"])
+def test_e2e_scan_and_reputation_with_the_tools_of_the_repo(pyz: Path, repo_template: Path, tmp_path: Path, ecosystem: str) -> None:
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    place = tmp_path / "place"
+    place.mkdir()
+    world = World(pyz, repo_template, place, scans_off=False, sections={"Security_scans": tool_scans(tools, ecosystem)})
+    world.approve_declaration()
+    world.start()
+    world.to_implement(PLAN)
+    world.draft("change.md", change_md(deps="| fresh | 1.0 | cần cho việc này |"))
+    world.ok("save", "change.md")
+    world.ok("task", "start")
+    world.write("src/app/lock.py", "danger()\n")
+    world.write("src/app/manifest.txt", "fresh 1.0\n")
+    assert world.agent("task", "done").code == 0
+    step = world.next()
+    text = " ".join(step["items"])
+    assert step["step"] == "fix" and "sast:src/app/lock.py#L1:R1" in text, step
+    assert "dep:%s:fresh@1.0:age" % ecosystem in text, step
+    # the finding goes by fixing the code; the young package by the exception a person confirms
+    world.ok("task", "start", "TSK-1")
+    world.write("src/app/lock.py", "ok()\n")
+    assert world.agent("task", "done").code == 0
+    step = world.next()
+    text = " ".join(step["items"])
+    assert "sast:" not in text and "dep:%s:fresh@1.0:age" % ecosystem in text, step
+    world.ok("exception", "add", "dep:%s:fresh@1.0:age" % ecosystem, "gói do đội mình xuất bản hôm nay")
+    world.ok("exception", "add", "dep:%s:fresh@1.0:fresh" % ecosystem, "gói do đội mình xuất bản hôm nay") if "dep:%s:fresh@1.0:fresh" % ecosystem in text else None
+    step = world.next()
+    assert step["step"] == "human", step
+    for item in step["items"]:
+        if item.startswith("aw confirm"):
+            world.okp(*item.split()[1:], answers=["yes"])
+    world.assert_verify_is_next()

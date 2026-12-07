@@ -11,7 +11,6 @@ from aw import sarif, scan
 from aw.checks import Context
 from aw.declaration import Command
 from aw.git import Git
-from aw.machine_runs import run_command
 from aw.text import digest
 
 RUN = "run"
@@ -43,6 +42,8 @@ def _hit(root: Path, group: str, result: sarif.Result) -> scan.Hit:
 def run_group(ctx: Context, git: Git, group: str, command: Command, patterns: Sequence[str]) -> GroupRun:
     """Run `command` at the tree of `git`; a scanner exits 0 or 1. `failed` when it cannot count: it did not run,
     wrote no report or one that is not SARIF, or changed the tree."""
+    from aw.machine_runs import run_command  # not at the top: `machine_runs` imports `evidence`, which imports this
+
     made = digest(command.argv_text)
     ran, why = run_command(ctx, git, command, ok_codes=(0, 1))
     if why is not None:

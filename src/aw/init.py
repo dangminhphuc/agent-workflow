@@ -6,10 +6,12 @@ keeps the declaration from being approved. An existing file is never written ove
 
 from __future__ import annotations
 
+import fnmatch
 import hashlib
+import os
 import zipimport
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 import aw
 from aw.console import Refused
@@ -52,6 +54,43 @@ def engine_line(archive: Optional[Path] = None) -> str:
             return TODO
         archive = Path(loader.archive)
     return "%s sha256:%s" % (aw.__version__, hashlib.sha256(archive.read_bytes()).hexdigest())
+
+
+_MANIFESTS = ("package.json", "Cargo.toml", "go.mod", "pom.xml", "build.gradle*", "Gemfile", "composer.json", "*.csproj", "pyproject.toml", "requirements*.txt")
+_IAC = ("*.tf", "*.bicep", "docker-compose*.y*ml")
+_SKIP = (".git", "node_modules", ".venv", "venv", "target", "vendor", "__pycache__")
+_SAMPLES = "docs/samples/security-scans.md"
+
+
+def _names(root: Path) -> List[str]:
+    """The file names under `root` (hidden and vendored folders left out; at most 5000)."""
+    out: List[str] = []
+    for _, folders, files in os.walk(root):
+        folders[:] = [f for f in folders if f not in _SKIP and not f.startswith(".")]
+        out += files
+        if len(out) > 5000:
+            break
+    return out
+
+
+def hints(root: Path) -> List[str]:
+    """What the repo seems to have that needs a command in `## Security scans` of the declaration. Said to the person,
+    not written into the file: the engine runs no tool of its own (SP4d1); the commands are theirs."""
+    names = _names(root)
+
+    def has(patterns: Sequence[str]) -> bool:
+        return any(fnmatch.fnmatch(n, p) for n in names for p in patterns)
+
+    out = ["quét bảo mật: khai lệnh cho `sast`, `sca` ở `## Security scans` (`### Group commands`); mẫu ở %s" % _SAMPLES]
+    if has(("Dockerfile*",)):
+        out.append("có Dockerfile: khai lệnh cho nhóm `container` ở `### Group commands`")
+    if has(_IAC):
+        out.append("có mã hạ tầng: khai lệnh cho nhóm `iac` ở `### Group commands`")
+    if has(_MANIFESTS):
+        out.append("có file khai phụ thuộc: khai lệnh `list` và `check` ở `### Dependency commands` (hay tắt `Dependency reputation` kèm lý do)")
+    if has(("pyproject.toml", "requirements*.txt")):
+        out.append("dự án Python: `aw deplist <file>` liệt kê phụ thuộc trực tiếp, dùng làm lệnh `list`")
+    return out
 
 
 def draft(root: Path) -> str:
@@ -120,6 +159,7 @@ def run(git: Git) -> List[str]:
     return [
         "%s (nhánh `%s`)" % (done, BRANCH),
         "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
+        *hints(git.root),
         "kiểm: `aw declaration check` (thêm `--run` để chạy thử lệnh test, e2e)",
         "người duyệt: `aw approve declaration` trong terminal của mình",
         "đẩy nhánh `%s`, mở PR, merge" % BRANCH,
