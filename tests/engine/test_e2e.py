@@ -1488,3 +1488,44 @@ def test_e2e_deploy_6_start_from(verifying: Callable[..., Verifying], tmp_path: 
     found = world.person("start", "2026-12-01-tiep-viec", "--target", "main", "--from", "việc-dở", cwd=world.repo)
     assert found.code == 0 and fork in found.text, found
     world.refused(world.person("start", "2026-12-02-khong-co", "--target", "main", "--from", "không-có", cwd=world.repo), "--from")
+
+
+def _identity(git: Git, *args: str) -> None:
+    git.run("-c", "user.name=T", "-c", "user.email=t@example.invalid", *args)
+
+
+def test_e2e_deploy_2_squash_then_the_same_file_goes_on(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    world = verifying()
+    bare = at_deploy(world, tmp_path)
+    confirm_delivery(world)
+    _identity(world.git, "merge", "--squash", "aw/" + NAME)
+    _identity(world.git, "commit", "-q", "-m", "squash")
+    lock = world.repo / "src" / "app" / "lock.py"
+    lock.write_text(lock.read_text(encoding="utf-8") + "# ai đó sửa tiếp\n", encoding="utf-8")
+    world.git.commit(["src/app/lock.py"], "sửa tiếp cùng file")
+    assert world.git.push("refs/heads/main", "refs/heads/main") is None
+    found = world.ok("next")
+    assert "SP4d" in found.out, found
+    assert "delivery-result.md" in Git(bare).run("ls-tree", "-r", "--name-only", "aw-records")
+
+
+def test_e2e_deploy_3_sync_clean_and_conflict(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    from .test_git import commit_files, with_origin
+
+    world = verifying()
+    world.at_verify()
+    with_origin(world.git, tmp_path)
+    commit_files(world.git, {"mới.txt": b"x\n"}, "nhánh đích đi tiếp")
+    assert world.git.push("refs/heads/main", "refs/heads/main") is None
+    assert "plan" in world.ok("sync").out
+    assert world.next()["stage"] == "plan"
+    # a conflict: the target writes the file the work wrote
+    commit_files(world.git, {"src/app/lock.py": b"khac = 1\n"}, "đích sửa cùng file")
+    assert world.git.push("refs/heads/main", "refs/heads/main") is None
+    world.git.run("checkout", "-q", "main")
+    found = world.ok("sync")
+    assert "src/app/lock.py" in found.out and "--continue" in found.out, found
+    world.refused(world.agent("next"), "aw sync --continue")
+    world.refused(world.agent("sync", "--continue"), "xung đột")
+    world.ok("sync", "--abort")
+    assert world.ok("next").out
