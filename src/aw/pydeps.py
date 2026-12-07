@@ -156,6 +156,7 @@ def direct(read: Callable[[str], Optional[str]], files: Sequence[str]) -> Tuple[
     return found, bad
 
 
+_UNREAD = re.compile(r": không đọc được `(.+)`$")
 _SKIPPED = (".git", "node_modules", ".venv", "venv", "__pycache__", ".tox", ".aw")
 
 
@@ -176,8 +177,12 @@ def listing(root: Path) -> Tuple[bytes, List[str]]:
             return None
 
     found_deps, bad = direct(read, [f for f in files if is_declaration(f)])
+    # a requirement that is no registry package (an url, a path) is listed as it is written: it is a dependency like
+    # another to the checks, new only when the change adds it; other trouble (a file, a dynamic list) stays an error
+    spelled = [m.group(1) for m in (_UNREAD.search(b) for b in bad) if m is not None]
     rows = [
         {"ecosystem": "pypi", "name": name, "version": version, "direct": True, "pinned": False}
         for name, version in sorted(found_deps.items())
-    ]
-    return json.dumps({"format": "aw-deps/1", "dependencies": rows}, ensure_ascii=False).encode("utf-8"), bad
+    ] + [{"ecosystem": "pypi", "name": text, "version": "", "direct": True, "pinned": False} for text in sorted(set(spelled))]
+    errors = [b for b in bad if _UNREAD.search(b) is None]
+    return json.dumps({"format": "aw-deps/1", "dependencies": rows}, ensure_ascii=False).encode("utf-8"), errors

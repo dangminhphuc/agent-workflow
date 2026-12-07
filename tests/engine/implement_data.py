@@ -58,7 +58,8 @@ COMMANDS = "\n".join(
 
 
 def declared(**sections: str) -> Loaded:
-    """The declaration of such a repo: its test command runs the script."""
+    """The declaration of such a repo: its test command runs the script, and a command lists its Python dependencies."""
+    sections.setdefault("Security_scans", SCANS_ON)
     return loaded_declaration(Commands=COMMANDS, **sections)
 
 

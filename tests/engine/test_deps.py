@@ -126,7 +126,7 @@ def test_listing_runs_the_command_at_a_commit(repo: Git, tmp_path: Path) -> None
 
 
 def test_listing_without_a_command_says_so(repo: Git, tmp_path: Path) -> None:
-    ctx = implement_context(repo, commit_tests(repo, {"t::a": "passed"}))
+    ctx = implement_context(repo, commit_tests(repo, {"t::a": "passed"}), loaded=declared(Security_scans="default"))
     found, why = deps.listing_at(ctx, head(repo))
     assert found is None and "list" in why
 
@@ -154,7 +154,7 @@ def test_the_same_name_in_two_ecosystems_is_reported_not_guessed(repo: Git, tmp_
 
 
 def test_no_list_command_blocks_while_reputation_is_on(repo: Git, tmp_path: Path) -> None:
-    ctx = implement_context(repo, commit_tests(repo, {"t::a": "passed"}))
+    ctx = implement_context(repo, commit_tests(repo, {"t::a": "passed"}), loaded=declared(Security_scans="default"))
     commit_tests(repo, {"t::a": "passed"}, {"x.txt": "x"}, message="đổi")
     new, bad = implement.new_deps(ctx)
     assert new == {} and any("`list`" in b for b in bad)

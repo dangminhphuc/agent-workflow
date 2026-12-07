@@ -16,6 +16,7 @@ from aw.state import State
 from aw.store import APPROVALS_FILE, WorkDir, save_files
 from aw.text import digest
 
+from .implement_data import SCANS_ON
 from .checks_data import CONTRACT, REQUIREMENTS, TASK_PLAN, WORK_ITEM, context, loaded_declaration
 from .conftest import FakeConsole
 
@@ -34,7 +35,7 @@ class Work:
         self.write("src/auth/s.py", "def check():\n    return 'bí mật'\n")
         self.write("requirements.txt", "requests==3.0.0\n")
         self.write(TOUCHED, "on: push\n")
-        self.declaration = loaded_declaration(Sensitive_code="- `src/auth/**`")
+        self.declaration = loaded_declaration(Sensitive_code="- `src/auth/**`", Security_scans=SCANS_ON)
         files: Dict[str, Optional[str]] = {"work-item.md": work_item, "requirements.md": REQUIREMENTS, "task-plan.md": TASK_PLAN}
         first = context(repo.root, files, git=repo, base=self.base, declaration=self.declaration)
         self.work = first.work

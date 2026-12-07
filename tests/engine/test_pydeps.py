@@ -79,3 +79,16 @@ def test_deplist_says_what_it_could_not_read(tmp_path: Path, monkeypatch: pytest
     monkeypatch.chdir(tmp_path)
     assert main(["deplist", "list.json"]) == 1
     assert "pyproject.toml" in capsys.readouterr().err
+
+
+def test_deplist_lists_a_requirement_it_cannot_read_by_its_text(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A dependency by url is not a registry package: it is listed as it is written, so it is new (and judged) only when
+    the change adds it, as before the contract."""
+    from aw import deps
+    from aw.cli import main
+
+    (tmp_path / "requirements.txt").write_text("git+https://example.com/x.git\nflask>=2\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["deplist", "list.json"]) == 0
+    found = deps.read((tmp_path / "list.json").read_bytes())
+    assert [(d.name, d.direct) for d in found] == [("flask", True), ("git+https://example.com/x.git", True)]

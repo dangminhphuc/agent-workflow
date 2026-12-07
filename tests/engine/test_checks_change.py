@@ -111,9 +111,9 @@ def test_11_version_change_loses_mark(repo: Git) -> None:
     assert implement.deps_waiting(changed_reason) == ["requests"]
 
 
-def test_09_an_unreadable_declaration_is_said(repo: Git) -> None:
+def test_09_a_dependency_by_url_is_a_new_dependency_like_another(repo: Git) -> None:
     base = dep_repo(repo, "git+https://example.com/x.git")
-    assert "không đọc được phụ thuộc" in said(implement.implement_09(implement_context(repo, base, change=CHANGE_ROWS())))
+    assert "git+https" in said(implement.implement_09(implement_context(repo, base, change=CHANGE_ROWS())))
 
 
 # --- CAP-implement-12 ------------------------------------------------------------------------------

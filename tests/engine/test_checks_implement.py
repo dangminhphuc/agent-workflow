@@ -9,7 +9,7 @@ from aw.checks import Context, Finding, implement
 from aw.git import Git
 
 from .checks_data import CHANGE_ROWS
-from .implement_data import commit_tests, implement_context, two_commits
+from .implement_data import commit_tests, declared, implement_context, two_commits
 
 
 def said(findings: List[Finding]) -> str:
@@ -104,9 +104,10 @@ def test_05_a_new_secret_blocks_and_a_clean_change_passes(repo: Git) -> None:
 
 def test_05_a_group_with_no_command_blocks_unless_disabled(repo: Git) -> None:
     base = commit_tests(repo, {"t::a": "passed"})
-    ctx = implement_context(repo, base)  # the declaration turns nothing off and declares no command
+    nothing = declared(Security_scans="default")  # turns nothing off and declares no command
+    ctx = implement_context(repo, base, loaded=nothing)
     evidence.run_final_security(ctx)
-    found = said(implement.implement_05(implement_context(repo, base)))
+    found = said(implement.implement_05(implement_context(repo, base, loaded=nothing)))
     assert "sast" in found and "chưa khai lệnh" in found and "group:sast" in found
 
 
@@ -150,7 +151,7 @@ def test_07_new_suppression_needs_row(repo: Git) -> None:
 
 def test_08_reputation_with_no_commands_blocks_unless_off(repo: Git) -> None:
     base = commit_tests(repo, {"t::a": "passed"})
-    ctx = implement_context(repo, base)  # on, and the declaration has neither `list` nor `check`
+    ctx = implement_context(repo, base, loaded=declared(Security_scans="default"))  # on, and neither `list` nor `check`
     evidence.run_final_security(ctx)
     found = said(implement.implement_08(ctx))
     assert "group:reputation" in found and "chưa khai lệnh" in found
