@@ -102,12 +102,12 @@ def test_05_a_new_secret_blocks_and_a_clean_change_passes(repo: Git) -> None:
     assert "src/leak.py" in said(found) and TOKEN not in said(found)
 
 
-def test_05_a_group_of_a_later_slice_blocks_unless_disabled(repo: Git) -> None:
+def test_05_a_group_with_no_command_blocks_unless_disabled(repo: Git) -> None:
     base = commit_tests(repo, {"t::a": "passed"})
-    ctx = implement_context(repo, base)  # the declaration turns nothing off
+    ctx = implement_context(repo, base)  # the declaration turns nothing off and declares no command
     evidence.run_final_security(ctx)
     found = said(implement.implement_05(implement_context(repo, base)))
-    assert "sast" in found and "SP4d" in found and "group:sast" in found
+    assert "sast" in found and "chưa khai lệnh" in found and "group:sast" in found
 
 
 def test_05_old_secret_in_an_untouched_file_is_only_recorded(repo: Git) -> None:

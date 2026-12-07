@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import aw
-from aw import basetree, measure, runner, scan
+from aw import basetree, groupscan, measure, runner, sarif, scan
 from aw.checks import Context
 from aw.console import Refused
 from aw.declaration import Command, split_command
@@ -27,6 +27,7 @@ REPRODUCTION_FILE = "evidence/reproduction.json"
 REVIEW_FILE = "evidence/review.json"
 PERFORMANCE_FILE = "evidence/performance.json"
 FORMAT = 1
+SECURITY_FORMAT = 2  # of `security.json` itself (the groups that run a command, SP4d1); an older one counts as not made
 _FILES = {"test": TEST_FILE, "security": SECURITY_FILE, "task": TASK_FILE, "reproduction": REPRODUCTION_FILE, "review": REVIEW_FILE, "performance": PERFORMANCE_FILE}
 _RANK = {"passed": 0, "skipped": 1, "failure": 2, "error": 3}
 
@@ -170,11 +171,54 @@ RULE_TIMEOUT = 600.0
 def security_final(ctx: Context) -> bool:
     """Whether a scan of the head of the work, for its version of the change and by this engine, is saved."""
     found = load(ctx, "security") or {}
-    return found.get("change_version") == current_version(ctx) and found.get("scanner") == aw.__version__ and current_version(ctx) is not None
+    return (
+        found.get("change_version") == current_version(ctx)
+        and found.get("scanner") == aw.__version__
+        and found.get("scan_format") == SECURITY_FORMAT
+        and current_version(ctx) is not None
+    )
+
+
+def _declared_groups(ctx: Context) -> Dict[str, Command]:
+    """The groups to run: each that has a command and is not turned off, the ones a repo adds among them."""
+    assert ctx.declaration is not None
+    declaration = ctx.declaration.declaration
+    off = declaration.disabled_groups()
+    found = {name: c for name, c in declaration.group_commands().items() if name not in off}
+    for name, command, report in declaration.added_groups():
+        if name not in off:
+            found[name] = Command("implement", "scan", command, report)
+    return found
+
+
+def _run_groups(ctx: Context, root: Path, files: List[str], only: Optional[List[str]] = None) -> Tuple[List[scan.Hit], Dict[str, groupscan.GroupRun]]:
+    """Each declared group at `root` (`iac`, `container` only where such code is), its hits and how it went."""
+    assert ctx.declaration is not None
+    patterns = ctx.declaration.declaration.inline_suppressions()
+    git = ctx.git if root == ctx.git.root else Git(root)
+    applies = scan.kinds(root, files)
+    hits: List[scan.Hit] = []
+    runs: Dict[str, groupscan.GroupRun] = {}
+    for name, command in sorted(_declared_groups(ctx).items()):
+        if (only is not None and name not in only) or applies.get(name) is False:
+            continue
+        runs[name] = groupscan.run_group(ctx, git, name, command, patterns)
+        hits += runs[name].hits
+    return hits, runs
+
+
+def _tools(runs: Dict[str, groupscan.GroupRun]) -> Dict[str, Dict[str, str]]:
+    return {n: {"tool": r.tool, "command_digest": r.command_digest, "state": r.state, "why": r.why} for n, r in runs.items()}
+
+
+def _signature(ctx: Context) -> Dict[str, str]:
+    """group -> digest of its declared command: what the run at the starting commit depends on besides its tree."""
+    return {name: digest(command.argv_text) for name, command in _declared_groups(ctx).items()}
 
 
 def _scan_tree(ctx: Context, root: Path) -> Dict[str, Any]:
-    """The hits of the secret scan and of every rule of the repo at `root`, each with its switch in place."""
+    """The hits of the secret scan, of every rule of the repo and of every group that runs a command, at `root`,
+    each with its switch in place."""
     assert ctx.declaration is not None
     declaration = ctx.declaration.declaration
     patterns = declaration.inline_suppressions()
@@ -190,26 +234,43 @@ def _scan_tree(ctx: Context, root: Path) -> Dict[str, Any]:
             continue
         ran.append(name)
         hits += scan.with_suppression(root, found, patterns)
-    return {"files": files, "hits": hits, "broken": broken, "ran": ran}
+    more, runs = _run_groups(ctx, root, files)
+    return {"files": files, "hits": hits + more, "broken": broken, "ran": ran, "runs": runs}
 
 
-def _base_scan(ctx: Context, found: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """The scan at the starting commit, reused while its key is the same; None without a starting commit."""
+def _same_tools(saved: Dict[str, Dict[str, str]], now: Dict[str, groupscan.GroupRun]) -> bool:
+    """The groups that ran at the starting commit ran with the tool and version they run with now."""
+    return all(now[n].tool == t.get("tool") for n, t in saved.items() if t.get("state") == "run" and n in now and now[n].state == "run")
+
+
+def _base_scan(ctx: Context, found: Dict[str, Any], now: Dict[str, groupscan.GroupRun]) -> Optional[Dict[str, Any]]:
+    """The scan at the starting commit, reused while its key, its commands and its tools are the same (`sca` is made
+    again each time: the data on known flaws changes without the report saying so); None without a starting commit."""
     if ctx.base is None:
         return None
     key = base_key(ctx)
+    signature = _signature(ctx)
     saved = found.get("base")
-    if isinstance(saved, dict) and saved.get("key") == key:
-        return {
+    if isinstance(saved, dict) and saved.get("key") == key and saved.get("signature") == signature and _same_tools(saved.get("tools", {}), now):
+        reused = {
             "files": saved["files"],
             "hits": [scan.Hit.of(h) for h in saved["hits"]],
             "broken": saved["broken"],
             "ran": saved["ran"],
             "key": key,
+            "signature": signature,
+            "tools": dict(saved.get("tools", {})),
         }
+        if "sca" not in signature:
+            return reused
+        with basetree.checkout(ctx.git, ctx.base) as tree:
+            hits, runs = _run_groups(ctx, tree, list(reused["files"]), only=["sca"])
+        reused["hits"] = [h for h in reused["hits"] if h.group != "sca"] + hits
+        reused["tools"] = {**{n: t for n, t in reused["tools"].items() if n != "sca"}, **_tools(runs)}
+        return reused
     with basetree.checkout(ctx.git, ctx.base) as tree:
         made = _scan_tree(ctx, tree)
-    return {**made, "key": key}
+    return {**made, "key": key, "signature": signature, "tools": _tools(made["runs"])}
 
 
 def run_final_security(ctx: Context) -> None:
@@ -218,26 +279,31 @@ def run_final_security(ctx: Context) -> None:
     if head is None or ctx.declaration is None:
         raise Refused("chưa có commit hay chưa đọc được lời khai để quét")
     found = load(ctx, "security") or {}
-    base = _base_scan(ctx, found)
     now = _scan_tree(ctx, ctx.git.root)
+    base = _base_scan(ctx, found, now["runs"])
     touched = {p for _, p in ctx.git.changed(ctx.base, head)}
     trees = [(ctx.git.root, now["files"])]
-    status = scan.groups(ctx, trees + ([(ctx.git.root, base["files"])] if base is not None else []))
+    status = scan.groups(ctx, trees + ([(ctx.git.root, base["files"])] if base is not None else []), now["runs"])
     declaration = ctx.declaration.declaration
+    limit = sarif.SEVERITIES.index(declaration.limit("Blocking severity"))
     saved: Dict[str, Any] = {
         "format": FORMAT,
+        "scan_format": SECURITY_FORMAT,
         "work": ctx.work.name,
         "change_version": ctx.git.change_version(head),
         "scanner": aw.__version__,
         "groups": status,
+        "tools": _tools(now["runs"]),
         "disabled": declaration.disabled_groups(),
-        "findings": scan.compare(base["hits"] if base is not None else None, now["hits"], touched),
+        "findings": scan.compare(base["hits"] if base is not None else None, now["hits"], touched, limit),
         "rules": {"declared": [n for n, _, _ in declaration.rules()], "ran": now["ran"], "broken": now["broken"]},
         "exceptions": found.get("exceptions", []),
     }
     if base is not None:
         saved["base"] = {
             "key": base["key"],
+            "signature": base["signature"],
+            "tools": base["tools"],
             "files": base["files"],
             "hits": [h.to_dict() for h in base["hits"]],
             "broken": base["broken"],

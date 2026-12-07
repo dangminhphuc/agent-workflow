@@ -51,7 +51,7 @@ class Verify:
                "tests": {"tests.test_a::test_lock": tests}, "commands": []}
         ctx = self.ctx()
         evidence.save(ctx, "test", {"base": {"status": "none", "tests": {}, "broken": False}, "change": run}, "aw: test")
-        evidence.save(ctx, "security", {"change_version": repo.change_version(head), "scanner": aw.__version__, "findings": [], "groups": {}}, "aw: quét")
+        evidence.save(ctx, "security", {"change_version": repo.change_version(head), "scanner": aw.__version__, "scan_format": evidence.SECURITY_FORMAT, "findings": [], "groups": {}}, "aw: quét")
         review.open_round(self.ctx())
 
     def write(self, rel: str, text: str) -> None:

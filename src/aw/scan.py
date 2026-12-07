@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from aw import judge, runner
+from aw import judge, runner, sarif
 from aw.checks import Context
 from aw.declaration import find_program, split_command
 from aw.git import Git
@@ -27,7 +27,6 @@ _CODE_LINE = re.compile(r"^(.+?):([1-9][0-9]*): (.*)$")
 _MAX_FILE = 4_000_000
 _HIDDEN = "(thông điệp giống secret, không ghi)"
 _IAC_NAMES = ("Dockerfile*", "*.tf", "docker-compose*.y*ml", "*.bicep")
-_PENDING = "chưa làm, thuộc SP4d"
 
 
 @dataclass(frozen=True)
@@ -71,7 +70,11 @@ def item_of(found: Dict[str, Any]) -> str:
     group = str(found["group"])
     if group == SECRET:
         return "secret:%s#L%s:%s" % (found["file"], found["line"], found["kind"])
-    return "rule:%s:%s#L%s" % (group[len(RULE) :], found["file"], found["line"])
+    if group.startswith(RULE):
+        return "rule:%s:%s#L%s" % (group[len(RULE) :], found["file"], found["line"])
+    if not found["file"]:  # a result with no place: known by its rule and the digest of its message
+        return "%s:%s:%s" % (group, found["kind"], str(found["line_hash"])[-8:])
+    return "%s:%s#L%s:%s" % (group, found["file"], found["line"], found["kind"])
 
 
 def tracked(root: Path) -> List[str]:
@@ -196,30 +199,45 @@ def _is_iac(root: Path, rel: str) -> bool:
     return False
 
 
-def groups(ctx: Context, trees: Sequence[Tuple[Path, Sequence[str]]]) -> Dict[str, str]:
-    """group -> `run`, `disabled`, `pending` (not done in this slice) or `not-applicable`."""
+def kinds(root: Path, files: Sequence[str]) -> Dict[str, bool]:
+    """Which of the groups that apply only to some code (`iac`, `container`) have such code among `files`."""
+    return {
+        "iac": any(_is_iac(root, rel) for rel in files),
+        "container": any(rel.rsplit("/", 1)[-1].startswith("Dockerfile") for rel in files),
+    }
+
+
+def groups(ctx: Context, trees: Sequence[Tuple[Path, Sequence[str]]], runs: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    """group -> `run`, `disabled`, `not-applicable`, `not-declared` (no command in the declaration), `failed` (the
+    command could not count) or `pending` (`reputation`, a later task). `runs` are those on the change: group ->
+    something with a `state`."""
     assert ctx.declaration is not None
     declaration = ctx.declaration.declaration
     off = declaration.disabled_groups()
+    commands = declaration.group_commands()
+    added = {name for name, _, _ in declaration.added_groups()}
+    runs = runs or {}
     found: Dict[str, str] = {SECRET: "disabled" if SECRET in off else "run"}
-    for name in ("sast", "sca"):
-        found[name] = "disabled" if name in off else "pending"
-    has = any(_is_iac(root, rel) for root, files in trees for rel in files)
-    kinds = {"iac": has, "container": any(r.rsplit("/", 1)[-1].startswith("Dockerfile") for _, files in trees for r in files)}
-    for name, applies in kinds.items():
-        found[name] = "disabled" if name in off else ("pending" if applies else "not-applicable")
-    for name, _, _ in declaration.added_groups():
-        found[name] = "disabled" if name in off else "pending"
-    if declaration.reputation():
-        found["reputation"] = "pending"
-    else:
-        found["reputation"] = "disabled"
+    applies: Dict[str, bool] = {"iac": False, "container": False}
+    for root, files in trees:
+        for name, yes in kinds(root, files).items():
+            applies[name] = applies[name] or yes
+    for name in ("sast", "sca", "iac", "container") + tuple(sorted(added)):
+        if name in off:
+            found[name] = "disabled"
+        elif name in applies and not applies[name]:
+            found[name] = "not-applicable"
+        elif name not in commands and name not in added:
+            found[name] = "not-declared"
+        else:
+            found[name] = "failed" if name in runs and runs[name].state != "run" else "run"
+    found["reputation"] = "pending" if declaration.reputation() else "disabled"
     return found
 
 
-def compare(base: Optional[List[Hit]], change: List[Hit], touched: Set[str]) -> List[Dict[str, Any]]:
+def compare(base: Optional[List[Hit]], change: List[Hit], touched: Set[str], threshold: int = 0) -> List[Dict[str, Any]]:
     """Each hit on the change: new (not on the starting commit by file, kind, digest of the line) or not, and
-    whether it blocks (spec SP4b2 §5.5). `base` None: nothing to compare with, every hit is new."""
+    whether it blocks (spec SP4b2 §5.5, SP4d1 §5.3). `threshold` is the `Blocking severity` as an index of `sarif.SEVERITIES`. `base` None: nothing to compare with, every hit is new."""
     old: Dict[Tuple[str, str, str, str], Hit] = {h.key(): h for h in base or []}
     out: List[Dict[str, Any]] = []
     for hit in change:
@@ -229,7 +247,9 @@ def compare(base: Optional[List[Hit]], change: List[Hit], touched: Set[str]) -> 
             # a switch added with the change never frees a secret; one that was there, on the same line, does
             freed = before is not None and before.suppressed_by is not None and hit.suppressed_by is not None
             blocking = new or (hit.file in touched and not freed)
-        else:
+        elif hit.group.startswith(RULE):
             blocking = new and hit.suppressed_by is None
+        else:  # a group that runs a command: its level (`SEVERITIES` index) against the limit of the declaration
+            blocking = new and hit.suppressed_by is None and sarif.SEVERITIES.index(hit.level) >= threshold
         out.append({**hit.to_dict(), "new": new, "blocking": blocking, "suppressed": hit.suppressed_by is not None})
     return out

@@ -106,9 +106,8 @@ def test_groups_iac_by_file_name(repo: Git, tmp_path: Path) -> None:
     assert none["iac"] == "not-applicable" and none["container"] == "not-applicable"
     (tmp_path / "k8s.yaml").write_text("apiVersion: v1\nkind: Pod\n", encoding="utf-8")
     both = scan.groups(ctx, [(tmp_path, ["a.py", "main.tf", "k8s.yaml", "Dockerfile.dev"])])
-    assert both["iac"] == "disabled" or both["iac"] == "pending"
-    assert both["container"] == "pending"
-    assert scan.groups(ctx, [(tmp_path, ["k8s.yaml"])])["iac"] == "pending"
+    assert both["iac"] == "not-declared" and both["container"] == "not-declared"  # such code, and no command for it
+    assert scan.groups(ctx, [(tmp_path, ["k8s.yaml"])])["iac"] == "not-declared"
 
 
 def test_groups_sast_disabled_by_declaration(repo: Git, tmp_path: Path) -> None:
@@ -116,7 +115,7 @@ def test_groups_sast_disabled_by_declaration(repo: Git, tmp_path: Path) -> None:
     got = scan.groups(ctx, [(tmp_path, [])])
     assert got["secret"] == "run" and got["sast"] == "disabled" and got["sca"] == "disabled" and got["reputation"] == "disabled"
     plain = scan.groups(implement_context(repo, None), [(tmp_path, [])])
-    assert plain["sast"] == "pending" and plain["reputation"] == "pending"
+    assert plain["sast"] == "not-declared" and plain["reputation"] == "pending"
 
 
 def test_secret_value_never_in_json(repo: Git) -> None:

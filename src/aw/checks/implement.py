@@ -148,6 +148,12 @@ def implement_03(ctx: Context) -> List[Finding]:
 # --- security: CAP-implement-05, 06, 07, 08 ----------------------------------------------------------
 
 _PENDING = "chưa làm, thuộc SP4d"
+# the states of a group that block (`reputation` is the last that is still `pending`)
+_BAD_GROUP = {
+    "pending": _PENDING,
+    "not-declared": "chưa khai lệnh trong `Security scans` của lời khai (hay tắt kèm lý do)",
+    "failed": "không chạy được",
+}
 
 
 def excused(ctx: Context, item: str, key: Optional[str] = None) -> bool:
@@ -172,14 +178,22 @@ def implement_05(ctx: Context) -> List[Finding]:
         return problems
     out: List[Finding] = []
     for name, state in sorted(found.get("groups", {}).items()):
-        if state == "pending" and name != "reputation":
-            item = "group:%s" % name
-            if not excused(ctx, item):
-                out.append(Finding(code, "nhóm quét `%s` %s (mục `%s`)" % (name, _PENDING, item), evidence.SECURITY_FILE))
+        if name == "reputation" or state not in _BAD_GROUP:
+            continue
+        item = "group:%s" % name
+        if not excused(ctx, item):
+            why = found.get("tools", {}).get(name, {}).get("why", "")
+            out.append(Finding(code, "nhóm quét `%s` %s (mục `%s`)" % (name, _BAD_GROUP[state] + (": " + why if why else ""), item), evidence.SECURITY_FILE))
     for hit in found.get("findings", []):
-        if hit.get("group") == "secret" and hit.get("blocking") and not excused(ctx, scan.item_of(hit), exceptions.key_of(hit)):
+        group = str(hit.get("group", ""))
+        if group.startswith("rule:") or not hit.get("blocking") or excused(ctx, scan.item_of(hit), exceptions.key_of(hit)):
+            continue
+        if group == "secret":
             why = "mới" if hit.get("new") else "có sẵn trong file thay đổi đụng tới"
             out.append(Finding(code, "secret %s ở `%s` dòng %s (%s), mục `%s`" % (why, hit["file"], hit["line"], hit["kind"], scan.item_of(hit)), evidence.SECURITY_FILE))
+        else:
+            where = "ở `%s` dòng %s " % (hit["file"], hit["line"]) if hit.get("file") else ""
+            out.append(Finding(code, "phát hiện mới của nhóm `%s` mức %s %s(%s), mục `%s`" % (group, hit.get("level"), where, hit["kind"], scan.item_of(hit)), evidence.SECURITY_FILE))
     return out
 
 
