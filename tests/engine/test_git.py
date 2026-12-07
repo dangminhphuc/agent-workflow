@@ -798,3 +798,126 @@ def test_added_lines_numbers_on_the_new_side(repo: Git) -> None:
     assert repo.added_lines(base, head, "src/a.py") == [(2, "TWO"), (4, "four")]
     assert repo.added_lines(None, head, "src/a.py") == [(1, "one"), (2, "TWO"), (3, "three"), (4, "four")]
     assert repo.added_lines(base, head, "src/missing.py") == []
+
+
+# --- SP4c2: remote, ancestry, merge, push ----------------------------------------------------------
+
+
+def with_origin(repo: Git, tmp_path: Path) -> Git:
+    """`repo` gets an `origin` that is a bare repo; `main` is pushed."""
+    bare = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
+    subprocess.run(["git", "-C", str(bare), "symbolic-ref", "HEAD", "refs/heads/main"], check=True)
+    repo.run("remote", "add", "origin", str(bare))
+    assert repo.push("refs/heads/main", "refs/heads/main") is None
+    return Git(bare)
+
+
+def test_fetch_without_origin_says_so(repo: Git) -> None:
+    assert repo.has_origin() is False
+    assert "origin" in (repo.fetch("main") or "")
+
+
+def test_fetch_from_bare_origin(repo: Git, tmp_path: Path) -> None:
+    with_origin(repo, tmp_path)
+    assert repo.has_origin() is True
+    assert repo.fetch("main") is None
+    assert repo.head("refs/remotes/origin/main") == repo.head("main")
+
+
+def test_fetch_branch_with_slash(repo: Git, tmp_path: Path) -> None:
+    with_origin(repo, tmp_path)
+    repo.run("branch", "release/1.2")
+    assert repo.push("refs/heads/release/1.2", "refs/heads/release/1.2") is None
+    assert repo.fetch("release/1.2") is None
+    assert repo.head("refs/remotes/origin/release/1.2") == repo.head("main")
+
+
+def test_fetch_missing_branch_returns_text(repo: Git, tmp_path: Path) -> None:
+    with_origin(repo, tmp_path)
+    assert repo.fetch("không-có") is not None
+
+
+def test_is_ancestor_and_parents(repo: Git) -> None:
+    first = repo.head("HEAD")
+    assert first is not None
+    second = commit_files(repo, {"a.txt": b"1\n"})
+    assert repo.is_ancestor(first, second) and not repo.is_ancestor(second, first)
+    assert repo.parents(second) == [first]
+    assert repo.parents(first) == []
+
+
+def test_first_parent_since_stops_at_base(repo: Git) -> None:
+    base = repo.head("HEAD")
+    c1 = commit_files(repo, {"a.txt": b"1\n"})
+    c2 = commit_files(repo, {"a.txt": b"2\n"})
+    assert repo.first_parent_since(c2, base) == [c2, c1]
+    assert repo.first_parent_since(c2, None)[:2] == [c2, c1] and len(repo.first_parent_since(c2, None)) == 3
+
+
+def test_blob_and_author(repo: Git) -> None:
+    c = commit_files(repo, {"a.txt": b"1\n"})
+    found = repo.blob(c, "a.txt")
+    assert found is not None and found[0] == "100644" and len(found[1]) == 40
+    assert repo.blob(c, "không.txt") is None
+    assert repo.author(c) == ("Người Thử", "thu@example.invalid")
+
+
+def diverge(repo: Git, mine: Dict[str, bytes], theirs: Dict[str, bytes]) -> None:
+    """`main` gets `theirs`, branch `work` (checked out) gets `mine`, both from the same commit."""
+    repo.run("checkout", "-q", "-b", "work")
+    commit_files(repo, mine, "mine")
+    repo.run("checkout", "-q", "main")
+    commit_files(repo, theirs, "theirs")
+    repo.run("checkout", "-q", "work")
+
+
+def test_merge_clean_makes_merge_commit(repo: Git) -> None:
+    diverge(repo, {"a.txt": b"a\n"}, {"b.txt": b"b\n"})
+    assert repo.merge("refs/heads/main") == []
+    head = repo.head("HEAD")
+    assert head is not None and len(repo.parents(head)) == 2
+    assert repo.merging() is False
+
+
+def test_merge_conflict_lists_files_and_leaves_merge_head(repo: Git) -> None:
+    diverge(repo, {"README.md": b"mine\n"}, {"README.md": b"theirs\n"})
+    assert repo.merge("refs/heads/main") == ["README.md"]
+    assert repo.merging() is True
+    assert repo.unmerged() == ["README.md"]
+
+
+def test_unmerged_then_commit(repo: Git) -> None:
+    diverge(repo, {"README.md": b"mine\n"}, {"README.md": b"theirs\n"})
+    repo.merge("refs/heads/main")
+    put(repo, "README.md", b"both\n")
+    repo.run("add", "--", "README.md")
+    assert repo.unmerged() == []
+    commit = repo.merge_commit("aw: sync")
+    assert len(repo.parents(commit)) == 2 and repo.merging() is False
+
+
+def test_merge_abort(repo: Git) -> None:
+    diverge(repo, {"README.md": b"mine\n"}, {"README.md": b"theirs\n"})
+    before = repo.head("HEAD")
+    repo.merge("refs/heads/main")
+    repo.merge_abort()
+    assert repo.merging() is False and repo.head("HEAD") == before and repo.dirty() == []
+
+
+def test_push_rejected_non_fast_forward_returns_text(repo: Git, tmp_path: Path) -> None:
+    with_origin(repo, tmp_path)
+    other = copy_clone(tmp_path, "other")
+    commit_files(other, {"x.txt": b"x\n"})
+    assert other.push("refs/heads/main", "refs/heads/main") is None
+    commit_files(repo, {"y.txt": b"y\n"})
+    said = repo.push("refs/heads/main", "refs/heads/main")
+    assert said is not None and "git" in said
+
+
+def copy_clone(tmp_path: Path, name: str) -> Git:
+    subprocess.run(["git", "clone", "-q", str(tmp_path / "origin.git"), str(tmp_path / name)], check=True)
+    git = Git(tmp_path / name)
+    git.run("config", "user.name", "Người Khác")
+    git.run("config", "user.email", "khac@example.invalid")
+    return git

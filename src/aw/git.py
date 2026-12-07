@@ -48,6 +48,7 @@ _HOOK_EVENTS = """
     fsmonitor-watchman p4-changelist p4-prepare-changelist p4-post-changelist p4-pre-submit post-index-change
 """.split()
 _FALSE_VARIABLE = "AW_GIT_FALSE"
+FETCH_TIMEOUT = 120  # seconds for one command that talks to a remote
 _OBJECT_ID = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 _PSEUDO_REF = re.compile(r"@|[A-Z_]*HEAD")
 _REF_SUFFIX = re.compile(r"[~^:]")
@@ -122,9 +123,13 @@ class Git:
         """The standard output of `git <args>`; bytes that are not UTF-8 survive as surrogates."""
         return self._checked(args).decode("utf-8", "surrogateescape")
 
-    def _spawn(self, options: Sequence[str], args: Sequence[str]) -> "subprocess.CompletedProcess[bytes]":
+    def _spawn(
+        self, options: Sequence[str], args: Sequence[str], timeout: Optional[int] = None, prompt: bool = True
+    ) -> "subprocess.CompletedProcess[bytes]":
         env = {k: v for k, v in os.environ.items() if k not in _DROPPED}
         env[_FALSE_VARIABLE] = "false"
+        if not prompt:
+            env["GIT_TERMINAL_PROMPT"] = "0"
         try:
             return subprocess.run(
                 [_program(), *_settings(), *options, *args],
@@ -132,7 +137,10 @@ class Git:
                 env=env,
                 stdin=subprocess.DEVNULL,  # git must not eat what the person is about to type
                 capture_output=True,
+                timeout=timeout,
             )
+        except subprocess.TimeoutExpired as e:
+            raise GitError("git %s quá %d giây nên bị dừng" % (args[0], e.timeout)) from e
         except OSError as e:
             raise GitError("không chạy được git ở %s: %s" % (self.root, e)) from e
 
@@ -401,3 +409,104 @@ class Git:
             target.write_bytes(old + line + b"\n")
         except OSError as e:
             raise GitError("không ghi được %s: %s" % (target, e)) from e
+
+    # --- SP4c2: the remote, ancestry, merging ---------------------------------------------------------
+
+    def has_origin(self) -> bool:
+        return "origin" in self.run("remote").split()
+
+    def _network(self, args: Sequence[str], timeout: int) -> Optional[str]:
+        """None when git succeeded; else what it said, the lines with a secret left out."""
+        from aw.secrets import scan_secrets
+
+        try:
+            proc = self._spawn(self._configured_hooks_off(), args, timeout=timeout, prompt=False)
+        except GitError as e:
+            return str(e)
+        if proc.returncode == 0:
+            return None
+        said = (proc.stderr.strip() or proc.stdout.strip()).decode("utf-8", "replace")
+        hits = {hit.line for hit in scan_secrets(said)}
+        kept = [line for k, line in enumerate(said.split("\n"), start=1) if k not in hits]
+        return "git %s lỗi (mã %d): %s" % (args[0], proc.returncode, "\n".join(kept))
+
+    def fetch(self, ref: str, timeout: int = FETCH_TIMEOUT) -> Optional[str]:
+        """`git fetch origin <branch>` into `refs/remotes/origin/<branch>`. None when it worked."""
+        if not self.has_origin():
+            return "repo không có remote `origin`"
+        if not ref or ref.startswith("-"):
+            return "tên nhánh không dùng được: %s" % ascii(ref)
+        spec = "+refs/heads/%s:refs/remotes/origin/%s" % (ref, ref)
+        return self._network(("fetch", "--quiet", "--no-tags", "origin", spec), timeout)
+
+    def push(self, local: str, remote: str, timeout: int = FETCH_TIMEOUT) -> Optional[str]:
+        """`git push origin <local>:<remote>`, both full ref names. None when it worked."""
+        if not self.has_origin():
+            return "repo không có remote `origin`"
+        return self._network(("push", "--quiet", "origin", "%s:%s" % (local, remote)), timeout)
+
+    def is_ancestor(self, old: str, new: str) -> bool:
+        args = ("merge-base", "--is-ancestor", old, new)
+        proc = self._call(args)
+        if proc.returncode not in (0, 1):
+            raise self._failure(args, proc)
+        return proc.returncode == 0
+
+    def parents(self, commit: str) -> List[str]:
+        return self.run("rev-list", "--parents", "-n", "1", commit).split()[1:]
+
+    def author(self, commit: str) -> Tuple[str, str]:
+        name, _, email = self.run("log", "-1", "--format=%an%x00%ae", commit).rstrip("\r\n").partition("\0")
+        return name, email
+
+    def first_parent_since(self, tip: str, base: Optional[str]) -> List[str]:
+        """The commits on the first-parent line of `tip` after `base` (not included), newest first."""
+        args = ["rev-list", "--first-parent", tip]
+        if base is not None:
+            args.append("^" + base)
+        return self.run(*args).split()
+
+    def blob(self, commit: str, path: str) -> Optional[Tuple[str, str]]:
+        """`(mode, blob id)` of the file at `commit`; None when there is none."""
+        for entry in self._names("ls-tree", "-z", "--full-tree", commit, "--", *_literal([path])):
+            meta, name = entry.split("\t", 1)
+            mode, kind, sha = meta.split()
+            if name == path and kind == "blob":
+                return mode, sha
+        return None
+
+    def add(self, paths: Sequence[str]) -> None:
+        """Stage these files as they are in the working tree (a deleted one as deleted)."""
+        if paths:
+            self._checked(("add", "--all", "--", *_literal(list(paths))))
+
+    def merging(self) -> bool:
+        proc = self._call(("rev-parse", "-q", "--verify", "MERGE_HEAD"))
+        return proc.returncode == 0
+
+    def unmerged(self) -> List[str]:
+        """The files an unfinished merge has not settled."""
+        found = []
+        for entry in self._names("ls-files", "-u", "-z", "--full-name"):
+            name = entry.split("\t", 1)[1]
+            if name not in found:
+                found.append(name)
+        return found
+
+    def merge(self, ref: str) -> List[str]:
+        """`git merge --no-ff --no-edit <ref>`. The files in conflict (the merge stays open); none when it is done."""
+        args = ("merge", "--no-ff", "--no-edit", "--quiet", ref)
+        proc = self._call(args)
+        if proc.returncode == 0:
+            return []
+        if self.merging():
+            return self.unmerged()
+        raise self._failure(args, proc)
+
+    def merge_commit(self, message: str) -> str:
+        """Finish an open merge with everything staged."""
+        self._checked(("commit", "--quiet", "-m", message))
+        return self._checked(("rev-parse", "--verify", "HEAD")).decode("ascii").strip()
+
+    def merge_abort(self) -> None:
+        self._checked(("merge", "--abort"))
