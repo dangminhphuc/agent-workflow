@@ -124,6 +124,9 @@ def _parts(ctx: Context) -> Dict[str, Dict[str, Any]]:
     for name, state in found.get("groups", {}).items():
         if state in ("pending", "not-declared", "failed"):
             items["group:%s" % name] = {"item": "group:%s" % name}
+    for verdict in found.get("dependencies", {}).get("verdicts", []):
+        if not verdict.get("ok"):
+            items[verdict["item"]] = {"item": verdict["item"]}
     for broken in found.get("rules", {}).get("broken", []):
         items["group:rule:%s" % broken["name"]] = {"item": "group:rule:%s" % broken["name"]}
     for hit in found.get("findings", []):

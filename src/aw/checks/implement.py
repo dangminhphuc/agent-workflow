@@ -241,13 +241,23 @@ def implement_07(ctx: Context) -> List[Finding]:
 
 
 def implement_08(ctx: Context) -> List[Finding]:
-    """CAP-implement-08: the dependency reputation check is not done in this slice; a declaration that turns it
-    off says so in the result."""
-    if ctx.declaration is None:
-        return [Finding("CAP-implement-08", "chưa đọc được lời khai")]
-    if ctx.declaration.declaration.reputation() and not excused(ctx, "group:reputation"):
-        return [Finding("CAP-implement-08", "kiểm danh tiếng phụ thuộc %s (mục `group:reputation`)" % _PENDING, evidence.SECURITY_FILE)]
-    return []
+    """CAP-implement-08: each new direct dependency exists, is old enough, is not just released and is pinned by
+    hash; none that the change adds or moves is marked malicious. What the command did not say blocks. Turned off
+    by the declaration: the result says so."""
+    code = "CAP-implement-08"
+    found, problems = _security(ctx, code)
+    if found is None:
+        return problems
+    state = found.get("groups", {}).get("reputation")
+    record = found.get("dependencies", {})
+    out: List[Finding] = []
+    if state in _BAD_GROUP and not excused(ctx, "group:reputation"):
+        why = record.get("why", "")
+        out.append(Finding(code, "kiểm danh tiếng phụ thuộc %s (mục `group:reputation`)" % (_BAD_GROUP[state] + (": " + why if why else "")), evidence.SECURITY_FILE))
+    for verdict in record.get("verdicts", []):
+        if not verdict.get("ok") and not excused(ctx, verdict["item"]):
+            out.append(Finding(code, "%s (mục `%s`)" % (verdict.get("why") or "không đạt", verdict["item"]), evidence.SECURITY_FILE))
+    return out
 
 
 def implement_14(ctx: Context) -> List[Finding]:

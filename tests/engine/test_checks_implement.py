@@ -148,8 +148,13 @@ def test_07_new_suppression_needs_row(repo: Git) -> None:
     assert implement.implement_07(implement_context(repo, base, change=CHANGE_ROWS(Suppressions=blank))) != []
 
 
-def test_08_reputation_pending_unless_off(repo: Git) -> None:
+def test_08_reputation_with_no_commands_blocks_unless_off(repo: Git) -> None:
     base = commit_tests(repo, {"t::a": "passed"})
-    assert "SP4d" in said(implement.implement_08(implement_context(repo, base)))
-    assert implement.implement_08(scanned(repo, base)) == []
+    ctx = implement_context(repo, base)  # on, and the declaration has neither `list` nor `check`
+    evidence.run_final_security(ctx)
+    found = said(implement.implement_08(ctx))
+    assert "group:reputation" in found and "chưa khai lệnh" in found
+    off = scanned(repo, base)  # off with a reason
+    evidence.run_final_security(off)
+    assert implement.implement_08(off) == []
     assert SCANS_OFF

@@ -62,14 +62,16 @@ def _commands(ctx: Context, kind: str) -> List[Command]:
     return [c for c in ctx.declaration.declaration.commands("verify") if c.kind == kind]
 
 
-def run_command(ctx: Context, git: Git, command: Command, ok_codes: Tuple[int, ...] = (0,)) -> Tuple[runner.Ran, Optional[str]]:
+def run_command(
+    ctx: Context, git: Git, command: Command, ok_codes: Tuple[int, ...] = (0,), extra: Sequence[str] = ()
+) -> Tuple[runner.Ran, Optional[str]]:
     """One declared command at the tree of `git`, and why it does not pass (None: it does). `ok_codes` are the
     exit codes that count as a run (a scanner exits 1 when it found something)."""
     assert ctx.declaration is not None
     head = git.head("HEAD")
     already = measure.changed_files(git)
     ran = runner.execute(
-        git.root, command, split_command(command.argv_text), ctx.declaration.declaration.masking(),
+        git.root, command, split_command(command.argv_text) + list(extra), ctx.declaration.declaration.masking(),
         timeout=reviewer.VERIFY_TIMEOUT, git=git,
     )
     changed = [p for p in measure.changed_files(git) if p not in already]

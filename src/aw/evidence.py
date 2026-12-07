@@ -7,11 +7,12 @@ the engine are the same; one at the head of the work, for the version of the cha
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import aw
-from aw import basetree, groupscan, measure, runner, sarif, scan
+from aw import basetree, deps, groupscan, measure, reputation, runner, sarif, scan
 from aw.checks import Context
 from aw.console import Refused
 from aw.declaration import Command, split_command
@@ -273,6 +274,36 @@ def _base_scan(ctx: Context, found: Dict[str, Any], now: Dict[str, groupscan.Gro
     return {**made, "key": key, "signature": signature, "tools": _tools(made["runs"])}
 
 
+def _reputation(ctx: Context, head: str) -> Tuple[str, Dict[str, Any]]:
+    """(the state of the `reputation` group, what is recorded of it): the dependencies the change adds or moves,
+    asked about with the `check` command of the declaration and judged by the limits of the declaration."""
+    assert ctx.declaration is not None
+    declaration = ctx.declaration.declaration
+    if not declaration.reputation():
+        return "disabled", {}
+
+    def refused(state: str, why: str) -> Tuple[str, Dict[str, Any]]:
+        return state, {"today": date.today().isoformat(), "verdicts": [], "why": why}
+
+    now, why = deps.listing_at(ctx, head)
+    if now is None:
+        return refused("not-declared" if "không có lệnh" in why else "failed", why)
+    before: Optional[List[deps.Dep]] = None
+    if ctx.base is not None:
+        before, why = deps.listing_at(ctx, ctx.base)
+        if before is None:
+            return refused("not-declared" if "không có lệnh" in why else "failed", "điểm xuất phát: " + why)
+    new, changed = deps.changes(before, now)
+    today = date.today()
+    if not new and not changed:
+        return "run", {"today": today.isoformat(), "verdicts": [], "why": ""}
+    answers, why = reputation.ask(ctx, ctx.git, new + changed)
+    if answers is None:
+        return refused("not-declared" if "không có lệnh" in why else "failed", why)
+    found = reputation.check_all(today, new, changed, answers, int(declaration.limit("Minimum package age")), int(declaration.limit("Minimum version age")))
+    return "run", {"today": today.isoformat(), "verdicts": [{"item": v.item, "ok": v.ok, "why": v.why} for v in found], "why": ""}
+
+
 def run_final_security(ctx: Context) -> None:
     """The scan at the head of the work against the one at the starting commit, saved in `security.json`."""
     head = ctx.git.head("HEAD")
@@ -284,6 +315,7 @@ def run_final_security(ctx: Context) -> None:
     touched = {p for _, p in ctx.git.changed(ctx.base, head)}
     trees = [(ctx.git.root, now["files"])]
     status = scan.groups(ctx, trees + ([(ctx.git.root, base["files"])] if base is not None else []), now["runs"])
+    status["reputation"], dependencies = _reputation(ctx, head)
     declaration = ctx.declaration.declaration
     limit = sarif.SEVERITIES.index(declaration.limit("Blocking severity"))
     saved: Dict[str, Any] = {
@@ -294,6 +326,7 @@ def run_final_security(ctx: Context) -> None:
         "scanner": aw.__version__,
         "groups": status,
         "tools": _tools(now["runs"]),
+        "dependencies": dependencies,
         "disabled": declaration.disabled_groups(),
         "findings": scan.compare(base["hits"] if base is not None else None, now["hits"], touched, limit),
         "rules": {"declared": [n for n, _, _ in declaration.rules()], "ran": now["ran"], "broken": now["broken"]},
