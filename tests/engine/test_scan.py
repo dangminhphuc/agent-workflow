@@ -4,6 +4,7 @@ a secret never leaves the tree it is in."""
 from __future__ import annotations
 
 import json
+import shlex
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -89,10 +90,11 @@ def test_secrets_in_skips_binary_and_own_files(tmp_path: Path) -> None:
 
 def test_rule_hits_read_lines_and_bad_exit_is_broken(tmp_path: Path) -> None:
     (tmp_path / "a.py").write_text("x\ny\n", encoding="utf-8")
-    ok = "%s -c \"print('a.py:2: gọi ngược'); print('noise')\"" % sys.executable
+    py = shlex.quote(sys.executable)
+    ok = "%s -c \"print('a.py:2: gọi ngược'); print('noise')\"" % py
     hits, problem = scan.rule_hits(tmp_path, "layers", ok, 30)
     assert problem is None and [(h.group, h.file, h.line, h.kind) for h in hits] == [("rule:layers", "a.py", 2, "gọi ngược")]
-    bad = "%s -c \"import sys; sys.exit(2)\"" % sys.executable
+    bad = "%s -c \"import sys; sys.exit(2)\"" % py
     assert scan.rule_hits(tmp_path, "layers", bad, 30) == ([], "lệnh thoát với mã 2")
     assert scan.rule_hits(tmp_path, "layers", "no-such-program-aw", 30)[1] is not None
 

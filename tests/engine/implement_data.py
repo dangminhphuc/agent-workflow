@@ -3,6 +3,7 @@ status of each test of each commit (spec SP4b2 §5.11). The runner script writes
 
 from __future__ import annotations
 
+import shlex
 import sys
 from pathlib import Path
 from typing import Dict, Optional, Tuple
@@ -18,6 +19,8 @@ from .conftest import FakeConsole, copy_repo_from, declaration_text, judge_comma
 from .flow_data import Flow
 
 PY = sys.executable
+# For a declared command line, which is split as POSIX on every system: `\` in a Windows path must survive
+CMD_PY = shlex.quote(PY)
 REPORT = ".aw/junit.xml"
 
 RUN_TESTS = '''import pathlib, sys
@@ -47,8 +50,8 @@ COMMANDS = "\n".join(
     [
         "| Stage | Kind | Command | Report |",
         "|---|---|---|---|",
-        "| implement | test | `%s run_tests.py %s *` | `%s` |" % (PY, REPORT, REPORT),
-        "| implement | other | `%s -c 'print(7)'` | none |" % PY,
+        "| implement | test | `%s run_tests.py %s *` | `%s` |" % (CMD_PY, REPORT, REPORT),
+        "| implement | other | `%s -c 'print(7)'` | none |" % CMD_PY,
         "| verify | e2e | `make e2e *` | none |",
     ]
 )
@@ -88,7 +91,7 @@ def two_commits(git: Git, base: Dict[str, str], change: Dict[str, str]) -> Tuple
     return first, second
 
 
-PROOF = "%s run_tests.py %s" % (PY, REPORT)
+PROOF = "%s run_tests.py %s" % (CMD_PY, REPORT)
 # two tasks in a row; the second has a task of its own to touch
 PLAN = TASK_PLAN.replace("`src/app/**`", "`src/app/**`, status.txt").replace(
     "Proof: python -m pytest --junitxml=.aw/junit.xml", "Proof: " + PROOF
