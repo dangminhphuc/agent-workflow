@@ -1404,3 +1404,33 @@ cảm, lời chấp nhận); phần máy kiểm hình của `CAP-verify-01`, `11
 đường “xác nhận ngoại lệ rồi mã đổi”.
 
 Chưa xanh: CI Windows (đỏ từ SP4b2).
+
+### D-112 — Người chọn: mười sáu điểm rà spec SP4c2 (2026-12-07)
+Người chọn “theo đề xuất hết” cho danh sách agent đưa ra khi rà `docs/specs/SP4c2-deploy-sync-comment-import.md`.
+1. Bỏ `aw approve delivery` (`delivery` Approval `no`); người `aw confirm rollback`.
+2. Người đặt `Release`† bằng `aw set head Release "no: <lý do>"`; agent không ghi.
+3. Kết quả merge ghi `delivery-result.md` trên `aw-records`; làm `aw-records` ở lát này.
+4. Nhận ra merge: fast-forward, commit merge, so nội dung trong lịch sử nhánh đích từ `Base`; so theo phiên bản thay đổi; xét cả file xoá.
+5. `Merged by` = người `confirm rollback`; tác giả commit chỉ để tham khảo.
+6. Mỗi `aw comment` một `CMT-n`; máy quét secret, cấp mã, ghi nguyên văn; agent điền `Author`, `Link`, `Location`, `Proposed`.
+7. Theo tên của SP3a: `Proposed` `question`/`code`/`requirement`, `Decision` `fix`/`skip`/`reply`; thêm `Reply`.
+8. `CMT-n` chưa quyết chặn ở cổng `CAP-deploy-01`, kể cả góp ý tới sau khi xác nhận.
+9. Kiểm nhánh việc chứa nhánh đích cả trước khi mở lượt rà (D-080).
+10. Merge lệch phiên bản: ghi `Mismatch`, stage không xong, gợi ý việc mới.
+11. `aw sync --continue`/`--abort`; máy đặt `proposed_base` và chỉ cho `plan` chạy tới khi `Base` mới được duyệt.
+12. `import` chỉ nhận `requirements`, `design`, `task-plan`; từ chối khi đã có; quét secret; file gốc ở `imports/`; mã có sẵn qua `aw start --from`.
+13. CAP-verify-19 đã có ở SP4c1; `sync` không thêm cơ chế.
+14. CAP-deploy-02 lát này dựa vào người; hook chặn ở SP5.
+15. Sửa CI Windows là việc đầu tiên của lát.
+16. Spec tự gán invariant; remote chỉ `origin`.
+- Spec phải sửa SP3a §5.1 (`imports/`) và §5.4 (`delivery-result.md` thêm `Detected`, `Commit author`, `Mismatch`; `CMT-n` thêm `Reply`) khi được duyệt.
+
+### D-113 — Người duyệt spec SP4c2 (2026-12-07)
+- Duyệt (“duyet”) `docs/specs/SP4c2-deploy-sync-comment-import.md` sau lượt rà D-112, gồm mười hai điều agent tự đặt (§7);
+  đã sửa spec 3a §5.1 (`imports/`) và §5.4 (`delivery.md`, `delivery-result.md`, `CMT-n` thêm `Reply`). Spec chỉ được chính
+  agent viết nó rà (D-112), chưa có người rà độc lập.
+- Tiếp: plan `docs/plans/SP4c2-deploy-sync-comment-import.md`, chờ người duyệt.
+
+### D-114 — Người duyệt plan SP4c2, chọn cách chạy native (2026-12-07)
+- Duyệt `docs/plans/SP4c2-deploy-sync-comment-import.md`, gồm sáu điều plan tự đặt; agent tự làm cả 11 task, cuối cùng một agent mới rà cả nhánh.
+- Lời người: “native”.

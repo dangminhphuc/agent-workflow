@@ -1,6 +1,6 @@
 # SP3a — Dữ liệu của quy trình trong repo đích
 
-Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078, D-081, D-084, D-098. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
+Trạng thái: **đã duyệt** (D-074), sửa theo D-077, D-078, D-081, D-084, D-098, D-113. Quyết định nền: D-067…D-073, D-076 (`docs/decisions.md`). Luật của quy trình: `interface/`.
 
 ## 1. Mục tiêu và vì sao
 
@@ -55,6 +55,7 @@ docs/aw/2026-11-29-khoa-tai-khoan/
 ├── review/1.md, 2.md         mỗi lượt rà một file; file số lớn nhất là bản hiện hành
 ├── comments.md               góp ý của người review PR, nếu có (D-067)
 ├── delivery.md               phần trước merge
+├── imports/<artifact>.md     file gốc của `aw import`, đã quét secret; chỉ để agent đọc, không phải artifact (D-113)
 ├── evidence/                 test.json task.json security.json reproduction.json performance.json review.json commands.json
 ├── judgements/               kết quả agent chấm (D-071)
 ├── approvals.json            dấu duyệt
@@ -196,11 +197,13 @@ cầu `met` (đạt) · `partial` (đạt một phần) · `not-met` (không đ�
 - Phát hiện chưa được sửa được chép nguyên mục sang file lượt mới, giữ mã `FIND-n` và `Choice`.
 
 **`comments.md`** (D-067) — `## CMT-n`: `Author`, `Link`, `Location`, `Proposed` (`question`, `code`, `requirement`),
-nguyên văn trong khối trích, `Decision`† (`fix`, `skip` kèm lý do, `reply`). Đây không phải artifact của interface;
+nguyên văn trong khối trích (máy ghi, không sửa được), `Decision`† (`fix`, `skip` kèm lý do, `reply`), `Reply` (agent
+soạn khi `Decision: reply`; D-113). Đây không phải artifact của interface;
 góp ý thành việc phải đi tiếp qua phát hiện ở `review` hay nguồn mới ở `work-item`.
 
-**`delivery.md`** — `Release`† (`yes`, `no` kèm lý do), `Environment`, `## Rollback` (CAP-deploy-03).
-**`delivery-result.md`** — `Merged version`, `Merge commit`, `Merged by`, `Released version`, kết quả phát hành và hoàn
+**`delivery.md`** — `Release`† (`yes`, `no: <lý do>`), `Environment`, `## Rollback` (CAP-deploy-03).
+**`delivery-result.md`** — `Merged version`, `Merge commit`, `Merged by` (người `confirm rollback`), `Detected`
+(`fast-forward`, `merge-commit`, `content`), `Commit author`, `Mismatch` (D-113), `Released version`, kết quả phát hành và hoàn
 tác do hệ thống triển khai báo, máy ghi (CAP-deploy-02, 04).
 **`operational-feedback.md`** — `Window`†; `## OPS-n`: tín hiệu nguồn, mô tả, `Requirement`, `Rollback`†, `Decision`†
 (`new-work`, `dismiss` kèm lý do) (CAP-operate-01…03). Mục thành việc mới là nguồn `Kind: operate`, `Ref` trỏ tới việc
