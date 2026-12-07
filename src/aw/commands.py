@@ -767,6 +767,10 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     console.write("\n".join(packages._part_text(ctx, artifact, owner)))
     console.write("Đặt `%s` của `%s`: %s → %s" % (name, owner, shown(old or ""), value))
     _write_field(console, ctx, spec, owner, name, value, "%s:%s" % (artifact, owner), {}, snapshot)
+    if name == "Decision":
+        from aw import comments
+
+        comments.on_decision(work, owner, value)
     return "đã đặt `%s` của `%s` là `%s`; agent gọi `aw next`" % (name, owner, value)
 
 

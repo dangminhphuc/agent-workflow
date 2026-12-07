@@ -50,7 +50,7 @@ def said(out: io.BytesIO, err: io.BytesIO) -> str:
         (["start", "--help"], 0, "nhánh đích"),
         ([], 2, "thiếu lệnh"),
         (["đ\udcff"], 2, "gọi lệnh sai"),
-        (["sync"], 1, "chưa làm"),
+        (["import"], 1, "chưa làm"),
         (["status", "đ\udcff"], 2, "\\udcff"),
         (["source", "add", "việc-không-có"], 1, "aw: "),
         (["approve", "declaration"], 1, "terminal"),

@@ -27,6 +27,9 @@ class Console(Protocol):
     def ask(self, prompt: str) -> str:
         """Show `prompt` and read one line, without its line ending; Refused if it is not UTF-8."""
 
+    def read_all(self, prompt: str) -> str:
+        """Show `prompt` and read everything up to the end of the input (Ctrl-D); Refused if it is not UTF-8."""
+
 
 class TtyConsole:
     """The process's own terminal."""
@@ -52,6 +55,16 @@ class TtyConsole:
         if not line:
             raise Refused("đầu vào đã đóng, chưa nhận được câu trả lời")
         return line.rstrip("\r\n")
+
+    def read_all(self, prompt: str) -> str:
+        sys.stdout.write(prompt)
+        sys.stdout.flush()
+        try:
+            data = sys.stdin.read()
+            data.encode("utf-8")
+        except UnicodeError:
+            raise Refused(NOT_UTF8) from None
+        return data
 
 
 def require_human(console: Console) -> None:

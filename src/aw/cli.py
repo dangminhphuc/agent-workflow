@@ -11,7 +11,7 @@ from typing import List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, commands, declaration, evidence, init, knowledge, loop, packages, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, init, knowledge, loop, packages, sync, taskcmd, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -21,7 +21,6 @@ from .store import WorkDir
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS = {
     "import": "SP4c2",
-    "comment": "SP4c2",
 }
 
 
@@ -96,6 +95,8 @@ def _parser() -> argparse.ArgumentParser:
     reopen.add_argument("reason", nargs="+", metavar="<lý do>")
     commands.add_parser("continue", help="cho agent thử tiếp sau trần lỗi (chỉ người)")
     commands.add_parser("accept", help="ghi lời chấp nhận của người yêu cầu (chỉ người)")
+    comment = commands.add_parser("comment", help="đưa một góp ý PR vào việc (chỉ người)")
+    comment.add_argument("file", nargs="?", help="file chứa góp ý; bỏ trống thì dán vào terminal rồi Ctrl-D")
     syncing = commands.add_parser("sync", help="kéo nhánh đích về nhánh việc (agent)")
     mode = syncing.add_mutually_exclusive_group()
     mode.add_argument("--continue", dest="continue_", action="store_true", help="hoàn tất sau khi giải xung đột")
@@ -235,7 +236,9 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
         console.write(sync.abort(item) if parsed.abort else sync.continue_(item) if parsed.continue_ else sync.start(item))
         return 0
     sync.refuse_while_merging(item)
-    if command == "save":
+    if command == "comment":
+        said = comments.add(console, item, Path(parsed.file) if parsed.file else None)
+    elif command == "save":
         said = commands.save(item, parsed.file, Path.cwd())
     elif command == "approve":
         said = commands.approve(console, item, parsed.target)

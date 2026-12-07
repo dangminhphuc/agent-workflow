@@ -46,6 +46,12 @@ class FakeConsole:
             raise OutOfAnswers("hết câu trả lời cho %r" % prompt)
         return self.answers.pop(0)
 
+    def read_all(self, prompt: str) -> str:
+        self.output.append(prompt)
+        text = "\n".join(self.answers)
+        self.answers.clear()
+        return text
+
 
 def main(argv: List[str]) -> int:
     pyz, args = os.path.abspath(argv[0]), argv[1:]

@@ -98,6 +98,12 @@ class FakeConsole:
         assert self.answers, "FakeConsole hết câu trả lời: %r" % prompt
         return self.answers.pop(0)
 
+    def read_all(self, prompt: str) -> str:
+        self.output.append(prompt)
+        text = "\n".join(self.answers)
+        self.answers.clear()
+        return text
+
 
 def declaration_text(**sections: str) -> str:
     """A valid `aw/repo.md`; a keyword (`Limits`, `Agent_commands`…) replaces the body of that section."""
