@@ -179,3 +179,36 @@ def test_a_group_turned_off_is_recorded_and_not_run(repo: Git, tmp_path: Path) -
     found = run(ctx)
     assert found["groups"]["sast"] == "disabled" and found["disabled"]["sast"]
     assert calls(tmp_path) == [] and implement.implement_05(ctx) == []
+
+
+# --- review fixes -----------------------------------------------------------------------------------------
+
+
+def test_a_base_run_that_failed_is_made_again(repo: Git, tmp_path: Path) -> None:
+    configure(tmp_path, sast={"change": NEW})  # the base side exits 2: the tool is not there yet
+    ctx = make(repo, tmp_path, {"src/app/x.py": CODE}, {"src/app/y.py": "y = 1\n"}, ["sast"], disabled=["sca", "iac", "container"])
+    run(ctx)
+    configure(tmp_path, sast={"base": NEW, "change": NEW})
+    (hit,) = [f for f in run(ctx)["findings"] if f["group"] == "sast"]
+    assert calls(tmp_path).count("base:sast") == 2 and hit["new"] is False and not hit["blocking"]
+
+
+def test_a_scan_with_a_failed_group_is_not_final_so_the_next_call_tries_again(repo: Git, tmp_path: Path) -> None:
+    configure(tmp_path)  # exits 2 on both sides
+    ctx = make(repo, tmp_path, {}, {"src/app/x.py": CODE}, ["sast"], disabled=["sca", "iac", "container"])
+    assert run(ctx)["groups"]["sast"] == "failed" and evidence.security_retry(ctx)
+    configure(tmp_path, sast={"base": [], "change": []})
+    assert run(ctx)["groups"]["sast"] == "run" and not evidence.security_retry(ctx)
+
+
+def test_a_failed_group_gets_a_key_that_follows_why_it_failed(repo: Git, tmp_path: Path) -> None:
+    from aw import exceptions
+
+    configure(tmp_path)
+    ctx = make(repo, tmp_path, {}, {"src/app/x.py": CODE}, ["sast"], disabled=["sca", "iac", "container"])
+    run(ctx)
+    first = exceptions.blocking(ctx)["group:sast"]
+    data = saved(ctx)
+    data["tools"]["sast"]["why"] = "một lý do khác"
+    (ctx.work.path / "evidence" / "security.json").write_text(json.dumps(data), encoding="utf-8")
+    assert exceptions.blocking(ctx)["group:sast"] != first

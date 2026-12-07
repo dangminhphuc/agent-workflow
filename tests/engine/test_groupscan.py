@@ -143,3 +143,29 @@ def test_a_missing_program_fails(repo: Git, tmp_path: Path) -> None:
     gone = Command("implement", "scan", "no-such-tool-here", "out.sarif")
     found = groupscan.run_group(ctx, ctx.git, "sast", gone, [])
     assert found.state == "failed" and found.why
+
+
+# --- review fixes -----------------------------------------------------------------------------------------
+
+
+def test_results_with_a_file_but_no_line_are_told_apart_by_their_message(repo: Git, tmp_path: Path) -> None:
+    results = [["V", "a.py", None, "pkg A is vulnerable", "error"], ["V", "a.py", None, "pkg B is vulnerable", "error"]]
+    found = run(setup(repo, tmp_path, results=results), tmp_path)
+    one, two = found.hits
+    assert one.line_hash == digest("pkg A is vulnerable") and one.key() != two.key()
+
+
+def test_a_line_of_a_file_that_cannot_be_read_falls_back_to_the_message(repo: Git, tmp_path: Path) -> None:
+    found = run(setup(repo, tmp_path, results=[["V", "no/such/file.txt", 3, "pkg A", "error"]]), tmp_path)
+    assert found.hits[0].line_hash == digest("pkg A")
+
+
+def test_a_uri_is_made_relative_to_the_tree_that_was_scanned(repo: Git, tmp_path: Path) -> None:
+    ctx = setup(repo, tmp_path)
+    root = ctx.git.root
+    (root / "my file.py").write_text("one\n", encoding="utf-8")
+    for uri in (str(root / "a.py"), "file://" + (root / "a.py").as_posix(), "./a.py", "a.py"):
+        assert groupscan.relative_file(uri, root) == "a.py", uri
+    assert groupscan.relative_file("my%20file.py", root) == "my file.py"
+    assert groupscan.relative_file("/C:/other/x.py", root) == "C:/other/x.py"  # a drive written as in a `file:///C:/` uri
+    assert groupscan.relative_file("../outside.py", root) == ""  # never a place outside the tree

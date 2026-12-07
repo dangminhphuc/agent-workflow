@@ -85,6 +85,11 @@ def test_a_package_the_command_did_not_answer_for_blocks_every_answered_check() 
     assert sorted(k.rsplit(":", 1)[1] for k, ok in got.items() if not ok) == ["age", "exists", "fresh", "malicious"]
 
 
+def test_an_empty_version_is_a_version_like_in_aw_deps() -> None:
+    raw = json.dumps({"format": "aw-reputation/1", "results": [{"ecosystem": "pypi", "name": "requests", "version": "", **answer()}]}).encode()
+    assert list(reputation.read(raw)) == [("pypi", "requests", "")]
+
+
 def test_read_a_report() -> None:
     raw = json.dumps({"format": "aw-reputation/1", "results": [{"ecosystem": "npm", "name": "Left_Pad", "version": "1.0", **answer()}]}).encode()
     assert list(reputation.read(raw)) == [("npm", "left-pad", "1.0")]
@@ -229,3 +234,26 @@ def test_turned_off_is_recorded_and_not_asked(repo: Git, tmp_path: Path) -> None
     found = run(ctx)
     assert found["groups"]["reputation"] == "disabled" and asked(tmp_path) == 0
     assert implement.implement_08(ctx) == []
+
+
+def test_the_key_of_a_dependency_item_follows_the_answer(repo: Git, tmp_path: Path) -> None:
+    configure(tmp_path, answers={"fresh": answer(malicious=None)})
+    ctx = make(repo, tmp_path, "npm fresh 1.0 1 1\n")
+    run(ctx)
+    item = "dep:npm:fresh@1.0:malicious"
+    before = exceptions.blocking(ctx)[item]
+    configure(tmp_path, answers={"fresh": answer(malicious=True)})
+    run(ctx)
+    assert exceptions.blocking(ctx)[item] != before  # a person's mark on "not checked" does not cover "malicious"
+
+
+def test_a_check_that_failed_is_asked_again_and_a_day_that_passed_judges_again(repo: Git, tmp_path: Path) -> None:
+    configure(tmp_path, exit=3)
+    ctx = make(repo, tmp_path, "npm fresh 1.0 1 1\n")
+    assert run(ctx)["groups"]["reputation"] == "failed" and evidence.security_retry(ctx)
+    configure(tmp_path, answers={"fresh": answer(package_first_published=date.today().isoformat())})
+    found = run(ctx)
+    assert found["groups"]["reputation"] == "run" and not evidence.security_retry(ctx)
+    found["dependencies"]["today"] = "2000-01-01"  # the verdicts are those of another day
+    (ctx.work.path / "evidence" / "security.json").write_text(json.dumps(found), encoding="utf-8")
+    assert evidence.security_retry(ctx)

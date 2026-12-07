@@ -28,7 +28,8 @@ def _normal(entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if not (isinstance(entry.get("id"), str) and isinstance(entry.get("reason"), str)):
         return None
     if isinstance(entry.get("item"), str):
-        item, key = entry["item"], entry["item"]
+        item = entry["item"]
+        key = entry["key"] if isinstance(entry.get("key"), str) else item  # a group or a dependency: what it blocked on
     elif all(k in entry for k in _PART_KEYS):
         item, key = scan.item_of(entry), key_of(entry)
     else:
@@ -123,10 +124,13 @@ def _parts(ctx: Context) -> Dict[str, Dict[str, Any]]:
     items: Dict[str, Dict[str, Any]] = {}
     for name, state in found.get("groups", {}).items():
         if state in ("pending", "not-declared", "failed"):
-            items["group:%s" % name] = {"item": "group:%s" % name}
+            item = "group:%s" % name
+            why = found.get("dependencies", {}).get("why", "") if name == "reputation" else found.get("tools", {}).get(name, {}).get("why", "")
+            # what the person confirmed is the item and why it blocked: "not installed" does not cover "edited the tree"
+            items[item] = {"item": item, "key": digest("%s\n%s\n%s" % (item, state, why))}
     for verdict in found.get("dependencies", {}).get("verdicts", []):
         if not verdict.get("ok"):
-            items[verdict["item"]] = {"item": verdict["item"]}
+            items[verdict["item"]] = {"item": verdict["item"], "key": digest("%s\n%s" % (verdict["item"], verdict.get("why", "")))}
     for broken in found.get("rules", {}).get("broken", []):
         items["group:rule:%s" % broken["name"]] = {"item": "group:rule:%s" % broken["name"]}
     for hit in found.get("findings", []):
@@ -137,7 +141,7 @@ def _parts(ctx: Context) -> Dict[str, Dict[str, Any]]:
 
 def blocking(ctx: Context) -> Dict[str, str]:
     """item -> key of the content that blocks now."""
-    found = {item: (p["item"] if "item" in p else key_of(p)) for item, p in _parts(ctx).items()}
+    found = {item: (p.get("key", p["item"]) if "item" in p else key_of(p)) for item, p in _parts(ctx).items()}
     return {**found, **_verify_blocking(ctx)}
 
 

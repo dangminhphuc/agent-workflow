@@ -159,7 +159,7 @@ _BAD_GROUP = {
 def excused(ctx: Context, item: str, key: Optional[str] = None) -> bool:
     """Whether an item that blocks is not held against the change for now: a person confirmed an exception for
     exactly this content, or one waits for them (`CAP-implement-13` asks them; the stage cannot end before)."""
-    return exceptions.status(ctx, item, key if key is not None else item)[0] != "none"
+    return exceptions.status(ctx, item, key if key is not None else exceptions.blocking(ctx).get(item, item))[0] != "none"
 
 
 def _security(ctx: Context, code: str) -> Tuple[Optional[Dict[str, Any]], List[Finding]]:

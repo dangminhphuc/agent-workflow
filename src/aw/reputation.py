@@ -54,8 +54,9 @@ def read(raw: bytes) -> Answers:
         if not isinstance(found, dict):
             raise ReputationError("mỗi kết quả phải là một đối tượng")
         names = [found.get(k) for k in ("ecosystem", "name", "version")]
-        if not all(isinstance(n, str) and n.strip() for n in names):
-            raise ReputationError("mỗi kết quả phải có `ecosystem`, `name`, `version`")
+        # a version may be empty: `aw-deps/1` lists a requirement with no version so
+        if not all(isinstance(n, str) for n in names) or not str(names[0]).strip() or not str(names[1]).strip():
+            raise ReputationError("mỗi kết quả phải có `ecosystem`, `name` và `version` (chữ; `version` có thể rỗng)")
         if any(scan_secrets(str(n)) for n in names):
             raise ReputationError("kết quả giống một secret; không ghi")
         out[(str(names[0]).strip(), key(str(names[1])), str(names[2]).strip())] = found
@@ -85,13 +86,13 @@ def check_all(today: date, new: Sequence[Dep], changed: Sequence[Dep], answers: 
         given = answers.get((dep.ecosystem, key(dep.name), dep.version))
         say = "lệnh `check` không trả lời cho gói này"
         if dep in new:
-            judged(dep, "exists", given is not None and given.get("exists") is True, say if given is None else "gói không có trên kho phân phối, hay không kiểm được")
+            judged(dep, "exists", given is not None and given.get("exists") is True, say if given is None else "gói không có trên kho phân phối" if given.get("exists") is False else "không kiểm được gói có thật không")
             package = _age(given.get("package_first_published"), today) if given is not None else None
             judged(dep, "age", package is not None and package >= min_package, say if given is None else "gói mới tồn tại %s ngày, cần từ %d" % (package, min_package) if package is not None else "không biết ngày gói xuất hiện")
             version = _age(given.get("version_published"), today) if given is not None else None
             judged(dep, "fresh", version is not None and version >= min_version, say if given is None else "bản vừa phát hành %s ngày trước, cần từ %d" % (version, min_version) if version is not None else "không biết ngày phát hành bản")
             judged(dep, "pinned", dep.pinned, "file khoá phiên bản không ghim gói này theo giá trị băm")
-        judged(dep, "malicious", given is not None and given.get("malicious") is False, say if given is None else "gói bị đánh dấu độc hại, hay không kiểm được")
+        judged(dep, "malicious", given is not None and given.get("malicious") is False, say if given is None else "gói bị đánh dấu độc hại" if given.get("malicious") is True else "không kiểm được gói có độc hại không")
     return out
 
 

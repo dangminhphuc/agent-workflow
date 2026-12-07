@@ -482,12 +482,12 @@ def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
     if todo:
         return _work(run, ctx, stage, ["task kế là `%s` — %s; `aw task start`" % (todo[0].id, todo[0].title)])
     perf = ctx.job_type() == "perf"
-    if not evidence.final(ctx) or not evidence.security_final(ctx) or (perf and not evidence.performance_final(ctx)):
+    if not evidence.final(ctx) or evidence.security_retry(ctx) or (perf and not evidence.performance_final(ctx)):
         if not run.act:
             return Step(stage, "work", [], "chờ lượt cuối trên thay đổi: agent gọi `aw next`")
         if not evidence.final(ctx):
             evidence.run_final_tests(ctx)
-        if not evidence.security_final(ctx):
+        if evidence.security_retry(ctx):
             evidence.run_final_security(ctx)
         if perf and not evidence.performance_final(ctx):
             evidence.run_performance(ctx)

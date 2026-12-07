@@ -180,6 +180,19 @@ def security_final(ctx: Context) -> bool:
     )
 
 
+def security_retry(ctx: Context) -> bool:
+    """Whether the scan is to be made again though one is saved for this version: a group did not run (the next
+    `aw next` tries again: a tool that was missing, a network that was down), or the verdicts on dependencies are
+    those of another day (a package that was too young is not too young for ever)."""
+    if not security_final(ctx):
+        return True
+    found = load(ctx, "security") or {}
+    if any(state == "failed" for state in found.get("groups", {}).values()):
+        return True
+    record = found.get("dependencies", {})
+    return any(not v.get("ok") for v in record.get("verdicts", [])) and record.get("today") != date.today().isoformat()
+
+
 def _declared_groups(ctx: Context) -> Dict[str, Command]:
     """The groups to run: each that has a command and is not turned off, the ones a repo adds among them."""
     assert ctx.declaration is not None
@@ -252,7 +265,8 @@ def _base_scan(ctx: Context, found: Dict[str, Any], now: Dict[str, groupscan.Gro
     key = base_key(ctx)
     signature = _signature(ctx)
     saved = found.get("base")
-    if isinstance(saved, dict) and saved.get("key") == key and saved.get("signature") == signature and _same_tools(saved.get("tools", {}), now):
+    ran_all = isinstance(saved, dict) and all(t.get("state") == "run" for t in saved.get("tools", {}).values())  # one that failed is tried again
+    if isinstance(saved, dict) and ran_all and saved.get("key") == key and saved.get("signature") == signature and _same_tools(saved.get("tools", {}), now):
         reused = {
             "files": saved["files"],
             "hits": [scan.Hit.of(h) for h in saved["hits"]],

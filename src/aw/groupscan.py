@@ -3,8 +3,10 @@ the hits the engine compares. The engine knows no scanner: only the command and 
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote
 from typing import List, Sequence
 
 from aw import sarif, scan
@@ -29,14 +31,37 @@ class GroupRun:
     command_digest: str = ""
 
 
+_DRIVE = re.compile(r"/[A-Za-z]:/")
+
+
+def relative_file(uri: str, root: Path) -> str:
+    """The file of a SARIF uri as a path in the tree at `root` (`/`, no `./`, no `file://`, percent-escapes undone,
+    an absolute path under `root` made relative). `""` for a place that is not in the tree (an absolute path
+    outside it, a `..`): such a result is known by its message."""
+    name = uri[len("file://") :] if uri.startswith("file://") else uri
+    name = unquote(name).replace("\\", "/")
+    if _DRIVE.match(name):  # `file:///C:/x`: the slash before the drive letter is not part of the path
+        name = name[1:]
+    for base in {root.as_posix(), root.resolve().as_posix()}:
+        if name.startswith(base.rstrip("/") + "/"):
+            name = name[len(base.rstrip("/")) + 1 :]
+            break
+    while name.startswith("./"):
+        name = name[2:]
+    if name.startswith("/") or ".." in name.split("/"):
+        return ""
+    return name
+
+
 def _hit(root: Path, group: str, result: sarif.Result) -> scan.Hit:
-    """A result as a hit: where it is, the digest of that line; with no place, the digest of its message."""
-    if result.file is None:
-        return scan.Hit(group, "", 0, result.rule, digest(result.message), None, result.level)
-    lines = scan._lines_of(root, result.file) or []
+    """A result as a hit: where it is, the digest of that line. With no place, or a line that cannot be read, the
+    digest of its message instead (so two results of the same rule on the same file are two hits)."""
+    file = relative_file(result.file, root) if result.file is not None else ""
+    lines = scan._lines_of(root, file) if file else None
     line = result.line or 0
-    at = lines[line - 1] if 0 < line <= len(lines) else ""
-    return scan.Hit(group, result.file, line, result.rule, digest(at.rstrip("\r")), None, result.level)
+    if not file or lines is None or not 0 < line <= len(lines):
+        return scan.Hit(group, file, line if file else 0, result.rule, digest(result.message), None, result.level)
+    return scan.Hit(group, file, line, result.rule, digest(lines[line - 1].rstrip("\r")), None, result.level)
 
 
 def run_group(ctx: Context, git: Git, group: str, command: Command, patterns: Sequence[str]) -> GroupRun:
