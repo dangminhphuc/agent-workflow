@@ -48,10 +48,12 @@ def add(console: Console, work: WorkDir, artifact: str, path: Path) -> str:
     if stage is None or (now in order and order.index(stage) < order.index(now)):
         raise Refused("stage `%s` của `%s` đã xong; mở lại bằng `aw reopen` rồi nhập" % (stage, artifact))
     try:
-        size = path.stat().st_size
-        if size > IMPORT_LIMIT:
-            raise Refused("file %d byte, quá %d; chưa ghi gì" % (size, IMPORT_LIMIT))
-        data = path.read_bytes()
+        if not path.is_file():
+            raise Refused("%s không phải file thường; chưa ghi gì" % path)
+        with open(path, "rb") as f:
+            data = f.read(IMPORT_LIMIT + 1)  # never more than the limit, whatever stat said
+        if len(data) > IMPORT_LIMIT:
+            raise Refused("file quá %d byte; chưa ghi gì" % IMPORT_LIMIT)
     except OSError as e:
         raise Refused("không đọc được %s: %s" % (path, e)) from None
     try:

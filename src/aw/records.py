@@ -90,11 +90,12 @@ def write(git: Git, work_name: str, files: Mapping[str, str], message: str) -> O
     return said
 
 
-def pushed(git: Git, work_name: str, rel: str) -> bool:
-    """The file is on `origin`'s records branch."""
+def pushed(git: Git, work_name: str, rel: str, fetch: bool = True) -> bool:
+    """The file is on `origin`'s records branch. `fetch=False`: as of the last fetch (a check never uses the network)."""
     if not git.has_origin():
         return False
-    git.fetch(RECORDS_BRANCH)
+    if fetch:
+        git.fetch(RECORDS_BRANCH)
     head = git.head(_REMOTE)
     return head is not None and git.blob(head, path_of(work_name, rel)) is not None
 

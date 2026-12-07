@@ -22,7 +22,7 @@ from aw.state import State, dumps, write_atomic
 from aw.store import WorkDir, save_files, save_state, write_draft
 
 CHANGE_FILE = "change.md"
-_MARKER = re.compile(r"(?:<{7}|>{7})(?: |$)|={7}$")
+_MARKER = re.compile(r"(?:<{7}|>{7})(?: |$)")  # `=======` alone is also a heading underline
 
 
 def _scratch(work: WorkDir) -> Any:
@@ -106,7 +106,7 @@ def continue_(work: WorkDir) -> str:
             text = (git.root / name).read_text(encoding="utf-8", errors="surrogateescape")
         except OSError:
             continue  # settled by deleting it
-        if any(_MARKER.match(line) for line in text.split("\n")):
+        if any(_MARKER.match(line.rstrip("\r")) for line in text.split("\n")):
             marked.append(name)
     if marked:
         raise Refused("còn dấu xung đột (`<<<<<<<`, `=======`, `>>>>>>>`) ở: %s" % ", ".join(shown(f) for f in marked))

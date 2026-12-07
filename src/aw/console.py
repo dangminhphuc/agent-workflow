@@ -31,6 +31,9 @@ class Console(Protocol):
         """Show `prompt` and read everything up to the end of the input (Ctrl-D); Refused if it is not UTF-8."""
 
 
+READ_LIMIT = 100_000  # characters `read_all` takes; the callers' own limits are tighter
+
+
 class TtyConsole:
     """The process's own terminal."""
 
@@ -60,8 +63,10 @@ class TtyConsole:
         sys.stdout.write(prompt)
         sys.stdout.flush()
         try:
-            data = sys.stdin.read()
+            data = sys.stdin.read(READ_LIMIT + 1)
             data.encode("utf-8")
+            if len(data) > READ_LIMIT:
+                raise Refused("dài quá %d ký tự; chưa ghi gì" % READ_LIMIT)
         except UnicodeError:
             raise Refused(NOT_UTF8) from None
         return data

@@ -36,6 +36,8 @@ def ref(ctx: Context) -> Optional[str]:
     if target is None:
         return None
     found = target_refs(ctx.git, target)
+    if found and ctx.git.has_origin():  # a branch only here is not what the others see: it is not "the target" yet
+        found = [r for r in found if r.startswith("refs/remotes/origin/")]
     return found[-1] if found else None
 
 

@@ -776,13 +776,15 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     name = ctx.work.name
     result = records.read(ctx.git, name, deploy_checks.RESULT_FILE)
     if result is not None:
-        if "- Mismatch:" in result:
-            text = "phiên bản đã merge khác phiên bản đã rà; không quay lại `implement` vì thay đổi đã merge. Mở việc mới bằng `aw start` với nguồn trỏ về việc này"
-            return Step(stage, "human", [deploy_checks.RESULT_FILE], text), ctx
-        if run.act and not records.pushed(ctx.git, name, deploy_checks.RESULT_FILE):
+        if not records.pushed(ctx.git, name, deploy_checks.RESULT_FILE, fetch=run.act):
+            if not run.act:  # looking only: the push is for `aw next`
+                return Step(stage, "work", [deploy_checks.RESULT_FILE], "kết quả merge chưa lên `%s`: agent gọi `aw next` để đẩy" % records.RECORDS_BRANCH), ctx
             said = records.write(ctx.git, name, {deploy_checks.RESULT_FILE: result}, "aw: kết quả merge của %s" % name)
             if said is not None:
                 return Step(stage, "human", [said], "kết quả merge chưa đẩy được lên `%s`; xem lời trên rồi nhắn “tiếp”" % records.RECORDS_BRANCH), ctx
+        if "- Mismatch:" in result:
+            text = "phiên bản đã merge khác phiên bản đã rà; không quay lại `implement` vì thay đổi đã merge. Mở việc mới bằng `aw start` với nguồn trỏ về việc này"
+            return Step(stage, "human", [deploy_checks.RESULT_FILE], text), ctx
         return None, ctx
     reasons = work_reasons(ctx, stage)
     if reasons:

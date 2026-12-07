@@ -130,6 +130,7 @@ class Git:
         env[_FALSE_VARIABLE] = "false"
         if not prompt:
             env["GIT_TERMINAL_PROMPT"] = "0"
+            env.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")  # a key that needs a passphrase fails, it does not ask
         try:
             return subprocess.run(
                 [_program(), *_settings(), *options, *args],
@@ -434,7 +435,7 @@ class Git:
         """`git fetch origin <branch>` into `refs/remotes/origin/<branch>`. None when it worked."""
         if not self.has_origin():
             return "repo không có remote `origin`"
-        if not ref or ref.startswith("-"):
+        if not ref or ref.startswith("-") or self._call(("check-ref-format", "--branch", ref)).returncode != 0:
             return "tên nhánh không dùng được: %s" % ascii(ref)
         spec = "+refs/heads/%s:refs/remotes/origin/%s" % (ref, ref)
         return self._network(("fetch", "--quiet", "--no-tags", "origin", spec), timeout)

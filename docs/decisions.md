@@ -1461,3 +1461,5 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
 
 ### D-120 — Người duyệt plan SP4d1 (2026-12-07)
 - Duyệt (“duyệt plan”) `docs/plans/SP4d1-scan.md`, gồm năm điều plan tự đặt. Người chưa nêu cách chạy; agent làm native (tự làm cả sáu task, cuối cùng một agent mới rà cả nhánh) theo đề xuất, như D-114.
+- Sau đó (cùng ngày): sửa M1, M2, M3, M4, M6, M7, M8, M9 (test ở `tests/engine/test_minors.py`) và phần "Mismatch chưa đẩy" của M5; thêm e2e squash rồi sửa tiếp cùng file, và `sync` sạch/xung đột; spec §5.2.2 ghi đường (b) duyệt từ cũ tới mới. Còn lại: M5 (commit `aw-records` cục bộ chưa đẩy bị bỏ khi remote đi tiếp; tự lành vì mỗi cổng ghi lại).
+

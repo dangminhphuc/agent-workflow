@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -103,7 +104,11 @@ def target_refs(git: Git, target: str) -> List[str]:
     existing = set(git.run("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").splitlines())
     if target == "HEAD" or target.startswith(("-", BRANCH_PREFIX)):
         return []
-    return [ref for ref in ("refs/heads/" + target, "refs/remotes/origin/" + target) if ref in existing]
+    for spelling in dict.fromkeys((target, unicodedata.normalize("NFC", target), unicodedata.normalize("NFD", target))):
+        found = [ref for ref in ("refs/heads/" + spelling, "refs/remotes/origin/" + spelling) if ref in existing]
+        if found:  # a branch kept in one Unicode form, a work item saved in the other
+            return found
+    return []
 
 
 def _last_fetch(git: Git) -> Optional[float]:
@@ -191,7 +196,7 @@ def start(git: Git, name: str, target: str, from_branch: Optional[str] = None) -
         if start_at is None or head is None:
             raise Refused("`--from` phải là tên một nhánh đã có commit (không phải nhánh `aw/*`); không dùng được %s" % ascii(from_branch))
         try:
-            fork = git.run("merge-base", sources[0], refs[0]).strip()
+            fork = git.run("merge-base", sources[0], refs[-1]).strip()  # origin's head of the target when there is one
         except GitError:
             raise Refused("nhánh `%s` và nhánh đích `%s` không có tổ tiên chung" % (from_branch, target)) from None
         head = start_at

@@ -120,7 +120,7 @@ def deploy_04(ctx: Context) -> List[Finding]:
     from aw import records
 
     name = ctx.work.name
-    if not records.pushed(ctx.git, name, RESULT_FILE):
+    if not records.pushed(ctx.git, name, RESULT_FILE, fetch=False):
         return [Finding("CAP-deploy-04", "kết quả merge chưa ghi lên `%s`" % records.RECORDS_BRANCH)]
     text = records.read(ctx.git, name, RESULT_FILE) or ""
     return [Finding("CAP-deploy-04", "phiên bản đã merge khác phiên bản đã rà")] if "- Mismatch:" in text else []
