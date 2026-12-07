@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -121,7 +122,7 @@ def test_a_task_digest_follows_the_blocks_it_serves_and_is_based_on(repo: Git) -
 def test_a_rule_timeout_stops_its_children_too(tmp_path: Path) -> None:
     (tmp_path / "rule.py").write_text("import subprocess, sys\nsubprocess.run([sys.executable, '-c', 'import time; time.sleep(30)'])\n", encoding="utf-8")
     started = time.time()
-    hits, why = scan.rule_hits(tmp_path, "r", "%s rule.py" % PY, 1)
+    hits, why = scan.rule_hits(tmp_path, "r", "%s rule.py" % shlex.quote(PY), 1)
     assert hits == [] and why is not None and "quá" in why
     assert time.time() - started < 10
 

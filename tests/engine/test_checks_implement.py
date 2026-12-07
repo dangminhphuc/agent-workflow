@@ -118,9 +118,10 @@ def test_05_old_secret_in_an_untouched_file_is_only_recorded(repo: Git) -> None:
 
 
 def test_06_a_new_rule_violation_blocks_and_an_old_one_is_recorded(repo: Git) -> None:
+    import shlex
     import sys
 
-    rule = "| Name | Rule | Command |\n|---|---|---|\n| layers | không gọi ngược | `%s check.py` |" % sys.executable
+    rule = "| Name | Rule | Command |\n|---|---|---|\n| layers | không gọi ngược | `%s check.py` |" % shlex.quote(sys.executable)
     script = "import pathlib\nfor f in sorted(pathlib.Path('src').glob('*.py')):\n    for n, l in enumerate(f.read_text().splitlines(), 1):\n        if 'BAD' in l:\n            print('%s:%d: gọi ngược' % (f.as_posix(), n))\n"
     commit_tests(repo, {"t::a": "passed"}, {"check.py": script, "src/old.py": "x = 'BAD'\n"}, message="cũ")
     base = repo.head("HEAD")
