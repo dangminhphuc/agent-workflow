@@ -4,9 +4,9 @@
 
 ## Bước tiếp theo
 
-SP4d đã cắt bốn lát (D-116); spec 4d1 (`docs/specs/SP4d1-scan.md`, D-117) đã duyệt (D-118); plan `docs/plans/SP4d1-scan.md` (D-119) đã duyệt (D-120); code xong 6 task, đã rà cả nhánh và sửa một lượt (D-121; suite 2502 đạt). Còn: **người** thử repo thật với công cụ thật (mục cuối plan). Xong thì SP4d2 (brainstorm). SP4c2 vẫn còn Task 1 và lần thử repo thật của người.
+SP4d đã cắt bốn lát (D-116); spec 4d1 (`docs/specs/SP4d1-scan.md`, D-117) đã duyệt (D-118); plan `docs/plans/SP4d1-scan.md` (D-119) đã duyệt (D-120); code xong 6 task, đã rà cả nhánh và sửa một lượt (D-121; suite 2502 đạt). Còn: **người** thử repo thật với công cụ thật (mục cuối plan). Xong thì SP4d2 (brainstorm). SP4c2 vẫn còn lần thử repo thật của người (Task 1, CI Windows, tạm hoãn).
 
-SP4c2: code xong Task 2–11 (D-115: đã rà cả nhánh bằng reviewer mới, sửa một lượt). Còn: Task 1 (CI Windows xanh; run `47850948578` chưa xong khi viết dòng này) và **người** thử repo thật có `origin` (`sync`, `comment`, một lần merge thật; ghi vào mục cuối `docs/plans/SP4c2-deploy-sync-comment-import.md`). Các lỗi nhỏ chưa sửa ở D-115. Xong thì SP4d (`operate`).
+SP4c2: code xong Task 2–11 (D-115: đã rà cả nhánh bằng reviewer mới, sửa một lượt). Còn: **người** thử repo thật có `origin` (`sync`, `comment`, một lần merge thật; ghi vào mục cuối `docs/plans/SP4c2-deploy-sync-comment-import.md`). Task 1 (CI Windows xanh) tạm hoãn theo người (2026-12-08): không chạy CI Windows lúc này; Ubuntu 3.9 và 3.x xanh ở run `47894370343`. Chỉ còn M5 là lỗi nhỏ chưa sửa (D-115). Xong thì SP4d (`operate`).
 
 SP4c1: code xong 11 task, đã rà cả nhánh bằng reviewer mới và sửa một lượt (D-111; suite 2202 đạt, 2 bỏ qua). Còn: **người** thử repo thật (mục cuối `docs/plans/SP4c1-verify.md`, sau lần thử SP4b1, SP4b2). CI Windows đỏ từ SP4b2 (test khai lệnh với đường dẫn Windows không đặt trong nháy), chưa sửa. Tiếp theo: SP4c2 (brainstorm).
 
