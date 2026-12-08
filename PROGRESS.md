@@ -4,6 +4,8 @@
 
 ## Bước tiếp theo
 
+Trạng thái 2026-12-08: mọi lát SP4b1→SP4d1 đã code xong và rà; chưa lát nào có kết quả thử repo thật của người (mục "Kết quả thử repo thật" ở từng plan còn trống). Việc agent tự làm tiếp: không còn; hướng kế tiếp là SP4d2 (brainstorm) sau khi người thử xong 4d1.
+
 SP4d đã cắt bốn lát (D-116); spec 4d1 (`docs/specs/SP4d1-scan.md`, D-117) đã duyệt (D-118); plan `docs/plans/SP4d1-scan.md` (D-119) đã duyệt (D-120); code xong 6 task, đã rà cả nhánh và sửa một lượt (D-121; suite 2502 đạt). Còn: **người** thử repo thật với công cụ thật (mục cuối plan). Xong thì SP4d2 (brainstorm). SP4c2 vẫn còn lần thử repo thật của người (Task 1, CI Windows, tạm hoãn).
 
 SP4c2: code xong Task 2–11 (D-115: đã rà cả nhánh bằng reviewer mới, sửa một lượt). Còn: **người** thử repo thật có `origin` (`sync`, `comment`, một lần merge thật; ghi vào mục cuối `docs/plans/SP4c2-deploy-sync-comment-import.md`). Task 1 (CI Windows xanh) tạm hoãn theo người (2026-12-08): không chạy CI Windows lúc này; Ubuntu 3.9 và 3.x xanh ở run `47894370343`. Chỉ còn M5 là lỗi nhỏ chưa sửa (D-115). Xong thì SP4d (`operate`).
@@ -27,9 +29,9 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
-| SP4 | Runtime engine                   | đang làm     | —    | —    |
+| SP4 | Runtime engine                   | đang làm (4a xong; 4b1–4d1 code xong, chờ người thử repo thật) | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
-| SP4b1 | ↳ `design`, `breakdown`        | đang làm | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
+| SP4b1 | ↳ `design`, `breakdown`        | code xong, đã rà, chờ thử repo thật (gộp với SP4b2) | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
 | SP4c1 | ↳ `verify`, đo hiệu năng | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | code xong, đã rà; chờ CI Windows và thử repo thật | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
