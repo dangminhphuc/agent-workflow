@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-Trạng thái 2026-12-08: mọi lát SP4b1→SP4d1 đã code xong và rà; chưa lát nào có kết quả thử repo thật của người (mục "Kết quả thử repo thật" ở từng plan còn trống). Việc agent tự làm tiếp: không còn; hướng kế tiếp là SP4d2 (brainstorm) sau khi người thử xong 4d1.
+Trạng thái 2026-12-08: mọi lát SP4b1→SP4d1 đã code xong và rà; chưa lát nào có kết quả thử repo thật của người (mục "Kết quả thử repo thật" ở từng plan còn trống). Việc agent tự làm tiếp: không còn; hướng kế tiếp là SP4d2 (brainstorm) sau khi người thử xong 4d1. Checklist gộp để người thử: `docs/trial/CHECKLIST-repo-that.md` (chạy theo phần 0→5, ghi kết quả vào plan của từng lát, rồi phần 6).
 
 SP4d đã cắt bốn lát (D-116); spec 4d1 (`docs/specs/SP4d1-scan.md`, D-117) đã duyệt (D-118); plan `docs/plans/SP4d1-scan.md` (D-119) đã duyệt (D-120); code xong 6 task, đã rà cả nhánh và sửa một lượt (D-121; suite 2502 đạt). Còn: **người** thử repo thật với công cụ thật (mục cuối plan). Xong thì SP4d2 (brainstorm). SP4c2 vẫn còn lần thử repo thật của người (Task 1, CI Windows, tạm hoãn).
 
