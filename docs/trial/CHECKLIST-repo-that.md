@@ -30,8 +30,8 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
   E=$(grep '^- Engine:' aw/repo.md)
   cp docs/trial/SP4b1-repo.md aw/repo.md && sed -i "s|^- Engine:.*|$E|" aw/repo.md
   ```
-- [ ] **Thêm cho SP4d1** (trước khi duyệt; thêm sau thì không được đọc, INV-014): mỗi nhóm quét một công cụ thật (sast / sca / iac / container nếu áp dụng) xuất SARIF; `Dependency commands` có `list` (có thể là `aw deplist <out>` cho repo Python); nếu muốn thử danh tiếng thì `check` thật và bật `Dependency reputation`. Mẫu dòng: `docs/samples/security-scans.md`. Hiện nháp `SP4b1-repo.md` ghi `Dependency reputation: off`, đổi nếu thử.
-- [ ] Nếu thử deploy/sync: bảo đảm có `origin` (kể cả repo trần cục bộ) và khai lệnh/đích deploy trong lời khai.
+- [ ] **Quét SP4d1, đã kiểm (2026-12-09):** nháp đã đủ cho lần thử đầu, không cần sửa lời khai. `sast`, `sca` tắt có lý do; `iac`, `container` là `not-applicable` (repo không có Dockerfile hay mã IaC); `Dependency reputation: off` vì repo chỉ dùng thư viện chuẩn trong `src/` (spec 4d1 §5.4 cho phép tắt kèm lý do). Vì vậy không cần `Dependency commands` hay `### Group commands`. `docs/samples/security-scans.md` chỉ là mẫu tham khảo, các lệnh `tools/list-deps.py` và `tools/check-deps.py` trong đó không có trong repo. Muốn thử nhóm quét có công cụ thật hay danh tiếng thì phải tự viết hoặc cài công cụ, và khai trước khi duyệt (INV-014): để sau lần thử này.
+- [ ] Nếu thử sync/comment/rollback (SP4c2): repo cần `origin` (kể cả repo trần cục bộ). Lời khai không có mục khai lệnh deploy; không cần khai thêm.
 - [ ] `$AW declaration check` sạch; `$AW declaration check --run` chạy được lệnh test.
 - [ ] `$AW approve declaration` (người). Merge `aw/setup` vào `v2`, push.
 
@@ -65,7 +65,7 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
 
 ## 4. SP4c2 — deploy, sync, comment, import (cần `origin`)
 
-- [ ] `aw confirm rollback` / các xác nhận deploy theo gói (người); chạy tới khi việc xong.
+- [ ] Cổng deploy: người `aw set head Release "no: <lý do>"` rồi `aw confirm rollback` (spec 4c2 §5.2.1 bước 3); chạy tới khi việc xong.
 - [ ] **Merge thật**: một lần (fast-forward hay squash); kiểm việc đóng và `aw-records` có trên `origin`.
 - [ ] `aw sync`: cho nhánh đích đi tiếp một commit rồi `sync` → không xung đột. Tạo một xung đột có khai → `aw sync --continue`; xung đột không khai bị từ chối; thử `aw sync --abort`.
 - [ ] `aw comment <file>`: góp ý thường; góp ý có secret giả → bị từ chối; góp ý `fix code` mở lại `verify`; góp ý sau `confirm rollback` bị chặn.
@@ -74,11 +74,12 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
 
 ## 5. SP4d1 — quét
 
-- [ ] Ở `implement`: một phát hiện mới mức `high` → bị chặn; sửa mã → gỡ chặn.
+Lần thử đầu với nháp hiện tại chỉ kiểm được: nhóm tắt ghi "đã tắt" và không chặn; `iac`, `container` ghi `not-applicable` (repo không có Dockerfile hay file IaC; đã kiểm). Các mục dưới cần công cụ thật hay danh tiếng bật, nên để lần thử sau (tuỳ chọn):
+
+- [ ] Ở `implement`: một phát hiện mới mức `high` bị chặn rồi gỡ bằng sửa (cần nhóm `sast` có công cụ thật).
 - [ ] Phát hiện cũ có ở nhánh đích không bị tính là mới.
-- [ ] Mỗi nhóm đã khai (`sast`, `sca`, `iac`, `container`) hiện trạng thái `run` / `disabled` / `not-declared` / `failed` đúng; công cụ hỏng (đổi tên lệnh) → chặn `group:<nhóm>`, không rơi thành "sạch".
-- [ ] Gói mới thêm vào repo: danh tiếng chặn đúng điều (`exists`, `age` < 14 ngày, `fresh` < 7 ngày, `pinned`, `malicious`); gỡ bằng `aw exception add` + `aw confirm` (khoá theo mục `dep:...`).
-- [ ] Tắt một nhóm kèm lý do → ghi "đã tắt", không chặn.
+- [ ] Công cụ hỏng (đổi tên lệnh) → chặn `group:<nhóm>`, không rơi thành "sạch".
+- [ ] Danh tiếng (chỉ khi bật `Dependency reputation`): chặn đúng điều (`exists`, `age` < 14 ngày, `fresh` < 7 ngày, `pinned`, `malicious`); gỡ bằng `aw exception add` + `aw confirm` (khoá theo mục `dep:...`).
 - [ ] `aw deplist <out>` ở repo Python in `aw-deps/1` đúng.
 - [ ] Không file quét hay secret nào lọt vào cây mã hay `state.json` (INV-015).
 
