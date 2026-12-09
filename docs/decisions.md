@@ -1477,3 +1477,12 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
 - Chọn (người: “theo đề xuất”): **C**. Lời từ chối phải chỉ cách làm đúng (`aw run <lệnh>`, tool Grep…).
 - Đổi được sau: thay bằng một `D-NNN` mới; từ C nới sang B hay siết sang D đều rẻ. Mục lời khai cho repo tự thêm lệnh vào danh sách cho phép: chưa làm ở lát đầu, xét lại sau khi chạy C trên repo thật.
 - Các điểm khác của việc ánh xạ quyền (agent đề xuất, người chưa chọn): `aw guard` dò worktree và tính stage như `aw next`, chặn ghi/chạy khi máy chờ người; chặn `Edit`/`Write` ngoài quyền ghi của stage; `WebFetch` chỉ tới nguồn của work item và lời khai, chặn `WebSearch`; chặn ghi `.claude/`, `aw/`, file dấu duyệt, và `aw next` ghi lượt chạy không có hook khi file adapter lệch; tool lạ (MCP, plugin) chặn mặc định; luật áp cả cho subagent.
+
+### D-123 — SP5: các điểm còn lại của việc ánh xạ quyền (2026-12-09)
+- Người chọn (“theo đề xuất”) các điểm agent đề xuất ở D-122:
+  1. `aw guard` dò worktree từ thư mục hiện tại, đọc `state.json` và tính stage như `aw next`. Ở checkout chính: chặn ghi `aw/`, còn lại cho qua. Khi máy chờ người: chỉ cho đọc và lệnh `aw`.
+  2. Ghi file: hook chặn `Edit`/`Write`/`NotebookEdit` ngoài quyền ghi của stage; ở `implement`, phần mã lấy từ task đang mở, file ngoài kế hoạch cho ghi và ghi chú lại (`CAP-implement-03`). Lần so cây làm việc ở `next`/`save` vẫn quyết định.
+  3. Mạng: `WebFetch` chỉ tới nguồn ghi trong work item và lời khai; `WebSearch` chặn ở mọi stage trừ khi lời khai cho. Mạng bên trong `aw run` là giới hạn đã chấp nhận (SP3b §5.9); sandbox `Bash` của Claude Code cần POC trước khi dùng.
+  4. Tự gỡ hook: hook chặn ghi `.claude/`, `aw/`, file dấu duyệt; `aw next` kiểm dấu vân file adapter đã sinh, lệch thì báo và ghi lượt chạy là không có hook, không chặn (D-004).
+  5. Tool lạ (MCP, plugin): chặn mặc định; lời khai liệt kê tool được dùng ở stage nào (mở rộng khuôn lời khai).
+  6. Subagent theo cùng luật; agent rà ở `verify` chỉ ghi `review-report` và chạy lệnh của `verify`.
