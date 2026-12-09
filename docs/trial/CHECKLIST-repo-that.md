@@ -20,8 +20,8 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
   ```bash
   git clone --branch v2 https://github.com/dangminhphuc/agent-workflow aw-trial && cd aw-trial
   python3 tools/build.py --out dist/aw.pyz
-  python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
-  AW="python3 -I -S $PWD/dist/aw.pyz"
+  python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt && pip install -e .
+  AW="python3 -I -S $PWD/dist/aw.pyz"   # luôn dùng đường dẫn này, không gõ `aw` trần (có thể là lệnh khác trong PATH)
   $AW --version
   ```
 - [ ] `$AW init` → có nhánh `aw/setup` và `aw/repo.md`. Kiểm bản nháp có dòng gợi ý (chú thích) cho `container`, `list` nếu repo có `Dockerfile`/`package.json` (SP4d1 Task 6).
@@ -32,8 +32,11 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
   ```
 - [ ] **Quét SP4d1, đã kiểm (2026-12-09):** nháp đã đủ cho lần thử đầu, không cần sửa lời khai. `sast`, `sca` tắt có lý do; `iac`, `container` là `not-applicable` (repo không có Dockerfile hay mã IaC); `Dependency reputation: off` vì repo chỉ dùng thư viện chuẩn trong `src/` (spec 4d1 §5.4 cho phép tắt kèm lý do). Vì vậy không cần `Dependency commands` hay `### Group commands`. `docs/samples/security-scans.md` chỉ là mẫu tham khảo, các lệnh `tools/list-deps.py` và `tools/check-deps.py` trong đó không có trong repo. Muốn thử nhóm quét có công cụ thật hay danh tiếng thì phải tự viết hoặc cài công cụ, và khai trước khi duyệt (INV-014): để sau lần thử này.
 - [ ] Nếu thử sync/comment/rollback (SP4c2): repo cần `origin` (kể cả repo trần cục bộ). Lời khai không có mục khai lệnh deploy; không cần khai thêm.
-- [ ] `$AW declaration check` sạch; `$AW declaration check --run` chạy được lệnh test.
-- [ ] `$AW approve declaration` (người). Merge `aw/setup` vào `v2`, push.
+- [ ] `$AW declaration check` sạch.
+- [ ] `$AW approve declaration` (người, gõ `yes`). Đã làm lần thử 2026-12-09: commit `f59c2f0` trên `aw/setup`. Cần `git config user.name` và `user.email` trong clone trước khi duyệt, nếu không duyệt sẽ dừng.
+- [ ] **Giới hạn 600 giây của bước test (2026-12-09):** `declaration check --run` dừng khi lệnh `test` của `implement` (unit, không gồm e2e) chạy quá 600 giây (`RUN_TIMEOUT` của engine). Lần đầu thất bại vì môi trường thiếu `pip install -e .`; sau khi sửa, suite unit vẫn có thể vượt 600 giây. Cách xử lý đã chọn: đo thời gian từng test rồi thu hẹp lệnh trong lời khai (phải duyệt lại lời khai sau khi sửa). Kết quả đo ghi vào mục dưới.
+- [ ] `$AW declaration check --run` (người, gõ `yes`) chạy được cả hai lệnh test trong 600 giây. Chỉ làm sau khi lời khai đã được sửa và duyệt lại.
+- [ ] Merge `aw/setup` vào `v2`, push (cần xác nhận của người).
 
 ## 1. SP4b1 — design, breakdown
 
