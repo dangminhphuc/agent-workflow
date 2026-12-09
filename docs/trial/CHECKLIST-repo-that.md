@@ -1,0 +1,89 @@
+# Checklist thử repo thật (gộp SP4b1 → SP4d1)
+
+Một việc đi xuyên các lát: `design` → `breakdown` → `implement` → `verify` → `deploy`, kèm `sync`/`comment` (SP4c2) và quét (SP4d1).
+Người gõ mọi lệnh "(chỉ người)"; agent không gõ thay và không tự đánh dấu đạt. Ghi kết quả vào mục "Kết quả thử repo thật"
+cuối từng plan (chỗ ghi nằm ở cột "Ghi vào").
+
+| Lát | Ghi vào |
+|---|---|
+| SP4b1 (design, breakdown) | `docs/plans/SP4b1-design-breakdown.md` |
+| SP4b2 (implement) | `docs/plans/SP4b2-implement.md` |
+| SP4c1 (verify, đo hiệu năng) | `docs/plans/SP4c1-verify.md` |
+| SP4c2 (deploy, sync, comment, import) | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
+| SP4d1 (quét) | `docs/plans/SP4d1-scan.md` |
+
+Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người phải gõ lệnh, chỗ engine làm sai hay khó hiểu.
+
+## 0. Chuẩn bị (một lần)
+
+- [ ] Clone riêng (`aw init` đổi nhánh của bản đang đứng), build, bật venv (giữ bật cả ở terminal của agent):
+  ```bash
+  git clone --branch v2 https://github.com/dangminhphuc/agent-workflow aw-trial && cd aw-trial
+  python3 tools/build.py --out dist/aw.pyz
+  python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
+  AW="python3 -I -S $PWD/dist/aw.pyz"
+  $AW --version
+  ```
+- [ ] `$AW init` → có nhánh `aw/setup` và `aw/repo.md`. Kiểm bản nháp có dòng gợi ý (chú thích) cho `container`, `list` nếu repo có `Dockerfile`/`package.json` (SP4d1 Task 6).
+- [ ] Điền lời khai từ `docs/trial/SP4b1-repo.md`, giữ dòng `- Engine:` của bản vừa build:
+  ```bash
+  E=$(grep '^- Engine:' aw/repo.md)
+  cp docs/trial/SP4b1-repo.md aw/repo.md && sed -i "s|^- Engine:.*|$E|" aw/repo.md
+  ```
+- [ ] **Thêm cho SP4d1** (trước khi duyệt; thêm sau thì không được đọc, INV-014): mỗi nhóm quét một công cụ thật (sast / sca / iac / container nếu áp dụng) xuất SARIF; `Dependency commands` có `list` (có thể là `aw deplist <out>` cho repo Python); nếu muốn thử danh tiếng thì `check` thật và bật `Dependency reputation`. Mẫu dòng: `docs/samples/security-scans.md`. Hiện nháp `SP4b1-repo.md` ghi `Dependency reputation: off`, đổi nếu thử.
+- [ ] Nếu thử deploy/sync: bảo đảm có `origin` (kể cả repo trần cục bộ) và khai lệnh/đích deploy trong lời khai.
+- [ ] `$AW declaration check` sạch; `$AW declaration check --run` chạy được lệnh test.
+- [ ] `$AW approve declaration` (người). Merge `aw/setup` vào `v2`, push.
+
+## 1. SP4b1 — design, breakdown
+
+- [ ] `$AW start <YYYY-MM-DD>-<tên> --target v2`, `cd ../aw-trial.aw/<tên>`; chọn một việc thật cỡ nhỏ–vừa.
+- [ ] Mở agent trong worktree: "chạy `aw next` (đường dẫn `.pyz`), làm đúng gói nhận được, tới khi gói đòi người".
+- [ ] Người chạy các lệnh gói nêu: `approve requirements|design`, `answer`, `choose` (việc `high`), `confirm`, `approve work-item`.
+- [ ] Quan sát: `aw status`, `aw show` dễ hiểu? Gói của agent đủ để chạy từ phiên trống (D-004)? Judge `none` → chấm tay phiên mới, dùng `aw save <lượt>.result.json`.
+- [ ] Thử một lần `reject` hay `reopen design --because <mã> <lý do>` để xem làm lại có sạch không.
+- [ ] Dừng đúng chỗ: `next` báo `implement` khi xong `breakdown`.
+
+## 2. SP4b2 — implement
+
+- [ ] Agent chạy tiếp: `aw task start` → viết mã → `aw task done` (chạy cách chứng minh) cho từng task.
+- [ ] Task cần kiểm tay: `aw task record TSK-n` (người).
+- [ ] `approve touched` nếu đụng vùng nhạy cảm; `aw read-sensitive` (người) khi gói đòi.
+- [ ] Cố ý thử một chặn thật (test đỏ, thiếu cách chứng minh) → engine chặn đúng và nói rõ vì sao?
+- [ ] Thử `aw exception add` (agent) rồi `aw confirm EXC-n` (người) cho một mục đang chặn.
+- [ ] Bugfix (nếu có việc loại này): `aw repro` khai test tái hiện.
+- [ ] Lệnh test không vượt giới hạn thời gian (lần trước 1070 giây; bỏ `test_e2e.py`, `test_console.py`).
+- [ ] Dừng khi `next` nói `verify`.
+
+## 3. SP4c1 — verify, đo hiệu năng
+
+- [ ] Đi tiếp việc của SP4b2 tới `verify`. Agent làm tới khi `next` chờ người.
+- [ ] Báo cáo rà soát (`review-report`): `approve review-report` (người); thử `reject`.
+- [ ] Đo hiệu năng (nếu khai lệnh đo): kết quả vào bằng chứng, không lộ secret (INV-015).
+- [ ] `aw accept` (người yêu cầu) khi gói đòi.
+- [ ] Ghi: stage nào chờ người mà không báo rõ; finding tiếng Việt có dễ đọc.
+
+## 4. SP4c2 — deploy, sync, comment, import (cần `origin`)
+
+- [ ] `aw confirm rollback` / các xác nhận deploy theo gói (người); chạy tới khi việc xong.
+- [ ] **Merge thật**: một lần (fast-forward hay squash); kiểm việc đóng và `aw-records` có trên `origin`.
+- [ ] `aw sync`: cho nhánh đích đi tiếp một commit rồi `sync` → không xung đột. Tạo một xung đột có khai → `aw sync --continue`; xung đột không khai bị từ chối; thử `aw sync --abort`.
+- [ ] `aw comment <file>`: góp ý thường; góp ý có secret giả → bị từ chối; góp ý `fix code` mở lại `verify`; góp ý sau `confirm rollback` bị chặn.
+- [ ] `aw import requirements` hợp lệ; `aw import review-report` bị từ chối; `aw start <tên> --target v2 --from <nhánh>` nhận việc dở.
+- [ ] Windows: CI tạm hoãn (2026-12-08); lỗi nhỏ M5 (D-115) chưa sửa, ghi nếu gặp.
+
+## 5. SP4d1 — quét
+
+- [ ] Ở `implement`: một phát hiện mới mức `high` → bị chặn; sửa mã → gỡ chặn.
+- [ ] Phát hiện cũ có ở nhánh đích không bị tính là mới.
+- [ ] Mỗi nhóm đã khai (`sast`, `sca`, `iac`, `container`) hiện trạng thái `run` / `disabled` / `not-declared` / `failed` đúng; công cụ hỏng (đổi tên lệnh) → chặn `group:<nhóm>`, không rơi thành "sạch".
+- [ ] Gói mới thêm vào repo: danh tiếng chặn đúng điều (`exists`, `age` < 14 ngày, `fresh` < 7 ngày, `pinned`, `malicious`); gỡ bằng `aw exception add` + `aw confirm` (khoá theo mục `dep:...`).
+- [ ] Tắt một nhóm kèm lý do → ghi "đã tắt", không chặn.
+- [ ] `aw deplist <out>` ở repo Python in `aw-deps/1` đúng.
+- [ ] Không file quét hay secret nào lọt vào cây mã hay `state.json` (INV-015).
+
+## 6. Sau khi xong
+
+- [ ] Điền năm mục "Kết quả thử repo thật".
+- [ ] Sửa `PROGRESS.md` (**Bước tiếp theo**, bảng SP4); lỗi tìm thấy ghi thành `D-NNN` mới (không sửa mục cũ).
+- [ ] Commit rồi push `v2`; sau đó mở brainstorm SP4d2.
