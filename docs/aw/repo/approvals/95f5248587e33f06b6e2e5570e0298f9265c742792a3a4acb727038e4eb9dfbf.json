@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-09T14:03:27.212695Z",
+  "by": {
+    "email": "dangminhphuc.dev@gmail.com",
+    "name": "Đặng Minh Phúc"
+  },
+  "digest": "sha256:d833eae8c0794aeb50b397e88f9df564456490df8f288392fd786fe1022a214b",
+  "kind": "approve",
+  "note": null,
+  "parts": null,
+  "signature": null,
+  "target": "declaration:Stage documents"
+}

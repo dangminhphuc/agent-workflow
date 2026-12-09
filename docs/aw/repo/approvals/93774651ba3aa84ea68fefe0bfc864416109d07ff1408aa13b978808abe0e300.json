@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-09T14:03:27.210192Z",
+  "by": {
+    "email": "dangminhphuc.dev@gmail.com",
+    "name": "Đặng Minh Phúc"
+  },
+  "digest": "sha256:349476f1b2875eb9d0c79aa00e4bc9f15ace8dcb1397c7d5db89306d01199659",
+  "kind": "approve",
+  "note": null,
+  "parts": null,
+  "signature": null,
+  "target": "declaration:Fence files"
+}

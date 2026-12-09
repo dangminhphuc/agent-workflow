@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-09T14:03:27.212034Z",
+  "by": {
+    "email": "dangminhphuc.dev@gmail.com",
+    "name": "Đặng Minh Phúc"
+  },
+  "digest": "sha256:f5654479f9ce5cca5f6f5228a5370f8a39f67d2793e8ecc0a3f47dad3ecda863",
+  "kind": "approve",
+  "note": null,
+  "parts": null,
+  "signature": null,
+  "target": "declaration:Repository rules"
+}
