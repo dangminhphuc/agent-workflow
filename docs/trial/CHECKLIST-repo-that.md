@@ -34,8 +34,10 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
 - [ ] Nếu thử sync/comment/rollback (SP4c2): repo cần `origin` (kể cả repo trần cục bộ). Lời khai không có mục khai lệnh deploy; không cần khai thêm.
 - [ ] `$AW declaration check` sạch.
 - [ ] `$AW approve declaration` (người, gõ `yes`). Đã làm lần thử 2026-12-09: commit `f59c2f0` trên `aw/setup`. Cần `git config user.name` và `user.email` trong clone trước khi duyệt, nếu không duyệt sẽ dừng.
-- [ ] **Giới hạn 600 giây của bước test (2026-12-09):** `declaration check --run` dừng khi lệnh `test` của `implement` (unit, không gồm e2e) chạy quá 600 giây (`RUN_TIMEOUT` của engine). Lần đầu thất bại vì môi trường thiếu `pip install -e .`; sau khi sửa, suite unit vẫn có thể vượt 600 giây. Cách xử lý đã chọn: đo thời gian từng test rồi thu hẹp lệnh trong lời khai (phải duyệt lại lời khai sau khi sửa). Kết quả đo ghi vào mục dưới.
-- [ ] `$AW declaration check --run` (người, gõ `yes`) chạy được cả hai lệnh test trong 600 giây. Chỉ làm sau khi lời khai đã được sửa và duyệt lại.
+- [ ] **Giới hạn 600 giây mỗi lệnh khi `declaration check --run` (2026-12-09):** `declaration.TIMEOUT = 600` (`src/aw/declaration.py:45`) áp cho **từng lệnh**. Suite unit đo được 2144 giây (2428 đạt, 0 hỏng, sau khi có `pip install -e .`), nên một lệnh không đủ. Còn `runner.RUN_TIMEOUT = 1800` giây cho lệnh của stage, nên một lệnh 2144 giây cũng sẽ dừng ở `implement`: ghi thành phát hiện của lần thử.
+  Cách xử lý đã chọn (người chọn "tách lệnh test thành nhiều dòng"): `docs/trial/SP4b1-repo.md` khai 5 dòng `implement`/`test`, mỗi dòng một file báo cáo `.aw/junit-N.xml`; engine chạy từng dòng và gộp kết quả theo tên test (`evidence.run_tests`). Thời gian đo được mỗi nhóm: deploy 521 giây (một mình, sát giới hạn), verify 395, sync+tasks+exceptions 411, implement+target+design+repro 400, phần còn lại khoảng 413 giây. Sau khi sửa lời khai phải `approve declaration` lại.
+  Rủi ro còn lại: nhóm `test_loop_deploy` (521 giây) chỉ còn dư 13%; nếu máy chậm hơn lúc đo sẽ dừng, khi đó tách theo `-k`. Dòng `e2e` ở `verify` (`test_e2e.py`, một file) chưa đo riêng; theo số cũ (cả bộ 1727 giây, unit 1066 giây) có thể vượt 600 giây, đo trước khi tin.
+- [ ] `$AW declaration check --run` (người, gõ `yes`) chạy được cả sáu lệnh test trong 600 giây mỗi lệnh. Chỉ làm sau khi lời khai đã được duyệt lại.
 - [ ] Merge `aw/setup` vào `v2`, push (cần xác nhận của người).
 
 ## 1. SP4b1 — design, breakdown
