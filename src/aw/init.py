@@ -7,13 +7,12 @@ keeps the declaration from being approved. An existing file is never written ove
 from __future__ import annotations
 
 import fnmatch
-import hashlib
 import os
-import zipimport
 from pathlib import Path
 from typing import List, Optional, Sequence
 
 import aw
+from aw import enginepin
 from aw.console import Refused
 from aw.declaration import PATH, inside
 from aw.formats import declaration as fmt
@@ -48,12 +47,8 @@ def _exists(root: Path, pattern: str) -> bool:
 
 def engine_line(archive: Optional[Path] = None) -> str:
     """`<version> sha256:<hex>` of the `.pyz` that runs; `TODO` when running from source."""
-    if archive is None:
-        loader = getattr(aw, "__loader__", None)
-        if not isinstance(loader, zipimport.zipimporter):
-            return TODO
-        archive = Path(loader.archive)
-    return "%s sha256:%s" % (aw.__version__, hashlib.sha256(archive.read_bytes()).hexdigest())
+    sha = enginepin.running_sha256(archive)
+    return TODO if sha is None else "%s sha256:%s" % (aw.__version__, sha)
 
 
 _MANIFESTS = ("package.json", "Cargo.toml", "go.mod", "pom.xml", "build.gradle*", "Gemfile", "composer.json", "*.csproj", "pyproject.toml", "requirements*.txt")

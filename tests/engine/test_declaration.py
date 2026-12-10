@@ -206,6 +206,26 @@ def test_other_engine_version_is_refused() -> None:
         parse_declaration(declaration_text().replace("Engine: ", "Engine: 9."))
 
 
+def test_parse_refuses_a_pin_with_other_sha_when_run_from_archive(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("aw.enginepin.running_sha256", lambda archive=None: "1" * 64)
+    with pytest.raises(Refused, match="chạy đúng bản đã khai"):
+        parse_declaration(declaration_text())
+
+
+def test_parse_accepts_the_pinned_sha_when_run_from_archive(monkeypatch: pytest.MonkeyPatch) -> None:
+    text = declaration_text()
+    sha = re.search(r"sha256:([0-9a-f]{64})", text)
+    assert sha is not None
+    monkeypatch.setattr("aw.enginepin.running_sha256", lambda archive=None: sha.group(1))
+    doc, problems = parse_declaration(text)
+    assert doc is not None and not problems
+
+
+def test_parse_keeps_accepting_any_sha_from_source() -> None:
+    doc, problems = parse_declaration(declaration_text())
+    assert doc is not None and not problems
+
+
 def test_required_signature_is_refused() -> None:
     with pytest.raises(Refused, match="chữ ký chưa làm, thuộc lát SP4d"):
         parse_declaration(declaration_text(Signature="- Required: yes"))

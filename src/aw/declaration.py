@@ -26,7 +26,7 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Dict, List, Mapping, Optional, Pattern, Sequence, Set, Tuple
 from xml.etree import ElementTree
 
-from aw import __version__, approvals
+from aw import __version__, approvals, enginepin
 from aw.console import Console, Refused, require_human
 from aw.contract import load_contract
 from aw.formats import declaration as fmt
@@ -45,7 +45,7 @@ RUN_PROMPT = "Gõ yes để chạy các lệnh trên: "
 TIMEOUT = 600  # seconds for one command of a trial run
 _APPROVING = ("approve", "confirm")
 
-_ENGINE = re.compile(r"(\S+) sha256:[0-9a-f]{64}")
+_ENGINE = re.compile(r"(\S+) sha256:([0-9a-f]{64})")
 _FIELD = re.compile(r"([A-Z][A-Za-z0-9 -]*?):(?:[ \t]+(.*))?")
 _BLANK_LEFT = re.compile(r"\bTODO\b")
 # one code span and nothing else: its closing run is the first run of the opening length
@@ -679,6 +679,8 @@ def parse_declaration(text: str) -> Tuple[Optional[Declaration], List[Problem]]:
                 "%s khai engine phiên bản khác phiên bản đang chạy (%s); chạy đúng bản đã khai hoặc sửa mục `Engine`"
                 % (PATH, __version__)
             )
+        else:
+            enginepin.check_pin(m.group(2))
     if checker.signature_required:
         raise Refused(SIGNATURE_REFUSAL)
     found = sorted(problems + checker.problems, key=lambda p: p.line)
