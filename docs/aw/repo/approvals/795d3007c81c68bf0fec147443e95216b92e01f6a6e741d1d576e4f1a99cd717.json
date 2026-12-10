@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-09T14:03:27.211302Z",
+  "by": {
+    "email": "dangminhphuc.dev@gmail.com",
+    "name": "Đặng Minh Phúc"
+  },
+  "digest": "sha256:79498aa553951acec6a0b17f7a1b3fc0c87f4d71bb786d6938375ae8989a92e1",
+  "kind": "approve",
+  "note": null,
+  "parts": null,
+  "signature": null,
+  "target": "declaration:PII masking"
+}

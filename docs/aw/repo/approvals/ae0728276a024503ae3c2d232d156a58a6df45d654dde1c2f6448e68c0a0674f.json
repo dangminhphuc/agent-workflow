@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-09T14:03:27.210419Z",
+  "by": {
+    "email": "dangminhphuc.dev@gmail.com",
+    "name": "Đặng Minh Phúc"
+  },
+  "digest": "sha256:55babaa6b97107397c4175fe00da292bad546c89e335bf861a4dd187b8cdf549",
+  "kind": "approve",
+  "note": null,
+  "parts": null,
+  "signature": null,
+  "target": "declaration:Commands"
+}

@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-09T14:03:27.213340Z",
+  "by": {
+    "email": "dangminhphuc.dev@gmail.com",
+    "name": "Đặng Minh Phúc"
+  },
+  "digest": "sha256:bdaeea9cbc78268b6e919e2f0ff0b818c8f1dc287a7201cfce215c9de99834a1",
+  "kind": "approve",
+  "note": null,
+  "parts": null,
+  "signature": null,
+  "target": "declaration:Runbook"
+}
