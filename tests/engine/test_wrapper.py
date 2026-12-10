@@ -146,3 +146,55 @@ def test_cache_dir_honours_aw_cache_then_xdg_then_home(w: ModuleType, tmp_path: 
 def test_release_base_default_and_override(w: ModuleType) -> None:
     assert w.release_base({"AW_RELEASE_BASE": "file:///x/"}) == "file:///x"
     assert w.release_base({}).startswith("https://")
+
+
+def run_main(w: ModuleType, tmp_path: Path, body: bytes, args: Tuple[str, ...] = ()) -> Tuple[int, str, str]:
+    base, sha, cache = release(tmp_path, body)
+    repo_md = tmp_path / "repo.md"
+    repo_md.write_text(pin(VERSION, sha), encoding="utf-8")
+    return _call(w, repo_md, {"AW_CACHE": str(cache), "AW_RELEASE_BASE": base}, args)
+
+
+def _call(w: ModuleType, repo_md: Path, env: dict, args: Tuple[str, ...]) -> Tuple[int, str, str]:  # type: ignore[type-arg]
+    import contextlib
+    import io
+
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stderr(err):
+        code = w.main(list(args), env, repo_md)
+    return code, out.getvalue(), err.getvalue()
+
+
+def test_main_runs_engine_and_returns_its_exit_code(w: ModuleType, tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    body = b"import sys\nprint('args', sys.argv[1:])\nsys.exit(7)\n"
+    code, _, _ = run_main(w, tmp_path, body, ("status", "--x"))
+    assert code == 7
+    assert "args ['status', '--x']" in capfd.readouterr().out
+
+
+def test_main_passes_flags_isolated(w: ModuleType, tmp_path: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    body = b"import sys\nprint('flags', sys.flags.isolated, sys.flags.no_site)\n"
+    assert run_main(w, tmp_path, body)[0] == 0
+    assert "flags 1 1" in capfd.readouterr().out
+
+
+def test_main_stops_with_message_when_engine_is_todo(w: ModuleType, tmp_path: Path) -> None:
+    repo_md = tmp_path / "repo.md"
+    repo_md.write_text("# x\n- Engine: TODO\n", encoding="utf-8")
+    code, _, err = _call(w, repo_md, {"AW_CACHE": str(tmp_path / "c")}, ())
+    assert code == 1 and err.startswith("aw.py: ") and "Engine" in err
+    assert not (tmp_path / "c").exists()
+
+
+def test_main_without_repo_md_says_so(w: ModuleType, tmp_path: Path) -> None:
+    code, _, err = _call(w, tmp_path / "none.md", {}, ())
+    assert code == 1 and err.startswith("aw.py: ")
+
+
+def test_main_with_no_network_and_no_cache_names_the_cause(w: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(w, "TIMEOUT", 1)
+    repo_md = tmp_path / "repo.md"
+    repo_md.write_text(pin(VERSION, "a" * 64), encoding="utf-8")
+    env = {"AW_CACHE": str(tmp_path / "c"), "AW_RELEASE_BASE": "http://user:pw@127.0.0.1:1"}
+    code, _, err = _call(w, repo_md, env, ())
+    assert code == 1 and "AW_CACHE" in err and "pw" not in err

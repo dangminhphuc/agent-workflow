@@ -122,3 +122,21 @@ def ensure_engine(version: str, sha256: str, cache: Path, base: str) -> Path:
         _unlink(tmp)
         raise WrapperError("không ghi được %s: %s" % (target, e.strerror or e)) from e
     return target
+
+
+def main(argv: Sequence[str], env: Mapping[str, str], repo_md: Path) -> int:
+    try:
+        try:
+            text = repo_md.read_text(encoding="utf-8")
+        except OSError as e:
+            raise WrapperError("không đọc được %s: %s" % (repo_md, e.strerror or e)) from e
+        version, sha256 = parse_pin(text)
+        pyz = ensure_engine(version, sha256, cache_dir(env), release_base(env))
+    except WrapperError as e:
+        print("aw.py: %s" % e, file=sys.stderr)
+        return 1
+    return subprocess.run([sys.executable, "-I", "-S", str(pyz), *argv]).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:], os.environ, Path(__file__).resolve().parent / "repo.md"))
