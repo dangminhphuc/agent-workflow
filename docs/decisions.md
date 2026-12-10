@@ -1600,3 +1600,8 @@ Người chốt theo đề xuất của agent (“theo đề xuất”) cả sá
 6. Lát này không mở khoá `Release: yes` (SP6).
 - Phát hiện lúc recon: engine hôm nay chỉ so phiên bản của `Engine`, không so sha256 (`declaration.py`). Spec đề xuất thêm kiểm sha256 trong engine (§5).
 - Spec: `docs/specs/SP4d4-release.md` (sáu điều agent tự đặt, §7). Chưa có người rà độc lập. Tiếp: người duyệt, rồi plan.
+
+### D-142 — Duyệt spec SP4d4 và plan; thực thi (2026-12-10)
+Người duyệt `docs/specs/SP4d4-release.md` (sáu điều agent tự đặt ở §7 giữ nguyên) và chọn thực thi **native** theo `docs/plans/SP4d4-release.md`.
+- Plan tự đặt thêm (xem đầu plan): wrapper ở `src/aw/assets/aw_wrapper.py`, lỗi wrapper thoát mã 1 kèm tiền tố `aw.py: `, `subprocess.run` thay `os.execv`, `aw init` không ghi đè `aw/aw.py` khác nội dung, `tools/release_check.py`.
+- Hằng địa chỉ Releases mặc định: `https://github.com/dangminhphuc/agent-workflow/releases/download` (từ remote `origin`); `AW_RELEASE_BASE` ghi đè.

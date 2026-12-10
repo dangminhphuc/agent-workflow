@@ -1674,3 +1674,43 @@ def test_e2e_scan_and_reputation_with_the_tools_of_the_repo(pyz: Path, repo_temp
         if item.startswith("aw confirm"):
             world.okp(*item.split()[1:], answers=["yes"])
     world.assert_verify_is_next()
+
+
+def test_e2e_wrapper_runs_the_pinned_pyz(pyz: Path, tmp_path: Path) -> None:
+    """`aw init` writes `aw/aw.py`; with `Engine` pinned it fetches (file://), caches, verifies and runs that very `.pyz`."""
+    import hashlib
+
+    from .conftest import init_repo
+
+    repo = init_repo(tmp_path / "target repo").root
+    version = subprocess.run([sys.executable, str(pyz), "--version"], capture_output=True, encoding="utf-8").stdout.strip()
+    assert version
+    init = run_process([sys.executable, str(pyz), "init"], repo, None)
+    assert init.code == 0, init
+    wrapper = repo / "aw" / "aw.py"
+    assert wrapper.is_file()
+    plain = re.search(r"\d[0-9A-Za-z.+-]*", version)
+    assert plain is not None
+    ver = plain.group(0)
+    sha = hashlib.sha256(pyz.read_bytes()).hexdigest()
+    repo_md = repo / "aw" / "repo.md"
+    repo_md.write_text(re.sub(r"- Engine: .*", "- Engine: %s sha256:%s" % (ver, sha), repo_md.read_text(encoding="utf-8")), encoding="utf-8")
+    release = tmp_path / "rel"
+    (release / ("v" + ver)).mkdir(parents=True)
+    shutil.copyfile(pyz, release / ("v" + ver) / "aw.pyz")
+    cache = tmp_path / "cache"
+    env = {**os.environ, "AW_CACHE": str(cache), "AW_RELEASE_BASE": release.as_uri()}
+
+    def wrap(*args: str, extra: Optional[Dict[str, str]] = None) -> "subprocess.CompletedProcess[str]":
+        return subprocess.run([sys.executable, str(wrapper), *args], cwd=str(repo), env={**env, **(extra or {})}, capture_output=True, encoding="utf-8")
+
+    first = wrap("--version")
+    assert first.returncode == 0 and ver in first.stdout, first
+    cached = cache / ("aw-%s-%s.pyz" % (ver, sha))
+    assert cached.is_file()
+    # a second run needs no release at all
+    assert wrap("--version", extra={"AW_RELEASE_BASE": (tmp_path / "gone").as_uri()}).returncode == 0
+    # a changed cache file is not run: it is dropped, and with no good release the wrapper stops
+    cached.write_bytes(cached.read_bytes() + b"x")
+    bad = wrap("--version", extra={"AW_RELEASE_BASE": (tmp_path / "gone").as_uri()})
+    assert bad.returncode == 1 and bad.stderr.startswith("aw.py: ") and not cached.exists(), bad
