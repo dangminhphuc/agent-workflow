@@ -1557,3 +1557,11 @@ Thay thế: D-130 (phần chữ ký). Người chọn “Rút gọn: chỉ giữ
 - **Rà cả nhánh chưa làm được:** hai agent rà (model mạnh nhất) đều không trả kết quả (file kết quả đứng yên từ lúc giao). Chỉ có tự rà của người viết theo năm điểm Review Focus, mỗi điểm đã có test; chưa có rà độc lập. Người quyết có cần rà lại bằng agent khác không.
 - Chưa đo: `kept_records.check` từ đầu trên repo có lịch sử dấu dài (mỗi commit đụng tới vị trí dấu tốn vài lệnh git; lần sau đã tăng dần). Trên repo `aw` này: 1,4 giây, không có dấu.
 - Còn: người thử repo thật (xoá một tệp dấu lời khai, `aw next` phải chặn; `git revert` thì chạy tiếp). Chữ ký vẫn hoãn (D-131).
+
+### D-135 — Brainstorm SP4d3: `operate` (2026-12-10)
+Người chốt “đề xuất” của agent cho ba vấn đề:
+1. Phạm vi: **(c)** làm cả vòng với hợp đồng tín hiệu `aw-signals/1` do repo khai bằng lệnh `signals` (engine chỉ chạy lệnh và đọc JSON, như `aw-deps/1`). Đã loại (a) chỉ nhánh không cần tín hiệu, (b) người dán tín hiệu tay (mất “máy ghi”).
+2. Khoảng theo dõi: người đặt `Window`, hết theo thời gian từ lúc phát hành.
+3. Chạy: mỗi `aw next` trong khoảng lấy tín hiệu mới rồi dừng “còn theo dõi tới <giờ>”; không có tiến trình nền.
+- Giới hạn ghi nhận: `Release: yes` còn chặn tới SP6, nên nhánh có tín hiệu chỉ kiểm được bằng dữ liệu dựng sẵn; chỉ nhánh `Release: no` chạy trên luồng thật.
+- Tiếp: người duyệt `docs/specs/SP4d3-operate.md` (kèm năm điều agent tự đặt ở §7), rồi plan.
