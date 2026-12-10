@@ -1589,3 +1589,14 @@ Người chốt “đề xuất” của agent cho ba vấn đề:
 ### D-140 — Bỏ `windows-latest` khỏi matrix CI (2026-12-10)
 - Người chọn sau D-139: `.github/workflows/ci.yml` chỉ còn Ubuntu và macOS (3.9, 3.x); CLAUDE.md sửa theo. Job Windows đỏ hoặc vượt trần 6 giờ ở suite unit từ SP4b2 và chưa từng tới bước e2e, mỗi push vẫn bị treo hàng giờ chờ nó.
 - Quay lại Windows khi SP4d4 phát hành wrapper cần hỗ trợ Windows thật, hoặc khi người yêu cầu; khi đó phải xử lý cả hai: test khai đường dẫn Windows không đặt trong nháy và thời gian suite trên runner Windows.
+
+### D-141 — Brainstorm SP4d4: wrapper và phát hành (2026-12-10)
+Người chốt theo đề xuất của agent (“theo đề xuất”) cả sáu vấn đề.
+1. Repo và Releases công khai, wrapper không cần token (nếu sau này riêng tư thì thêm biến môi trường chứa token, không in ra).
+2. Wrapper là một file Python chỉ dùng thư viện chuẩn; loại shell và PowerShell riêng. Windows chưa hỗ trợ (D-139, D-140).
+3. Gắn thẻ thì GitHub Actions dựng `.pyz`, kiểm hai lần dựng cùng sha256, đính `aw.pyz` và `aw.pyz.sha256` vào Release. Chưa ký, chưa chứng thực nguồn gốc.
+4. Lệch sha256 thì dừng; chỉ chạy đúng bản khớp dòng `Engine` (kiểm cả khi lấy từ đệm); nâng cấp là người sửa `Engine` và duyệt lại lời khai.
+5. Bộ nhớ đệm trong thư mục người dùng, theo tên sha256; có sẵn thì không gọi mạng; hết giờ chờ mạng thì báo rõ, không dùng bản khác.
+6. Lát này không mở khoá `Release: yes` (SP6).
+- Phát hiện lúc recon: engine hôm nay chỉ so phiên bản của `Engine`, không so sha256 (`declaration.py`). Spec đề xuất thêm kiểm sha256 trong engine (§5).
+- Spec: `docs/specs/SP4d4-release.md` (sáu điều agent tự đặt, §7). Chưa có người rà độc lập. Tiếp: người duyệt, rồi plan.
