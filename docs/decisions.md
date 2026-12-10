@@ -1494,3 +1494,12 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
   2. `/aw-approvals` gom mọi việc của repo qua `aw status`; với việc đang chờ người, chạy `aw show` và in đúng lệnh cần gõ (`aw approve …`, `aw answer Q-…`, `aw confirm EXC-…`). Chỉ đọc.
   3. Khi `aw next` báo chờ người, agent dừng hẳn và chỉ lệnh cho người; luật viết vào lệnh `/aw-next` (việc 4). Hook không thêm gì (D-123 đã chặn ghi, chạy khi chờ người).
   4. Chặn sửa dấu duyệt và trường †: không thêm gì ngoài D-123 và phát hiện lệch sẵn có của engine.
+
+### D-125 — SP5: lệnh của agent, `/aw-next`, nơi đặt file sinh ra (2026-12-10)
+- Bối cảnh: `aw next` trả một trong sáu loại bước (`loop.KINDS`: `work`, `fix`, `human`, `session`, `stuck`, `done`) kèm gói; job type là trường của work item, chọn ở `plan` (CAP-plan-01), chưa có lúc `aw start`.
+- Người chọn (“theo đề xuất”):
+  1. Không làm lệnh theo từng job type. Chỉ hai lệnh: `/aw-start <tên> <nhánh đích>` (gọi `aw start` rồi `/aw-next`) và `/aw-next` (tiếp việc ở worktree hiện tại). Thay mục “lệnh chung theo job type” của chuyển giao SP7 → SP5 (D-048).
+  2. `/aw-next` lặp: `work`/`fix` → làm theo gói, `aw save`, gọi lại `aw next`; `human` → dừng, in lệnh người cần gõ (D-124); `session` → lát đầu dừng, bảo người mở phiên mới (sau: subagent, việc 5); `stuck` → dừng, báo người; `done` → báo xong. Không thêm trần vòng ngoài `Failure limit`.
+  3. File lệnh mỏng: chỉ vòng lặp và luật chung (đọc bằng tool của harness, lệnh dự án qua `aw run`, D-122); hướng dẫn theo stage chỉ nằm trong gói của engine (D-004).
+  4. `aw start` sinh `.claude/` trong worktree mới (worktree chỉ có file git theo dõi), exclude các file sinh ra; hook và quyền ở `.claude/settings.local.json` của worktree, không đụng `.claude/settings.json` của team; người mở phiên ở thư mục worktree; `aw next` kiểm dấu vân (D-123 điểm 4). Chốt quyết định mở “commit hay exclude”.
+  5. `/aw-bootstrap` gỡ khỏi SP5: phần logic (SP4, D-048) chưa có trong `src/`, ghi là việc còn thiếu của SP4; SP5 thêm lệnh khi logic đã có.
