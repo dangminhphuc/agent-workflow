@@ -1529,3 +1529,10 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
 - Nguyên nhân: `store._save` chỉ ghi và commit file có nội dung khác bản đang nằm trên đĩa; file sửa tay đã bằng bản cần lưu nên bị bỏ khỏi commit.
 - Sửa: `_save` cũng ghi file khi bản ở `HEAD` khác bản cần lưu. Test `test_a_hand_edit_saved_again_is_committed_with_the_state` (đỏ trước, xanh sau). Suite 2442 đạt, 2 bỏ qua, 4 xfail; `mypy` sạch.
 - Chưa kiểm bằng e2e trên `.pyz`.
+
+### D-130 — Brainstorm SP4d2: chữ ký dấu duyệt và đóng lỗ xoá tệp dấu (2026-12-10)
+Người chốt “làm theo đề xuất” của agent sau khi hỏi vì sao cần chữ ký và tốn gì của người. Chốt:
+- Làm đủ cả hai: (1) **giữ dấu**: mọi dấu từng có trong lịch sử của `HEAD` phải còn ở `HEAD` (đóng lỗ D-093/D-115; chạy dù chữ ký tắt); (2) **chữ ký** `ssh-keygen -Y sign`, **opt-in, mặc định tắt** (`Signature: Required: no`), khoá khai trong lời khai.
+- Người ký ngay trong lệnh `aw` sau khi gõ `yes` (khoá lấy từ git config); dấu cũ chưa ký thành “không có dấu” khi bật, không có đường nhập khẩu; thiếu `ssh-keygen` thì chặn có chỉ dẫn; `state.json`, bằng chứng và `aw-records` không ký (giới hạn đã chấp nhận); agent cùng user dùng được khoá đang mở trong `ssh-agent` (giới hạn, ghi vào tài liệu).
+- Agent **bỏ** hai điều của đề xuất cũ khi viết spec, vì lỗi thiết kế (spec §7): trường `prev` trong phần được ký (hai nhánh cùng ghi dấu cho một đích làm chuỗi gãy giả), và digest lời khai trong phần được ký (đổi lời khai là mất mọi dấu).
+- Tiếp: người duyệt `docs/specs/SP4d2-signature.md`, rồi plan.
