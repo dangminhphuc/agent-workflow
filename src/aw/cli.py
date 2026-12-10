@@ -11,7 +11,7 @@ from typing import Dict, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, knowledge, loop, packages, pydeps, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, pydeps, sync, taskcmd, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -53,6 +53,7 @@ def _parser() -> argparse.ArgumentParser:
     add.add_argument("name", help="tên việc")
     status = commands.add_parser("status", help="các việc của repo")
     status.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
+    status.add_argument("--full", action="store_true", help="kiểm lại từ đầu các dấu duyệt đã commit còn đủ không")
     nxt = commands.add_parser("next", help="bước kế của việc (agent)")
     nxt.add_argument("--json", action="store_true", help="in JSON thay cho gói")
     save = commands.add_parser("save", help="lưu nháp, hay kết quả chấm làm tay (agent)")
@@ -152,8 +153,13 @@ def _peek(item: WorkDir) -> work.Status:
     return work.Status(item.name, step.stage, step.kind, "%s: %s" % (who, items) if items else who, list(step.items))
 
 
-def _status(console: Console, git: Git, as_json: bool) -> int:
-    found = work.status(git, _peek)
+def _peek_full(item: WorkDir) -> work.Status:
+    kept_records.forget(item.git)  # the memory of the last clean check is for speed: look again from the start
+    return _peek(item)
+
+
+def _status(console: Console, git: Git, as_json: bool, full: bool = False) -> int:
+    found = work.status(git, _peek_full if full else _peek)
     if as_json:
         for s in found:
             data = {"format": packages.FORMAT, "work": s.name, "stage": s.stage, "step": s.step, "items": list(s.items)}
@@ -319,7 +325,7 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         console.write("đã ghi nguồn %d: %s/sources/%d.md" % (number, item.rel, number))
         return 0
     if parsed.command == "status":
-        return _status(console, git, parsed.json)
+        return _status(console, git, parsed.json, parsed.full)
     if parsed.command == "next":
         return _next(console, git, parsed.json)
     if parsed.command == "show":

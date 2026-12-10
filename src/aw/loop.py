@@ -14,11 +14,11 @@ only for what the agent must fix. Anything that waits on a person never counts t
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, machine_runs, merged, records, redo, review, reviewer, target, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, records, redo, review, reviewer, target, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
@@ -29,7 +29,9 @@ from aw.checks.breakdown import TASKS_FILE
 from aw.checks.invariants import leftover_skipped, leftover_text
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record
 from aw.console import Refused
+from aw.declaration import APPROVALS_DIR
 from aw.formats import ARTIFACT_FILES
+from aw.git import GitError
 from aw.formats.read import Doc
 from aw.formats.requirements import NONE
 from aw.formats.scaffold import skeleton
@@ -927,7 +929,36 @@ def order(ctx: Context) -> List[str]:
     return [s for s in ctx.contract.stage_ids() if s not in skipped]
 
 
+def _lost(ctx: Context) -> Tuple[Optional[Step], List[str]]:
+    """A stop when an approval record that was committed is gone (spec SP4d2 §5.2), and a warning when
+    that could not be checked. Words only of the record's target, kind, time and file (INV-015)."""
+    try:
+        lost = kept_records.verify(ctx.git, ctx.work.rel)
+    except (GitError, OSError, ValueError) as e:
+        return None, ["không kiểm được các dấu duyệt đã commit còn đủ không (%s); chạy lại `aw next` khi git ổn" % type(e).__name__]
+    if not lost:
+        return None, []
+    lines = []
+    for m in lost:
+        where = ctx.work.rel + "/" + kept_records.WORK_FILE if m.file == kept_records.WORK_FILE else APPROVALS_DIR + "/" + m.file
+        lines.append("- %s (%s, %s) trong `%s`" % (m.target, m.kind, m.at, where))
+    text = (
+        "mất %d dấu duyệt đã commit:\n%s\n"
+        "Trả lại bằng `git checkout <commit trước khi mất> -- <tệp>` hay `git revert <commit làm mất>` "
+        "(`git log --oneline -- <tệp>` tìm commit). Thu hồi một dấu là ghi bản ghi `reject`, không phải xoá."
+    ) % (len(lost), "\n".join(lines))
+    return Step(ctx.contract.stage_ids()[0], "human", [m.label() for m in lost], text), []
+
+
 def _step(factory: ContextFactory, act: bool) -> Step:
+    stop, warned = _lost(factory())
+    if stop is not None:
+        return stop
+    step = _stepped(factory, act)
+    return replace(step, warnings=[*step.warnings, *warned]) if warned else step
+
+
+def _stepped(factory: ContextFactory, act: bool) -> Step:
     run = _Run(factory, act)
     ctx = factory()
     tampered = _tampered(ctx)
