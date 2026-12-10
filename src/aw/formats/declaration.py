@@ -67,6 +67,7 @@ COMMAND_KINDS: Dict[str, Tuple[str, ...]] = {
     "performance": ("implement", "verify"),
     "dast": ("verify",),
     "release": ("deploy",),
+    "signals": ("operate",),
     "other": ("implement", "verify", "deploy"),
 }
 REQUIRED_KINDS = ("test", "e2e")
@@ -76,8 +77,9 @@ REPORT_ENDINGS: Dict[str, Tuple[str, ...]] = {
     "e2e": (".xml",),
     "performance": (".json",),
     "dast": (".sarif", ".json"),
+    "signals": (".json",),
 }
-REPORT_REQUIRED = ("test", "performance", "dast")
+REPORT_REQUIRED = ("test", "performance", "dast", "signals")
 AGENT_COMMANDS = ("Judge", "Judge isolated", "Review")
 SCAN_GROUPS = ("secret", "sast", "sca", "iac", "container")  # of CAP-implement-05
 SEVERITIES = ("critical", "high", "medium", "low")

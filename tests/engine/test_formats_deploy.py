@@ -105,3 +105,16 @@ def test_set_decision_rules(at_verify: Work) -> None:
     commands.set_field(yes(), at_verify.work, "CMT-1", "Decision", "skip: đã sửa ở commit khác")
     saved = at_verify.work.read("comments.md") or ""
     assert "- Decision: reply" in saved and "- Decision: skip: đã sửa ở commit khác" in saved
+
+
+def test_delivery_result_reads_released_at_and_rolled_back() -> None:
+    text = RESULT_TEXT + "- Released at: 2026-12-10T08:00:00Z\n- Rolled back: none\n"
+    doc, problems = parse(DELIVERY_RESULT, text, "delivery-result.md")
+    assert problems == [] and render(doc) == text
+    assert doc.head["Released at"] == "2026-12-10T08:00:00Z"
+
+
+def test_old_delivery_result_without_them_reads_as_none() -> None:
+    doc, problems = parse(DELIVERY_RESULT, RESULT_TEXT, "delivery-result.md")
+    assert problems == []
+    assert doc.head.get("Released at", "none") == "none" and doc.head.get("Rolled back", "none") == "none"

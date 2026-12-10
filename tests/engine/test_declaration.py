@@ -970,3 +970,27 @@ def test_a_limits_section_without_the_age_limits_still_reads() -> None:
     four = "- Max files per task: 5\n- Over-declare ratio: 2\n- Blocking severity: low\n- Failure limit: 9"
     found = good(declaration_text(Limits=four))
     assert found.limit("Minimum package age") == "14"
+
+
+def _with_signals(row: str) -> str:
+    table = "| Stage | Kind | Command | Report |\n|---|---|---|---|\n"
+    base = "| implement | test | `python -m pytest --junitxml=.aw/junit.xml` | `.aw/junit.xml` |\n| verify | e2e | `make e2e *` | none |\n"
+    return declaration_text(Commands=(table + base + row).rstrip("\n"))
+
+
+def test_declares_a_signals_command_for_operate() -> None:
+    found = good(_with_signals("| operate | signals | `./signals.sh` | `.aw/signals.json` |"))
+    assert found.signals_command() == Command("operate", "signals", "./signals.sh", ".aw/signals.json")
+
+
+def test_a_declaration_without_signals_still_reads() -> None:
+    assert good(declaration_text()).signals_command() is None
+
+
+def test_signals_for_another_stage_is_refused() -> None:
+    assert any("operate" in p for p in bad(_with_signals("| verify | signals | `./s.sh` | `.aw/s.json` |")))
+
+
+def test_signals_needs_a_json_report() -> None:
+    bad(_with_signals("| operate | signals | `./s.sh` | none |"))
+    bad(_with_signals("| operate | signals | `./s.sh` | `.aw/s.xml` |"))

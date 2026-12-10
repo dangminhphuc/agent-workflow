@@ -141,6 +141,11 @@ class Declaration:
         """The command of each scan group that has one (`sast`, `sca`, `iac`, `container`)."""
         return dict(self._group_commands)
 
+    def signals_command(self) -> Optional[Command]:
+        """The command that lists the signals of a release (`operate`), if one is declared."""
+        found = [c for c in self._commands if c.stage == "operate" and c.kind == "signals"]
+        return found[0] if found else None
+
     def dependency_commands(self) -> Dict[str, Command]:
         """The `list` and `check` commands of the dependency reputation check, those declared."""
         return dict(self._dep_commands)
