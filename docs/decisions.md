@@ -1511,3 +1511,10 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
   2. Lệnh đã khai ở `## Agent commands` đi trước (engine chạy, tiến trình riêng); subagent chỉ khi engine trả `session`. `aw init` chỉ in gợi ý dòng `Judge:` cho Claude Code, không tự ghi.
   3. Lượt `isolated` qua subagent: subagent không có tool (nếu harness không cho thì chỉ `Read`, chặn `WebFetch`, `Bash`); nó trả kết quả bằng chữ, agent chính ghi file kết quả và `aw save`; engine vẫn kiểm khuôn và con trỏ tới đoạn trong gói.
   4. Skill theo stage (`uses_<phase>`): để lát sau (cần mục mới trong lời khai; POC 2026-10-08 chỉ Claude Code gọi đúng).
+
+### D-127 — SP5: việc nối ngoài sang SP6, cắt lát, POC, thứ tự (2026-12-10)
+- Người chọn (“đề xuất”):
+  1. Tự kéo góp ý PR (D-067) và nối hệ thống ticket cho `import` chuyển sang SP6: không riêng agent nào. Thay phần đó của chuyển giao SP7 → SP5 (D-048).
+  2. Cắt SP5: **SP5a** `aw guard` trong engine, hook Claude Code, `aw start` sinh `.claude/` trong worktree, `/aw-start`, `/aw-next`, `/aw-approvals`, `aw next` kiểm dấu vân adapter (D-122…D-125); **SP5b** subagent `aw-judge`, `aw-reviewer` cho bước `session` (D-126), sau 5a; để sau: skill theo stage, duyệt trong chat, adapter Cursor.
+  3. POC khi bắt đầu spec SP5a (mã thử ngoài repo, kết quả ghi vào spec; đổi quyết định thì thêm `D-NNN`): `! aw approve …` có là terminal thật (D-124); hook `PreToolUse` sửa được tham số lệnh (D-122); subagent không tool (D-126); sandbox `Bash` giới hạn mạng theo tên miền (D-123).
+  4. Giữ thứ tự D-008: brainstorm SP5 dừng ở đây; spec SP5a và POC sau khi xong SP4. Ngoại lệ: lần thử repo thật cho thấy agent hay lách quy trình thì đưa SP5a lên trước 4d2.
