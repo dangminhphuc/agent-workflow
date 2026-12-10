@@ -1486,3 +1486,11 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
   4. Tự gỡ hook: hook chặn ghi `.claude/`, `aw/`, file dấu duyệt; `aw next` kiểm dấu vân file adapter đã sinh, lệch thì báo và ghi lượt chạy là không có hook, không chặn (D-004).
   5. Tool lạ (MCP, plugin): chặn mặc định; lời khai liệt kê tool được dùng ở stage nào (mở rộng khuôn lời khai).
   6. Subagent theo cùng luật; agent rà ở `verify` chỉ ghi `review-report` và chạy lệnh của `verify`.
+
+### D-124 — SP5: dấu duyệt và `/aw-approvals` (2026-12-10)
+- Người chọn (“theo đề xuất”):
+  1. Không duyệt trong khung chat ở lát đầu (phương án A): `/aw-approvals` chỉ hiện nội dung đang chờ và in sẵn câu lệnh để người chạy ở terminal của mình. Loại: (B) duyệt trong chat bằng mã do hook ghi vào chỗ agent không ghi được — yếu hơn terminal thật, không hợp chữ ký của 4d2; chỉ xét lại khi POC cho thấy agent không giả được, và tự tắt khi repo bật chữ ký; (C) mở terminal mới cho người — khác nhau theo hệ điều hành.
+     POC cần làm: lệnh `! aw approve …` gõ trong ô chat của Claude Code có được `console.TtyConsole.interactive()` coi là terminal thật không.
+  2. `/aw-approvals` gom mọi việc của repo qua `aw status`; với việc đang chờ người, chạy `aw show` và in đúng lệnh cần gõ (`aw approve …`, `aw answer Q-…`, `aw confirm EXC-…`). Chỉ đọc.
+  3. Khi `aw next` báo chờ người, agent dừng hẳn và chỉ lệnh cho người; luật viết vào lệnh `/aw-next` (việc 4). Hook không thêm gì (D-123 đã chặn ghi, chạy khi chờ người).
+  4. Chặn sửa dấu duyệt và trường †: không thêm gì ngoài D-123 và phát hiện lệch sẵn có của engine.

@@ -8,7 +8,7 @@ Trạng thái 2026-12-08: mọi lát SP4b1→SP4d1 đã code xong và rà; chưa
 
 **Lần thử repo thật đang làm (từ 2026-12-09)**, theo `docs/trial/CHECKLIST-repo-that.md` trong clone `/home/dangminhphuc/github/aw-trial`: lời khai đã duyệt lại (commit `fc7e540` trên `aw/setup` ở clone). `declaration check --run` chưa đạt hết: năm dòng `test` của `implement` đạt (2434 test, 0 hỏng, mỗi dòng dưới 600 giây, dòng sát nhất 556 giây); dòng `e2e` ở `verify` chạy quá 600 giây (`declaration.TIMEOUT`, mỗi lệnh; đo riêng 2150 giây, 62 test đạt), nên đã chia thành 5 dòng `e2e` bằng `-k` (người duyệt; `docs/trial/SP4b1-repo.md`, đã chép vào `aw/repo.md` của clone, đúng khuôn, chưa duyệt). Tiếp theo: người `approve declaration` lại, rồi `declaration check --run` (10 lệnh, khoảng 72 phút, chạy trong `tmux`), rồi merge `aw/setup` vào `v2` và push (người xác nhận), rồi `aw start` và checklist phần 1. Phát hiện cần ghi vào kết quả thử: suite unit 2144 giây vượt cả `runner.RUN_TIMEOUT = 1800` (một lệnh test không đủ ở `implement`); checklist thiếu `pip install -e .` (đã sửa).
 
-SP5 đang brainstorm song song (chưa code, chưa spec): việc ánh xạ quyền đã chốt (D-122 mức C cho `Bash`, D-123 các điểm còn lại); tiếp theo là các việc khác của SP5 (hook dấu duyệt, lệnh theo job type, skill/subagent theo stage).
+SP5 đang brainstorm song song (chưa code, chưa spec): việc ánh xạ quyền đã chốt (D-122 mức C cho `Bash`, D-123 các điểm còn lại), dấu duyệt và `/aw-approvals` đã chốt (D-124, có POC `! aw approve`); tiếp theo là lệnh theo job type và `/aw-next` (việc 4), rồi skill/subagent theo stage (việc 5).
 
 SP4d đã cắt bốn lát (D-116); spec 4d1 (`docs/specs/SP4d1-scan.md`, D-117) đã duyệt (D-118); plan `docs/plans/SP4d1-scan.md` (D-119) đã duyệt (D-120); code xong 6 task, đã rà cả nhánh và sửa một lượt (D-121; suite 2502 đạt). Còn: **người** thử repo thật với công cụ thật (mục cuối plan). Xong thì SP4d2 (brainstorm). SP4c2 vẫn còn lần thử repo thật của người (Task 1, CI Windows, tạm hoãn).
 
@@ -40,7 +40,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP4c1 | ↳ `verify`, đo hiệu năng | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | code xong, đã rà; chờ CI Windows và thử repo thật | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 chữ ký, 4d3 `operate`, 4d4 phát hành: D-116) | 4d1 code xong, chờ người thử repo thật (D-121) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
-| SP5 | Adapter                          | brainstorm (D-122, D-123) | —    | —    |
+| SP5 | Adapter                          | brainstorm (D-122…D-124) | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
