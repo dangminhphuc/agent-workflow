@@ -290,6 +290,18 @@ def test_a_hand_edit_is_saved_again_through_the_save_path(work: WorkDir) -> None
     assert "NOTICE-2" in (work.read("work-item.md") or "") and tampered(work) == []
 
 
+def test_a_hand_edit_saved_again_is_committed_with_the_state(work: WorkDir) -> None:
+    """The file edited in place is committed with the `state.json` that records its digest, not left
+    as an uncommitted change (it was, because the file on disk already held the text to save)."""
+    assert save_files(work, {"open-questions.md": OPEN_QUESTIONS_TEXT}, "m").ok
+    edited = OPEN_QUESTIONS_TEXT.replace("15 phút", "20 phút")
+    (work.path / "open-questions.md").write_bytes(edited.encode("utf-8"))
+    assert save_files(work, {"open-questions.md": edited}, "m").ok
+    rel = work.rel + "/open-questions.md"
+    assert work.git.show("HEAD", rel) == edited.encode("utf-8")
+    assert work.git.run("status", "--porcelain", "--", work.rel).strip() == ""
+
+
 def test_sources_go_through_save_sources(work: WorkDir) -> None:
     result = save_files(work, {"sources/1.md": "# Source 1\n\n## P1\n> a\n"}, "m")
     assert not result.ok and "nguồn" in result.problems[0].message

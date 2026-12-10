@@ -680,7 +680,13 @@ def _save(
     if hits:
         return SaveResult(False, [], [(STATE_FILE, hit) for hit in hits])
 
-    writes = {rel: text for rel, text in outputs.items() if saved.get(rel) != text}
+    # a file already holding the text on disk (edited by hand, then saved) still has to be committed
+    # when HEAD holds something else: `state.json` records its digest
+    writes = {
+        rel: text
+        for rel, text in outputs.items()
+        if saved.get(rel) != text or work.git.show("HEAD", work.rel + "/" + rel) != text.encode("utf-8")
+    }
     writes.update(also)
     if work.read(STATE_FILE) != state_text:
         writes[STATE_FILE] = state_text

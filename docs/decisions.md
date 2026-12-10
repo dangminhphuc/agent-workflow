@@ -1523,3 +1523,9 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
 - Phát hiện ở lần thử repo thật (việc `2026-12-10-m5-aw-records`, stage `plan`): `judge.save_result` chỉ kiểm hình kết quả, nên con trỏ `src:1.P1` (đúng là `src:1.1`) được nhận, bản ghi “đã giao” bị dùng hết; sau đó INV-016 báo con trỏ không giải được, `aw next` dừng ở bước `fix`, và lưu lại thì bị từ chối vì không còn bản ghi giao. Hai bên chờ nhau.
 - Sửa (người chọn B): `save_result` chạy `invariants.unresolved_passes` trước khi ghi; có con trỏ không giải được thì từ chối, nêu con trỏ nào, và chưa dùng bản ghi giao, nên sửa file rồi `aw save` lại được. Test: `test_manual_result_with_a_pointer_that_does_not_resolve_is_refused`.
 - Chưa làm: đường chạy bằng lệnh (`judge.run`) vẫn ghi kết quả có con trỏ hỏng rồi để `evaluate` báo; và việc đã kẹt sẵn thì cần `aw reopen plan` của người hay build lại `aw.pyz` trong clone thử.
+
+### D-129 — `aw save` commit cả file sửa tay đã khớp bản cần lưu (2026-12-10)
+- Phát hiện ở lần thử repo thật: sau `aw save` một `work-item.md` sửa tay, commit “aw: lưu work item” chỉ chứa `state.json` (ghi digest mới); chính file vẫn là thay đổi chưa commit, git lệch `state.json`.
+- Nguyên nhân: `store._save` chỉ ghi và commit file có nội dung khác bản đang nằm trên đĩa; file sửa tay đã bằng bản cần lưu nên bị bỏ khỏi commit.
+- Sửa: `_save` cũng ghi file khi bản ở `HEAD` khác bản cần lưu. Test `test_a_hand_edit_saved_again_is_committed_with_the_state` (đỏ trước, xanh sau). Suite 2442 đạt, 2 bỏ qua, 4 xfail; `mypy` sạch.
+- Chưa kiểm bằng e2e trên `.pyz`.
