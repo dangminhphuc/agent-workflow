@@ -31,7 +31,7 @@ COMMANDS_FILE = "evidence/commands.json"
 FORMAT = 1
 REPORT_LIMIT = 16 << 20  # bytes of a report taken as it is (`performance`, `dast`)
 _JUNIT_KINDS = ("test", "e2e")
-_RAW_KINDS = ("performance", "dast", "scan", "deps")
+_RAW_KINDS = ("performance", "dast", "scan", "deps", "signals")
 
 
 @dataclass(frozen=True)
