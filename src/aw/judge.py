@@ -93,6 +93,7 @@ PASSES: Dict[str, Tuple[Pass, ...]] = {
     "breakdown": (
         Pass("breakdown", STAGE, ("CAP-breakdown-02", "CAP-breakdown-03"), ("work-item", "requirements", "design", "task-plan")),
     ),
+    "operate": (Pass("operate", STAGE, ("CAP-operate-02",), ("operational-feedback", "requirements", "signals")),),
 }
 _HIGH_ONLY = {"design": ("CAP-design-10",)}  # judged only in a `high` job
 
@@ -109,6 +110,8 @@ def passes(ctx: Context, stage: str) -> List[Pass]:
             p = replace(p, capabilities=p.capabilities + _HIGH_ONLY[stage])
         if stage == "breakdown" and ctx.work.version("design") is None:
             p = replace(p, artifacts=tuple(a for a in p.artifacts if a != "design"))
+        if stage == "operate" and ctx.work.version("signals") is None:
+            continue  # nothing has been reported yet: nothing to be missed
         found.append(p)
     return found
 

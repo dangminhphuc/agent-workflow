@@ -18,10 +18,11 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, records, redo, review, reviewer, target, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, operate, records, redo, review, reviewer, target, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
+from aw.checks import operate as operate_checks
 from aw.checks import registry
 from aw.checks.breakdown import optional_skips, over, reason_digest
 from aw.checks.design import is_high
@@ -47,6 +48,7 @@ _PHASES = (PRE, JUDGE, POST)
 STAGE_IMPLEMENT = "implement"
 STAGE_VERIFY = "verify"
 STAGE_DEPLOY = "deploy"
+STAGE_OPERATE = "operate"
 _TAMPERED = "review_tampered"  # state.other: the tree as a review command left it after changing it
 _REVIEW_LOOP = "review_loop"  # state.other: how many runs of the review command, and why the last report was refused
 _BY_MACHINE = ("CAP-verify-04", "CAP-verify-05", "CAP-verify-14")  # checked once the machine has run
@@ -99,11 +101,17 @@ def input_versions(ctx: Context, stage: str) -> Dict[str, str]:
     """The version of each input of `stage` that exists, as saved now: what the agent is handed."""
     found: Dict[str, str] = {}
     for entry in ctx.contract.stage(stage)["inputs"]:
+        if stage == "plan" and entry["artifact"] == "operational-feedback":
+            continue  # a new work reads an item of `operate` through `aw start --ops`; this work's own file is no input of its plan
         version = ctx.work.version(entry["artifact"])
         if stage == "breakdown" and entry["artifact"] == review.ARTIFACT:
             version = review.fixed_version(ctx)  # a round that only opened asks nothing of the plan
         if version is not None:
             found[entry["artifact"]] = version
+    if stage == STAGE_OPERATE:
+        signals = ctx.work.version("signals")  # a new look at production asks the agent to read it again
+        if signals is not None:
+            found["signals"] = signals
     return found
 
 
@@ -202,6 +210,8 @@ def waiting(ctx: Context, stage: str) -> List[str]:
         items = unkept(ctx)
     elif stage == "breakdown":
         items = unconfirmed(ctx)
+    elif stage == STAGE_OPERATE:
+        items = [i for h in operate_checks.holds(ctx) for i in h.items]
     elif stage == "implement":
         items = ["aw task record %s" % t for t in tasks_waiting(ctx)] + ["aw confirm %s" % e for e in exceptions.pending(ctx)]
         items += ["aw confirm dep:%s" % d for d in implement_checks.deps_waiting(ctx)]
@@ -828,6 +838,60 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     return _deploy_gate(run, run.factory())
 
 
+# --- the stage `operate` (spec SP4d3 §5.4) ---------------------------------------------------------
+
+
+def _released(ctx: Context) -> bool:
+    """A release happened, so there is something to watch; `Release: no` (or no delivery) is done at once."""
+    doc = deploy_checks.delivery(ctx)
+    return doc is not None and deploy_checks.release_word(doc) == "yes"
+
+
+def _needs_look(ctx: Context) -> bool:
+    """Whether the machine takes signals now: not rolled back, and still inside the window, or the window ended
+    after the last round (one last look at what came before its end)."""
+    if operate.rolled_back(ctx):
+        return False
+    if operate.in_window(ctx):
+        return True
+    end = operate.ends_at(ctx)
+    taken = operate.rounds(ctx)
+    return end is not None and (not taken or str(taken[-1].get("at", "")) < end.strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def _operate_before(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
+    """What `operate` needs before the usual checks: the file to exist, the person's `Window`, the release time,
+    and a look at the monitoring system. A step, or None to go on; the context is renewed after a look."""
+    stage = STAGE_OPERATE
+    if ctx.work.version("operational-feedback") is None:
+        return _work(run, ctx, stage, ["chưa có `operational-feedback`"]), ctx
+    if operate.window(ctx) is None:
+        return Step(stage, "human", ["aw set head Window <n>d"], "người đặt độ dài khoảng theo dõi (`7d`, `12h`) rồi nhắn “tiếp”"), ctx
+    if not operate.rolled_back(ctx) and operate.released_at(ctx) is None:
+        text = "`delivery-result.md` chưa có `Released at`: hệ thống triển khai chưa báo giờ phát hành (thuộc SP6)"
+        return Step(stage, "human", [deploy_checks.RESULT_FILE], text), ctx
+    if run.act and _needs_look(ctx):
+        _, why = operate.observe(ctx)
+        if why is not None:
+            return Step(stage, "human", [why], "không lấy được tín hiệu; làm theo lời trên rồi nhắn “tiếp”"), ctx
+        ctx = run.factory()
+    return None, ctx
+
+
+def _operate_after(ctx: Context) -> Optional[Step]:
+    """When the usual checks pass: still watching, or nothing was ever reported, is not done."""
+    stage = STAGE_OPERATE
+    if not _released(ctx) or operate.rolled_back(ctx):
+        return None
+    end = operate.ends_at(ctx)
+    if end is not None and operate.in_window(ctx):
+        text = "còn theo dõi tới %s; gọi `aw next` sau để lấy tín hiệu mới" % end.strftime("%Y-%m-%dT%H:%M:%SZ")
+        return Step(stage, "human", ["theo dõi"], text)
+    if operate.signal_count(ctx) == 0:
+        return Step(stage, "human", ["signals"], "hết khoảng theo dõi mà hệ thống giám sát chưa báo tín hiệu nào; người xem lệnh `signals` của lời khai rồi nhắn “tiếp”")
+    return None
+
+
 def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context]:
     """The step of `stage`, or None when it is done."""
     loaded = ctx.declaration
@@ -850,6 +914,13 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
 
     if stage == STAGE_DEPLOY:
         return _deploy_gate(run, ctx)
+
+    if stage == STAGE_OPERATE:
+        if not _released(ctx):
+            return None, ctx  # no release: nothing to watch, nothing to write
+        early, ctx = _operate_before(run, ctx)
+        if early is not None:
+            return early, ctx
 
     if stage == STAGE_IMPLEMENT:
         gated = _implement_gate(run, ctx)
@@ -912,6 +983,8 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
     if post:
         return _fix(run, ctx, stage, POST, post, warnings), ctx
     _forget(run, ctx, stage, (POST,))
+    if stage == STAGE_OPERATE:
+        return _operate_after(ctx), ctx
     return None, ctx
 
 
@@ -991,7 +1064,7 @@ def _stepped(factory: ContextFactory, act: bool) -> Step:
 
         _change(ctx, close, "aw: đóng yêu cầu mở lại %s" % stage)
         ctx = factory()
-    raise NotImplementedStage("done", "sau")  # every stage done: no slice of 4a gets here
+    return Step(order(ctx)[-1], "done", [], "mọi stage đã xong")
 
 
 def _close(state: State, entry: Reopen) -> None:

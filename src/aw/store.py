@@ -106,9 +106,14 @@ class WorkDir:
 # --- versions and parts ----------------------------------------------------------------------------
 
 
+SIGNALS_ARTIFACT = "signals"  # `evidence/signals.json`: versioned like an artifact so that a judgement can name it (SP4d3)
+
+
 def artifact_of(rel: str) -> Optional[str]:
     if rel == WORK_ITEM_FILE or _SOURCE_FILE.fullmatch(rel):
         return WORK_ITEM.kind
+    if rel == "evidence/signals.json":
+        return SIGNALS_ARTIFACT
     spec = spec_for(rel)
     return spec.kind if spec is not None and spec is not SOURCE else None
 

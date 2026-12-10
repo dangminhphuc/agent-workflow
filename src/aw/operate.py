@@ -17,6 +17,7 @@ from aw.checks import Context
 from aw.checks.deploy import RESULT_FILE
 from aw.formats import DELIVERY_RESULT
 from aw.formats.read import Doc, parse
+from aw.git import GitError
 
 FEEDBACK_FILE = "operational-feedback.md"
 _AT = "%Y-%m-%dT%H:%M:%SZ"
@@ -46,7 +47,10 @@ def _at(text: str) -> Optional[datetime]:
 
 
 def _result(ctx: Context) -> Optional[Doc]:
-    text = records.read(ctx.git, ctx.work.name, RESULT_FILE)
+    try:
+        text = records.read(ctx.git, ctx.work.name, RESULT_FILE)
+    except GitError:
+        return None  # no repository to read it from: there is no result
     if text is None:
         return None
     doc, problems = parse(DELIVERY_RESULT, text, RESULT_FILE)
@@ -94,8 +98,8 @@ def signal_count(ctx: Context) -> int:
 
 
 def observe(ctx: Context) -> Tuple[Optional[int], Optional[str]]:
-    """Run the `signals` command of the declaration and store its report as a new round: (the round, None), or
-    (None, why not). A report that cannot be read is never taken for "no signals"."""
+    """Run the `signals` command of the declaration and keep what it reports that is new as a round: (the round
+    number now, None), or (None, why not). A report that cannot be read is never taken for "no signals"."""
     from aw.machine_runs import run_command
 
     if ctx.declaration is None:
@@ -114,7 +118,11 @@ def observe(ctx: Context) -> Tuple[Optional[int], Optional[str]]:
         return None, "lệnh `signals`: %s" % e
     stored = evidence.load(ctx, "signals") or {}
     before = rounds(ctx)
+    seen = [x for r in before for x in r.get("signals", [])]
+    fresh = [asdict(x) for x in found if asdict(x) not in seen]
+    if not fresh:  # nothing the machine has not kept already: no new round, so the agent has nothing new to read
+        return len(before), None
     n = len(before) + 1
-    entry = {"n": n, "at": now().strftime(_AT), "signals": [asdict(s) for s in found]}
+    entry = {"n": n, "at": now().strftime(_AT), "signals": fresh}
     evidence.save(ctx, "signals", {**stored, "rounds": before + [entry]}, "aw: ghi lượt tín hiệu %d" % n)
     return n, None

@@ -31,6 +31,10 @@ def operate_01(ctx: Context) -> List[Finding]:
     if parsed.doc is None:
         return [] if parsed.missing else [Finding("CAP-operate-01", parsed.error or "không đọc được `%s`" % FILE, FILE)]
     out: List[Finding] = []
+    from aw import operate as watching
+
+    if watching.rolled_back(ctx) and not any(rollback_caused(i) for i in items(ctx)):
+        out.append(Finding("CAP-operate-01", "bản phát hành đã bị hoàn tác ở `deploy`: ghi một mục `Source: %s`" % DELIVERY_RESULT_SOURCE, FILE))
     for item in items(ctx):
         source = item.fields.get("Source", "").strip()
         if source == DELIVERY_RESULT_SOURCE:

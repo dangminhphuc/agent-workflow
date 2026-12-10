@@ -149,7 +149,7 @@ def _peek(item: WorkDir) -> work.Status:
         return work.Status(item.name, e.stage, "-", "stage `%s` thuộc lát %s" % (e.stage, e.slice))
     except (Refused, GitError, StateError, OSError, ValueError):  # another work's files: shown as unknown
         return work.Status(item.name)
-    who = {"human": "người", "stuck": "người (`aw continue`)", "session": "phiên agent khác"}.get(step.kind, "agent")
+    who = {"human": "người", "stuck": "người (`aw continue`)", "session": "phiên agent khác", "done": "không ai: đã xong"}.get(step.kind, "agent")
     items = ", ".join(step.items[:5])
     return work.Status(item.name, step.stage, step.kind, "%s: %s" % (who, items) if items else who, list(step.items))
 
@@ -183,9 +183,6 @@ def _next(console: Console, git: Git, as_json: bool) -> int:
     try:
         step = loop.next_step(commands.factory(item))
     except loop.NotImplementedStage as e:
-        if e.stage == "operate":  # `deploy` is done: the work is merged
-            console.write("việc đã xong tới `deploy` (merge đã ghi); `operate` thuộc lát %s" % e.slice)
-            return 0
         print("aw: %s" % e, file=sys.stderr)
         return 1
     ctx = commands.build(item)

@@ -98,10 +98,26 @@ def test_observe_with_a_secret_in_a_signal_stores_nothing(repo: Git) -> None:
     assert operate.rounds(ctx) == []
 
 
-def test_an_empty_report_is_a_round_with_no_signal(repo: Git) -> None:
+def test_an_empty_report_stores_no_round(repo: Git) -> None:
     ctx = operate_context(repo, report())
+    assert operate.observe(ctx) == (0, None)
+    assert operate.rounds(ctx) == [] and operate.signal_count(ctx) == 0
+
+
+def test_a_report_with_nothing_new_stores_no_round(repo: Git) -> None:
+    ctx = operate_context(repo, report(OK_SIGNAL))
     assert operate.observe(ctx) == (1, None)
-    assert operate.signal_count(ctx) == 0
+    assert operate.observe(ctx) == (1, None)  # the same signal again
+    assert len(operate.rounds(ctx)) == 1
+
+
+def test_only_the_new_signals_are_kept(repo: Git) -> None:
+    ctx = operate_context(repo, report(OK_SIGNAL))
+    operate.observe(ctx)
+    ctx = operate_context(repo, report(OK_SIGNAL, {**OK_SIGNAL, "id": "s2"}))
+    assert operate.observe(ctx) == (2, None)
+    assert [s["id"] for s in operate.rounds(ctx)[1]["signals"]] == ["s2"]
+    assert operate.signal_count(ctx) == 2
 
 
 def test_observe_without_a_signals_command_says_to_declare_one(repo: Git) -> None:

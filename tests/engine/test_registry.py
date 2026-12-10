@@ -45,7 +45,7 @@ def test_registry_matches_contract() -> None:
 
 
 def test_no_pending_in_implemented_stages() -> None:
-    assert IMPLEMENTED == ("plan", "require", "design", "breakdown", "implement", "verify", "deploy")
+    assert IMPLEMENTED == ("plan", "require", "design", "breakdown", "implement", "verify", "deploy", "operate")
     for code in codes_checked_at(list(IMPLEMENTED)):
         if code in DEFERRED:
             continue

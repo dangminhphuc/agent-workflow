@@ -1,0 +1,186 @@
+"""`operate` in the run loop (SP4d3 Task 6)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict
+
+import pytest
+
+from aw import judge, operate, records
+from aw.declaration import Command, Declaration
+from aw.formats import OPERATIONAL_FEEDBACK
+from aw.formats.read import parse
+
+from .checks_data import NAME
+from .deploy_data import Deploy
+from .implement_data import CMD_PY
+from .operate_data import OK_SIGNAL, RELEASED, SCRIPT, clock, report
+from .test_target import at_verify  # noqa: F401  (the fixture)
+from .verify_flow import VerifyFlow
+
+EMPTY = "# Operational feedback\n\n- Window: none\n"
+
+
+def fb(window: str, *items: str) -> str:
+    """The file as the agent saves it again once the person has set `Window` (it must keep that value)."""
+    return "# Operational feedback\n\n- Window: %s\n" % window + "".join(items)
+
+ITEM = "\n## OPS-1\n- Source: sig:1.s1\n- Requirement: none\n- Rollback: none\n- Decision: none\n\ntỉ lệ đăng nhập thất bại tăng gấp ba\n"
+
+
+class Operate:
+    def __init__(self, d: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.d = d
+        self.flow = d.flow
+        self.out = tmp_path / "signals.out"
+        script = tmp_path / "sig.py"
+        script.write_text(SCRIPT.replace('pathlib.Path("signals.out")', "pathlib.Path(%r)" % str(self.out)), encoding="utf-8")
+        command = Command("operate", "signals", "%s %s" % (CMD_PY, script), ".aw/signals.json")
+        monkeypatch.setattr(Declaration, "signals_command", lambda self: command)
+        self.monkeypatch = monkeypatch
+
+    def merged(self) -> None:
+        """The work is merged with `Release: no`: what `deploy` leaves."""
+        self.d.to_gate()
+        self.d.merge_ff()
+        self.d.step()
+
+    def released(self, at: str = RELEASED) -> None:
+        """The same, then the release is `yes` and the result says when it was released (what SP6 will write)."""
+        self.merged()
+        self.flow.ok("set", "head", "Release", "yes", answers=["yes"])
+        text = records.read(self.d.repo, NAME, "delivery-result.md") or ""
+        text = text.replace("- Released version: none", "- Released version: 1.2.0") + "- Released at: %s\n- Rolled back: none\n" % at
+        assert records.write(self.d.repo, NAME, {"delivery-result.md": text}, "aw: kết quả phát hành") is None
+
+    def begin(self) -> None:
+        """Released, and the agent has been handed `operational-feedback` and saved an empty one."""
+        self.released()
+        self.step()
+        self.save_feedback(EMPTY)
+
+    def say(self, *found: Dict[str, Any]) -> None:
+        self.out.write_text(report(*found), encoding="utf-8")
+
+    def step(self) -> Any:
+        return self.d.step()
+
+    def save_feedback(self, text: str) -> None:
+        self.flow.draft("operational-feedback.md", text)
+        self.flow.ok("save", "operational-feedback.md")
+
+    def feedback(self) -> str:
+        return self.flow.work.read("operational-feedback.md") or ""
+
+
+@pytest.fixture
+def at_operate(at_verify: VerifyFlow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Operate:  # noqa: F811
+    return Operate(Deploy(at_verify, tmp_path), tmp_path, monkeypatch)
+
+
+def test_release_no_is_done_at_once(at_operate: Operate) -> None:
+    at_operate.merged()
+    step = at_operate.step()
+    assert (step.stage, step.kind) == ("operate", "done"), step
+    assert at_operate.feedback() == ""
+
+
+def test_the_agent_writes_the_file_then_the_person_sets_the_window(at_operate: Operate) -> None:
+    at_operate.released()
+    step = at_operate.step()
+    assert (step.stage, step.kind) == ("operate", "work") and any("operational-feedback" in i for i in step.items), step
+    at_operate.save_feedback(EMPTY)
+    step = at_operate.step()
+    assert step.kind == "human" and any("Window" in i for i in step.items), step
+    assert operate.rounds(at_operate.d.ctx()) == []  # no look before the window is set
+
+
+def test_inside_the_window_it_looks_then_waits_with_the_end_time(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    at_operate.begin()
+    at_operate.flow.ok("set", "head", "Window", "2d", answers=["yes"])
+    clock(monkeypatch, "2026-12-10T09:00:00Z")
+    at_operate.say(OK_SIGNAL)
+    step = at_operate.step()  # a new signal: the agent reads it
+    assert (step.kind, step.stage) == ("work", "operate"), step
+    assert operate.signal_count(at_operate.d.ctx()) == 1
+    at_operate.save_feedback(fb("2d", ITEM))
+    step = at_operate.step()
+    assert step.kind == "human" and any("Decision" in i for i in step.items), step
+    assert at_operate.flow.judge.calls[-1] == "operate-stage"
+
+
+def test_peek_does_not_look(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    from aw import loop, commands
+
+    at_operate.begin()
+    at_operate.flow.ok("set", "head", "Window", "2d", answers=["yes"])
+    clock(monkeypatch, "2026-12-10T09:00:00Z")
+    at_operate.say(OK_SIGNAL)
+    loop.peek(commands.factory(at_operate.flow.work))
+    assert operate.rounds(at_operate.d.ctx()) == []
+
+
+def test_a_failing_signals_command_stops_with_its_cause(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    at_operate.begin()
+    at_operate.flow.ok("set", "head", "Window", "2d", answers=["yes"])
+    clock(monkeypatch, "2026-12-10T09:00:00Z")
+    at_operate.out.write_text("không phải JSON", encoding="utf-8")
+    step = at_operate.step()
+    assert step.kind == "human" and any("signals" in i for i in step.items), step
+    assert operate.rounds(at_operate.d.ctx()) == []
+
+
+def test_the_whole_run_to_the_end_of_the_window(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    at_operate.begin()
+    at_operate.flow.ok("set", "head", "Window", "2d", answers=["yes"])
+    clock(monkeypatch, "2026-12-10T09:00:00Z")
+    at_operate.say(OK_SIGNAL)
+    at_operate.step()
+    at_operate.save_feedback(fb("2d", ITEM))
+    at_operate.step()
+    at_operate.flow.ok("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+    step = at_operate.step()  # decided, but the window is still open
+    assert step.kind == "human" and step.items == ["theo dõi"] and "2026-12-12T08:00:00Z" in step.text, step
+    clock(monkeypatch, "2026-12-12T08:00:01Z")
+    step = at_operate.step()  # the last look, then done
+    assert (step.stage, step.kind) == ("operate", "done"), step
+
+
+def test_an_undecided_item_blocks_the_end(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    at_operate.begin()
+    at_operate.flow.ok("set", "head", "Window", "1d", answers=["yes"])
+    clock(monkeypatch, "2026-12-10T09:00:00Z")
+    at_operate.say(OK_SIGNAL)
+    at_operate.step()
+    at_operate.save_feedback(fb("1d", ITEM))
+    clock(monkeypatch, "2026-12-20T00:00:00Z")
+    step = at_operate.step()
+    assert step.kind == "human" and any("OPS-1" in i for i in step.items), step
+
+
+def test_the_window_over_with_no_signal_at_all_is_not_done(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    at_operate.begin()
+    at_operate.flow.ok("set", "head", "Window", "1d", answers=["yes"])
+    at_operate.say()
+    clock(monkeypatch, "2026-12-20T00:00:00Z")
+    step = at_operate.step()
+    assert step.kind == "human" and step.items == ["signals"], step
+
+
+def test_a_rolled_back_release_needs_an_item_from_the_result(at_operate: Operate) -> None:
+    at_operate.released()
+    text = records.read(at_operate.d.repo, NAME, "delivery-result.md") or ""
+    assert records.write(at_operate.d.repo, NAME, {"delivery-result.md": text.replace("- Rolled back: none", "- Rolled back: yes: lỗi đăng nhập")}, "aw: hoàn tác") is None
+    at_operate.step()
+    at_operate.save_feedback(EMPTY)
+    at_operate.flow.ok("set", "head", "Window", "1d", answers=["yes"])
+    step = at_operate.step()
+    assert step.kind == "fix" and any("delivery-result" in i for i in step.items), step
+    item = ITEM.replace("sig:1.s1", "delivery-result")
+    at_operate.save_feedback(fb("1d", item))
+    step = at_operate.step()
+    assert step.kind == "human" and any("OPS-1" in i for i in step.items), step
+    at_operate.flow.ok("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+    assert at_operate.step().kind == "done"
