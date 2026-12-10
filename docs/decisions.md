@@ -1585,3 +1585,7 @@ Người chốt “đề xuất” của agent cho ba vấn đề:
 - Người quyết định (2026-12-10): **skip CI Windows**, không đợi và không cho nó chặn lát nào. Bằng chứng ở run `48513306171` (commit D-132): Ubuntu và macOS xanh cả 3.9/3.x, gồm bước cuối chạy đủ 62 e2e; hai job `windows-latest` đỏ ở bước suite unit (một job vượt trần 6 giờ của runner, chưa tới bước e2e). Năm run chỉ docs sau đó vẫn treo hàng giờ chờ hàng chạy Windows.
 - Điều chỉnh: SP4c2 Task 1 “CI Windows xanh” (kèm lỗi test khai đường dẫn Windows thiếu nháy và lỗi nhỏ M5) chuyển thành hoãn vô thời hạn; M5 đang được sửa ở việc thử `2026-12-10-m5-aw-records`. Quay lại Windows khi SP4d4 phát hành wrapper cần hỗ trợ Windows thật, hoặc khi người yêu cầu.
 - Chưa chốt: sửa `.github/workflows/ci.yml` bỏ `windows-latest` khỏi matrix (hiện workflow vẫn chạy Windows, chỉ là người bỏ qua kết quả); nếu bỏ thì sửa cả CLAUDE.md.
+
+### D-140 — Bỏ `windows-latest` khỏi matrix CI (2026-12-10)
+- Người chọn sau D-139: `.github/workflows/ci.yml` chỉ còn Ubuntu và macOS (3.9, 3.x); CLAUDE.md sửa theo. Job Windows đỏ hoặc vượt trần 6 giờ ở suite unit từ SP4b2 và chưa từng tới bước e2e, mỗi push vẫn bị treo hàng giờ chờ nó.
+- Quay lại Windows khi SP4d4 phát hành wrapper cần hỗ trợ Windows thật, hoặc khi người yêu cầu; khi đó phải xử lý cả hai: test khai đường dẫn Windows không đặt trong nháy và thời gian suite trên runner Windows.

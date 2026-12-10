@@ -24,7 +24,7 @@ AW_PYZ=dist/aw.pyz pytest tests/engine/test_e2e.py   # end-to-end scenarios run 
 python -m aw --version                       # run the CLI from source
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of the above on Ubuntu/macOS/Windows × Python 3.9 and latest, and also requires that two builds of the `.pyz` have the same sha256 and that `python -I -S dist/aw.pyz --version` works. Keep code portable to Windows (paths, line ends, quoting).
+CI (`.github/workflows/ci.yml`) runs all of the above on Ubuntu/macOS × Python 3.9 and latest (Windows removed from the matrix per D-139/D-140; add it back when SP4d4 ships the wrapper), and also requires that two builds of the `.pyz` have the same sha256 and that `python -I -S dist/aw.pyz --version` works. Keep code portable to Windows (paths, line ends, quoting).
 
 ## Architecture
 

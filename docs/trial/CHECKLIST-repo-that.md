@@ -76,7 +76,7 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
 - [ ] `aw sync`: cho nhánh đích đi tiếp một commit rồi `sync` → không xung đột. Tạo một xung đột có khai → `aw sync --continue`; xung đột không khai bị từ chối; thử `aw sync --abort`.
 - [ ] `aw comment <file>`: góp ý thường; góp ý có secret giả → bị từ chối; góp ý `fix code` mở lại `verify`; góp ý sau `confirm rollback` bị chặn.
 - [ ] `aw import requirements` hợp lệ; `aw import review-report` bị từ chối; `aw start <tên> --target v2 --from <nhánh>` nhận việc dở.
-- [ ] Windows: CI bỏ qua theo D-139 (2026-12-10); lỗi nhỏ M5 (D-115) đang sửa ở việc thử `2026-12-10-m5-aw-records`, ghi nếu còn gặp.
+- [ ] Windows: CI bỏ qua theo D-139/D-140 (2026-12-10, đã bỏ `windows-latest` khỏi matrix); lỗi nhỏ M5 (D-115) đang sửa ở việc thử `2026-12-10-m5-aw-records`, ghi nếu còn gặp.
 
 ## 5. SP4d1 — quét
 

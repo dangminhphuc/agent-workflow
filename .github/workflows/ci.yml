@@ -8,7 +8,10 @@ jobs:
         # ubuntu pinned: setup-python has no 3.9 build for ubuntu-latest (26.04); 3.9.25 is listed for 24.04.
         # On macos-latest (arm64) and windows-latest (x64), "3.9" resolves to 3.9.13, the last release
         # with a build for them.
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        # windows-latest removed (D-139/D-140, 2026-12-10): Windows jobs failed or hit the 6h runner
+        # limit at the unit suite since SP4b2 and never reached the e2e step; add it back when
+        # SP4d4 ships the wrapper (must also fix the Windows path quoting tests and suite runtime).
+        os: [ubuntu-24.04, macos-latest]
         python-version: ["3.9", "3.x"]
     runs-on: ${{ matrix.os }}
     steps:
