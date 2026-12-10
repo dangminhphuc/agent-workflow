@@ -1,6 +1,6 @@
 # SP4d2 — Engine: giữ dấu duyệt (chữ ký hoãn)
 
-Trạng thái: **chờ duyệt** (D-131, thay phần chữ ký của D-130). Tên file giữ nguyên cho các tham chiếu cũ. Quyết định nền: D-087 (F7), D-093, D-115, D-116. Dữ liệu: `docs/specs/SP3a-data.md` §5.7; lời khai: `docs/specs/SP3c-repo.md` §5.5. Khung đã có: `approvals.py` (`load`, `in_force`), `declaration.py` (`_records_at`, `APPROVALS_DIR`), `checks/__init__.py` (nạp `ctx.records`), `git.py`. Không đổi hợp đồng `interface/`.
+Trạng thái: **đã duyệt** (D-132; viết lại ở D-131, thay phần chữ ký của D-130). Tên file giữ nguyên cho các tham chiếu cũ. Quyết định nền: D-087 (F7), D-093, D-115, D-116. Dữ liệu: `docs/specs/SP3a-data.md` §5.7; lời khai: `docs/specs/SP3c-repo.md` §5.5. Khung đã có: `approvals.py` (`load`, `in_force`), `declaration.py` (`_records_at`, `APPROVALS_DIR`), `checks/__init__.py` (nạp `ctx.records`), `git.py`. Không đổi hợp đồng `interface/`.
 
 Chữ ký (`ssh-keygen -Y sign`, bảng khoá, gốc tin cậy theo lịch sử git) **không nằm trong lát này**; bản thiết kế đầu còn ở commit `c91e8b4`. `Signature: Required: yes` vẫn bị chặn bằng `SIGNATURE_REFUSAL`.
 

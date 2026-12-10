@@ -1543,3 +1543,7 @@ Thay thế: D-130 (phần chữ ký). Người chọn “Rút gọn: chỉ giữ
 - **Chữ ký dấu duyệt (F7 của D-087) hoãn**, chưa gán lát. `Signature: Required: yes` vẫn bị chặn như hôm nay. Phần thiết kế chữ ký đã viết ở bản đầu của spec (commit `c91e8b4`: §5.2–5.5, gốc tin cậy theo lịch sử git, bỏ `prev` và digest lời khai khỏi phần được ký) còn trong lịch sử git để dùng lại.
 - Giới hạn chấp nhận lại: agent có quyền ghi file vẫn giả được một dấu **mới**; giữ dấu chỉ làm cho việc xoá hay sửa dấu đã commit bị phát hiện, không chặn việc thêm dấu giả. Soát bằng lịch sử git như SP3a §5.7.
 - Tiếp: người duyệt `docs/specs/SP4d2-signature.md` (đã viết lại cho phạm vi mới), rồi plan.
+
+### D-132 — Người duyệt spec SP4d2 (2026-12-10)
+- Duyệt (“Duyệt”) `docs/specs/SP4d2-signature.md` (phạm vi rút gọn của D-131: chỉ giữ dấu), gồm sáu điều agent tự đặt (§7). Spec do chính agent rà, chưa có người rà độc lập.
+- Tiếp: plan `docs/plans/SP4d2-signature.md`, chờ người duyệt.
