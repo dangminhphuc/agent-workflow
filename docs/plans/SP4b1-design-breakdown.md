@@ -404,7 +404,17 @@ def test_reopened_require_shows_the_list_to_agent_and_person_then_clears(flow): 
 
 ## Kết quả thử repo thật
 
-**Chưa chạy.** Người làm; agent chưa gõ lệnh nào của người và chưa đánh dấu đạt. Nháp lời khai:
+**Ghi chép giữa chừng (2026-12-10, lần thử chung SP4b1/SP4b2, việc `2026-12-10-m5-aw-records`, bugfix M5 của D-115):** đã đi qua `plan`, `require`, `design`, `breakdown` (mỗi stage chấm ở phiên khác bằng subagent) và vào `implement`; lượt test ở điểm xuất phát đạt. Chưa có kết luận đạt cho lát nào. Phát hiện:
+
+1. **Lỗi engine, đã sửa (D-128):** `aw save` kết quả chấm viết tay nhận con trỏ không giải được (`src:1.P1` thay `src:1.1`), dùng hết bản ghi giao; INV-016 rồi chặn `aw next` ở bước `fix` và không còn đường chấm lại. Nay `save_result` từ chối ngay.
+2. **Lỗi engine, chưa sửa:** `aw save` một `work-item.md` sửa tay chỉ commit `state.json` (ghi digest mới), không commit chính file; bản trong git lệch `state.json` tới khi commit tay.
+3. **Chưa có đường ra khi kẹt kiểu 1:** muốn gỡ phải đổi nội dung `work-item` để phiên bản đổi và kết quả chấm cũ hết hiệu lực; `aw reopen` không làm điều đó.
+4. **Môi trường:** lệnh `python3 -m pytest` của lời khai tìm theo `PATH`; thiếu venv của repo trong `PATH` thì lượt test ở điểm xuất phát hỏng (`No module named pytest`) và dừng chờ người. Checklist nên nhắc giữ venv trong `PATH` khi chạy `aw`.
+5. Đổi chỉ cột `Ref` của `work-item` kéo `require`, `design`, `breakdown` phải lưu lại và chấm lại dù nội dung không đổi (đúng thiết kế: artifact dựng từ phiên bản cũ), tốn ba lượt chấm.
+
+---
+
+**Chưa chạy (phần còn lại).** Người làm; agent chưa gõ lệnh nào của người và chưa đánh dấu đạt. Nháp lời khai:
 `docs/trial/SP4b1-repo.md` (đã qua `aw declaration check` trên một bản clone tạm; `approve` và các bước sau chưa được
 chạy thử trên repo thật). `Judge: none` nghĩa là chấm tay bằng phiên agent mới; muốn chấm bằng lệnh thì điền trước khi
 duyệt.
