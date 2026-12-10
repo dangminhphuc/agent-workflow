@@ -10,7 +10,8 @@ jobs:
         # with a build for them.
         # windows-latest removed (D-139/D-140, 2026-12-10): Windows jobs failed or hit the 6h runner
         # limit at the unit suite since SP4b2 and never reached the e2e step; add it back when
-        # SP4d4 ships the wrapper (must also fix the Windows path quoting tests and suite runtime).
+        # a person asks (SP4d4 shipped the wrapper, but it is not tested on Windows; the Windows path quoting
+        # tests and the suite runtime still need fixing first).
         os: [ubuntu-24.04, macos-latest]
         python-version: ["3.9", "3.x"]
     runs-on: ${{ matrix.os }}

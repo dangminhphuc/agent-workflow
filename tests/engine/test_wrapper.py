@@ -198,3 +198,30 @@ def test_main_with_no_network_and_no_cache_names_the_cause(w: ModuleType, tmp_pa
     env = {"AW_CACHE": str(tmp_path / "c"), "AW_RELEASE_BASE": "http://user:pw@127.0.0.1:1"}
     code, _, err = _call(w, repo_md, env, ())
     assert code == 1 and "AW_CACHE" in err and "pw" not in err
+
+
+def test_a_download_cut_short_is_refused_and_leaves_nothing(w: ModuleType, tmp_path: Path) -> None:
+    import http.server
+    import threading
+
+    class Cut(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            self.wfile.write(b"only ten b")
+
+        def log_message(self, *args: object) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Cut)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        cache = tmp_path / "cache"
+        with pytest.raises(w.WrapperError, match="sha256"):
+            w.ensure_engine(VERSION, "a" * 64, cache, "http://127.0.0.1:%d" % server.server_address[1])
+        assert list(cache.iterdir()) == []
+    finally:
+        server.shutdown()
+        server.server_close()
