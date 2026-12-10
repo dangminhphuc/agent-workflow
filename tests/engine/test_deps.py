@@ -56,6 +56,7 @@ def test_read_a_good_report() -> None:
         raw({**OK, "name": "AKIA" + "IOSFODNN7EXAMPLE"}),
         raw({**OK, "version": "x" * 400}),
     ],
+    ids=lambda _bad: "bad",  # not the bytes: one of them looks like a secret, and a test name is kept as evidence
 )
 def test_read_refuses_what_is_not_the_contract(bad: bytes) -> None:
     with pytest.raises(deps.DepsError):

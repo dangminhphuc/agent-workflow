@@ -375,12 +375,14 @@ NOT_FOUND: List[str] = [
 ]
 
 
-@pytest.mark.parametrize("kind,text", FOUND)
+# The ids are the kind and the position, never the text: a test name goes into the evidence the engine keeps, and
+# a name made of a secret-looking line would be refused there (INV-015).
+@pytest.mark.parametrize("kind,text", FOUND, ids=["%s-%d" % (kind, n) for n, (kind, _) in enumerate(FOUND)])
 def test_found(kind: str, text: str) -> None:
     assert kind in kinds(text)
 
 
-@pytest.mark.parametrize("text", NOT_FOUND)
+@pytest.mark.parametrize("text", NOT_FOUND, ids=["not-found-%d" % n for n in range(len(NOT_FOUND))])
 def test_not_found(text: str) -> None:
     assert scan_secrets(text) == []
 
