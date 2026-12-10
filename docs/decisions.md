@@ -1503,3 +1503,11 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
   3. File lệnh mỏng: chỉ vòng lặp và luật chung (đọc bằng tool của harness, lệnh dự án qua `aw run`, D-122); hướng dẫn theo stage chỉ nằm trong gói của engine (D-004).
   4. `aw start` sinh `.claude/` trong worktree mới (worktree chỉ có file git theo dõi), exclude các file sinh ra; hook và quyền ở `.claude/settings.local.json` của worktree, không đụng `.claude/settings.json` của team; người mở phiên ở thư mục worktree; `aw next` kiểm dấu vân (D-123 điểm 4). Chốt quyết định mở “commit hay exclude”.
   5. `/aw-bootstrap` gỡ khỏi SP5: phần logic (SP4, D-048) chưa có trong `src/`, ghi là việc còn thiếu của SP4; SP5 thêm lệnh khi logic đã có.
+
+### D-126 — SP5: subagent cho bước `session`; skill theo stage để sau (2026-12-10)
+- Bối cảnh: engine đã tự chạy agent khác khi lời khai khai `## Agent commands` (`Judge`, `Judge isolated`, `Review`); bước `session` chỉ xảy ra khi không khai, lời khai chưa duyệt, hay lệnh lỗi, quá giờ, trả sai khuôn (`judge.run`). `aw save` của kết quả không gắn với phiên nào, nên mở phiên mới vốn dựa vào lòng tin.
+- Người chọn (“theo đề xuất”):
+  1. Bước `session` giao cho subagent ngữ cảnh sạch thay vì bảo người mở phiên mới. Adapter sinh `.claude/agents/aw-judge.md` (`Read`, `Grep`, `Glob`; `Write` chỉ file kết quả; `Bash` chỉ `aw save`) và `.claude/agents/aw-reviewer.md` (luật D-123 điểm 6). Một subagent ngữ cảnh sạch tính là “agent khác” của giá trị `agent` (`overview.md`, `Judged by`). Sửa điểm `session` của D-125 mục 2 khi có lát này.
+  2. Lệnh đã khai ở `## Agent commands` đi trước (engine chạy, tiến trình riêng); subagent chỉ khi engine trả `session`. `aw init` chỉ in gợi ý dòng `Judge:` cho Claude Code, không tự ghi.
+  3. Lượt `isolated` qua subagent: subagent không có tool (nếu harness không cho thì chỉ `Read`, chặn `WebFetch`, `Bash`); nó trả kết quả bằng chữ, agent chính ghi file kết quả và `aw save`; engine vẫn kiểm khuôn và con trỏ tới đoạn trong gói.
+  4. Skill theo stage (`uses_<phase>`): để lát sau (cần mục mới trong lời khai; POC 2026-10-08 chỉ Claude Code gọi đúng).
