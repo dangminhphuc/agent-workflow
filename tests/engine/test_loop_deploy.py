@@ -109,13 +109,13 @@ def test_fast_forward_merge_finishes_work(at_deploy: Deploy) -> None:
     at_deploy.to_gate()
     at_deploy.merge_ff()
     code, out = at_deploy.next()
-    assert code == 0 and "deploy" in out and "SP4d" in out, out
+    assert code == 0 and '"stage": "operate"' in out and '"step": "done"' in out, out
     text = records.read(at_deploy.repo, NAME, "delivery-result.md") or ""
     assert "- Detected: fast-forward" in text and "- Released version: none" in text
     assert "- Merged by: Người Thử <thu@example.invalid>" in text  # the person who confirmed
     assert records.pushed(at_deploy.repo, NAME, "delivery-result.md")
     code, out = at_deploy.next()
-    assert code == 0 and "SP4d" in out
+    assert code == 0 and '"step": "done"' in out
 
 
 def test_merged_by_is_confirmer_not_commit_author(at_deploy: Deploy) -> None:
@@ -172,7 +172,7 @@ def test_agent_never_told_to_merge(at_deploy: Deploy) -> None:
 
 def _finished(d: Deploy) -> None:
     code, out = d.next()
-    assert code == 0 and "SP4d" in out, out
+    assert code == 0 and '"step": "done"' in out, out
     assert records.pushed(d.repo, NAME, "delivery-result.md")
 
 
