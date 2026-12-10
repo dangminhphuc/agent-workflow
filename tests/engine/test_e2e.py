@@ -517,6 +517,19 @@ def test_e2e_unapproved_declaration_stops_for_the_person(new_world: World) -> No
     assert (step["stage"], step["step"]) == ("plan", "work"), step
 
 
+def test_e2e_a_deleted_approval_record_stops_the_work_until_it_is_back(world: World) -> None:
+    tree = Git(world.tree)
+    record = tree.ls("HEAD", "docs/aw/repo/approvals")[0]
+    (world.tree / record).unlink()
+    deleted = tree.commit([record], "xoá dấu")
+    found = world.agent("next")
+    assert found.code == 0 and "step: human" in found.out and record.rsplit("/", 1)[1] in found.out, found
+    assert world.next()["step"] == "human"
+    tree.run("revert", "--no-edit", deleted)
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("plan", "work"), step
+
+
 def test_e2e_high_risk_work_needs_an_abuse_case_question(world: World) -> None:
     world.to_plan_approved()
     world.to_require_saved()

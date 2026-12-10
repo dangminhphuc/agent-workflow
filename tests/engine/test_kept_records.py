@@ -292,3 +292,25 @@ def test_the_cache_file_is_ignored_by_git(repo: Git) -> None:
     kept_records.remember(git, str(git.head("HEAD")))
     assert (git.root / kept_records.CHECKED_FILE).is_file()
     assert git.dirty() == []
+
+
+def test_only_the_known_modules_touch_the_approval_places() -> None:
+    """Records are only ever added (spec SP4d2 §5.2): a module that starts to name the places holding
+    them has to be looked at, for a way to delete or rewrite a record."""
+    root = Path(__file__).resolve().parents[2] / "src" / "aw"
+    names = ("APPROVALS_FILE", "APPROVALS_DIR", "approvals.json", "repo/approvals")
+    found = {
+        p.relative_to(root).as_posix()
+        for p in root.rglob("*.py")
+        if any(n in p.read_text(encoding="utf-8") for n in names)
+    }
+    assert found == {
+        "approvals.py",  # `append` adds one record at the end; its docstrings name the file
+        "checks/__init__.py",  # reads
+        "declaration.py",  # `approve` adds record files (and removes only those it just wrote if the commit fails)
+        "kept_records.py",  # reads
+        "loop.py",  # names the places in a message
+        "store.py",  # `approvals.appended`: adds one record at the end
+    }
+    store = (root / "store.py").read_text(encoding="utf-8")
+    assert "APPROVALS_FILE).unlink" not in store and "APPROVALS_FILE).write" not in store

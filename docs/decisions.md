@@ -1547,3 +1547,7 @@ Thay thế: D-130 (phần chữ ký). Người chọn “Rút gọn: chỉ giữ
 ### D-132 — Người duyệt spec SP4d2 (2026-12-10)
 - Duyệt (“Duyệt”) `docs/specs/SP4d2-signature.md` (phạm vi rút gọn của D-131: chỉ giữ dấu), gồm sáu điều agent tự đặt (§7). Spec do chính agent rà, chưa có người rà độc lập.
 - Tiếp: plan `docs/plans/SP4d2-signature.md`, chờ người duyệt.
+
+### D-133 — Người duyệt plan SP4d2 (2026-12-10)
+- Duyệt plan `docs/plans/SP4d2-signature.md` và chọn chạy native (“Native”), gồm năm điều plan tự đặt: file nhớ ở `.aw/records-checked.json` (không ở `state.json`), `approvals.json` so theo file trên đĩa, `Step.stage` là stage đầu, `status --full` xoá file nhớ, `peek` cũng ghi file nhớ. Spec đã sửa cho khớp (§5.2, §5.3, §7.4).
+- Lúc làm: `approvals.record_id` (không phải `identity`, đã có); `Git.history` dùng `--full-history -m`; cổng `_lost` chạy trước `_tampered`.

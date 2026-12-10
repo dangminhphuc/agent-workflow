@@ -290,8 +290,7 @@ máy ghi, trừ chỗ ghi khác.
   tên người được ghi lẫn người ghi.
 - **Chữ ký** (bật trong lời khai): `signature` là chữ ký `ssh-keygen -Y sign`, namespace `aw-approval`, trên bản ghi
   JSON chuẩn hoá trừ trường đó; khoá hợp lệ khai trong lời khai. Đã bật thì dấu không có chữ ký đúng là không có dấu.
-- **Giới hạn đã chấp nhận (D-093):** xoá và commit tệp dấu mới hơn thì dấu cũ của người có hiệu lực trở lại; chữ ký
-  không đóng được đường này, SP4d phải xử lý trước khi nói "quay về bản cũ phải duyệt lại".
+- **Đã đóng ở SP4d2 (D-132):** xoá hay sửa một dấu đã commit bị `aw next` chặn (`kept_records`); thu hồi dấu bằng bản ghi `reject`. Chữ ký vẫn hoãn, nên một dấu **mới** do agent giả chưa bị chặn.
 - **Giới hạn đã chấp nhận:** không bật chữ ký thì agent cố ý ghi thẳng `approvals.json` hay giả terminal là qua được;
   chỉ còn lịch sử git để soát. `state.json` và bằng chứng cũng vậy.
 
