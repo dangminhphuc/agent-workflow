@@ -1565,3 +1565,7 @@ Người chốt “đề xuất” của agent cho ba vấn đề:
 3. Chạy: mỗi `aw next` trong khoảng lấy tín hiệu mới rồi dừng “còn theo dõi tới <giờ>”; không có tiến trình nền.
 - Giới hạn ghi nhận: `Release: yes` còn chặn tới SP6, nên nhánh có tín hiệu chỉ kiểm được bằng dữ liệu dựng sẵn; chỉ nhánh `Release: no` chạy trên luồng thật.
 - Tiếp: người duyệt `docs/specs/SP4d3-operate.md` (kèm năm điều agent tự đặt ở §7), rồi plan.
+
+### D-136 — Người duyệt spec SP4d3 (2026-12-10)
+- Duyệt (“chốt”) `docs/specs/SP4d3-operate.md`, gồm năm điều agent tự đặt (§7), trong đó có trường `Released at` của `delivery-result.md`. Spec do chính agent rà, chưa có người rà độc lập.
+- Tiếp: plan `docs/plans/SP4d3-operate.md`, chờ người duyệt.

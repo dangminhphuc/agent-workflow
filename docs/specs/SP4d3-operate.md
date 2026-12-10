@@ -1,6 +1,6 @@
 # SP4d3 — Engine: `operate`
 
-Trạng thái: **chờ duyệt** (brainstorm: D-135). Quyết định nền: D-003, D-026, D-058, D-107, D-116, D-127. Luật: `interface/stages/07-operate.md` (`CAP-operate-01…03`), `interface/invariants.md`. Dữ liệu: `docs/specs/SP3a-data.md` (`operational-feedback.md`, `OPS-n`).
+Trạng thái: **đã duyệt** (D-136; brainstorm: D-135). Quyết định nền: D-003, D-026, D-058, D-107, D-116, D-127. Luật: `interface/stages/07-operate.md` (`CAP-operate-01…03`), `interface/invariants.md`. Dữ liệu: `docs/specs/SP3a-data.md` (`operational-feedback.md`, `OPS-n`).
 
 ## 1. Mục tiêu và vì sao
 
