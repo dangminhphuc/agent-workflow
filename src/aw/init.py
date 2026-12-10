@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import fnmatch
 import os
+import pkgutil
 from pathlib import Path
 from typing import List, Optional, Sequence
 
@@ -23,6 +24,7 @@ from aw.state import write_atomic
 from aw.text import normalise_str
 
 BRANCH = "aw/setup"
+WRAPPER_PATH = "aw/aw.py"
 _TEST_COMMAND = "| implement | test | `python -m pytest --junitxml=.aw/junit.xml` | `.aw/junit.xml` |"
 _FENCES = (".github/workflows/**", "pytest.ini", "tox.ini", "mypy.ini", "ruff.toml", ".pre-commit-config.yaml")
 
@@ -134,6 +136,33 @@ def _switch_branch(git: Git) -> None:
         git.run("checkout", "--quiet", *new, BRANCH, "--")
 
 
+def wrapper_text() -> str:
+    """The wrapper `aw/aw.py` as packed with this engine (the same bytes from source and from the `.pyz`)."""
+    data = pkgutil.get_data("aw", "assets/aw_wrapper.py")
+    if data is None:
+        raise Refused("không tìm thấy bản wrapper nhúng trong engine")
+    return data.decode("utf-8")
+
+
+def _install_wrapper(git: Git) -> str:
+    """Write `aw/aw.py` unless there; say what was done."""
+    path = inside(git, WRAPPER_PATH)
+    text = wrapper_text()
+    if path.exists():
+        try:
+            same = path.read_bytes() == text.encode("utf-8")
+        except OSError as e:
+            raise Refused("không đọc được %s: %s" % (WRAPPER_PATH, e)) from e
+        if same:
+            return "%s đã có, giữ nguyên" % WRAPPER_PATH
+        return "%s khác bản nhúng trong engine này; giữ nguyên (xoá file rồi chạy lại `aw init` nếu muốn bản nhúng)" % WRAPPER_PATH
+    try:
+        write_atomic(path, text)
+    except OSError as e:
+        raise Refused("không ghi được %s: %s" % (WRAPPER_PATH, e)) from e
+    return "đã tạo %s" % WRAPPER_PATH
+
+
 def run(git: Git) -> List[str]:
     """Set the repo up; what the person has left to do."""
     _switch_branch(git)
@@ -153,6 +182,8 @@ def run(git: Git) -> List[str]:
         done = "đã tạo %s" % PATH
     return [
         "%s (nhánh `%s`)" % (done, BRANCH),
+        _install_wrapper(git),
+        "chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)",
         "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
         *hints(git.root),
         "kiểm: `aw declaration check` (thêm `--run` để chạy thử lệnh test, e2e)",

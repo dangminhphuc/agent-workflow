@@ -1,0 +1,31 @@
+name: release
+# A tag `v<version>` builds aw.pyz and attaches it, with its sha256, to a GitHub Release (spec SP4d4 §3).
+# Not signed and no provenance (non-goal). One command per step.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: tag matches aw.__version__
+        run: python tools/release_check.py "$GITHUB_REF_NAME"
+      - run: pip install -r requirements-dev.txt -e .
+      - run: python -m aw_compiler check --root interface
+      - run: python tools/build.py --out dist/aw.pyz
+      - run: python tools/build.py --out dist/again.pyz
+      - name: two builds give the same sha256
+        run: python -c "import hashlib, pathlib, sys; h = [hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in ('dist/aw.pyz', 'dist/again.pyz')]; print(*h); sys.exit(h[0] != h[1])"
+      - run: python -I -S dist/aw.pyz --version
+      - name: write aw.pyz.sha256
+        run: python -c "import hashlib, pathlib; pathlib.Path('dist/aw.pyz.sha256').write_text(hashlib.sha256(pathlib.Path('dist/aw.pyz').read_bytes()).hexdigest() + '  aw.pyz\n')"
+      - name: create the release
+        run: gh release create "$GITHUB_REF_NAME" dist/aw.pyz dist/aw.pyz.sha256 --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+        env:
+          GH_TOKEN: ${{ github.token }}

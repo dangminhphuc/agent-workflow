@@ -163,3 +163,35 @@ def test_init_has_no_hint_for_what_the_repo_does_not_have(repo: Git) -> None:
     out = "\n".join(init.run(repo))
     assert "container" not in out and "iac" not in out and "`list`" not in out
     assert "Security scans" in out  # the one line that says where sast, sca and the reputation are declared
+
+
+def test_init_writes_the_wrapper_byte_identical(repo: Git) -> None:
+    init.run(repo)
+    assert (repo.root / "aw" / "aw.py").read_bytes() == init.wrapper_text().encode("utf-8")
+
+
+def test_init_twice_leaves_the_wrapper_unchanged(repo: Git) -> None:
+    init.run(repo)
+    before = (repo.root / "aw" / "aw.py").read_bytes()
+    lines = init.run(repo)
+    assert (repo.root / "aw" / "aw.py").read_bytes() == before
+    assert any("aw/aw.py" in line and "giữ nguyên" in line for line in lines)
+
+
+def test_init_reports_but_keeps_a_different_wrapper(repo: Git) -> None:
+    put(repo, "aw/aw.py", "# của người\n")
+    lines = init.run(repo)
+    assert (repo.root / "aw" / "aw.py").read_text(encoding="utf-8") == "# của người\n"
+    assert any("aw/aw.py" in line and "khác bản nhúng" in line for line in lines)
+
+
+def test_init_tells_how_to_run_the_wrapper(repo: Git) -> None:
+    assert any("python3 aw/aw.py" in line for line in init.run(repo))
+
+
+def test_init_wrapper_from_pyz_matches_source(pyz: Path, repo: Git) -> None:  # noqa: F811
+    code = "import sys; sys.path.insert(0, sys.argv[1]); from aw.cli import main; sys.exit(main(['init']))"
+    out = run_python(["-c", code, str(pyz)], cwd=repo.root, isolated=True)
+    assert out.returncode == 0, out.stderr
+    source = Path(init.__file__).parent / "assets" / "aw_wrapper.py"
+    assert (repo.root / "aw" / "aw.py").read_bytes() == source.read_bytes()
