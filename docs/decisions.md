@@ -1551,3 +1551,9 @@ Thay thế: D-130 (phần chữ ký). Người chọn “Rút gọn: chỉ giữ
 ### D-133 — Người duyệt plan SP4d2 (2026-12-10)
 - Duyệt plan `docs/plans/SP4d2-signature.md` và chọn chạy native (“Native”), gồm năm điều plan tự đặt: file nhớ ở `.aw/records-checked.json` (không ở `state.json`), `approvals.json` so theo file trên đĩa, `Step.stage` là stage đầu, `status --full` xoá file nhớ, `peek` cũng ghi file nhớ. Spec đã sửa cho khớp (§5.2, §5.3, §7.4).
 - Lúc làm: `approvals.record_id` (không phải `identity`, đã có); `Git.history` dùng `--full-history -m`; cổng `_lost` chạy trước `_tampered`.
+
+### D-134 — SP4d2 xong code; rà chỉ là tự rà (2026-12-10)
+- Code xong 5 task theo `docs/plans/SP4d2-signature.md`: `kept_records` (kiểm từ đầu và tăng dần, file nhớ `.aw/records-checked.json`), cổng `_lost` ở `aw next` và `aw status`, `status --full`, `Git.history`, `approvals.record_id`/`records_in_file`. Test: 22 ở `test_kept_records.py`, 6 ở `test_loop_kept.py`, một e2e trên `.pyz`. Cả suite 2473 đạt, 2 bỏ qua, 4 xfail; `mypy` và `aw_compiler check` sạch; hai lần build cùng sha256.
+- **Rà cả nhánh chưa làm được:** hai agent rà (model mạnh nhất) đều không trả kết quả (file kết quả đứng yên từ lúc giao). Chỉ có tự rà của người viết theo năm điểm Review Focus, mỗi điểm đã có test; chưa có rà độc lập. Người quyết có cần rà lại bằng agent khác không.
+- Chưa đo: `kept_records.check` từ đầu trên repo có lịch sử dấu dài (mỗi commit đụng tới vị trí dấu tốn vài lệnh git; lần sau đã tăng dần). Trên repo `aw` này: 1,4 giây, không có dấu.
+- Còn: người thử repo thật (xoá một tệp dấu lời khai, `aw next` phải chặn; `git revert` thì chạy tiếp). Chữ ký vẫn hoãn (D-131).
