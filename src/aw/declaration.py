@@ -728,7 +728,7 @@ def read_worktree(git: Git) -> str:
 # --- records ----------------------------------------------------------------------------------------
 
 
-def _record_of(raw: bytes, name: str) -> Optional[approvals.Record]:
+def record_of(raw: bytes, name: str) -> Optional[approvals.Record]:
     """The record in a file of the approvals directory; None unless the file is named by its content."""
     try:
         text = normalise(raw)
@@ -757,7 +757,7 @@ def _records_at(git: Git, ref: str) -> List[approvals.Record]:
         found = []
         for path in git.ls(commit, APPROVALS_DIR):
             raw = git.show(commit, path)
-            record = _record_of(raw, path.rsplit("/", 1)[1]) if raw is not None else None
+            record = record_of(raw, path.rsplit("/", 1)[1]) if raw is not None else None
             if record is not None:
                 found.append(record)
         _RECORDS[directory] = found

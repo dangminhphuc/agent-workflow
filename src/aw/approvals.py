@@ -10,6 +10,7 @@ only found out in the git history.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -276,6 +277,30 @@ def appended(path: Path, new: Record) -> str:
     data = _read(path)
     data["records"] = [*data["records"], new.to_dict()]
     return dumps(data)
+
+
+def record_id(found: Record) -> str:
+    """What names a record for good: the digest of its canonical JSON, every field included (spec SP4d2 §5.1)."""
+    text = json.dumps(found.to_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def records_in_file(raw: bytes) -> List[Record]:
+    """The records of the bytes of an `approvals.json`, whatever state it is in: a file that cannot be
+    read gives none, a record of the wrong shape is left out. Never raises."""
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        return []
+    if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("records"), list):
+        return []
+    found: List[Record] = []
+    for item in data["records"]:
+        try:
+            found.append(Record.from_dict(item))
+        except (ValueError, TypeError, AttributeError):
+            continue
+    return found
 
 
 def newest_at(records: Sequence[Record], target: str) -> Optional[datetime]:

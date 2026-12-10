@@ -163,3 +163,34 @@ def test_a_newer_reject_of_the_same_content_takes_the_approval_back() -> None:
     rejected = at(make("reject"), "2026-11-30T11:00:00Z")
     assert approvals.valid([approved, rejected], "requirements", DIGEST) is None
     assert approvals.in_force([approved, rejected], "requirements") is rejected
+
+
+def test_identity_is_stable_across_key_order() -> None:
+    one = make(a="1", b="2")
+    two = make(b="2", a="1")
+    two.at = one.at
+    assert approvals.record_id(one) == approvals.record_id(two)
+    assert approvals.record_id(one).startswith("sha256:")
+
+
+def test_identity_changes_with_any_field() -> None:
+    base = make(a="1")
+    other_at = make(a="1")
+    other_at.at = "2001-01-01T00:00:00.000000Z"
+    signed = make(a="1")
+    signed.at = base.at
+    signed.signature = "x"
+    extra = make(a="2")
+    extra.at = base.at
+    ids = {approvals.record_id(r) for r in (base, other_at, signed, extra)}
+    assert len(ids) == 4
+
+
+def test_records_in_file_skips_bad_records() -> None:
+    good = [make(target="a").to_dict(), make(target="b").to_dict()]
+    bad = {**make().to_dict(), "kind": "strange"}
+    raw = json.dumps({"format": approvals.FORMAT, "work": "w", "records": [good[0], bad, good[1]]}).encode()
+    assert [r.target for r in approvals.records_in_file(raw)] == ["a", "b"]
+    assert approvals.records_in_file(b'{"format": 1, "records": [') == []
+    assert approvals.records_in_file(json.dumps({"format": 99, "records": good}).encode()) == []
+    assert approvals.records_in_file(b"\xff\xfe") == []
