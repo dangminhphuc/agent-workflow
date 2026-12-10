@@ -1518,3 +1518,8 @@ Người chốt theo đề xuất của agent (“theo đề xuất”). Sửa E
   2. Cắt SP5: **SP5a** `aw guard` trong engine, hook Claude Code, `aw start` sinh `.claude/` trong worktree, `/aw-start`, `/aw-next`, `/aw-approvals`, `aw next` kiểm dấu vân adapter (D-122…D-125); **SP5b** subagent `aw-judge`, `aw-reviewer` cho bước `session` (D-126), sau 5a; để sau: skill theo stage, duyệt trong chat, adapter Cursor.
   3. POC khi bắt đầu spec SP5a (mã thử ngoài repo, kết quả ghi vào spec; đổi quyết định thì thêm `D-NNN`): `! aw approve …` có là terminal thật (D-124); hook `PreToolUse` sửa được tham số lệnh (D-122); subagent không tool (D-126); sandbox `Bash` giới hạn mạng theo tên miền (D-123).
   4. Giữ thứ tự D-008: brainstorm SP5 dừng ở đây; spec SP5a và POC sau khi xong SP4. Ngoại lệ: lần thử repo thật cho thấy agent hay lách quy trình thì đưa SP5a lên trước 4d2.
+
+### D-128 — `aw save` của kết quả chấm viết tay kiểm con trỏ ngay (2026-12-10)
+- Phát hiện ở lần thử repo thật (việc `2026-12-10-m5-aw-records`, stage `plan`): `judge.save_result` chỉ kiểm hình kết quả, nên con trỏ `src:1.P1` (đúng là `src:1.1`) được nhận, bản ghi “đã giao” bị dùng hết; sau đó INV-016 báo con trỏ không giải được, `aw next` dừng ở bước `fix`, và lưu lại thì bị từ chối vì không còn bản ghi giao. Hai bên chờ nhau.
+- Sửa (người chọn B): `save_result` chạy `invariants.unresolved_passes` trước khi ghi; có con trỏ không giải được thì từ chối, nêu con trỏ nào, và chưa dùng bản ghi giao, nên sửa file rồi `aw save` lại được. Test: `test_manual_result_with_a_pointer_that_does_not_resolve_is_refused`.
+- Chưa làm: đường chạy bằng lệnh (`judge.run`) vẫn ghi kết quả có con trỏ hỏng rồi để `evaluate` báo; và việc đã kẹt sẵn thì cần `aw reopen plan` của người hay build lại `aw.pyz` trong clone thử.

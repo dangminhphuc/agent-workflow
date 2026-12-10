@@ -244,6 +244,23 @@ def test_manual_result_marked_manual(repo: Git) -> None:
     assert judge.evaluate(ctx, found) == []
 
 
+def test_manual_result_with_a_pointer_that_does_not_resolve_is_refused(repo: Git) -> None:
+    """A pass pointing nowhere is refused at `aw save`, not recorded to fail INV-016 later; the pass
+    stays asked, so the same file corrected can be saved."""
+    ctx = make(repo, None)
+    outcome = judge.run(ctx, STAGE)
+    assert outcome.package_path is not None
+    result = outcome.package_path.with_name("require-stage.result.json")
+    result.write_text(json.dumps(stage_result(pointers=["REQ-99"])), encoding="utf-8")
+    with pytest.raises(Refused, match="REQ-99"):
+        judge.save_result(ctx, result)
+    assert judge.current(ctx, STAGE) is None
+    result.write_text(json.dumps(stage_result()), encoding="utf-8")
+    assert judge.save_result(ctx, result) == STAGE
+    found = judge.current(ctx, STAGE)
+    assert found is not None and judge.evaluate(ctx, found) == []
+
+
 def test_manual_result_for_an_old_package_is_refused(repo: Git) -> None:
     ctx = make(repo, None)
     outcome = judge.run(ctx, STAGE)

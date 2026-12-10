@@ -925,6 +925,9 @@ def save_result(ctx: Context, file: Path) -> Pass:
     result = _checked(_loads(raw), p)
     if result is None:
         raise Refused("file kết quả chấm sai hình: phải là đúng đối tượng JSON gói chấm mô tả")
+    lost = inv.unresolved_passes(ctx, result)  # INV-016 now, not after the record has used up the ask
+    if lost:
+        raise Refused("kết quả chấm có con trỏ không giải được; sửa file rồi `aw save` lại: %s" % "; ".join(f.message for f in lost))
     if p.name == ISOLATED:
         stray = _outside_package(result, [pointer for pointer, _ in _untrusted(ctx)])
         if stray is not None:
