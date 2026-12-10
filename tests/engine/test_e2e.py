@@ -994,6 +994,11 @@ CONTROL = {
         "import pathlib, sys\nhere = pathlib.Path(__file__).parent\nout = pathlib.Path(sys.argv[1])\n"
         "out.parent.mkdir(parents=True, exist_ok=True)\nout.write_bytes((here / 'perf.json').read_bytes())\n"
     ),
+    "signals.py": (
+        "import pathlib, sys\nhere = pathlib.Path(__file__).parent\nout = pathlib.Path(sys.argv[1])\n"
+        "out.parent.mkdir(parents=True, exist_ok=True)\nsource = here / 'signals.out'\n"
+        "out.write_bytes(source.read_bytes() if source.exists() else b'')\n"
+    ),
     "dast.py": (
         "import pathlib, sys\nhere = pathlib.Path(__file__).parent\nif (here / 'dast.fail').exists():\n    sys.exit(3)\n"
         "changed = pathlib.Path('src/app/lock.py').exists()\nsource = here / ('change.sarif' if changed else 'base.sarif')\n"
@@ -1045,6 +1050,7 @@ class Verifying(World):
             line("implement", "performance", "perf.py", ".aw/perf.json"),
             line("verify", "performance", "perf.py", ".aw/perf.json"),
             line("verify", "dast", "dast.py", ".aw/dast.sarif"),
+            line("operate", "signals", "signals.py", ".aw/signals.json"),
         ]
         rows.append(line("verify", "e2e", "e2e.py") if e2e else "| verify | e2e | `make e2e *` | none |")
         reviewer = "`%s %s`" % (PY, shlex.quote(str(self.ctl / "fake_reviewer.py"))) if review else "none"
@@ -1460,11 +1466,55 @@ def test_e2e_deploy_1_no_release_fast_forward(verifying: Callable[..., Verifying
     world.git.run("merge", "-q", "--ff-only", "aw/" + NAME)
     assert world.git.push("refs/heads/main", "refs/heads/main") is None
     found = world.ok("next")
-    assert "SP4d" in found.out, found
+    assert "mọi stage đã xong" in found.out, found  # `Release: no`: `operate` has nothing to watch
     records = Git(bare).run("ls-tree", "-r", "--name-only", "aw-records")
     assert "delivery-result.md" in records
     result = Git(bare).run("show", "aw-records:%s" % [p for p in records.split() if p.endswith("delivery-result.md")][0])
     assert "- Detected: fast-forward" in result and "- Released version: none" in result and "- Merged by:" in result
+
+
+def test_e2e_operate_1_release_yes_window_signals_and_a_new_work(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    """`operate` through the `.pyz`: the person sets the window, the command lists signals, the agent writes an item,
+    the person decides, and `aw start --ops` opens the new work. The release is made `yes` by hand: SP6 will write it."""
+    from datetime import datetime, timezone
+
+    from aw import records
+
+    world = verifying()
+    at_deploy(world, tmp_path)
+    confirm_delivery(world)
+    world.git.run("merge", "-q", "--ff-only", "aw/" + NAME)
+    assert world.git.push("refs/heads/main", "refs/heads/main") is None
+    world.ok("next")
+    world.okp("set", "head", "Release", "yes", answers=["yes"])
+    result = records.read(world.git, NAME, "delivery-result.md") or ""
+    released = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    result = result.replace("- Released version: none", "- Released version: 1.2.0") + "- Released at: %s\n- Rolled back: none\n" % released
+    assert records.write(world.git, NAME, {"delivery-result.md": result}, "aw: kết quả phát hành") is None
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("operate", "work"), step
+    world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: none\n")
+    world.ok("save", "operational-feedback.md")
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("operate", "human") and any("Window" in i for i in step["items"]), step
+    world.okp("set", "head", "Window", "2d", answers=["yes"])
+    signal = {"id": "s1", "kind": "metric", "name": "login_failures", "at": released, "text": "tăng gấp ba", "value": 3.0}
+    (world.ctl / "signals.out").write_text(json.dumps({"format": "aw-signals/1", "signals": [signal]}), encoding="utf-8")
+    step = world.next()  # the machine takes the signal; the agent is asked to read it
+    assert (step["stage"], step["step"]) == ("operate", "work"), step
+    item = "\n## OPS-1\n- Source: sig:1.s1\n- Requirement: none\n- Rollback: none\n- Decision: none\n\nĐăng nhập thất bại tăng gấp ba.\n"
+    world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: 2d\n" + item)
+    world.ok("save", "operational-feedback.md")
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("operate", "human") and any("OPS-1" in i for i in step["items"]), step
+    world.okp("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("operate", "human", ["theo dõi"]), step
+    found = world.person("start", "2026-12-11-sua-dang-nhap", "--target", "main", "--ops", "%s:OPS-1" % NAME, cwd=world.repo)
+    assert found.code == 0, found
+    new = "2026-12-11-sua-dang-nhap"
+    drafted = world.tree.parent / new / ".aw" / "draft" / new / "work-item.md"
+    assert "| 1 | operate | %s:OPS-1 | untrusted | none |" % NAME in drafted.read_text(encoding="utf-8")
 
 
 def test_e2e_deploy_4_comment_secret_refused_and_later_comment_blocks(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
@@ -1518,7 +1568,7 @@ def test_e2e_deploy_2_squash_then_the_same_file_goes_on(verifying: Callable[...,
     world.git.commit(["src/app/lock.py"], "sửa tiếp cùng file")
     assert world.git.push("refs/heads/main", "refs/heads/main") is None
     found = world.ok("next")
-    assert "SP4d" in found.out, found
+    assert "mọi stage đã xong" in found.out, found  # `Release: no`: `operate` has nothing to watch
     assert "delivery-result.md" in Git(bare).run("ls-tree", "-r", "--name-only", "aw-records")
 
 
