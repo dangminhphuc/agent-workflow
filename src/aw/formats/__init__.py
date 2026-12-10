@@ -9,6 +9,7 @@ from aw.formats.change import CHANGE
 from aw.formats.comments import COMMENTS
 from aw.formats.delivery import DELIVERY, DELIVERY_RESULT
 from aw.formats.design import DESIGN
+from aw.formats.operate import OPERATIONAL_FEEDBACK
 from aw.formats.requirements import OPEN_QUESTIONS, REQUIREMENTS
 from aw.formats.review import REVIEW
 from aw.formats.schema import FileSpec
@@ -22,6 +23,7 @@ __all__ = [
     "DELIVERY_RESULT",
     "DESIGN",
     "OPEN_QUESTIONS",
+    "OPERATIONAL_FEEDBACK",
     "REQUIREMENTS",
     "REVIEW",
     "SOURCE",
@@ -44,6 +46,7 @@ ARTIFACT_FILES: Dict[str, FileSpec] = {
     "change.md": CHANGE,
     "delivery.md": DELIVERY,
     "comments.md": COMMENTS,
+    "operational-feedback.md": OPERATIONAL_FEEDBACK,
 }
 _SOURCE_PATH = re.compile(r"sources/([1-9][0-9]*)\.md")
 

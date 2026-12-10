@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from aw.checks import Context
 
 SOURCE = re.compile(r"src:([1-9][0-9]{0,5})\.([1-9][0-9]{0,8})")
+SIGNAL = re.compile(r"sig:([1-9][0-9]{0,5})\.([A-Za-z0-9_-]{1,80})")
 ITEM = re.compile(r"([A-Z]+)-([1-9][0-9]{0,8})")
 _CODE_LINES = re.compile(r"L([1-9][0-9]{0,8})(?:-L([1-9][0-9]{0,8}))?")
 _SHOWN = 80
@@ -35,9 +36,9 @@ ITEM_FILES: Dict[str, Optional[str]] = {
     "FIND": None,
     "EXC": None,
     "CMT": None,
-    "OPS": None,
+    "OPS": "operational-feedback.md",
 }
-_LATER = {"CMT": "SP4c2", "OPS": "SP4d"}
+_LATER = {"CMT": "SP4c2"}
 
 
 def shown(value: str) -> str:
@@ -128,6 +129,23 @@ def _source(ref: str, ctx: "Context") -> Optional[str]:
     if parsed.doc.item("P" + m.group(2)) is None:
         return "nguồn %s không có đoạn %s" % (m.group(1), m.group(2))
     return None
+
+
+def _signal(ref: str, ctx: "Context") -> Optional[str]:
+    m = SIGNAL.fullmatch(ref)
+    if m is None:
+        return "con trỏ tín hiệu phải có dạng `sig:<lượt>.<id>`, như `sig:1.s1`"
+    from aw import evidence
+
+    found = evidence.load(ctx, "signals")
+    if found is None:
+        return "chưa có tín hiệu nào được lưu (`%s`)" % evidence.SIGNALS_FILE
+    for entry in found.get("rounds", []):
+        if isinstance(entry, dict) and str(entry.get("n")) == m.group(1):
+            if any(isinstance(s, dict) and s.get("id") == m.group(2) for s in entry.get("signals", [])):
+                return None
+            return "lượt tín hiệu %s không có tín hiệu `%s`" % (m.group(1), m.group(2))
+    return "không có lượt tín hiệu %s" % m.group(1)
 
 
 def _in_reports(ref: str, ctx: "Context") -> bool:
@@ -223,6 +241,8 @@ def resolve(ref: str, ctx: "Context") -> Optional[str]:
     kind, sep, rest = ref.partition(":")
     if sep and kind == "src":
         return _source(ref, ctx)
+    if sep and kind == "sig":
+        return _signal(ref, ctx)
     if sep and kind == "code":
         return _code(rest, ctx)
     if sep and kind == "test":

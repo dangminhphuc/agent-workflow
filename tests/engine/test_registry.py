@@ -116,13 +116,6 @@ def test_require_before_the_work_item_is_confirmed(item: WorkDir) -> None:
     assert "chưa làm" not in messages(blocking)
 
 
-def test_a_later_stage_is_pending_with_its_slice(item: WorkDir) -> None:
-    blocking, _ = run("operate", "pre", build(item, CONTRACT))
-    pending = [f for f in blocking if isinstance({**REGISTRY, **HUMAN}[f.code], Pending)]
-    assert {f.message for f in pending} == {"chưa làm, thuộc lát %s" % SLICE["operate"]}
-    assert "INV-001" in codes(blocking)
-
-
 def test_inv_017_a_file_changed_outside_the_work(item: WorkDir) -> None:
     readme = item.git.root / "README.md"
     readme.write_bytes(b"repo, changed\n")

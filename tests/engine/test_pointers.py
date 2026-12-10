@@ -142,3 +142,22 @@ def test_find_resolves_in_any_round(tmp_path: Path) -> None:
     ctx = context(tmp_path, {"review/1.md": FIND % 1, "review/2.md": FIND % 2})
     assert resolve("FIND-1", ctx) is None and resolve("FIND-2", ctx) is None
     assert "không có trong báo cáo rà" in (resolve("FIND-3", ctx) or "")
+
+
+def test_sig_pointer_resolves(tmp_path: Path) -> None:
+    import json
+
+    stored = {"format": 1, "work": "x", "rounds": [{"n": 1, "at": "2026-12-10T09:00:00Z", "signals": [{"id": "s1"}]}]}
+    ctx = context(tmp_path, {"evidence/signals.json": json.dumps(stored)})
+    assert resolve("sig:1.s1", ctx) is None
+    assert "không có tín hiệu" in (resolve("sig:1.zz", ctx) or "")
+    assert "không có lượt" in (resolve("sig:2.s1", ctx) or "")
+    assert resolve("sig:x", ctx) is not None
+    assert "chưa có tín hiệu" in (resolve("sig:1.s1", context(tmp_path / "other")) or "")
+
+
+def test_ops_item_is_read_now(tmp_path: Path) -> None:
+    text = "# Operational feedback\n\n- Window: 7d\n\n## OPS-1\n- Source: delivery-result\n- Requirement: none\n- Rollback: none\n- Decision: none\n\nlỗi\n"
+    ctx = context(tmp_path, {"operational-feedback.md": text})
+    assert resolve("OPS-1", ctx) is None
+    assert "không có mục" in (resolve("OPS-2", ctx) or "")

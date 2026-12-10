@@ -14,7 +14,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple, Union
 
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
-from aw.checks import breakdown, deploy, design, implement, plan, require, verify
+from aw.checks import breakdown, deploy, design, implement, operate, plan, require, verify
 from aw.contract import Contract
 from aw.secrets import scan_secrets
 
@@ -141,15 +141,7 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-verify-17": Check(("verify",), post=verify.verify_17),
     "CAP-deploy-01": Check(("deploy",), pre=deploy.gate_problems),
     "CAP-deploy-04": Check(("deploy",), post=deploy.deploy_04),
-    # later stages
-    **{
-        code: Pending(SLICE[stage])
-        for stage, codes in {
-            "implement": (),
-            "operate": ("01",),
-        }.items()
-        for code in ("CAP-%s-%s" % (stage, n) for n in codes)
-    },
+    "CAP-operate-01": Check(("operate",), pre=operate.operate_01),
     # invariants
     "INV-001": _staged(pre=inv.inv_001_inputs, post=inv.inv_001_outputs),
     "INV-002": Check(("verify",), post=verify.inv_002),
@@ -184,17 +176,10 @@ HUMAN: Dict[str, Entry] = {
     "CAP-implement-13": Check(("implement",), post=implement.implement_13),
     "CAP-deploy-02": Check(("deploy",), post=deploy.deploy_02),  # the person merges; the agent has no command that merges
     "CAP-deploy-03": Check(("deploy",), post=deploy.deploy_03),
+    "CAP-operate-03": Check(("operate",), post=operate.operate_03),
     **{
         "CAP-verify-%s" % n: Check(("verify",), post=getattr(verify, "verify_%s" % n))
         for n in ("06", "07", "08", "15", "16")
-    },
-    **{
-        code: Pending(SLICE[stage])
-        for stage, codes in {
-            "implement": (),
-            "operate": ("03",),
-        }.items()
-        for code in ("CAP-%s-%s" % (stage, n) for n in codes)
     },
 }
 
