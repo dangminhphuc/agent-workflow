@@ -7,6 +7,7 @@ round of `evidence/signals.json`; a round is added, never changed.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
@@ -16,8 +17,9 @@ from aw import evidence, records, signals
 from aw.checks import Context
 from aw.checks.deploy import RESULT_FILE
 from aw.formats import DELIVERY_RESULT
-from aw.formats.read import Doc, parse
+from aw.formats.read import Doc, Item, parse
 from aw.git import GitError
+from aw.text import digest
 
 FEEDBACK_FILE = "operational-feedback.md"
 _AT = "%Y-%m-%dT%H:%M:%SZ"
@@ -67,6 +69,25 @@ def rolled_back(ctx: Context) -> bool:
     return doc is not None and doc.head.get("Rolled back", NONE).strip() not in ("", NONE)
 
 
+def decided_rollback(ctx: Context) -> bool:
+    """The person chose to roll the release back (`Rollback: yes` on an item): nothing left to watch (SP4d3 §5.4 step 6)."""
+    parsed = ctx.parsed(FEEDBACK_FILE)
+    if parsed.doc is None:
+        return False
+    return any(i.fields.get("Rollback", NONE).strip() == "yes" for i in parsed.doc.items if i.id.startswith("OPS-"))
+
+
+def closed(ctx: Context) -> bool:
+    """No more watching: rolled back at `deploy`, or the person decided to roll back."""
+    return rolled_back(ctx) or decided_rollback(ctx)
+
+
+def content_digest(item: Item) -> str:
+    """What the person's word on an item covers: the item without the fields only the person writes."""
+    fields = {k: v for k, v in item.fields.items() if k not in ("Rollback", "Decision")}
+    return digest(json.dumps([item.id, fields, item.body.strip()], sort_keys=True, ensure_ascii=True))
+
+
 def window(ctx: Context) -> Optional[timedelta]:
     parsed = ctx.parsed(FEEDBACK_FILE)
     if parsed.doc is None:
@@ -81,7 +102,7 @@ def ends_at(ctx: Context) -> Optional[datetime]:
 
 def in_window(ctx: Context) -> bool:
     """Still watching: not rolled back, and the window has not ended (a clock before the release counts as inside)."""
-    if rolled_back(ctx):
+    if closed(ctx):
         return False
     end = ends_at(ctx)
     return end is None or now() < end

@@ -76,6 +76,29 @@ def test_a_rollback_caused_item_refuses_dismiss(at_verify: Work) -> None:
     commands.set_field(yes(), at_verify.work, "OPS-2", "Decision", "new-work")
 
 
+def test_dismiss_is_refused_once_rollback_is_decided_and_the_other_way(at_verify: Work) -> None:
+    put_feedback(at_verify)
+    commands.set_field(yes(), at_verify.work, "OPS-1", "Decision", "new-work")
+    commands.set_field(yes(), at_verify.work, "OPS-1", "Rollback", "yes")
+    with pytest.raises(Refused, match="hoàn tác"):
+        commands.set_field(yes(), at_verify.work, "OPS-1", "Decision", "dismiss: bỏ")
+    commands.set_field(yes(), at_verify.work, "OPS-1", "Rollback", "no")
+    commands.set_field(yes(), at_verify.work, "OPS-1", "Decision", "dismiss: bỏ")
+    with pytest.raises(Refused, match="dismiss"):
+        commands.set_field(yes(), at_verify.work, "OPS-1", "Rollback", "yes")
+
+
+def test_a_decision_is_void_when_the_agent_changes_the_item(at_verify: Work) -> None:
+    from aw.checks import operate
+
+    put_feedback(at_verify)
+    commands.set_field(yes(), at_verify.work, "OPS-1", "Decision", "dismiss: nhiễu")
+    assert "OPS-1" not in operate.undecided(at_verify.ctx())
+    put_feedback(at_verify, saved(at_verify).replace("sig:1.s1", "sig:1.s2").replace("đăng nhập thất bại tăng gấp ba", "máy chủ sập"))
+    assert "- Decision: dismiss: nhiễu" in saved(at_verify)  # the field is kept...
+    assert "OPS-1" in operate.undecided(at_verify.ctx())  # ...but it no longer counts
+
+
 # --- aw start --ops ---------------------------------------------------------------------------------
 
 NAME = "2026-12-10-dang-nhap"

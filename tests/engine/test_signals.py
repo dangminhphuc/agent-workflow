@@ -48,3 +48,16 @@ def test_rejects_more_than_max_signals(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(signals, "MAX_SIGNALS", 2)
     with pytest.raises(signals.SignalsError):
         signals.read(raw(*[{**ONE, "id": "s%d" % n} for n in range(3)]))
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_rejects_a_value_that_is_not_finite(value: float) -> None:
+    data = json.dumps({"format": "aw-signals/1", "signals": [{**ONE, "value": value}]}).encode("utf-8")  # json writes NaN/Infinity
+    with pytest.raises(signals.SignalsError):
+        signals.read(data)
+
+
+@pytest.mark.parametrize("ident", ["số-một", "x" * 81, "a b", "a.b"])
+def test_rejects_an_id_a_pointer_cannot_name(ident: str) -> None:
+    with pytest.raises(signals.SignalsError):
+        signals.read(raw({**ONE, "id": ident}))

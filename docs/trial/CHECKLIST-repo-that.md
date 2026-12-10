@@ -16,7 +16,7 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
 
 ## 0. Chuẩn bị (một lần)
 
-- [ ] Clone riêng (`aw init` đổi nhánh của bản đang đứng), build, bật venv (giữ bật cả ở terminal của agent):
+- [x] Clone riêng (`aw init` đổi nhánh của bản đang đứng), build, bật venv (giữ bật cả ở terminal của agent):
   ```bash
   git clone --branch v2 https://github.com/dangminhphuc/agent-workflow aw-trial && cd aw-trial
   python3 tools/build.py --out dist/aw.pyz
@@ -24,31 +24,31 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
   AW="python3 -I -S $PWD/dist/aw.pyz"   # luôn dùng đường dẫn này, không gõ `aw` trần (có thể là lệnh khác trong PATH)
   $AW --version
   ```
-- [ ] `$AW init` → có nhánh `aw/setup` và `aw/repo.md`. Kiểm bản nháp có dòng gợi ý (chú thích) cho `container`, `list` nếu repo có `Dockerfile`/`package.json` (SP4d1 Task 6).
-- [ ] Điền lời khai từ `docs/trial/SP4b1-repo.md`, giữ dòng `- Engine:` của bản vừa build:
+- [x] `$AW init` → có nhánh `aw/setup` và `aw/repo.md`. Kiểm bản nháp có dòng gợi ý (chú thích) cho `container`, `list` nếu repo có `Dockerfile`/`package.json` (SP4d1 Task 6).
+- [x] Điền lời khai từ `docs/trial/SP4b1-repo.md`, giữ dòng `- Engine:` của bản vừa build:
   ```bash
   E=$(grep '^- Engine:' aw/repo.md)
   cp docs/trial/SP4b1-repo.md aw/repo.md && sed -i "s|^- Engine:.*|$E|" aw/repo.md
   ```
-- [ ] **Quét SP4d1, đã kiểm (2026-12-09):** nháp đã đủ cho lần thử đầu, không cần sửa lời khai. `sast`, `sca` tắt có lý do; `iac`, `container` là `not-applicable` (repo không có Dockerfile hay mã IaC); `Dependency reputation: off` vì repo chỉ dùng thư viện chuẩn trong `src/` (spec 4d1 §5.4 cho phép tắt kèm lý do). Vì vậy không cần `Dependency commands` hay `### Group commands`. `docs/samples/security-scans.md` chỉ là mẫu tham khảo, các lệnh `tools/list-deps.py` và `tools/check-deps.py` trong đó không có trong repo. Muốn thử nhóm quét có công cụ thật hay danh tiếng thì phải tự viết hoặc cài công cụ, và khai trước khi duyệt (INV-014): để sau lần thử này.
+- [x] **Quét SP4d1, đã kiểm (2026-12-09):** nháp đã đủ cho lần thử đầu, không cần sửa lời khai. `sast`, `sca` tắt có lý do; `iac`, `container` là `not-applicable` (repo không có Dockerfile hay mã IaC); `Dependency reputation: off` vì repo chỉ dùng thư viện chuẩn trong `src/` (spec 4d1 §5.4 cho phép tắt kèm lý do). Vì vậy không cần `Dependency commands` hay `### Group commands`. `docs/samples/security-scans.md` chỉ là mẫu tham khảo, các lệnh `tools/list-deps.py` và `tools/check-deps.py` trong đó không có trong repo. Muốn thử nhóm quét có công cụ thật hay danh tiếng thì phải tự viết hoặc cài công cụ, và khai trước khi duyệt (INV-014): để sau lần thử này.
 - [ ] Nếu thử sync/comment/rollback (SP4c2): repo cần `origin` (kể cả repo trần cục bộ). Lời khai không có mục khai lệnh deploy; không cần khai thêm.
-- [ ] `$AW declaration check` sạch.
-- [ ] `$AW approve declaration` (người, gõ `yes`). Đã làm lần thử 2026-12-09: commit `f59c2f0` trên `aw/setup`. Cần `git config user.name` và `user.email` trong clone trước khi duyệt, nếu không duyệt sẽ dừng.
+- [x] `$AW declaration check` sạch.
+- [x] `$AW approve declaration` (người, gõ `yes`). Đã làm lần thử 2026-12-09: commit `f59c2f0` trên `aw/setup`; duyệt lại sau khi sửa lời khai: commit `38d1040` (2026-12-10). Cần `git config user.name` và `user.email` trong clone trước khi duyệt, nếu không duyệt sẽ dừng.
 - [ ] **Giới hạn 600 giây mỗi lệnh khi `declaration check --run` (2026-12-09):** `declaration.TIMEOUT = 600` (`src/aw/declaration.py:45`) áp cho **từng lệnh**. Suite unit đo được 2144 giây (2428 đạt, 0 hỏng, sau khi có `pip install -e .`), nên một lệnh không đủ. Còn `runner.RUN_TIMEOUT = 1800` giây cho lệnh của stage, nên một lệnh 2144 giây cũng sẽ dừng ở `implement`: ghi thành phát hiện của lần thử.
   Cách xử lý đã chọn (người chọn "tách lệnh test thành nhiều dòng"): `docs/trial/SP4b1-repo.md` khai 5 dòng `implement`/`test`, mỗi dòng một file báo cáo `.aw/junit-N.xml`; engine chạy từng dòng và gộp kết quả theo tên test (`evidence.run_tests`). Thời gian đo được mỗi nhóm: deploy 521 giây (một mình, sát giới hạn), verify 395, sync+tasks+exceptions 411, implement+target+design+repro 400, phần còn lại khoảng 413 giây. Sau khi sửa lời khai phải `approve declaration` lại.
   Rủi ro còn lại: nhóm `test_loop_deploy` (521 giây) chỉ còn dư 13%; nếu máy chậm hơn lúc đo sẽ dừng, khi đó tách theo `-k`. Dòng `e2e` ở `verify` (`test_e2e.py`, một file) đã vượt 600 giây ở lần `--run` 2026-12-09; đo riêng: 62 test đạt, 2150 giây. Đã chia thành 5 dòng `verify`/`e2e` bằng `-k` (mỗi dòng một `.aw/e2e-N.xml`; 450, 400, 411, 448, 441 giây; kiểm bằng `--collect-only`: 22+11+9+9+11 = 62, không sót, không trùng). Dòng 1 dùng `not …` nên test e2e mới tự vào đó. `verify` chạy từng dòng `e2e` và chặn riêng (`machine_runs._e2e`).
   Lần đầu `--run` (5 dòng unit + 1 dòng e2e): 5 dòng unit đạt (17/19/35/50/2313 test, 0 hỏng; 556/420/416/466/461 giây), dòng e2e quá giờ.
-- [ ] `$AW declaration check --run` (người, gõ `yes`) chạy được cả mười lệnh (5 `test` + 5 `e2e`) trong 600 giây mỗi lệnh; tổng khoảng 72 phút, nên chạy trong `tmux`. Chỉ làm sau khi lời khai đã được duyệt lại.
-- [ ] Merge `aw/setup` vào `v2`, push (cần xác nhận của người).
+- [x] `$AW declaration check --run` (người, gõ `yes`) chạy được cả mười lệnh (5 `test` + 5 `e2e`) trong 600 giây mỗi lệnh; tổng khoảng 72 phút, nên chạy trong `tmux`. Chỉ làm sau khi lời khai đã được duyệt lại. **Đạt (2026-12-10):** 2434 test unit và 62 e2e, 0 hỏng; chậm nhất `test_loop_deploy` 571 giây.
+- [x] Merge `aw/setup` vào `v2`, push (cần xác nhận của người). **Đã làm (2026-12-10):** merge `49d86d5`, đã push.
 
 ## 1. SP4b1 — design, breakdown
 
-- [ ] `$AW start <YYYY-MM-DD>-<tên> --target v2`, `cd ../aw-trial.aw/<tên>`; chọn một việc thật cỡ nhỏ–vừa.
-- [ ] Mở agent trong worktree: "chạy `aw next` (đường dẫn `.pyz`), làm đúng gói nhận được, tới khi gói đòi người".
-- [ ] Người chạy các lệnh gói nêu: `approve requirements|design`, `answer`, `choose` (việc `high`), `confirm`, `approve work-item`.
+- [x] `$AW start <YYYY-MM-DD>-<tên> --target v2`, `cd ../aw-trial.aw/<tên>`; chọn một việc thật cỡ nhỏ–vừa. **Việc `2026-12-10-m5-aw-records`** (bugfix M5, D-115), 2026-12-10.
+- [x] Mở agent trong worktree: "chạy `aw next` (đường dẫn `.pyz`), làm đúng gói nhận được, tới khi gói đòi người". Đã qua `plan` → `require` → `design` → `breakdown`, vào `implement` (2026-12-10).
+- [x] Người chạy các lệnh gói nêu: `approve requirements|design`, `answer`, `choose` (việc `high`), `confirm`, `approve work-item`. Phát hiện ghi ở mục "Kết quả thử repo thật" của plan SP4b1 (gồm D-128, D-129).
 - [ ] Quan sát: `aw status`, `aw show` dễ hiểu? Gói của agent đủ để chạy từ phiên trống (D-004)? Judge `none` → chấm tay phiên mới, dùng `aw save <lượt>.result.json`.
-- [ ] Thử một lần `reject` hay `reopen design --because <mã> <lý do>` để xem làm lại có sạch không.
-- [ ] Dừng đúng chỗ: `next` báo `implement` khi xong `breakdown`.
+- [ ] Thử một lần `reject` hay `reopen design --because <mã> <lý do>` để xem làm lại có sạch không. (chưa thử: `redo`/`reopen` trống trong state.json)
+- [x] Dừng đúng chỗ: `next` báo `implement` khi xong `breakdown`. (state.json: TSK-1, TSK-2 `done`, đang ở `implement`)
 
 ## 2. SP4b2 — implement
 
@@ -76,7 +76,7 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
 - [ ] `aw sync`: cho nhánh đích đi tiếp một commit rồi `sync` → không xung đột. Tạo một xung đột có khai → `aw sync --continue`; xung đột không khai bị từ chối; thử `aw sync --abort`.
 - [ ] `aw comment <file>`: góp ý thường; góp ý có secret giả → bị từ chối; góp ý `fix code` mở lại `verify`; góp ý sau `confirm rollback` bị chặn.
 - [ ] `aw import requirements` hợp lệ; `aw import review-report` bị từ chối; `aw start <tên> --target v2 --from <nhánh>` nhận việc dở.
-- [ ] Windows: CI tạm hoãn (2026-12-08); lỗi nhỏ M5 (D-115) chưa sửa, ghi nếu gặp.
+- [ ] Windows: CI bỏ qua theo D-139 (2026-12-10); lỗi nhỏ M5 (D-115) đang sửa ở việc thử `2026-12-10-m5-aw-records`, ghi nếu còn gặp.
 
 ## 5. SP4d1 — quét
 

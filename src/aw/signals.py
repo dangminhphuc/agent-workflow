@@ -4,6 +4,8 @@ The engine reads the JSON; which monitoring system the signals come from is the 
 from __future__ import annotations
 
 import json
+import math
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, List, Optional, Set
@@ -15,6 +17,7 @@ KINDS = ("metric", "log", "alert")
 MAX_SIGNALS = 5000
 MAX_TEXT = 300
 _AT = "%Y-%m-%dT%H:%M:%SZ"
+_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")  # what `sig:<round>.<id>` can name (aw.pointers.SIGNAL)
 
 
 class SignalsError(Exception):
@@ -58,8 +61,8 @@ def read(raw: bytes) -> List[Signal]:
         if not isinstance(found, dict):
             raise SignalsError("mỗi tín hiệu phải là một đối tượng")
         ident = _text(found.get("id"), "id")
-        if ident in seen or not ident.replace("-", "").replace("_", "").isalnum():
-            raise SignalsError("`id` phải duy nhất, chỉ gồm chữ, số, `-`, `_`")
+        if ident in seen or _ID.fullmatch(ident) is None:
+            raise SignalsError("`id` phải duy nhất, chỉ gồm chữ ASCII, số, `-`, `_`, tối đa 80 ký tự")
         seen.add(ident)
         kind = found.get("kind")
         if kind not in KINDS:
@@ -70,7 +73,7 @@ def read(raw: bytes) -> List[Signal]:
         except ValueError:
             raise SignalsError("`at` phải là giờ UTC dạng `2026-12-10T08:00:00Z`") from None
         value = found.get("value")
-        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
-            raise SignalsError("`value` phải là số")
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
+            raise SignalsError("`value` phải là số hữu hạn")
         out.append(Signal(ident, str(kind), _text(found.get("name"), "name"), at, _text(found.get("text"), "text"), None if value is None else float(value)))
     return out

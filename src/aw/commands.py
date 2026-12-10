@@ -806,15 +806,26 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     if owner != HEAD and doc.item(owner) is None:
         raise Refused("không có `%s` trong %s" % (owner, rel))
     proposed = doc.item(owner).fields.get("Proposed", "") if name == "Decision" and owner != HEAD else ""  # type: ignore[union-attr]
-    if kind == "OPS" and name == "Decision" and value.split(":", 1)[0].strip() == "dismiss":
-        if doc.item(owner).fields.get("Source", "").strip() == "delivery-result":  # type: ignore[union-attr]
+    extra: Dict[str, object] = {}
+    if kind == "OPS":
+        from aw import operate as watching
+
+        found = doc.item(owner)
+        assert found is not None
+        extra["content"] = watching.content_digest(found)  # the person's word covers the item as shown, not a later one
+        dismissing = name == "Decision" and value.split(":", 1)[0].strip() == "dismiss"
+        if dismissing and found.fields.get("Source", "").strip() == "delivery-result":
             raise Refused("`%s` là lỗi đã gây hoàn tác: luôn thành việc mới (`new-work`), không bỏ được" % owner)
+        if dismissing and found.fields.get("Rollback", "none").strip() == "yes":
+            raise Refused("`%s` đã quyết hoàn tác: luôn thành việc mới (`new-work`), không bỏ được" % owner)
+        if name == "Rollback" and value == "yes" and found.fields.get("Decision", "none").split(":", 1)[0].strip() == "dismiss":
+            raise Refused("`%s` đã quyết bỏ (`dismiss`); quyết `new-work` trước rồi mới quyết hoàn tác" % owner)
     if name == "Decision" and value == "fix" and proposed not in ("code", "requirement"):
         raise Refused("`fix` chỉ cho góp ý `code` hay `requirement`; góp ý `question` thì `reply`, hay `skip: <lý do>`")
     old = doc.head.get(name) if owner == HEAD else doc.item(owner).fields.get(name)  # type: ignore[union-attr]
     console.write("\n".join(packages._part_text(ctx, artifact, owner)))
     console.write("Đặt `%s` của `%s`: %s → %s" % (name, owner, shown(old or ""), value))
-    _write_field(console, ctx, spec, owner, name, value, "%s:%s" % (artifact, owner), {}, snapshot)
+    _write_field(console, ctx, spec, owner, name, value, "%s:%s" % (artifact, owner), extra, snapshot)
     if name == "Decision" and kind == "CMT":
         from aw import comments
 

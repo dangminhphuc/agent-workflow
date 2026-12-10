@@ -146,6 +146,8 @@ def test_the_whole_run_to_the_end_of_the_window(at_operate: Operate, monkeypatch
     clock(monkeypatch, "2026-12-12T08:00:01Z")
     step = at_operate.step()  # the last look, then done
     assert (step.stage, step.kind) == ("operate", "done"), step
+    at_operate.out.write_text("the monitor is down", encoding="utf-8")  # the one look after the end is taken: no second one
+    assert at_operate.step().kind == "done"
 
 
 def test_an_undecided_item_blocks_the_end(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -175,12 +177,24 @@ def test_a_rolled_back_release_needs_an_item_from_the_result(at_operate: Operate
     assert records.write(at_operate.d.repo, NAME, {"delivery-result.md": text.replace("- Rolled back: none", "- Rolled back: yes: lỗi đăng nhập")}, "aw: hoàn tác") is None
     at_operate.step()
     at_operate.save_feedback(EMPTY)
-    at_operate.flow.ok("set", "head", "Window", "1d", answers=["yes"])
-    step = at_operate.step()
+    step = at_operate.step()  # a rolled back release has no window to set
     assert step.kind == "fix" and any("delivery-result" in i for i in step.items), step
     item = ITEM.replace("sig:1.s1", "delivery-result")
-    at_operate.save_feedback(fb("1d", item))
+    at_operate.save_feedback(fb("none", item))
     step = at_operate.step()
     assert step.kind == "human" and any("OPS-1" in i for i in step.items), step
     at_operate.flow.ok("set", "OPS-1", "Decision", "new-work", answers=["yes"])
     assert at_operate.step().kind == "done"
+
+
+def test_a_person_decided_rollback_ends_the_window(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    at_operate.begin()
+    at_operate.flow.ok("set", "head", "Window", "7d", answers=["yes"])
+    clock(monkeypatch, "2026-12-10T09:00:00Z")
+    at_operate.say(OK_SIGNAL)
+    at_operate.step()
+    at_operate.save_feedback(fb("7d", ITEM))
+    at_operate.flow.ok("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+    at_operate.flow.ok("set", "OPS-1", "Rollback", "yes", answers=["yes"])
+    step = at_operate.step()  # the window is open for six more days, but the person rolled back
+    assert (step.stage, step.kind) == ("operate", "done"), step

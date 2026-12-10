@@ -847,16 +847,17 @@ def _released(ctx: Context) -> bool:
     return doc is not None and deploy_checks.release_word(doc) == "yes"
 
 
+_FINAL_LOOK = "operate_final_look"  # state.other: when the one look after the end of the window was taken
+
+
 def _needs_look(ctx: Context) -> bool:
-    """Whether the machine takes signals now: not rolled back, and still inside the window, or the window ended
-    after the last round (one last look at what came before its end)."""
-    if operate.rolled_back(ctx):
+    """Whether the machine takes signals now: not closed, and inside the window, or the window ended and the one last
+    look at what came before its end is not taken yet."""
+    if operate.closed(ctx):
         return False
     if operate.in_window(ctx):
         return True
-    end = operate.ends_at(ctx)
-    taken = operate.rounds(ctx)
-    return end is not None and (not taken or str(taken[-1].get("at", "")) < end.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    return operate.ends_at(ctx) is not None and not ctx.state.other.get(_FINAL_LOOK)
 
 
 def _operate_before(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
@@ -865,15 +866,19 @@ def _operate_before(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     stage = STAGE_OPERATE
     if ctx.work.version("operational-feedback") is None:
         return _work(run, ctx, stage, ["chưa có `operational-feedback`"]), ctx
-    if operate.window(ctx) is None:
+    if operate.window(ctx) is None and not operate.rolled_back(ctx):
         return Step(stage, "human", ["aw set head Window <n>d"], "người đặt độ dài khoảng theo dõi (`7d`, `12h`) rồi nhắn “tiếp”"), ctx
     if not operate.rolled_back(ctx) and operate.released_at(ctx) is None:
         text = "`delivery-result.md` chưa có `Released at`: hệ thống triển khai chưa báo giờ phát hành (thuộc SP6)"
         return Step(stage, "human", [deploy_checks.RESULT_FILE], text), ctx
     if run.act and _needs_look(ctx):
+        final = not operate.in_window(ctx)
         _, why = operate.observe(ctx)
         if why is not None:
             return Step(stage, "human", [why], "không lấy được tín hiệu; làm theo lời trên rồi nhắn “tiếp”"), ctx
+        if final:  # the look after the end is taken once, so a later outage of the monitor does not reopen a finished stage
+            at = operate.now().strftime("%Y-%m-%dT%H:%M:%SZ")
+            _change(ctx, lambda st: st.other.__setitem__(_FINAL_LOOK, at), "aw: đã nhìn lần cuối sau khoảng theo dõi")
         ctx = run.factory()
     return None, ctx
 
@@ -881,7 +886,7 @@ def _operate_before(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
 def _operate_after(ctx: Context) -> Optional[Step]:
     """When the usual checks pass: still watching, or nothing was ever reported, is not done."""
     stage = STAGE_OPERATE
-    if not _released(ctx) or operate.rolled_back(ctx):
+    if not _released(ctx) or operate.closed(ctx):
         return None
     end = operate.ends_at(ctx)
     if end is not None and operate.in_window(ctx):

@@ -38,6 +38,8 @@ def operate_01(ctx: Context) -> List[Finding]:
     for item in items(ctx):
         source = item.fields.get("Source", "").strip()
         if source == DELIVERY_RESULT_SOURCE:
+            if not watching.rolled_back(ctx):
+                out.append(Finding("CAP-operate-01", "%s: nguồn `%s` chỉ dùng khi bản phát hành đã bị hoàn tác ở `deploy`" % (item.id, DELIVERY_RESULT_SOURCE), FILE, item.line))
             continue
         why = pointers.resolve(source, ctx) if source.startswith("sig:") else "nguồn phải là con trỏ `sig:<lượt>.<id>` tới tín hiệu đã lưu, hay `%s`" % DELIVERY_RESULT_SOURCE
         if why is not None:
@@ -45,16 +47,35 @@ def operate_01(ctx: Context) -> List[Finding]:
     return out
 
 
+def _bound(ctx: Context, item: Item, name: str) -> bool:
+    """The newest word of the person on `<item>.<name>` was said about the item as it is now."""
+    from aw import approvals, operate as watching
+
+    target, key = "operational-feedback:%s" % item.id, "%s.%s" % (item.id, name)
+    said = [r for r in approvals.by_time(ctx.records) if r.kind == "set" and r.target == target and isinstance(r.extra.get("values"), dict) and key in r.extra["values"]]
+    return bool(said) and said[-1].extra.get("content") == watching.content_digest(item)
+
+
 def undecided(ctx: Context) -> List[str]:
-    return [i.id for i in items(ctx) if i.fields.get("Decision", NONE).strip() in ("", NONE)]
+    """Items waiting for the person: no decision, or one said about an item that has changed since."""
+    out: List[str] = []
+    for item in items(ctx):
+        decision = item.fields.get("Decision", NONE).strip()
+        rollback = item.fields.get("Rollback", NONE).strip()
+        if decision in ("", NONE) or not _bound(ctx, item, "Decision") or (rollback not in ("", NONE) and not _bound(ctx, item, "Rollback")):
+            out.append(item.id)
+    return out
 
 
 def operate_03(ctx: Context) -> List[Finding]:
     """Every item has the person's decision; a rollback-caused item is always new work."""
     out = [Finding("CAP-operate-03", "%s chưa có quyết định của người" % n, FILE) for n in undecided(ctx)]
     for item in items(ctx):
-        if rollback_caused(item) and item.fields.get("Decision", "").split(":", 1)[0].strip() == DISMISS:
+        dismissed = item.fields.get("Decision", "").split(":", 1)[0].strip() == DISMISS
+        if dismissed and rollback_caused(item):
             out.append(Finding("CAP-operate-03", "%s là lỗi đã gây hoàn tác: luôn thành việc mới, không bỏ được" % item.id, FILE, item.line))
+        elif dismissed and item.fields.get("Rollback", NONE).strip() == "yes":
+            out.append(Finding("CAP-operate-03", "%s: người đã quyết hoàn tác thì mục luôn thành việc mới, không bỏ được" % item.id, FILE, item.line))
     return out
 
 

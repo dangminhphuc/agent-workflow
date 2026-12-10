@@ -1569,3 +1569,19 @@ Người chốt “đề xuất” của agent cho ba vấn đề:
 ### D-136 — Người duyệt spec SP4d3 (2026-12-10)
 - Duyệt (“chốt”) `docs/specs/SP4d3-operate.md`, gồm năm điều agent tự đặt (§7), trong đó có trường `Released at` của `delivery-result.md`. Spec do chính agent rà, chưa có người rà độc lập.
 - Tiếp: plan `docs/plans/SP4d3-operate.md`, chờ người duyệt.
+
+### D-137 — Người duyệt plan SP4d3 và chọn cách chạy (2026-12-10)
+- Duyệt (“native”) `docs/plans/SP4d3-operate.md` (7 task) và chọn chạy native: agent tự làm cả 7 task trong một phiên, một reviewer độc lập rà cả nhánh ở cuối. Hai điều plan tự đặt (`Released at`, `Rolled back` của `delivery-result.md`; lượt chấm dùng `judge` sẵn có) đi cùng.
+
+### D-138 — SP4d3 xong code; một reviewer độc lập đã rà (2026-12-10)
+- Code xong 7 task. `aw next` chạy được `operate`: `Release: no` xong ngay; bản phát hành đạt thì người đặt `Window`, máy chạy lệnh `signals` của lời khai (`aw-signals/1`) và lưu lượt tín hiệu mới ở `evidence/signals.json`, agent ghi mục `OPS-n`, người quyết `Decision`/`Rollback`, `aw start --ops <việc>:OPS-n` mở việc từ mục `new-work`. Hết khoảng thì có đúng một lần nhìn lần cuối.
+- Chưa kiểm được trên luồng thật: `Release: yes` còn bị chặn tới SP6 (`delivery-result.md` do SP6 điền `Released at`/`Rolled back`), nên nhánh có tín hiệu chạy bằng dữ liệu dựng sẵn (test vòng lặp, một e2e); chỉ nhánh `Release: no` chạy trên luồng thật.
+- Quyết định agent tự đặt lúc làm (người xem lại): (1) mỗi lần chạy `signals` chỉ lưu thêm lượt khi có tín hiệu **mới**, vì mỗi lượt mới làm agent đọc lại và chấm lại (spec §5.2 nói mỗi lần một lượt); (2) bằng chứng `evidence/signals.json` được tính như một artifact `signals` để chấm và “dựng từ phiên bản” dùng được; (3) mục lỗi gây hoàn tác do agent ghi, máy kiểm (không phải máy ghi); (4) `plan` bỏ `operational-feedback` khỏi input của chính việc này; (5) `aw start --ops` chỉ soạn nháp nguồn (`untrusted`), agent lưu ở `plan`; (6) sau `operate` bước cuối là `done`, không còn `NotImplementedStage`; (7) test mỗi task chỉ chạy các file liên quan, bộ đầy đủ chạy một lần.
+- Reviewer độc lập (mô hình mạnh nhất) không thấy lỗi nghiêm trọng và nêu bốn lỗi quan trọng, đã sửa kèm test: lần nhìn sau hết khoảng lặp mãi; mục `Source: delivery-result` hợp lệ cả khi không hoàn tác; `Rollback` do người đặt không có tác dụng; quyết định của người không gắn với nội dung mục (nay gắn bằng `content` digest trong bản ghi `set`). Ba lỗi nhỏ cũng sửa vì hậu quả: giá trị NaN/Infinity, id tín hiệu không trỏ tới được, xin `Window` thừa khi đã hoàn tác.
+- Chưa làm: chạy hoàn tác thật, `Release: yes`, nối hệ thống giám sát thật (SP6); `aw start --ops` chưa kiểm quyết định còn gắn với nội dung (chỉ `operate_03` kiểm ở việc nguồn); bộ e2e đầy đủ (62) chưa chạy ở phiên này, chỉ ba e2e liên quan `operate`/`deploy`; CI Windows vẫn hoãn.
+- Tiếp: người thử repo thật (checklist `docs/trial/CHECKLIST-repo-that.md`, thêm: một việc `Release: no` phải `aw next` ra `done`); kế tiếp SP4d4 (wrapper và phát hành, brainstorm).
+
+### D-139 — CI Windows bỏ qua; e2e đầy đủ đã đạt trên Ubuntu/macOS (2026-12-10)
+- Người quyết định (2026-12-10): **skip CI Windows**, không đợi và không cho nó chặn lát nào. Bằng chứng ở run `48513306171` (commit D-132): Ubuntu và macOS xanh cả 3.9/3.x, gồm bước cuối chạy đủ 62 e2e; hai job `windows-latest` đỏ ở bước suite unit (một job vượt trần 6 giờ của runner, chưa tới bước e2e). Năm run chỉ docs sau đó vẫn treo hàng giờ chờ hàng chạy Windows.
+- Điều chỉnh: SP4c2 Task 1 “CI Windows xanh” (kèm lỗi test khai đường dẫn Windows thiếu nháy và lỗi nhỏ M5) chuyển thành hoãn vô thời hạn; M5 đang được sửa ở việc thử `2026-12-10-m5-aw-records`. Quay lại Windows khi SP4d4 phát hành wrapper cần hỗ trợ Windows thật, hoặc khi người yêu cầu.
+- Chưa chốt: sửa `.github/workflows/ci.yml` bỏ `windows-latest` khỏi matrix (hiện workflow vẫn chạy Windows, chỉ là người bỏ qua kết quả); nếu bỏ thì sửa cả CLAUDE.md.
