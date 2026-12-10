@@ -1536,3 +1536,10 @@ Người chốt “làm theo đề xuất” của agent sau khi hỏi vì sao c
 - Người ký ngay trong lệnh `aw` sau khi gõ `yes` (khoá lấy từ git config); dấu cũ chưa ký thành “không có dấu” khi bật, không có đường nhập khẩu; thiếu `ssh-keygen` thì chặn có chỉ dẫn; `state.json`, bằng chứng và `aw-records` không ký (giới hạn đã chấp nhận); agent cùng user dùng được khoá đang mở trong `ssh-agent` (giới hạn, ghi vào tài liệu).
 - Agent **bỏ** hai điều của đề xuất cũ khi viết spec, vì lỗi thiết kế (spec §7): trường `prev` trong phần được ký (hai nhánh cùng ghi dấu cho một đích làm chuỗi gãy giả), và digest lời khai trong phần được ký (đổi lời khai là mất mọi dấu).
 - Tiếp: người duyệt `docs/specs/SP4d2-signature.md`, rồi plan.
+
+### D-131 — SP4d2 rút gọn: chỉ giữ dấu, hoãn chữ ký (2026-12-10)
+Thay thế: D-130 (phần chữ ký). Người chọn “Rút gọn: chỉ giữ dấu” khi agent hỏi lại phạm vi.
+- SP4d2 chỉ làm **giữ dấu**: mọi dấu từng commit trong lịch sử của `HEAD` phải còn ở `HEAD` (đóng lỗ D-093/D-115; chạy mọi repo, không tốn công của người).
+- **Chữ ký dấu duyệt (F7 của D-087) hoãn**, chưa gán lát. `Signature: Required: yes` vẫn bị chặn như hôm nay. Phần thiết kế chữ ký đã viết ở bản đầu của spec (commit `c91e8b4`: §5.2–5.5, gốc tin cậy theo lịch sử git, bỏ `prev` và digest lời khai khỏi phần được ký) còn trong lịch sử git để dùng lại.
+- Giới hạn chấp nhận lại: agent có quyền ghi file vẫn giả được một dấu **mới**; giữ dấu chỉ làm cho việc xoá hay sửa dấu đã commit bị phát hiện, không chặn việc thêm dấu giả. Soát bằng lịch sử git như SP3a §5.7.
+- Tiếp: người duyệt `docs/specs/SP4d2-signature.md` (đã viết lại cho phạm vi mới), rồi plan.
