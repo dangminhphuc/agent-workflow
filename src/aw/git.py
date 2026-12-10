@@ -19,7 +19,7 @@ import sys
 from contextlib import suppress
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from aw.text import digest
 
@@ -271,6 +271,18 @@ class Git:
         span = "%s..HEAD" % base if base is not None else "HEAD"
         out = self.run("log", "--reverse", "--format=%H %s", span)
         return [(line[:40], line[41:]) for line in out.splitlines() if len(line) > 41]
+
+    def history(self, span: str, paths: Sequence[str]) -> List[str]:
+        """The commits of `span` (a revision or range) that changed any of `paths`, oldest first.
+
+        Merges count when they differ from any parent, and no side of a merge is left out
+        (`--full-history -m`): a record a merge dropped must still be seen where it was added.
+        """
+        out = self.run("log", "--full-history", "-m", "--reverse", "--format=%H", span, "--", *_literal(paths))
+        seen: Dict[str, None] = {}
+        for line in out.split():
+            seen.setdefault(line)
+        return list(seen)
 
     def commit_changes(self, commit: str) -> List[Tuple[str, str]]:
         """`(A|M|D, path)` for each file the commit itself changed, `docs/aw/` left out."""
