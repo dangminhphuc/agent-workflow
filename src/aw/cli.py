@@ -45,6 +45,7 @@ def _parser() -> argparse.ArgumentParser:
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
     start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")
     start.add_argument("--from", dest="from_branch", metavar="<nhánh>", help="nhận việc đã làm dở ở nhánh này")
+    start.add_argument("--ops", metavar="<việc>:OPS-n", help="mở việc từ một mục `operate` đã quyết `new-work`")
     imp = commands.add_parser("import", help="đưa tài liệu viết ở nơi khác cho agent (chỉ người)")
     imp.add_argument("artifact", help="requirements, design hay task-plan")
     imp.add_argument("file", type=Path)
@@ -128,8 +129,8 @@ def _check_declaration(console: Console, git: Git, run: bool) -> int:
     return 0
 
 
-def _start(console: Console, git: Git, name: str, target: str, from_branch: Optional[str] = None) -> int:
-    tree = work.start(git, name, target, from_branch)
+def _start(console: Console, git: Git, name: str, target: str, from_branch: Optional[str] = None, ops: Optional[str] = None) -> int:
+    tree = work.start(git, name, target, from_branch, ops)
     base = work.current(Git(tree)).state().proposed_base
     console.write("đã tạo việc %s, nhánh `aw/%s`" % (name, name))
     console.write("worktree: %s" % tree)
@@ -318,7 +319,7 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "declaration":
         return _check_declaration(console, git, parsed.run)
     if parsed.command == "start":
-        return _start(console, git, parsed.name, parsed.target, parsed.from_branch)
+        return _start(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.ops)
     if parsed.command == "source":
         item = work.current(git, parsed.name)
         number = work.add_person_source(item, console)

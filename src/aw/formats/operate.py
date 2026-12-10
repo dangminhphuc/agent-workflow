@@ -22,7 +22,7 @@ OPERATIONAL_FEEDBACK = FileSpec(
             fields=(
                 FieldSpec("Source"),
                 FieldSpec("Requirement"),
-                FieldSpec("Rollback", human=True, default=NONE),
+                FieldSpec("Rollback", values=("yes", "no"), human=True, default=NONE),
                 FieldSpec("Decision", values=(NEW_WORK, DISMISS), human=True, default=NONE),
             ),
         ),

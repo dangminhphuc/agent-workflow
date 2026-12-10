@@ -15,11 +15,11 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Set
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from aw import declaration
 from aw.console import NOT_UTF8, Console, Refused, require_human
-from aw.formats import SOURCE, WORK_ITEM, source_path
+from aw.formats import OPERATIONAL_FEEDBACK, SOURCE, WORK_ITEM, source_path
 from aw.formats.read import TODO, parse
 from aw.formats.scaffold import skeleton
 from aw.formats.work_item import MAX_SOURCE_NUMBER, SOURCE_COLUMNS, SOURCE_NUMBER
@@ -155,13 +155,36 @@ def _taken(git: Git, name: str, targets: List[str]) -> Optional[str]:
     return None
 
 
+_OPS_ITEM = re.compile(r"OPS-[1-9][0-9]{0,8}")
+
+
+def _ops_source(git: Git, ops: str) -> Tuple[str, str]:
+    """(the `Ref` of the source, its text) for `<việc>:OPS-n` of another work: its item must say `new-work` (spec SP4d3 §5.5)."""
+    name, _, item_id = ops.partition(":")
+    if not _is_name(name) or _OPS_ITEM.fullmatch(item_id) is None:
+        raise Refused("`--ops` phải có dạng `<tên việc>:OPS-<số>`, như `2026-12-10-dang-nhap:OPS-2`")
+    raw = git.show(BRANCH_PREFIX + name, "%s/%s/operational-feedback.md" % (ROOT, name))
+    if raw is None:
+        raise Refused("việc `%s` không có `operational-feedback.md` ở nhánh `%s%s`" % (name, BRANCH_PREFIX, name))
+    try:
+        doc, problems = parse(OPERATIONAL_FEEDBACK, raw.decode("utf-8"), "operational-feedback.md")
+    except UnicodeDecodeError:
+        raise Refused("`operational-feedback.md` của việc `%s` không phải UTF-8" % name) from None
+    found = doc.item(item_id)
+    if problems or found is None:
+        raise Refused("việc `%s` không có mục `%s` đọc được" % (name, item_id))
+    if found.fields.get("Decision", "").split(":", 1)[0].strip() != "new-work":
+        raise Refused("`%s` chưa được người quyết `new-work` (`aw set %s Decision new-work`); chưa mở việc từ nó được" % (item_id, item_id))
+    return ops, found.body.strip()
+
+
 def draft_item(base: str, target: str) -> str:
     text = skeleton(WORK_ITEM)
     text = text.replace("- Base: %s\n" % TODO, "- Base: %s\n" % base, 1)
     return text.replace("- Target: %s\n" % TODO, "- Target: %s\n" % target, 1)
 
 
-def start(git: Git, name: str, target: str, from_branch: Optional[str] = None) -> Path:
+def start(git: Git, name: str, target: str, from_branch: Optional[str] = None, ops: Optional[str] = None) -> Path:
     """Create the work `name` for the branch `target`: its branch and worktree, `state.json`, a draft.
 
     Returns the worktree. Whatever fails leaves neither branch nor worktree behind.
@@ -178,6 +201,7 @@ def start(git: Git, name: str, target: str, from_branch: Optional[str] = None) -
             "tên việc phải là `<YYYY-MM-DD>-<tên ngắn a-z0-9->`, tối đa %d ký tự; không nhận %s"
             % (_NAME_LIMIT, ascii(name[:_NAME_LIMIT]))
         )
+    ops_source = _ops_source(git, ops) if ops is not None else None
     refs = target_refs(git, target)
     head = git.head(refs[0]) if refs else None
     if head is None:
@@ -219,7 +243,15 @@ def start(git: Git, name: str, target: str, from_branch: Optional[str] = None) -
         inside = Git(tree)
         _no_symlinks(inside, name)
         item = WorkDir(inside, name)
-        drafted = write_draft(item, WORK_ITEM_FILE, draft_item(base, target))
+        text = draft_item(base, target)
+        if ops_source is not None:
+            row = _with_source_row(text, "| 1 | operate | %s | untrusted | none |" % ops_source[0])
+            text = row if row is not None else text
+            quote = "\n".join(("> " + line).rstrip() for line in ops_source[1].split("\n"))
+            made = write_draft(item, source_path(1), "# Source 1\n\n## P1\n%s\n" % quote)
+            if not made.ok:
+                raise Refused("không tạo được nguồn từ mục `operate`:\n%s" % "\n".join(made.messages()))
+        drafted = write_draft(item, WORK_ITEM_FILE, text)
         if not drafted.ok:
             raise Refused("không tạo được việc:\n%s" % "\n".join(drafted.messages()))
         saved = save_start(item, base, target)
@@ -299,6 +331,11 @@ def _table(text: str) -> Optional[Table]:
 def _with_row(text: str, number: int) -> Optional[str]:
     """`text` with a person's source added to the table, the blank row of the frame dropped; None if
     there is no such table. Every other line stays as it is."""
+    return _with_source_row(text, _PERSON_ROW % number)
+
+
+def _with_source_row(text: str, row: str) -> Optional[str]:
+    """`text` with `row` added to the table of `## Sources`, the blank row of the frame dropped; None if there is no table."""
     table = _table(text)
     if table is None:
         return None
@@ -308,7 +345,7 @@ def _with_row(text: str, number: int) -> Optional[str]:
         for line in lines[table.line - 1 : table.end_line]
         if not all(cell.strip().startswith(TODO) for cell in line.strip().strip("|").split("|"))
     ]
-    lines[table.line - 1 : table.end_line] = kept + [_PERSON_ROW % number]
+    lines[table.line - 1 : table.end_line] = kept + [row]
     return "\n".join(lines)
 
 

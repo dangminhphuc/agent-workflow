@@ -54,11 +54,15 @@ HUMAN_FIELDS: Dict[Tuple[str, str], str] = {
     ("Resolution", "ALERT"): "requirements",
     ("Release", HEAD): "delivery",
     ("Decision", "CMT"): "comments",
+    ("Window", HEAD): "operational-feedback",
+    ("Decision", "OPS"): "operational-feedback",
+    ("Rollback", "OPS"): "operational-feedback",
 }
 # artifacts whose † fields are set without the stage's checks passing first: the gate of `deploy`
 # needs the very field being set, and a comment belongs to no stage
-_NO_STAGE_CHECK = ("delivery", "comments")
+_NO_STAGE_CHECK = ("delivery", "comments", "operational-feedback")
 _WITH_REASON = {"Release": "no", "Decision": "skip"}
+_OPS_REASON = {"Decision": "dismiss"}  # the word that carries a reason for an item of `operate`
 _QUESTION = re.compile(r"Q-[1-9][0-9]{0,8}")
 _ITEM = re.compile(r"([A-Z]+)-[1-9][0-9]{0,8}")
 _DECISION = re.compile(r"DEC-[1-9][0-9]{0,8}")
@@ -774,8 +778,13 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     spec = ARTIFACT_FILES[rel]
     field = _field_spec(spec, owner, name)
     allowed = list(field.values or ()) + ([field.default] if field.default and field.default not in (field.values or ()) else [])
-    word = _WITH_REASON.get(name)
-    if word is not None and value.split(":", 1)[0].strip() == word:
+    word = (_OPS_REASON if kind == "OPS" else _WITH_REASON).get(name)
+    if name == "Window":
+        from aw import operate
+
+        if operate.parse_window(value) is None:
+            raise Refused("`Window` là `<n>d` hay `<n>h` (n nguyên dương), như `7d` hay `12h`")
+    elif word is not None and value.split(":", 1)[0].strip() == word:
         reason = value.split(":", 1)[1].strip() if ":" in value else ""
         if not reason:
             raise Refused("`%s: <lý do>`: thiếu lý do" % word)
@@ -797,13 +806,16 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     if owner != HEAD and doc.item(owner) is None:
         raise Refused("không có `%s` trong %s" % (owner, rel))
     proposed = doc.item(owner).fields.get("Proposed", "") if name == "Decision" and owner != HEAD else ""  # type: ignore[union-attr]
+    if kind == "OPS" and name == "Decision" and value.split(":", 1)[0].strip() == "dismiss":
+        if doc.item(owner).fields.get("Source", "").strip() == "delivery-result":  # type: ignore[union-attr]
+            raise Refused("`%s` là lỗi đã gây hoàn tác: luôn thành việc mới (`new-work`), không bỏ được" % owner)
     if name == "Decision" and value == "fix" and proposed not in ("code", "requirement"):
         raise Refused("`fix` chỉ cho góp ý `code` hay `requirement`; góp ý `question` thì `reply`, hay `skip: <lý do>`")
     old = doc.head.get(name) if owner == HEAD else doc.item(owner).fields.get(name)  # type: ignore[union-attr]
     console.write("\n".join(packages._part_text(ctx, artifact, owner)))
     console.write("Đặt `%s` của `%s`: %s → %s" % (name, owner, shown(old or ""), value))
     _write_field(console, ctx, spec, owner, name, value, "%s:%s" % (artifact, owner), {}, snapshot)
-    if name == "Decision":
+    if name == "Decision" and kind == "CMT":
         from aw import comments
 
         comments.on_decision(work, owner, value)
