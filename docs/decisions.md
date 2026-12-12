@@ -1616,3 +1616,9 @@ Rà nhánh SP4d4 (sau D-142) thấy hai lỗ hổng quy trình; sửa như sau.
 - Người chọn (2026-12-12): dự án cá nhân, không cần CI nhiều nền tảng; job macOS chậm nhất và hay phải chờ queue nhất. `.github/workflows/ci.yml` còn `ubuntu-24.04` × `3.9`, `3.x`; CLAUDE.md sửa theo.
 - Hệ quả: e2e không còn được kiểm trên macOS (đã xanh ở D-139 trước đó). Thêm lại `macos-latest` khi một thay đổi cần kiểm trên macOS.
 - Không đổi `release.yml`: release vẫn theo tag, và SP4d4 còn chờ người thử thật.
+
+### D-145 — Chạy unit test song song bằng pytest-xdist (2026-12-12)
+- Lý do: bước unit trên Ubuntu 3.x mất ~15 phút (2444 test, run 48513306171), là phần chậm nhất của CI sau khi bỏ macOS.
+- Thay đổi: thêm `pytest-xdist==3.8.0` vào `requirements-dev.txt`; `ci.yml` chạy `pytest -n auto` cho bước unit. Bước e2e giữ nguyên, chạy tuần tự.
+- Rủi ro: test phải độc lập khi chạy song song (thư mục tạm, cấu hình git). Nếu có test lỗi chỉ khi chạy song song, sửa test hoặc bỏ `-n auto`.
+- Chưa đo: chưa chạy lại CI sau thay đổi này.

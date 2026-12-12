@@ -27,7 +27,8 @@ jobs:
       # one command per step: the Windows shell does not stop at the first failing line
       - run: pip install -r requirements-dev.txt -e .
       # the end-to-end scenarios run below, against the .pyz built in this job
-      - run: pytest --durations=25 --ignore=tests/engine/test_e2e.py
+      # -n auto: pytest-xdist runs the unit suite on all runner cores (D-145)
+      - run: pytest -n auto --durations=25 --ignore=tests/engine/test_e2e.py
       - run: mypy
       - run: python -m aw_compiler check --root interface
       - run: python tools/build.py --out dist/aw.pyz
