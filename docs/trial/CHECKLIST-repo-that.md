@@ -16,6 +16,12 @@ Với mỗi lát ghi: việc đã chọn, mức rủi ro, số lần người ph
 
 ## 0. Chuẩn bị (một lần)
 
+> **Cập nhật 2026-12-12 (D-143, SP4d4):** từ bản phát hành `v2.0.0.dev0` trở đi, chuẩn bị theo luồng wrapper, không build `.pyz` bằng tay:
+> - Khi Release đã có: `aw/aw.py` (wrapper) tải đúng `aw.pyz` đã ghim; `aw init` commit `aw/aw.py` lên `aw/setup`; dòng `Engine` lấy từ `.pyz` đang chạy, nên **phải chạy `aw init` bằng bản đã phát hành** để sha256 khớp Release. Lời khai cũ (ghi bằng bản build cục bộ) phải làm lại từ đầu.
+> - Lệnh chạy engine ở repo đích: `python3 aw/aw.py <lệnh>` thay cho đường dẫn `.pyz` ở dưới.
+> - Trước khi có Release, chỉ dựng môi trường (venv, `pip install -e .`) và kiểm `aw --version`; không `aw init` ở clone này.
+> - Clone đã dựng lại (2026-12-12): `/home/dangminhphuc/github/aw-trial`, từ `v2` (commit `5b445ee`), venv `.venv` đã cài.
+
 - [x] Clone riêng (`aw init` đổi nhánh của bản đang đứng), build, bật venv (giữ bật cả ở terminal của agent):
   ```bash
   git clone --branch v2 https://github.com/dangminhphuc/agent-workflow aw-trial && cd aw-trial
