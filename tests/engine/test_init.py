@@ -195,3 +195,33 @@ def test_init_wrapper_from_pyz_matches_source(pyz: Path, repo: Git) -> None:  # 
     assert out.returncode == 0, out.stderr
     source = Path(init.__file__).parent / "assets" / "aw_wrapper.py"
     assert (repo.root / "aw" / "aw.py").read_bytes() == source.read_bytes()
+
+
+def test_init_commits_the_wrapper_on_the_setup_branch(repo: Git) -> None:
+    lines = init.run(repo)
+    assert any("đã commit aw/aw.py" in line for line in lines)
+    assert repo.run("ls-files", "aw/aw.py").strip() == "aw/aw.py"
+    assert "aw/aw.py" not in repo.dirty()
+    assert "aw/repo.md" in repo.dirty()  # the declaration is for the person to approve, not committed by init
+
+
+def test_init_twice_does_not_commit_the_wrapper_again(repo: Git) -> None:
+    init.run(repo)
+    head = repo.head("HEAD")
+    init.run(repo)
+    assert repo.head("HEAD") == head
+
+
+def test_init_leaves_a_different_wrapper_uncommitted(repo: Git) -> None:
+    put(repo, "aw/aw.py", "# của người\n")
+    lines = init.run(repo)
+    assert repo.run("ls-files", "aw/aw.py").strip() == ""
+    assert not any("đã commit aw/aw.py" in line for line in lines)
+
+
+def test_init_on_unborn_repo_says_what_happened_to_the_wrapper(tmp_path: Path) -> None:
+    git = init_repo(tmp_path / "dự án mới")
+    lines = init.run(git)
+    said = [line for line in lines if "aw/aw.py" in line and ("đã commit" in line or "chưa commit" in line)]
+    assert len(said) == 1 and "chưa commit" in said[0]  # init does not make the first commit
+    assert git.head("HEAD") is None

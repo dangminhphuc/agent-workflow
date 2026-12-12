@@ -1605,3 +1605,9 @@ Người chốt theo đề xuất của agent (“theo đề xuất”) cả sá
 Người duyệt `docs/specs/SP4d4-release.md` (sáu điều agent tự đặt ở §7 giữ nguyên) và chọn thực thi **native** theo `docs/plans/SP4d4-release.md`.
 - Plan tự đặt thêm (xem đầu plan): wrapper ở `src/aw/assets/aw_wrapper.py`, lỗi wrapper thoát mã 1 kèm tiền tố `aw.py: `, `subprocess.run` thay `os.execv`, `aw init` không ghi đè `aw/aw.py` khác nội dung, `tools/release_check.py`.
 - Hằng địa chỉ Releases mặc định: `https://github.com/dangminhphuc/agent-workflow/releases/download` (từ remote `origin`); `AW_RELEASE_BASE` ghi đè.
+
+### D-143 — Rà SP4d4: thẻ chờ CI; `aw init` commit `aw/aw.py` (2026-12-12)
+Rà nhánh SP4d4 (sau D-142) thấy hai lỗ hổng quy trình; sửa như sau.
+- `release.yml`: thẻ `v*` nay chạy `tag` (kiểm thẻ khớp `aw.__version__`) rồi `ci` (gọi lại `ci.yml` qua `workflow_call`: pytest đơn vị, mypy, interface, build, e2e trên `.pyz`), rồi mới `release`. Trước đó thẻ trên commit đỏ vẫn đưa `aw.pyz` ra Release. Quyền ghi Release chỉ ở job `release`.
+- `aw init` commit `aw/aw.py` (chỉ file đúng bản engine này ghi, chưa được commit) lên nhánh `aw/setup`, để nhánh đẩy lên và worktree của `aw start` đều có wrapper. Repo chưa có commit nào thì không commit (init không tạo commit đầu tiên), báo người commit tay. Commit lỗi (ví dụ chưa có `user.name`) cũng chỉ báo, không dừng init.
+- Chưa làm: `actionlint` (spec §6 nói "nếu có"; máy này không có). Lần thử `v2.0.0.dev0` thật mới kiểm được workflow gọi lại `ci.yml`.

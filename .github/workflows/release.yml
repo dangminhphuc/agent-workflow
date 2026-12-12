@@ -5,9 +5,10 @@ on:
   push:
     tags: ["v*"]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  release:
+  # a wrong tag stops here, before the long CI run
+  tag:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +17,20 @@ jobs:
           python-version: "3.x"
       - name: tag matches aw.__version__
         run: python tools/release_check.py "$GITHUB_REF_NAME"
+  # the same checks as a branch push (ci.yml): unit suite, mypy, interface, build, e2e on the built .pyz
+  ci:
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: ci
+    permissions:
+      contents: write  # only this job may write the Release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - run: pip install -r requirements-dev.txt -e .
       - run: python -m aw_compiler check --root interface
       - run: python tools/build.py --out dist/aw.pyz

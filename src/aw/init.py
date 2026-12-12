@@ -18,7 +18,7 @@ from aw.console import Refused
 from aw.declaration import PATH, inside
 from aw.formats import declaration as fmt
 from aw.formats.read import TODO
-from aw.git import Git
+from aw.git import Git, GitError
 from aw.secrets import scan_secrets
 from aw.state import write_atomic
 from aw.text import normalise_str
@@ -163,6 +163,31 @@ def _install_wrapper(git: Git) -> str:
     return "đã tạo %s" % WRAPPER_PATH
 
 
+def _wrapper_uncommitted_and_ours(git: Git) -> bool:
+    """True when `aw/aw.py` is untracked or changed here and holds exactly the bytes this engine writes."""
+    if WRAPPER_PATH not in git.dirty():
+        return False
+    try:
+        return inside(git, WRAPPER_PATH).read_bytes() == wrapper_text().encode("utf-8")
+    except OSError:
+        return False
+
+
+def _commit_wrapper(git: Git) -> str:
+    """Commit `aw/aw.py` on the setup branch, so the branch carries the wrapper (spec SP4d4 §4).
+
+    Only when the file is the one this engine writes and is not yet committed; a file of the person's
+    own is left alone. A failure is said, not raised: the declaration is already written.
+    """
+    if git.head("HEAD") is None:  # no commit yet: init does not make the first one, it is the person's
+        return "chưa commit %s (repo chưa có commit nào): commit tay cùng `%s` trước khi đẩy nhánh" % (WRAPPER_PATH, PATH)
+    try:
+        git.commit([WRAPPER_PATH], "feat: aw/aw.py, wrapper của aw init")
+    except GitError as e:
+        return "chưa commit %s (%s): commit tay cùng `%s` trước khi đẩy nhánh" % (WRAPPER_PATH, e, PATH)
+    return "đã commit %s (nhánh `%s`)" % (WRAPPER_PATH, BRANCH)
+
+
 def run(git: Git) -> List[str]:
     """Set the repo up; what the person has left to do."""
     _switch_branch(git)
@@ -180,9 +205,12 @@ def run(git: Git) -> List[str]:
         except OSError as e:
             raise Refused("không ghi được %s: %s" % (PATH, e)) from e
         done = "đã tạo %s" % PATH
+    wrapper = _install_wrapper(git)
+    if _wrapper_uncommitted_and_ours(git):
+        wrapper = _commit_wrapper(git)
     return [
         "%s (nhánh `%s`)" % (done, BRANCH),
-        _install_wrapper(git),
+        wrapper,
         "chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)",
         "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
         *hints(git.root),
