@@ -1611,3 +1611,8 @@ Rà nhánh SP4d4 (sau D-142) thấy hai lỗ hổng quy trình; sửa như sau.
 - `release.yml`: thẻ `v*` nay chạy `tag` (kiểm thẻ khớp `aw.__version__`) rồi `ci` (gọi lại `ci.yml` qua `workflow_call`: pytest đơn vị, mypy, interface, build, e2e trên `.pyz`), rồi mới `release`. Trước đó thẻ trên commit đỏ vẫn đưa `aw.pyz` ra Release. Quyền ghi Release chỉ ở job `release`.
 - `aw init` commit `aw/aw.py` (chỉ file đúng bản engine này ghi, chưa được commit) lên nhánh `aw/setup`, để nhánh đẩy lên và worktree của `aw start` đều có wrapper. Repo chưa có commit nào thì không commit (init không tạo commit đầu tiên), báo người commit tay. Commit lỗi (ví dụ chưa có `user.name`) cũng chỉ báo, không dừng init.
 - Chưa làm: `actionlint` (spec §6 nói "nếu có"; máy này không có). Lần thử `v2.0.0.dev0` thật mới kiểm được workflow gọi lại `ci.yml`.
+
+### D-144 — Bỏ `macos-latest` khỏi matrix CI (2026-12-12)
+- Người chọn (2026-12-12): dự án cá nhân, không cần CI nhiều nền tảng; job macOS chậm nhất và hay phải chờ queue nhất. `.github/workflows/ci.yml` còn `ubuntu-24.04` × `3.9`, `3.x`; CLAUDE.md sửa theo.
+- Hệ quả: e2e không còn được kiểm trên macOS (đã xanh ở D-139 trước đó). Thêm lại `macos-latest` khi một thay đổi cần kiểm trên macOS.
+- Không đổi `release.yml`: release vẫn theo tag, và SP4d4 còn chờ người thử thật.
