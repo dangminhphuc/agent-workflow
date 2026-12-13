@@ -12,6 +12,7 @@ instead (CI points it at the build it has just made).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -202,7 +203,10 @@ class World:
         agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: %s" % (command, command, review)
         extra = {"Security_scans": SCANS_OFF if scans_off else SCANS_ON}
         extra.update(sections or {})
-        write_declaration(self.git, declaration_text(Agent_commands=agents, Commands=commands or COMMANDS, **extra))
+        # `Engine` must pin the `.pyz` these scenarios run (spec SP4d4 §5), not the placeholder of `declaration_text`.
+        pinned = declaration_text(Agent_commands=agents, Commands=commands or COMMANDS, **extra)
+        pinned = pinned.replace("sha256:" + "0" * 64, "sha256:" + hashlib.sha256(pyz.read_bytes()).hexdigest(), 1)
+        write_declaration(self.git, pinned)
         self.git.commit(["aw/repo.md"], "lời khai")
         self.tree = (tmp / "my repo.aw" / NAME).resolve()
         self.work = "docs/aw/%s" % NAME
