@@ -4,8 +4,6 @@ name: release
 on:
   push:
     tags: ["v*"]
-    # dry run: pushing this branch runs the checks and the build, never the Release (remove after the trial)
-    branches: ["release-dry-run"]
 permissions:
   contents: read
 jobs:
