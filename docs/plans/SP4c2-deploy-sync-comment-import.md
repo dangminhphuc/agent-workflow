@@ -58,15 +58,11 @@ tests/engine/: test_target.py, test_sync.py, test_merged.py, test_records.py, te
 
 ---
 
-### Task 1: CI Windows xanh
+### Task 1: CI Windows xanh — BỎ QUA theo D-139 (2026-12-10)
 
-**Files:** tuỳ lỗi; thường là `tests/engine/*` và `src/aw/*`. Không đổi `.github/workflows/ci.yml` trừ khi lỗi nằm ở đó.
+**Không làm.** Windows đã bỏ khỏi matrix CI (D-139, D-140); CI hiện chỉ Ubuntu với 3.x (D-146). Giữ mục này để tra lịch sử; khi SP4d4 đưa Windows trở lại (D-141 đã có wrapper) thì mở lại như việc riêng.
 
-- [ ] **Step 1:** Đọc kết quả lần chạy CI mới nhất trên `v2` (`gh run view <id> --log-failed`, job `windows-latest`). Ghi danh sách test đỏ và lý do vào `PROGRESS.md`.
-- [ ] **Step 2:** Mỗi lỗi: tái hiện bằng một test chạy được trên Linux nếu có thể (đường dẫn `\`, CRLF, mã hoá, quyền file); không tái hiện được thì sửa thẳng và ghi lý do trong commit.
-- [ ] **Step 3:** Sửa. Không bỏ qua test bằng `skipif` trừ khi hành vi thật sự không có trên Windows, kèm lý do ở dòng `skipif`.
-- [ ] **Step 4:** Push, chờ CI. Đạt khi cả sáu job (ba hệ điều hành × hai bản Python) xanh.
-- [ ] **Step 5:** Commit `fix: CI Windows (SP4c2 Task 1)`, push.
+- [~] **Step 1–5:** bỏ qua (xem trên). Không ghi gì vào `PROGRESS.md` cho mục này.
 
 ### Task 2: Lệnh git mới
 
@@ -233,7 +229,7 @@ tests/engine/: test_target.py, test_sync.py, test_merged.py, test_records.py, te
 **Files:** Modify `test_e2e.py`, `e2e_driver.py` (repo mẫu có `origin` trần); `PROGRESS.md`; `docs/decisions.md`.
 
 - [ ] **Step 1:** Sáu kịch bản đầu cuối của spec §5.8 với bản `.pyz`: (1) không phát hành, fast-forward, việc xong và `aw-records` có trên `origin`; (2) squash rồi sửa tiếp cùng file; (3) nhánh đích đi tiếp trước khi rà → `sync` không xung đột, `sync` xung đột có khai, xung đột không khai bị từ chối; (4) `comment` có secret, `comment` thường, `fix` `code` mở lại `verify`, góp ý sau `confirm rollback` chặn; (5) `import requirements`, `import review-report` bị từ chối; (6) `start --from`.
-- [ ] **Step 2:** Chạy: `AW_PYZ=dist/aw.pyz .venv/bin/pytest tests/engine/test_e2e.py` → đạt; push, CI ba hệ điều hành xanh.
+- [ ] **Step 2:** Chạy: `AW_PYZ=dist/aw.pyz .venv/bin/pytest tests/engine/test_e2e.py` → đạt; push, CI (Ubuntu, 3.x) xanh.
 - [ ] **Step 3:** Một agent mới (model mạnh nhất có được) rà cả nhánh từ commit đầu của Task 1 tới đầu; sửa theo lượt rà, mỗi lỗi có test đỏ rồi xanh; ghi mục `D-` vào `docs/decisions.md` như D-111.
 - [ ] **Step 4:** Người thử trên repo thật có `origin`: `sync`, `comment`, một lần merge thật. Ghi kết quả vào mục dưới.
 - [ ] **Step 5:** Commit `test(aw): đầu cuối của deploy, sync, comment, import (SP4c2 Task 11)`, push.

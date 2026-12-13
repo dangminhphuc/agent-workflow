@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `aw.pyz` đi tiếp từ `require` đã duyệt → `design` được duyệt → `breakdown` xong → `next` nói `implement` chưa làm, thuộc `SP4b2`, trên Linux, macOS, Windows.
+**Goal:** `aw.pyz` đi tiếp từ `require` đã duyệt → `design` được duyệt → `breakdown` xong → `next` nói `implement` chưa làm, thuộc `SP4b2`, trên Linux (CI chỉ Ubuntu với 3.x; Windows và macOS đã bỏ khỏi CI: D-139, D-144).
 
 **Architecture:** Hai khuôn mới trong `aw.formats`, checker mới trong `aw.checks`, hai lượt chấm trong `aw.judge`. Ba module nhỏ mới giữ phần chưa có ở SP4a: `aw.knowledge` (tri thức liên quan), `aw.decisions` (dấu vân tay và dấu của từng quyết định, bước của việc `high`), `aw.redo` (danh sách làm lại). `aw.loop` mở sang hai stage và biết bỏ stage.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Mọi module mở đầu `from __future__ import annotations`; không `match`, không `slots=`/`kw_only=`, không `X | Y` ngoài chú thích kiểu. CI chạy Python 3.9.
+- Mọi module mở đầu `from __future__ import annotations`; không `match`, không `slots=`/`kw_only=`, không `X | Y` ngoài chú thích kiểu. CI chạy Python 3.x (3.9 đã bỏ khỏi CI: D-146).
 - `src/` chỉ import thư viện chuẩn. `mypy --strict` sạch trên `src/`, `tests/`, `tools/`.
 - Hành vi `aw_compiler` không đổi: `pytest tests/compiler` đạt ở mọi task.
 - File engine ghi: UTF-8 không BOM, LF; đường dẫn trong dữ liệu dùng `/`. Dấu vân tay: `aw.text.digest` của nội dung đã chuẩn hoá.

@@ -132,7 +132,7 @@
 - [ ] **Step 1: Test canh.** `test_language_neutral.py` quét mọi file `src/aw/**/*.py` ngoài `pydeps.py` và `init.py` tìm các chuỗi cấm (`semgrep`, `trivy`, `checkov`, `osv`, `pip-audit`, `npm`, `cargo`, `pypi`, `maven`, `nuget`) không phân biệt hoa thường, kể cả chuỗi trong chú thích → rỗng. Test `aw init`: repo có `Dockerfile` và `package.json` → bản nháp lời khai có dòng gợi ý (ở dạng chú thích, không phải dòng khai) cho `container` và `list`; không tự điền vào mục đã duyệt.
 - [ ] **Step 2:** `pytest tests/engine/test_language_neutral.py tests/engine/test_init.py` → FAIL.
 - [ ] **Step 3:** Thêm gợi ý vào `init.draft`; viết `docs/samples/security-scans.md` với các dòng mẫu cho vài công cụ thường gặp (là văn bản, không phải mã).
-- [ ] **Step 4:** Đầu cuối trên `.pyz` (`AW_PYZ=dist/aw.pyz .venv/bin/pytest tests/engine/test_e2e.py`): hai repo mẫu (kiểu npm, kiểu cargo, công cụ giả) đi qua `implement` tới `verify`: một phát hiện mới `high` bị chặn rồi gỡ bằng sửa, một gói mới quá trẻ bị chặn rồi gỡ bằng ngoại lệ người xác nhận. CI ba hệ điều hành xanh.
+- [ ] **Step 4:** Đầu cuối trên `.pyz` (`AW_PYZ=dist/aw.pyz .venv/bin/pytest tests/engine/test_e2e.py`): hai repo mẫu (kiểu npm, kiểu cargo, công cụ giả) đi qua `implement` tới `verify`: một phát hiện mới `high` bị chặn rồi gỡ bằng sửa, một gói mới quá trẻ bị chặn rồi gỡ bằng ngoại lệ người xác nhận. CI (Ubuntu, 3.x) xanh.
 - [ ] **Step 5:** Một agent mới (model mạnh nhất có được) rà cả nhánh từ Task 1 tới đầu; sửa theo lượt rà, mỗi lỗi có test đỏ rồi xanh; ghi mục `D-` như D-115.
 - [ ] **Step 6:** Người thử tay trên repo engine với công cụ thật (một công cụ cho mỗi nhóm có thể); ghi vào mục dưới. Commit `test(aw): đầu cuối của quét, test canh không phụ thuộc ngôn ngữ (SP4d1 Task 6)`, push.
 

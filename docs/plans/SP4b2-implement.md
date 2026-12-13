@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `aw.pyz` đi tiếp từ `breakdown` xong → mọi task xong, test và quét đạt → `next` nói `verify` chưa làm, thuộc `SP4c`, trên Linux, macOS, Windows.
+**Goal:** `aw.pyz` đi tiếp từ `breakdown` xong → mọi task xong, test và quét đạt → `next` nói `verify` chưa làm, thuộc `SP4c`, trên Linux (CI chỉ Ubuntu với 3.x; Windows và macOS đã bỏ khỏi CI: D-139, D-144).
 
 **Architecture:** Chạy lệnh dự án gom về một chỗ (`aw.runner`, đọc JUnit ở `aw.junit`), cây điểm xuất phát dựng tạm ở `aw.basetree`. Bằng chứng (`aw.evidence`) gắn phiên bản thay đổi (`Git.change_version`). Task (`aw.tasks`), quét (`aw.scan`), ngoại lệ (`aw.exceptions`), phụ thuộc Python (`aw.pydeps`) là các module nhỏ riêng; checker của stage ở `aw.checks.implement`. `aw.loop` thêm một cổng cho `implement` trước bước kiểm chung, như cổng của việc `high` ở `design`.
 

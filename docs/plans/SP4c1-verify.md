@@ -245,7 +245,7 @@ tests/engine/: một file test cho mỗi module mới, verify_data.py, fake_revi
 
 - [ ] **Step 1:** Repo mẫu thêm lệnh giả: `Review`, `e2e`, `performance`, `dast`. Viết chín kịch bản của spec §5.10, mỗi kịch bản một test `test_e2e_verify_<n>_<tên>` chạy trên `.pyz`.
 - [ ] **Step 2:** `.venv/bin/pytest tests/engine/test_e2e.py` → đạt; build hai lần → cùng sha256.
-- [ ] **Step 3:** CI Linux, macOS, Windows xanh; ghi số lần chạy.
+- [ ] **Step 3:** CI (Ubuntu, 3.x) xanh; ghi số lần chạy. (macOS và Windows đã bỏ khỏi CI: D-139, D-144.)
 - [ ] **Step 4:** Một reviewer mới rà cả nhánh; sửa lỗi Critical và Important, mỗi lỗi một test.
 - [ ] **Step 5 (người):** Repo thật: đi tiếp việc của SP4b2. Agent làm tới khi `next` chờ người; người gõ lệnh của người. Agent không tự đánh dấu đạt. Ghi kết quả bên dưới.
 - [ ] **Step 6:** Chỗ spec sai → ghi quyết định, sửa spec; `PROGRESS.md`: SP4c1 xong, tiếp SP4c2. Commit, push.
