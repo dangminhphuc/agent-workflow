@@ -4,9 +4,11 @@
 
 ## Bước tiếp theo
 
-**Đã xong 2026-12-13 (điều kiện 3 của D-147):** gắn thẻ `v2.0.0.dev0` trên `9b91f2e`; run `release` `49067534851` xanh (ci trên thẻ xanh, 3.x). Release có `aw.pyz` và `aw.pyz.sha256`; sha256 tải về khớp file `.sha256` (`8c4505d5…3854b`), `python3 -I -S aw.pyz --version` in `2.0.0.dev0`. Ở repo thử rỗng (không có mã engine): `aw init` bằng bản Release tạo `aw/aw.py` và `aw/repo.md` (nhánh `aw/setup`, `Engine: 2.0.0.dev0 sha256:8c4505d5…3854b`); `python3 aw/aw.py --version` in `2.0.0.dev0`, exit 0. Chưa kiểm wrapper lấy `.pyz` từ mạng hay cache.
+**Đang làm 2026-12-13 (ủy quyền D-149):** lần thử `aw-trail` theo luồng rút gọn D-148, một agent làm hết và gõ `yes` thay người (D-149). Việc `2026-12-13-hien-stderr-khi-test-hong` (bugfix: hiện stderr khi lệnh test hỏng, không lộ secret) đã qua `plan`→`require` (Q-1, Q-2 `Answer: none` chờ người trả lời)→`design` đã lưu (DEC-1, DES-1); phiên chấm `design-stage` đã mở (commit `ae61a83` ở worktree) nhưng **chưa lưu kết quả** — việc kế: chấm theo gói `.aw/judge/2026-12-13-hien-stderr-khi-test-hong/design-stage.md`, ghi `design-stage.result.json`, `aw save`, rồi `aw next` đi tiếp tới `deploy`/merge. Log ghi vào `/home/dangminhphuc/github/aw-trail-logs/`. Lời khai đã làm lại từ bản Release và duyệt (commit `81b496a` ở `aw/setup`, Engine sha256 `8c4505d5…3854b` khớp Release `49067534851`); `declaration check --run` đạt (đủ 14 file `.aw/*.xml`, 2026-12-13). Checklist đầy đủ không còn là điều kiện (D-148).
 
-**Làm ngay:** làm lại lời khai `aw-trial` từ bản Release (D-143): dựng lại clone từ `v2`, `aw init` bằng bản Release, điền lời khai, người duyệt `yes`; rồi chạy `docs/trial/CHECKLIST-repo-that.md` phần 1–5 (lệnh "(chỉ người)" do người gõ). Lát 4a không cần thử Windows (D-147). Điều kiện SP4 xong: D-147.
+**Sau khi lần thử xong:** điền mục "Kết quả thử repo thật" (ghi rõ duyệt do agent gõ theo D-149) của plan liên quan, sửa `PROGRESS.md` (**Bước tiếp theo**, bảng SP4), lỗi tìm được ghi thành `D-NNN` mới; xong SP4 theo D-147 (điều kiện 1, 3, 4) + D-148 (điều kiện 2, 5 thay thế), rồi mở brainstorm SP4d2.
+
+**Đã xong 2026-12-13 (điều kiện 3 của D-147):** gắn thẻ `v2.0.0.dev0` trên `9b91f2e`; run `release` `49067534851` xanh (ci trên thẻ xanh, 3.x). Release có `aw.pyz` và `aw.pyz.sha256`; sha256 tải về khớp file `.sha256` (`8c4505d5…3854b`), `python3 -I -S aw.pyz --version` in `2.0.0.dev0`. Ở repo thử rỗng (không có mã engine): `aw init` bằng bản Release tạo `aw/aw.py` và `aw/repo.md` (nhánh `aw/setup`, `Engine: 2.0.0.dev0 sha256:8c4505d5…3854b`); `python3 aw/aw.py --version` in `2.0.0.dev0`, exit 0. Chưa kiểm wrapper lấy `.pyz` từ mạng hay cache.
 
 **Đã làm 2026-12-13 (CI):** CI thử trên `release-dry-run` ở commit `6709875` (sửa e2e: ghim `Engine` bằng sha256 của `.pyz` đang test). Job `ubuntu 3.9` đã huỷ, không có kết quả (run `49057255921`). Quyết định D-146: bỏ `3.9` khỏi `ci.yml`, chỉ giữ `3.x` (lý do và rủi ro trong D-146). Run `ci` trên `v2` (`49064780854`, commit `219bea7`, chỉ 3.x) **xanh** sau 29 phút. Đã xoá nhánh `release-dry-run` trên origin và bỏ trigger của nó khỏi `release.yml` (commit `dc32e36`). Thẻ `v2.0.0.dev0` đã gắn (mục đầu). Plan SP4b1, 4b2, 4c1, 4c2, 4d1 đã sửa theo CI hiện tại (Ubuntu, 3.x; commit `4015af9`).
 
@@ -47,7 +49,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
-| SP4 | Runtime engine                   | đang làm (4a xong; 4b1–4d4 code xong, chờ người thử repo thật; thẻ `v2.0.0.dev0` đã gắn 2026-12-13; điều kiện xong: D-147) | —    | —    |
+| SP4 | Runtime engine                   | đang làm (4a–4d4 code xong; lần thử repo thật theo luồng rút gọn D-148, đang chạy ở `aw-trail`, agent gõ `yes` theo ủy quyền D-149; thẻ `v2.0.0.dev0` đã gắn 2026-12-13) | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b1 | ↳ `design`, `breakdown`        | code xong, đã rà, chờ thử repo thật (gộp với SP4b2) | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |

@@ -1648,3 +1648,12 @@ Người chọn (2026-12-13): bỏ toàn bộ checklist `docs/trial/CHECKLIST-re
 - **Thay điều kiện 5 của D-147:** thay vì "mọi lệnh mục 1–3 được người xác nhận", điều kiện là: mọi lỗi tìm được khi thử hoặc được sửa, hoặc ghi thành mục D-NNN mới với lý do chưa sửa.
 - **Không đổi:** điều kiện 1, 3, 4 của D-147; D-086 (E2, E4) vẫn đúng ở phần thử.
 - **Thay thế:** D-147 (chỉ điều kiện 2 và 5). Các phần khác của D-147 vẫn đúng.
+
+### D-149 — Ủy quyền hoàn toàn lần thử hiện tại cho agent; agent gõ `yes` thay người (2026-12-13)
+Người chọn (2026-12-13, trong phiên): ủy quyền cho một agent làm lần thử `aw-trail` từ đầu đến cuối, gồm cả các lệnh "(chỉ người)" — agent tự gõ `yes` thay người qua PTY (engine chỉ kiểm TTY ở `console.py`, PTY qua được kiểm đó). Áp dụng cho phần còn lại của lần thử hiện tại ở `aw-trail` (việc `2026-12-13-hien-stderr-khi-test-hong` trở đi); không phải luật chung.
+- **Ghi đè có giới hạn:** dòng 4 của `docs/trial/CHECKLIST-repo-that.md` ("người gõ mọi lệnh; agent không gõ thay") bị ghi đè cho lần thử này theo quyết định của người. Checklist không sửa chữ; quyết định này là căn cứ.
+- **Ý nghĩa kết quả:** lần thử này là smoke-test đầy đủ vòng lặp, không chứng minh trải nghiệm "người ở vòng lặp". Khi điền mục "Kết quả thử repo thật" của từng plan phải ghi rõ duyệt do người ủy quyền cho agent gõ. Người vẫn có thể làm lượt duyệt người thật sau nếu muốn.
+- **Agent hai vai:** một agent (hoặc hai phiên agent do agent đó mở) vừa làm vừa chấm (`Judge: none`). Khác với lần thử của người, kết quả chấm không độc lập với người viết; phát hiện về "chấm có bắt được lỗi không" vẫn có giá trị, phát hiện về "người có duyệt được không" thì không.
+- **Log:** tiếp tục ghi vào `/home/dangminhphuc/github/aw-trail-logs/` (D-148), không commit vào engine.
+- **Rủi ro:** lách quy trình bằng PTY nay là cách chạy được người chấp nhận, nênINV-015 và các chặn "chỉ người" mất ý nghĩa kiểm chứng trong lần này; nếu engine có lỗ hổng cho agent vượt chặn, lần thử này sẽ không thấy. Chấp nhận theo lựa chọn của người.
+- **Thay thế:** không thay quyết định nào trọn vẹn; siết phạm vi dòng 4 của checklist chỉ trong lần thử này (D-148 vẫn đúng).
