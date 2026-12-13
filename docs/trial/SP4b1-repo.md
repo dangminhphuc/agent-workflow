@@ -14,7 +14,8 @@ none
 ## Commands
 | Stage | Kind | Command | Report |
 |---|---|---|---|
-| implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_loop_deploy.py --junitxml=.aw/junit-1.xml *` | `.aw/junit-1.xml` |
+| implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_loop_deploy.py -k merge --junitxml=.aw/junit-1.xml *` | `.aw/junit-1.xml` |
+| implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_loop_deploy.py -k "not merge" --junitxml=.aw/junit-6.xml *` | `.aw/junit-6.xml` |
 | implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_loop_verify.py --junitxml=.aw/junit-2.xml *` | `.aw/junit-2.xml` |
 | implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_sync.py tests/engine/test_tasks.py tests/engine/test_exceptions.py --junitxml=.aw/junit-3.xml *` | `.aw/junit-3.xml` |
 | implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_loop_implement.py tests/engine/test_target.py tests/engine/test_loop_design.py tests/engine/test_repro.py --junitxml=.aw/junit-4.xml *` | `.aw/junit-4.xml` |
