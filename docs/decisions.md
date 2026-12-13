@@ -1641,3 +1641,10 @@ Người chọn (2026-12-13): 1a (coi 4a đạt, không cần thử tay Windows)
 - **Lát 4a:** tiêu chí "xong" trong `docs/specs/SP4a-core.md` (thử tay trên Windows, F5) không còn áp dụng. 4a được coi là đạt. Windows chưa được hỗ trợ (D-139, D-140, D-141); khi có wrapper Windows, mở lại bằng quyết định mới.
 - **Rủi ro CI, chấp nhận:** CI không còn macOS (D-144) và không còn Python 3.9 (D-146). Lỗi chỉ xuất hiện trên các bản đó sẽ không bị bắt tự động. Không thêm lại chúng như điều kiện của SP4; thêm lại khi có lỗi như vậy (D-146) hoặc khi cần kiểm trên macOS (D-144).
 - Thay thế: không. D-086 (E2, E4), D-139, D-140, D-144, D-146 vẫn đúng, trừ tiêu chí Windows của 4a đã bỏ ở trên.
+
+### D-148 — Thử repo thật rút gọn: 1–2 repo đích có log, sửa lỗi sau (2026-12-13)
+Người chọn (2026-12-13): bỏ toàn bộ checklist `docs/trial/CHECKLIST-repo-that.md` làm điều kiện; thay bằng thử trên 1–2 repo đích, có log, rồi sửa lỗi tìm được. Lượt `declaration check --run` trong `aw-trail` đang chạy được giữ đến hết.
+- **Thay điều kiện 2 của D-147:** thay vì "mỗi lát từ 4b có lần thử repo thật", điều kiện là: thử trên 1–2 repo đích. Repo 1 là `aw-trail` (clone thử, nhánh `aw/setup`). Repo 2 do người chọn sau. Mỗi lần thử ghi log (đầu ra lệnh, mã thoát, thời gian từng lệnh, báo cáo `.aw/*.xml`) vào thư mục log của repo đó, không commit vào engine.
+- **Thay điều kiện 5 của D-147:** thay vì "mọi lệnh mục 1–3 được người xác nhận", điều kiện là: mọi lỗi tìm được khi thử hoặc được sửa, hoặc ghi thành mục D-NNN mới với lý do chưa sửa.
+- **Không đổi:** điều kiện 1, 3, 4 của D-147; D-086 (E2, E4) vẫn đúng ở phần thử.
+- **Thay thế:** D-147 (chỉ điều kiện 2 và 5). Các phần khác của D-147 vẫn đúng.
