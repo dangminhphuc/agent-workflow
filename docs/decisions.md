@@ -1629,3 +1629,15 @@ Rà nhánh SP4d4 (sau D-142) thấy hai lỗ hổng quy trình; sửa như sau.
 - Không đổi: CLAUDE.md giữ "Python ≥ 3.9" và mypy ghim `python_version = "3.9"`. Đó là cam kết tương thích; mypy vẫn bắt cú pháp mới, nhưng không còn job nào chạy code trên 3.9.
 - Rủi ro: lỗi chỉ xuất hiện trên 3.9 (thư viện chuẩn khác bản) sẽ không bị bắt đến khi người dùng gặp. Thêm lại `3.9` khi có lỗi như vậy, hoặc khi đo được nguyên nhân chậm và đã sửa.
 - Thay thế: không. D-144 và D-145 vẫn đúng.
+
+### D-147 — Điều kiện SP4 xong; lát 4a không cần thử Windows; rủi ro CI chỉ ghi nhận (2026-12-13)
+Người chọn (2026-12-13): 1a (coi 4a đạt, không cần thử tay Windows) và 2a (ghi nhận rủi ro CI, không thêm điều kiện). Không đổi code, spec hay CI.
+- **Điều kiện SP4 xong** (cả năm điều):
+  1. Các lát 4a, 4b1, 4b2, 4c1, 4c2, 4d1, 4d2, 4d3, 4d4 đều có spec, plan và code xong (đã đúng).
+  2. Mỗi lát từ 4b có lần thử repo thật do người làm, kết quả ghi ở mục "Kết quả thử repo thật" của plan tương ứng (E2, D-086).
+  3. Gắn thẻ `v2.0.0.dev0`; Release có `aw.pyz` và `aw.pyz.sha256`; chạy `python3 aw/aw.py --version` ở repo không có mã engine đạt. Lời khai `aw-trial` làm lại từ bản Release (D-143).
+  4. Phần chưa làm (nếu còn) được chặn và nói rõ trong spec, không tính là đạt (E4, D-086).
+  5. Mọi lệnh mục 1–3 đã được người xác nhận bằng kết quả ghi lại, không chỉ bằng test tự động.
+- **Lát 4a:** tiêu chí "xong" trong `docs/specs/SP4a-core.md` (thử tay trên Windows, F5) không còn áp dụng. 4a được coi là đạt. Windows chưa được hỗ trợ (D-139, D-140, D-141); khi có wrapper Windows, mở lại bằng quyết định mới.
+- **Rủi ro CI, chấp nhận:** CI không còn macOS (D-144) và không còn Python 3.9 (D-146). Lỗi chỉ xuất hiện trên các bản đó sẽ không bị bắt tự động. Không thêm lại chúng như điều kiện của SP4; thêm lại khi có lỗi như vậy (D-146) hoặc khi cần kiểm trên macOS (D-144).
+- Thay thế: không. D-086 (E2, E4), D-139, D-140, D-144, D-146 vẫn đúng, trừ tiêu chí Windows của 4a đã bỏ ở trên.

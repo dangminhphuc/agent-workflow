@@ -4,6 +4,8 @@
 
 ## Bước tiếp theo
 
+**Làm ngay (2026-12-13, sau D-147):** người xác nhận gắn thẻ `v2.0.0.dev0` (công khai; chưa gắn). Sau đó kiểm Release có `aw.pyz` và `aw.pyz.sha256`, chạy `python3 aw/aw.py --version` ở repo không có mã engine, rồi làm lại lời khai `aw-trial` từ bản Release (D-143). Lát 4a không cần thử Windows (D-147). Điều kiện SP4 xong: D-147.
+
 **Làm ngay (2026-12-13):** CI thử trên `release-dry-run` ở commit `6709875` (sửa e2e: ghim `Engine` bằng sha256 của `.pyz` đang test). Job `ubuntu 3.9` đã huỷ, không có kết quả (run `49057255921`). Quyết định D-146: bỏ `3.9` khỏi `ci.yml`, chỉ giữ `3.x` (lý do và rủi ro trong D-146). Run `ci` trên `v2` (`49064780854`, commit `219bea7`, chỉ 3.x) **xanh** sau 29 phút. Đã xoá nhánh `release-dry-run` trên origin và bỏ trigger của nó khỏi `release.yml` (commit `dc32e36`). Việc còn lại: **người** xác nhận gắn thẻ `v2.0.0.dev0` (công khai; chưa gắn); sau khi gắn, kiểm Release có `aw.pyz` và `aw.pyz.sha256`, rồi `python3 aw/aw.py --version` ở repo không có mã engine. Lời khai ở `aw-trial` phải làm lại từ bản Release (D-143).
 
 Nguyên nhân chậm của `3.9` chưa xác định (phiên bản Python hay máy runner); mọi test đều chậm khoảng 3 lần, không có test riêng nào gây chậm. Nếu sau này cần `3.9` trở lại, xem `nproc` và phiên bản Python trong log.
@@ -43,7 +45,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
-| SP4 | Runtime engine                   | đang làm (4a xong; 4b1–4d1 code xong, chờ người thử repo thật) | —    | —    |
+| SP4 | Runtime engine                   | đang làm (4a xong; 4b1–4d4 code xong, chờ người thử repo thật và gắn thẻ `v2.0.0.dev0`; điều kiện xong: D-147) | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b1 | ↳ `design`, `breakdown`        | code xong, đã rà, chờ thử repo thật (gộp với SP4b2) | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
