@@ -8,7 +8,7 @@
 
 **Làm ngay:** làm lại lời khai `aw-trial` từ bản Release (D-143): dựng lại clone từ `v2`, `aw init` bằng bản Release, điền lời khai, người duyệt `yes`; rồi chạy `docs/trial/CHECKLIST-repo-that.md` phần 1–5 (lệnh "(chỉ người)" do người gõ). Lát 4a không cần thử Windows (D-147). Điều kiện SP4 xong: D-147.
 
-**Làm ngay (2026-12-13):** CI thử trên `release-dry-run` ở commit `6709875` (sửa e2e: ghim `Engine` bằng sha256 của `.pyz` đang test). Job `ubuntu 3.9` đã huỷ, không có kết quả (run `49057255921`). Quyết định D-146: bỏ `3.9` khỏi `ci.yml`, chỉ giữ `3.x` (lý do và rủi ro trong D-146). Run `ci` trên `v2` (`49064780854`, commit `219bea7`, chỉ 3.x) **xanh** sau 29 phút. Đã xoá nhánh `release-dry-run` trên origin và bỏ trigger của nó khỏi `release.yml` (commit `dc32e36`). Việc còn lại: **người** xác nhận gắn thẻ `v2.0.0.dev0` (công khai; chưa gắn); sau khi gắn, kiểm Release có `aw.pyz` và `aw.pyz.sha256`, rồi `python3 aw/aw.py --version` ở repo không có mã engine. Lời khai ở `aw-trial` phải làm lại từ bản Release (D-143).
+**Đã làm 2026-12-13 (CI):** CI thử trên `release-dry-run` ở commit `6709875` (sửa e2e: ghim `Engine` bằng sha256 của `.pyz` đang test). Job `ubuntu 3.9` đã huỷ, không có kết quả (run `49057255921`). Quyết định D-146: bỏ `3.9` khỏi `ci.yml`, chỉ giữ `3.x` (lý do và rủi ro trong D-146). Run `ci` trên `v2` (`49064780854`, commit `219bea7`, chỉ 3.x) **xanh** sau 29 phút. Đã xoá nhánh `release-dry-run` trên origin và bỏ trigger của nó khỏi `release.yml` (commit `dc32e36`). Thẻ `v2.0.0.dev0` đã gắn (mục đầu). Plan SP4b1, 4b2, 4c1, 4c2, 4d1 đã sửa theo CI hiện tại (Ubuntu, 3.x; commit `4015af9`).
 
 Nguyên nhân chậm của `3.9` chưa xác định (phiên bản Python hay máy runner); mọi test đều chậm khoảng 3 lần, không có test riêng nào gây chậm. Nếu sau này cần `3.9` trở lại, xem `nproc` và phiên bản Python trong log.
 
@@ -47,13 +47,13 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
-| SP4 | Runtime engine                   | đang làm (4a xong; 4b1–4d4 code xong, chờ người thử repo thật và gắn thẻ `v2.0.0.dev0`; điều kiện xong: D-147) | —    | —    |
+| SP4 | Runtime engine                   | đang làm (4a xong; 4b1–4d4 code xong, chờ người thử repo thật; thẻ `v2.0.0.dev0` đã gắn 2026-12-13; điều kiện xong: D-147) | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b1 | ↳ `design`, `breakdown`        | code xong, đã rà, chờ thử repo thật (gộp với SP4b2) | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
 | SP4c1 | ↳ `verify`, đo hiệu năng | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | code xong, đã rà; chờ người thử repo thật (CI Windows bỏ qua: D-139) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
-| SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | 4d1, 4d2, 4d3 code xong, chờ người thử repo thật (D-121, D-134, D-138); 4d4 code xong (spec D-141, duyệt D-142; rà và sửa D-143: thẻ chờ CI, `aw init` commit `aw/aw.py`), CI trên `v2` xanh với 3.x (run `49064780854`); nhánh `release-dry-run` đã xoá (`dc32e36`); chờ người gắn thẻ `v2.0.0.dev0` (đang làm) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
+| SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | 4d1, 4d2, 4d3 code xong, chờ người thử repo thật (D-121, D-134, D-138); 4d4 code xong (spec D-141, duyệt D-142; rà và sửa D-143: thẻ chờ CI, `aw init` commit `aw/aw.py`), CI trên `v2` xanh với 3.x (run `49064780854`); nhánh `release-dry-run` đã xoá (`dc32e36`); thẻ `v2.0.0.dev0` đã gắn 2026-12-13 (Release `49067534851`); còn người thử repo thật | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
 | SP5 | Adapter                          | brainstorm xong, chờ SP4 (D-122…D-127) | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
