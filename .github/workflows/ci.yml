@@ -17,7 +17,9 @@ jobs:
         # a person asks (SP4d4 shipped the wrapper, but it is not tested on Windows; the Windows path quoting
         # tests and the suite runtime still need fixing first).
         os: [ubuntu-24.04]
-        python-version: ["3.9", "3.x"]
+        # 3.9 removed (D-146): its unit step ran ~3x slower than 3.x on the same commit. The floor
+        # is still enforced by mypy (python_version = "3.9"); no job runs the code on 3.9 any more.
+        python-version: ["3.x"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

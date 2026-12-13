@@ -1622,3 +1622,10 @@ Rà nhánh SP4d4 (sau D-142) thấy hai lỗ hổng quy trình; sửa như sau.
 - Thay đổi: thêm `pytest-xdist==3.8.0` vào `requirements-dev.txt`; `ci.yml` chạy `pytest -n auto` cho bước unit. Bước e2e giữ nguyên, chạy tuần tự.
 - Rủi ro: test phải độc lập khi chạy song song (thư mục tạm, cấu hình git). Nếu có test lỗi chỉ khi chạy song song, sửa test hoặc bỏ `-n auto`.
 - Chưa đo: chưa chạy lại CI sau thay đổi này.
+
+### D-146 — Bỏ Python 3.9 khỏi matrix CI (2026-12-13)
+- Người chọn (2026-12-13): bỏ `3.9`, chỉ giữ `3.x`. Lý do đo được: trên cùng commit `6709875`, bước unit của `3.9` mất 53 phút, `3.x` 13 phút; bước e2e của `3.9` đã chạy hơn 87 phút và chưa xong (run `49057255921`, huỷ theo yêu cầu người). Lần xanh trước (run `48513306171`) `3.9` mất 53 phút tổng, `3.x` 31 phút. Nguyên nhân chậm chưa xác định (phiên bản Python hay máy runner).
+- Thay đổi: `.github/workflows/ci.yml` còn `python-version: ["3.x"]`; CLAUDE.md sửa dòng CI theo.
+- Không đổi: CLAUDE.md giữ "Python ≥ 3.9" và mypy ghim `python_version = "3.9"`. Đó là cam kết tương thích; mypy vẫn bắt cú pháp mới, nhưng không còn job nào chạy code trên 3.9.
+- Rủi ro: lỗi chỉ xuất hiện trên 3.9 (thư viện chuẩn khác bản) sẽ không bị bắt đến khi người dùng gặp. Thêm lại `3.9` khi có lỗi như vậy, hoặc khi đo được nguyên nhân chậm và đã sửa.
+- Thay thế: không. D-144 và D-145 vẫn đúng.
