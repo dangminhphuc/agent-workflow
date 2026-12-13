@@ -4,7 +4,9 @@
 
 ## Bước tiếp theo
 
-**Làm ngay (2026-12-13, sau D-147):** người xác nhận gắn thẻ `v2.0.0.dev0` (công khai; chưa gắn). Sau đó kiểm Release có `aw.pyz` và `aw.pyz.sha256`, chạy `python3 aw/aw.py --version` ở repo không có mã engine, rồi làm lại lời khai `aw-trial` từ bản Release (D-143). Lát 4a không cần thử Windows (D-147). Điều kiện SP4 xong: D-147.
+**Đã xong 2026-12-13 (điều kiện 3 của D-147):** gắn thẻ `v2.0.0.dev0` trên `9b91f2e`; run `release` `49067534851` xanh (ci trên thẻ xanh, 3.x). Release có `aw.pyz` và `aw.pyz.sha256`; sha256 tải về khớp file `.sha256` (`8c4505d5…3854b`), `python3 -I -S aw.pyz --version` in `2.0.0.dev0`. Ở repo thử rỗng (không có mã engine): `aw init` bằng bản Release tạo `aw/aw.py` và `aw/repo.md` (nhánh `aw/setup`, `Engine: 2.0.0.dev0 sha256:8c4505d5…3854b`); `python3 aw/aw.py --version` in `2.0.0.dev0`, exit 0. Chưa kiểm wrapper lấy `.pyz` từ mạng hay cache.
+
+**Làm ngay:** làm lại lời khai `aw-trial` từ bản Release (D-143): dựng lại clone từ `v2`, `aw init` bằng bản Release, điền lời khai, người duyệt `yes`; rồi chạy `docs/trial/CHECKLIST-repo-that.md` phần 1–5 (lệnh "(chỉ người)" do người gõ). Lát 4a không cần thử Windows (D-147). Điều kiện SP4 xong: D-147.
 
 **Làm ngay (2026-12-13):** CI thử trên `release-dry-run` ở commit `6709875` (sửa e2e: ghim `Engine` bằng sha256 của `.pyz` đang test). Job `ubuntu 3.9` đã huỷ, không có kết quả (run `49057255921`). Quyết định D-146: bỏ `3.9` khỏi `ci.yml`, chỉ giữ `3.x` (lý do và rủi ro trong D-146). Run `ci` trên `v2` (`49064780854`, commit `219bea7`, chỉ 3.x) **xanh** sau 29 phút. Đã xoá nhánh `release-dry-run` trên origin và bỏ trigger của nó khỏi `release.yml` (commit `dc32e36`). Việc còn lại: **người** xác nhận gắn thẻ `v2.0.0.dev0` (công khai; chưa gắn); sau khi gắn, kiểm Release có `aw.pyz` và `aw.pyz.sha256`, rồi `python3 aw/aw.py --version` ở repo không có mã engine. Lời khai ở `aw-trial` phải làm lại từ bản Release (D-143).
 
