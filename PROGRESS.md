@@ -4,9 +4,9 @@
 
 ## Bước tiếp theo
 
-**Đang làm 2026-12-13 (ủy quyền D-149, phạm vi chỉ `aw-trail` theo D-150):** lần thử `aw-trail` theo luồng rút gọn D-148, một agent làm hết và gõ `yes` thay người (D-149). Việc `2026-12-13-hien-stderr-khi-test-hong` (bugfix: hiện stderr khi lệnh test hỏng, không lộ secret) đã qua `plan`→`require` (Q-1, Q-2 `Answer: none` chờ người trả lời)→`design` đã lưu (DEC-1, DES-1); phiên chấm `design-stage` đã mở (commit `ae61a83` ở worktree) nhưng **chưa lưu kết quả** — việc kế: chấm theo gói `.aw/judge/2026-12-13-hien-stderr-khi-test-hong/design-stage.md`, ghi `design-stage.result.json`, `aw save`, rồi `aw next` đi tiếp tới `deploy`/merge. Log ghi vào `/home/dangminhphuc/github/aw-trail-logs/`. Lời khai đã làm lại từ bản Release và duyệt (commit `81b496a` ở `aw/setup`, Engine sha256 `8c4505d5…3854b` khớp Release `49067534851`); `declaration check --run` đạt (đủ 14 file `.aw/*.xml`, 2026-12-13). Checklist đầy đủ không còn là điều kiện (D-148).
+**SP4 XONG (2026-12-13, D-151).** Lần thử repo thật repo 1 (`aw-trail`) chạy trọn vòng việc `2026-12-13-hien-stderr-khi-test-hong` bằng bản Release `v2.0.0.dev0` (duyệt do agent gõ theo D-149/D-150): done, merge `81b496a..20773a3` lên `origin/trial-target`, `aw-records` trên origin, log ở `aw-trail-logs/`. 9 phát hiện ghi ở D-151 (chưa sửa, lý do kèm mỗi mục).
 
-**Sau khi lần thử xong:** điền mục "Kết quả thử repo thật" (ghi rõ duyệt do agent gõ theo D-149) của plan liên quan, sửa `PROGRESS.md` (**Bước tiếp theo**, bảng SP4), lỗi tìm được ghi thành `D-NNN` mới; xong SP4 theo D-147 (điều kiện 1, 3, 4) + D-148 (điều kiện 2, 5 thay thế), rồi mở brainstorm SP4d2.
+**Làm ngay (người chọn):** (a) mở việc mới ở repo engine đem sửa stderr từ `trial-target` của `aw-trail` về (cherry-pick có duyệt hoặc làm lại đúng quy trình); (b) mở brainstorm SP5 (D-122…D-127 đã cắt SP5a/SP5b). Cả hai cần người duyệt mở đầu vì ủy quyền D-149 chỉ áp dụng trong `aw-trail` (D-150).
 
 **Đã xong 2026-12-13 (điều kiện 3 của D-147):** gắn thẻ `v2.0.0.dev0` trên `9b91f2e`; run `release` `49067534851` xanh (ci trên thẻ xanh, 3.x). Release có `aw.pyz` và `aw.pyz.sha256`; sha256 tải về khớp file `.sha256` (`8c4505d5…3854b`), `python3 -I -S aw.pyz --version` in `2.0.0.dev0`. Ở repo thử rỗng (không có mã engine): `aw init` bằng bản Release tạo `aw/aw.py` và `aw/repo.md` (nhánh `aw/setup`, `Engine: 2.0.0.dev0 sha256:8c4505d5…3854b`); `python3 aw/aw.py --version` in `2.0.0.dev0`, exit 0. Chưa kiểm wrapper lấy `.pyz` từ mạng hay cache.
 
@@ -49,7 +49,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP3a | ↳ Dữ liệu                       | xong         | `docs/specs/SP3a-data.md` | không cần (D-075) |
 | SP3b | ↳ Vòng chạy                     | xong         | `docs/specs/SP3b-run.md` | không cần (D-082) |
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
-| SP4 | Runtime engine                   | đang làm (4a–4d4 code xong; lần thử repo thật theo luồng rút gọn D-148, đang chạy ở `aw-trail`, agent gõ `yes` theo ủy quyền D-149; thẻ `v2.0.0.dev0` đã gắn 2026-12-13) | —    | —    |
+| SP4 | Runtime engine                   | xong (2026-12-13, D-151: lần thử repo 1 `aw-trail` trọn vòng + 9 phát hiện ghi D-151; thẻ `v2.0.0.dev0` đã gắn; 4b1–4d4 có mục "Kết quả thử repo thật") | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
 | SP4b1 | ↳ `design`, `breakdown`        | code xong, đã rà, chờ thử repo thật (gộp với SP4b2) | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |

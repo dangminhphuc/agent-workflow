@@ -445,3 +445,6 @@ Nó bỏ `test_e2e.py` (cả bộ mất 1727 giây, quá sát giới hạn 1800)
 bật ở cả terminal của người lẫn của agent: Python của máy không có pytest.
 
 Ghi kết quả: việc đã chọn, mức rủi ro, số lần người phải gõ lệnh, chỗ engine làm sai hay khó hiểu.
+
+### Lần thử 2026-12-13 (repo 1 `aw-trail`, D-148; duyệt do agent gõ theo D-149/D-150)
+Việc `2026-12-13-hien-stderr-khi-test-hong` (bugfix, normal) qua `plan`→`require`→`design`→`breakdown` trọn vẹn bằng bản Release `v2.0.0.dev0`. Người trả lời Q-1, Q-2 (khớp giả định, không mở lại require). Máy bắt đúng: INV-004 (`Based on` chỉ nhận mã quyết định `DEC-`, không nhận `DES-`), INV-013 (dòng `none` trong `## Skipped stages` bị từ chối — phải là bảng rỗng), CAP-breakdown-01 (`Proof` phải khớp lệnh `implement` trong lời khai; khớp phần trước `*` được). Chi phí: sửa `requirements` sau khi duyệt làm chấm lại `require-stage`; trả lời câu hỏi cũng kích hoạt chấm lại; duyệt giữ theo phiên bản nội dung nên `design` chỉ cần lưu lại, không duyệt lại. Người gõ (qua PTY): approve DEC-1 + design, approve requirements ×2, answer ×2 — khoảng 8 lượt.

@@ -1663,3 +1663,20 @@ Người nhắc lại (2026-12-13): quyết định ủy quyền D-149 **chỉ �
 - Không áp dụng ở repo nào khác: repo engine `agent-workflow-v2` giữ nguyên quy tắc "lệnh '(chỉ người)' do người gõ"; mọi lần thử hay repo đích khác (gồm repo 2 của D-148 khi tới lượt) cần quyết định riêng của người mới được ủy quyền như vậy.
 - Việc ủy quyền không tạo quyền mặc định cho agent ở lần thử sau: hết việc hiện tại hoặc đổi repo thì dừng và hỏi người.
 - Thay thế: không. D-149 vẫn đúng, chỉ hẹp phạm vi lại theo mục trên.
+
+### D-151 — Lần thử repo thật `aw-trail` (repo 1) xong trọn vòng; phát hiện; SP4 coi là xong (2026-12-13)
+Việc `2026-12-13-hien-stderr-khi-test-hong` (bugfix, normal: `declaration check --run` hiện dòng stderr khi lệnh test hỏng, secret thay bằng digest) đi trọn vòng plan→require→design→breakdown→implement→verify→deploy→done trên `aw-trail` bằng bản Release `v2.0.0.dev0`, theo ủy quyền D-149/D-150 — kết quả là smoke-test trọn vòng lặp, không chứng minh trải nghiệm người ở vòng lặp. Merge fast-forward `81b496a..20773a3` đã lên `origin/trial-target`; `aw-records` trên origin; log ở `/home/dangminhphuc/github/aw-trail-logs/`.
+- **Điều kiện SP4 xong:** D-147 điều kiện 1, 3, 4 + D-148 điều kiện 2, 5 (repo 1 đã thử, log đủ; lỗi tìm được ghi dưới đây) — **SP4 coi là xong**. Các bài tập phụ của checklist cũ (sync/comment/import drill) không còn là điều kiện (D-148), để lại lần sau.
+- **Phát hiện (chưa sửa — lý do ghi kèm; sửa ở repo engine, không phải repo thử):**
+  1. Lượt máy chạy (test/e2e) dùng PATH của phiên gọi `aw next`: thiếu venv thì hỏng, kết quả hỏng dính vào lượt rà, chạy lại chỉ bằng người `reject`. Thông báo "không ghi báo cáo nào" che nguyên nhân — chính là bug mà việc này vừa sửa ở repo thử; cần đem sửa về engine (việc mới) và cân nhắc ghim/kiểm môi trường trước khi chạy máy.
+  2. CAP-implement-04 tính cấp file: nối test vào file có sẵn bị đòi khai từng test cũ (~200 dòng); `covers()` nhận tên file nhưng thông báo không gợi ý. Nên gợi ý khai theo file hoặc đếm theo test thật.
+  3. Con trỏ `Tests` (INV-006) phải là `test:<đường-dẫn-thật>::<tên>` trong khi id trong báo cáo JUnit là dotted — viết nhầm làm stuck 3 lần; thông báo nên in ví dụ đúng từ báo cáo cuối.
+  4. `open_round` ghi nháp `review/<n>.md` mới bằng khung, mất nháp soạn dỡ cùng số một cách im lặng (dính ở lượt 2 và 3 của lần thử).
+  5. Sau `reject`, danh sách "kept" rỗng; thông báo "không có trong danh sách được giữ" khó hiểu khi list rỗng.
+  6. Trình tự nhập của các lệnh người không được gợi ý sẵn: `aw answer` cần 3 lượt nhập, `aw accept` cần tên trước lời chấp nhận; thiếu dòng thì cả lượt nhập bị bỏ.
+  7. INV-013 từ chối sentinel `none` trong `## Skipped stages` (chuẩn là bảng rỗng) — dễ viết nhầm theo thói quen cũ.
+  8. Chi phí cascade khi artifact đầu vào đổi sau duyệt (chấm lại stage, mở lượt rà mới khi `change.md` đổi) là thiết kế đúng nhưng nên hiện rõ "cái gì vừa làm cho lượt này hết hiệu lực".
+  9. `aw repro` của bugfix chạy full suite ở điểm xuất phát (~40 phút) — đúng thiết kế, cần nói trước cho người biết thời gian.
+- **Điểm tốt:** mọi chặn hoạt động đúng (Outside plan, Modified tests, secret scan chặn phát hiện mới, cổng deploy chặn tới khi người xác nhận); approval giữ theo phiên bản nội dung nên dựng lại artifact không phải duyệt lại; merge fast-forward và `aw-records` lên origin chuẩn.
+- **Việc tiếp theo từ lần thử:** đem sửa stderr (nhánh `trial-target` của `aw-trail`) về repo engine bằng một việc mới đúng quy trình; các phát hiện 1–9 trên làm việc cải tiến nhỏ của engine hoặc ghi vào backlog SP5/SP6 tuỳ loại.
+- Thay thế: không.

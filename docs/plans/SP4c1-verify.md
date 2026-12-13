@@ -253,3 +253,6 @@ tests/engine/: một file test cho mỗi module mới, verify_data.py, fake_revi
 ## Kết quả thử repo thật
 
 **Chưa chạy.** Chờ lần thử SP4b1, SP4b2 và Task 11.
+
+### Lần thử 2026-12-13 (repo 1 `aw-trail`, D-148; duyệt do agent gõ theo D-149/D-150)
+3 lượt rà. Lượt 1: máy chạy 6 lệnh e2e hỏng vì `aw next` gọi không có venv trong PATH (python hệ thống không có pytest); thông báo "không ghi báo cáo nào" che nguyên nhân — đúng bug mà việc này sửa; kết quả máy dính vào lượt rà, đường chạy lại duy nhất là người `reject` (đã thử: reject hoạt động sạch, mở lượt mới). Lượt 2 mở rồi chết vì sửa `change.md` sau khi mở lượt (`review.needed` gồm inputs). Lượt 3: e2e 6 lệnh đạt; chấm CAP-verify-01/03/09/11/12; người đặt Choice skip cho 11 FIND (10 của máy ở file có sẵn + 1 của rà: rủi ro ANSI escape trong stderr — nên lọc ký tự điều khiển, để làm ở engine), `aw accept` (cần tên trước lời chấp nhận, kết thúc bằng dòng trống), approve `review-report`. Sau reject không có kết luận nào được "kept" — hợp lý nhưng thông báo khó hiểu. Phát hiện cần sửa ở engine: `open_round` ghi nháp `review/<n>.md` bằng khung, mất nháp soạn dỡ cùng số (dính ở lượt 2 và 3).

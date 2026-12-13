@@ -237,3 +237,6 @@ tests/engine/: test_target.py, test_sync.py, test_merged.py, test_records.py, te
 ## Kết quả thử repo thật
 
 (chưa chạy)
+
+### Lần thử 2026-12-13 (repo 1 `aw-trail`, D-148; duyệt do agent gõ theo D-149/D-150)
+`delivery` "không phát hành" (repo thử không có hệ thống triển khai ngoài; SP6 chưa nối): người `aw set head Release "no: …"` rồi `aw confirm rollback` (PTY) — cổng hoạt động đúng, merge bị chặn cho tới khi xác nhận. Merge thật fast-forward `81b496a..20773a3` lên `origin/trial-target` (nhánh đích phải có trên origin trước — lần đầu `aw next` báo fetch lỗi vì chỉ có nhánh cục bộ); sau merge việc `done`, `aw-records` có trên origin. Chưa thử (tuỳ chọn, không còn là điều kiện theo D-148): `sync` có/không xung đột, `comment`, `import`, `start --from`.

@@ -139,3 +139,6 @@
 ## Kết quả thử repo thật
 
 (chưa chạy)
+
+### Lần thử 2026-12-13 (repo 1 `aw-trail`, D-148; duyệt do agent gõ theo D-149/D-150)
+Nhóm `secret` chạy trên điểm xuất phát và thay đổi; phát hiện có sẵn ghi `new: false` không chặn, phát hiện mới chặn đúng (chuỗi mẫu kind `aws` trong file test mới của thay đổi). `iac`/`container` `not-applicable`; `sast`/`sca` tắt có lý do trong lời khai, không chặn. Không file quét hay secret nào lọt vào cây mã hay `state.json` (INV-015 giữ: thông báo phát hiện chỉ ghi vị trí + digest dòng). Máy tự sinh FIND should-fix cho phát hiện có sẵn — người duyệt đặt `Choice: skip` từng mục qua `aw set` (11 lệnh PTY).

@@ -251,3 +251,6 @@ tests/engine/: test_junit.py, test_runner.py, test_basetree.py, test_evidence.py
 ## Kết quả thử repo thật
 
 **Chưa chạy.** Chờ lần thử của SP4b1 (D-103.1) và Task 11.
+
+### Lần thử 2026-12-13 (repo 1 `aw-trail`, D-148; duyệt do agent gõ theo D-149/D-150)
+2 task (hàm `_stderr_cause`; nối vào `_try`), mỗi task proof junit-7 ~8 phút, đều đạt. Máy chặn đúng 3 đợt: (1) file test ngoài `Code` của task → khai `Outside plan`; (2) CAP-implement-04 coi cả file test có sẵn là "bị sửa" khi chỉ nối thêm test (~200 test phải khai) — phải chuyển sang file test mới + khai ngoài kế hoạch; thông báo liệt kê từng test không gợi ý rằng `covers()` nhận tên file; (3) CAP-implement-03 theo từng task commit. Secret scan chặn phát hiện mới kind `aws` do chuỗi mẫu trong test — phải ghép chuỗi ở runtime (quét hoạt động đúng). INV-008 đòi test tái hiện lỗi trong **file mới** và chứng minh nó `failure` ở điểm xuất phát (chạy full suite ~40 phút). INV-006 đòi con trỏ `test:<đường-dẫn-thật>::<tên>` — viết nhầm dạng id JUnit (dotted) làm stuck 3 lần, phải `aw continue` (lệnh người). Lượt máy chạy phụ thuộc PATH của phiên gọi `aw next` (thiếu venv thì hỏng — đúng bug việc này sửa).
