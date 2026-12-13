@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-**Làm ngay (2026-12-13):** CI thử trên `release-dry-run` ở commit `6709875` (sửa e2e: ghim `Engine` bằng sha256 của `.pyz` đang test). Job `ubuntu 3.x` xanh (39 phút); job `ubuntu 3.9` đã huỷ, không có kết quả (run `49057255921`). Run `release` `49057255946` xanh. Quyết định D-146: bỏ `3.9` khỏi `ci.yml`, chỉ giữ `3.x` (lý do và rủi ro trong D-146). Việc tiếp theo: đẩy commit D-146 lên `v2`, đợi `ci` trên `v2` xanh với matrix mới. Khi xanh: xoá nhánh `release-dry-run` trên origin và dòng `branches: ["release-dry-run"]` trong `.github/workflows/release.yml` (commit riêng). Nếu đỏ: đọc log, sửa, không gắn thẻ. Sau đó việc còn lại là **người** gắn thẻ `v2.0.0.dev0` (công khai, cần xác nhận) và kiểm Release có `aw.pyz` và `aw.pyz.sha256`, rồi `python3 aw/aw.py --version` ở repo không có mã engine.
+**Làm ngay (2026-12-13):** CI thử trên `release-dry-run` ở commit `6709875` (sửa e2e: ghim `Engine` bằng sha256 của `.pyz` đang test). Job `ubuntu 3.9` đã huỷ, không có kết quả (run `49057255921`). Quyết định D-146: bỏ `3.9` khỏi `ci.yml`, chỉ giữ `3.x` (lý do và rủi ro trong D-146). Run `ci` trên `v2` (`49064780854`, commit `219bea7`, chỉ 3.x) **xanh** sau 29 phút. Đã xoá nhánh `release-dry-run` trên origin và bỏ trigger của nó khỏi `release.yml` (commit `dc32e36`). Việc còn lại: **người** xác nhận gắn thẻ `v2.0.0.dev0` (công khai; chưa gắn); sau khi gắn, kiểm Release có `aw.pyz` và `aw.pyz.sha256`, rồi `python3 aw/aw.py --version` ở repo không có mã engine. Lời khai ở `aw-trial` phải làm lại từ bản Release (D-143).
 
 Nguyên nhân chậm của `3.9` chưa xác định (phiên bản Python hay máy runner); mọi test đều chậm khoảng 3 lần, không có test riêng nào gây chậm. Nếu sau này cần `3.9` trở lại, xem `nproc` và phiên bản Python trong log.
 
