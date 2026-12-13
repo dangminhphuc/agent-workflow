@@ -1657,3 +1657,9 @@ Người chọn (2026-12-13, trong phiên): ủy quyền cho một agent làm l�
 - **Log:** tiếp tục ghi vào `/home/dangminhphuc/github/aw-trail-logs/` (D-148), không commit vào engine.
 - **Rủi ro:** lách quy trình bằng PTY nay là cách chạy được người chấp nhận, nênINV-015 và các chặn "chỉ người" mất ý nghĩa kiểm chứng trong lần này; nếu engine có lỗ hổng cho agent vượt chặn, lần thử này sẽ không thấy. Chấp nhận theo lựa chọn của người.
 - **Thay thế:** không thay quyết định nào trọn vẹn; siết phạm vi dòng 4 của checklist chỉ trong lần thử này (D-148 vẫn đúng).
+
+### D-150 — Phạm vi D-149: chỉ trong repo thử `aw-trail` (2026-12-13)
+Người nhắc lại (2026-12-13): quyết định ủy quyền D-149 **chỉ áp dụng trong repo thử `aw-trail`** (`/home/dangminhphuc/github/aw-trail` và worktree của nó dưới `aw-trail.aw/`).
+- Không áp dụng ở repo nào khác: repo engine `agent-workflow-v2` giữ nguyên quy tắc "lệnh '(chỉ người)' do người gõ"; mọi lần thử hay repo đích khác (gồm repo 2 của D-148 khi tới lượt) cần quyết định riêng của người mới được ủy quyền như vậy.
+- Việc ủy quyền không tạo quyền mặc định cho agent ở lần thử sau: hết việc hiện tại hoặc đổi repo thì dừng và hỏi người.
+- Thay thế: không. D-149 vẫn đúng, chỉ hẹp phạm vi lại theo mục trên.
