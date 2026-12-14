@@ -1292,7 +1292,12 @@ def test_e2e_verify_5_scan_that_does_not_run(verifying: Callable[..., Verifying]
     world.at_verify(requirements=HIGH, design=HIGH_DESIGN, plan=UNDECIDED_RUN)
     (world.ctl / "dast.fail").write_text("x")
     world.say(tables={"Security catalogue": ["| %s | not-applicable | không có | none |" % n for n, _ in SECURITY_CATALOGUE]})
-    assert "dast:not-run" in " ".join(world.fixing())
+    # D-154: a machine run with no result is never kept; `aw next` answers `human` (`declaration`) and
+    # names the code in the text, so the person sees which command gave nothing.
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("verify", "human", ["declaration"]), step
+    found = world.ok("next")
+    assert "dast:not-run" in found.text, found
 
 
 UNDECIDED_RUN = replaced(PLAN, "- Based on: DEC-1\n", "")
