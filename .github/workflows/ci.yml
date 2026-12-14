@@ -1,6 +1,9 @@
 name: ci
 on:
   push:
+    # all branches, no tags (D-160): a tag push runs release.yml, which calls this workflow —
+    # without the filter the whole suite would run twice at the same time on the same commit
+    branches: ["**"]
   pull_request:
   # release.yml calls this workflow on a tag: a release needs the same green run as a branch
   workflow_call:

@@ -13,7 +13,7 @@ Test e2e `test_e2e_verify_5_scan_that_does_not_run` đã sửa theo đúng nghĩ
 
 Đã rà bằng reviewer mới (D-158): sửa C1, C2, I1, I3. Người đã quyết I2 và I4, sửa xong (D-159) trước Task 9.
 
-Riêng ngày 2026-12-14: giảm thời gian CI (D-160) — fixture flow dựng template một lần (`flow_template`, `verify_template`), e2e chạy `-n auto`; unit 24:44 → 12:38, e2e 29:59 → 11:21 (máy 6 nhân). Ba việc còn thấy nhưng để khi người muốn: bỏ nhân đôi spawn git (`git.py:148`), `Deploy.__init__` theo template, tag push chạy suite 2 lần song song (`ci.yml` + `release.yml` gọi lại `ci.yml`).
+Riêng ngày 2026-12-14: giảm thời gian CI (D-160) — fixture flow dựng template một lần (`flow_template`, `verify_template`, rồi `deploy_template` cho cả `at_operate`), e2e chạy `-n auto`; run CI `393b879` trên runner: tổng 22:29 (unit 12:29, e2e 9:29) so với ~50–55 phút trước đó; `ci.yml` lọc `push` theo nhánh để tag push không chạy suite 2 lần. Ba việc còn thấy đã xử lý: bỏ nhân đôi spawn git (D-162, cache listing hook), `Deploy.__init__` theo template, tag push chạy 2 lần. Còn lại (nếu người muốn): `Operate` chưa có template riêng (bộ test operate vẫn tự đi lại cổng deploy mỗi test).
 
 Backlog nhỏ: phát hiện 2–9 của D-151 (làm rải theo SP5/SP6 hay thành việc riêng khi người muốn).
 

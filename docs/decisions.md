@@ -1767,3 +1767,9 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Còn thấy nhưng để sau (khi người muốn): một lệnh git spawn 2 process (`git.py:148` hỏi `git config --get-regexp hook…` cho từng lệnh); `Deploy.__init__` vẫn đi lại verify→deploy cho từng test (~8 giây); push tag chạy `ci.yml` và `release.yml` (gọi lại `ci.yml` qua `workflow_call`) — toàn bộ suite chạy 2 lần song song cho cùng một commit.
 - Thay thế: D-145 (nêu trên).
 
+### D-162 — Cache danh sách hook theo dấu file config; bớt một nửa số spawn của mỗi lệnh git (2026-12-14)
+- Bối cảnh: profile một test cho thấy mỗi lệnh git của engine spawn 2 process: lệnh thật + `git config -z --name-only --get-regexp '^hook\..*\.(command|event)$'` (đổi tên hook thành các công tắc `-c hook.<tên>.enabled=false`) — ~2.970 listing cho một setup test. Trên cây bận, listing là một nửa tất cả các spawn của vòng lặp; người đo `aw …` mất 0,58 s ở repo e2e (SP5a), phần này chiếm đáng kể.
+- Quyết định: listing được cache theo từng đối tượng `Git`, hết hạn khi một file config mà listing đọc đổi — dấu là mtime_ns + size của config chung, `config.worktree`, `GIT_CONFIG_GLOBAL` hay `~/.gitconfig` và `$XDG_CONFIG_HOME/git/config` (`Git._hooks_off_now`, `git.py`). `git config` viết làm đổi dấu nên hook thêm sau vẫn được tắt: có test canh "hook định nghĩa sau lần gọi đầu vẫn nhận công tắc" và "các lần gọi sau không còn listing".
+- Khoảng hở mới, chấp nhận (ghi ở đầu mô-đun): hook thêm vào một file được `include` (hoặc `includeIf` có điều kiện) mà không đụng file nào được theo dõi thì chờ tới lần viết sau hay một đối tượng `Git` mới; `core.hooksPath` (mọi git) và công tắc bao trùm theo sự kiện (git ≥ 2.55) vẫn tắt nó ở những bản git đó.
+- Thay thế: không.
+
