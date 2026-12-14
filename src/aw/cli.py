@@ -105,6 +105,10 @@ def _parser() -> argparse.ArgumentParser:
     mode = syncing.add_mutually_exclusive_group()
     mode.add_argument("--continue", dest="continue_", action="store_true", help="hoàn tất sau khi giải xung đột")
     mode.add_argument("--abort", action="store_true", help="bỏ lần sync đang dở")
+    adapter = commands.add_parser("adapter", help="ghi lại file adapter của agent vào worktree của việc").add_subparsers(
+        dest="agent", metavar="claude", required=True
+    )
+    adapter.add_parser("claude", help="ghi lại `.claude/` và dấu vân (agent và người đều chạy được)")
     guarding = commands.add_parser("guard", help="hook của agent: quyết định một lệnh gọi tool (agent không gọi)")
     guarding.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     commands.add_parser("read-sensitive", help="đọc mã nhạy cảm bị đụng và ghi tên (chỉ người)")
@@ -132,13 +136,16 @@ def _check_declaration(console: Console, git: Git, run: bool) -> int:
 
 
 def _start(console: Console, git: Git, name: str, target: str, from_branch: Optional[str] = None, ops: Optional[str] = None) -> int:
-    tree = work.start(git, name, target, from_branch, ops)
+    notes: List[str] = []
+    tree = work.start(git, name, target, from_branch, ops, notes)
     base = work.current(Git(tree)).state().proposed_base
     console.write("đã tạo việc %s, nhánh `aw/%s`" % (name, name))
     console.write("worktree: %s" % tree)
     console.write("điểm xuất phát đề xuất: %s (nhánh đích `%s`)" % (base, target))
     for note in work.target_notes(git, target):
         console.write(note)
+    for said in notes:
+        console.write(said)
     console.write("làm tiếp trong worktree đó: `aw next`")
     return 0
 
@@ -325,6 +332,11 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "deplist":
         return _deplist(parsed.out)
     git = _repo()
+    if parsed.command == "adapter":
+        from .adapters import claude
+
+        console.write(claude.install(git, work.current(git).name, sys.executable, replace=True))
+        return 0
     if parsed.command == "init":
         for line in init.run(git):
             console.write("- " + line)

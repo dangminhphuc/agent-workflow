@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import unicodedata
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -184,10 +185,13 @@ def draft_item(base: str, target: str) -> str:
     return text.replace("- Target: %s\n" % TODO, "- Target: %s\n" % target, 1)
 
 
-def start(git: Git, name: str, target: str, from_branch: Optional[str] = None, ops: Optional[str] = None) -> Path:
+def start(
+    git: Git, name: str, target: str, from_branch: Optional[str] = None, ops: Optional[str] = None, notes: Optional[List[str]] = None
+) -> Path:
     """Create the work `name` for the branch `target`: its branch and worktree, `state.json`, a draft.
 
-    Returns the worktree. Whatever fails leaves neither branch nor worktree behind.
+    Returns the worktree; `notes`, when given, gets what to tell the person about the agent adapter.
+    Whatever fails leaves neither branch nor worktree behind.
     """
     _refuse_secret(name, "tên việc")
     _refuse_secret(target, "tên nhánh đích")
@@ -254,6 +258,12 @@ def start(git: Git, name: str, target: str, from_branch: Optional[str] = None, o
         drafted = write_draft(item, WORK_ITEM_FILE, text)
         if not drafted.ok:
             raise Refused("không tạo được việc:\n%s" % "\n".join(drafted.messages()))
+        # before the first commit, so that a refusal still finds the branch where `add_worktree` made it
+        from aw.adapters import claude  # here: the adapter reads `work`, so a top-level import would loop
+
+        said = claude.install(inside, name, sys.executable)
+        if notes is not None:
+            notes.append(said)
         saved = save_start(item, base, target)
         if not saved.ok:
             raise Refused("không tạo được việc:\n%s" % "\n".join(saved.messages()))

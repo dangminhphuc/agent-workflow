@@ -6,13 +6,18 @@ or decide becomes a denial, because a hook that crashes lets the tool run.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import shlex
 from pathlib import Path
-from typing import Any, Dict, Mapping
+from typing import Any, Dict, List, Mapping, Optional
 
 from aw import guard
+from aw.console import Refused
+from aw.git import Git
 from aw.pointers import shown
+from aw.state import write_atomic
 
 _READ = ("Read", "Grep", "Glob", "LS")
 _WRITE = ("Edit", "Write", "MultiEdit", "NotebookEdit")
@@ -86,3 +91,123 @@ def handle(stdin_text: str) -> str:
         return _decide(json.loads(stdin_text))
     except Exception as e:  # noqa: BLE001 — the whole point: nothing gets out as a traceback
         return _broken("%s: %s" % (type(e).__name__, e))
+
+
+# --- the files `aw start` writes into the worktree (spec §5.2) --------------------------------------
+
+SETTINGS = ".claude/settings.local.json"
+NEXT_COMMAND = ".claude/commands/aw-next.md"
+APPROVALS_COMMAND = ".claude/commands/aw-approvals.md"
+START_PATH = ".claude/commands/aw-start.md"
+WRAPPER = "aw/aw.py"
+FINGERPRINT_DIR = ".aw/adapter"
+
+_NEXT = """---
+description: Làm bước kế của việc này theo gói của engine
+---
+
+Làm việc trong worktree này bằng vòng lặp sau. Hướng dẫn từng stage nằm trong gói của engine, không ở đây.
+
+1. Chạy `aw next`, đọc loại bước và gói.
+2. `work` hay `fix`: làm theo gói, lưu bằng `aw save <file>`, rồi quay lại bước 1.
+3. `human`: dừng. Chạy `aw show` và in nguyên văn các lệnh người cần gõ cùng các dòng sẽ được hỏi. Không tự gõ lệnh đó.
+4. `session`: dừng. Bảo người mở phiên mới cho bước chấm.
+5. `stuck`: dừng và in lý do. `done`: báo là đã xong.
+
+Luật chung:
+- Đọc file bằng tool đọc của harness; chạy lệnh của dự án bằng `aw run -- <lệnh>`; không `cd`.
+- Không sửa `.claude/`, `aw/`, `docs/aw/`.
+- Một lời từ chối của hook là chỉ dẫn: làm theo, đừng tìm đường khác.
+- Không tự đặt trần số vòng; trần là `Failure limit` của lời khai.
+"""
+
+_APPROVALS = """---
+description: Liệt kê các việc đang chờ người duyệt và các dòng sẽ được hỏi (chỉ đọc)
+---
+
+Lệnh này chỉ đọc; không gõ lệnh “chỉ người” thay người.
+
+1. Chạy `aw status`.
+2. Với mỗi việc đang chờ người, chạy `aw show` ở worktree của việc đó.
+3. In cho người từng lệnh cần gõ, kèm các dòng sẽ được hỏi, theo thứ tự (dòng `hỏi:` do `aw show` in).
+"""
+
+START_COMMAND = """---
+description: Tạo việc mới bằng aw start rồi dặn mở phiên agent ở worktree của nó
+argument-hint: <YYYY-MM-DD-tên-ngắn> --target <nhánh>
+---
+
+Chạy `python3 aw/aw.py start $ARGUMENTS` ở thư mục này.
+
+Khi nó xong, in đúng một câu: “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” (thay `<worktree>` bằng đường dẫn
+nó in). Rồi dừng: hook của worktree chỉ nạp lúc một phiên bắt đầu, nên không làm tiếp việc ở phiên này.
+"""
+
+
+def _hook_command(python: str) -> str:
+    quoted = '"%s"' % python if not any(c in python for c in '"$`') else shlex.quote(python)
+    return '%s "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude' % quoted
+
+
+def files(python: str) -> Dict[str, str]:
+    """Relative path -> content of what `aw start` writes (python: the interpreter that runs `aw start`)."""
+    settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": _hook_command(python)}]}]}}
+    return {
+        SETTINGS: json.dumps(settings, indent=2, ensure_ascii=False) + "\n",
+        NEXT_COMMAND: _NEXT,
+        APPROVALS_COMMAND: _APPROVALS,
+    }
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _record(git: Git, name: str) -> Path:
+    return git.root.joinpath(*FINGERPRINT_DIR.split("/"), name + ".json")
+
+
+def install(git: Git, name: str, python: str, replace: bool = False) -> str:
+    """Write the files and their fingerprint into the worktree `git`; what to tell the person.
+
+    Nothing is written when the worktree has no `aw/aw.py`. A file that is already there is refused,
+    unless `replace` and the file is one this adapter left (not tracked)."""
+    if not git.root.joinpath(*WRAPPER.split("/")).is_file():
+        return "không sinh `.claude/` vì worktree không có `%s` (nhánh đích chưa nhận `aw/setup`); chạy `aw adapter claude` sau khi có" % WRAPPER
+    wanted = files(python)
+    for rel in wanted:
+        path = git.root.joinpath(*rel.split("/"))
+        if os.path.lexists(path) and not (replace and not git.ls("HEAD", rel)):
+            raise Refused("`%s` đã có (nhánh đích đã commit nó?); `aw start` không ghi đè" % rel)
+    for rel, text in wanted.items():
+        path = git.root.joinpath(*rel.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(path, text)
+        git.exclude(rel)
+    record = _record(git, name)
+    record.parent.mkdir(parents=True, exist_ok=True)
+    write_atomic(record, json.dumps({"format": 1, "python": python, "files": {rel: _sha(t) for rel, t in wanted.items()}}, indent=2, sort_keys=True) + "\n")
+    return "mở phiên agent mới ở %s rồi gõ `/aw-next` (hook chỉ nạp lúc phiên bắt đầu)" % git.root
+
+
+def fingerprint_problems(git: Git, name: str) -> Optional[List[str]]:
+    """None: no fingerprint (the work does not use the adapter); else the files missing or changed."""
+    record = _record(git, name)
+    try:
+        data = json.loads(record.read_text(encoding="utf-8"))
+        recorded = data["files"]
+        if not isinstance(recorded, dict):
+            raise ValueError
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return [FINGERPRINT_DIR + "/" + name + ".json"]
+    bad: List[str] = []
+    for rel, digest in sorted(recorded.items()):
+        try:
+            same = hashlib.sha256(git.root.joinpath(*str(rel).split("/")).read_bytes()).hexdigest() == digest
+        except OSError:
+            same = False
+        if not same:
+            bad.append(str(rel))
+    return bad

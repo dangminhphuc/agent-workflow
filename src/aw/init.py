@@ -188,6 +188,27 @@ def _commit_wrapper(git: Git) -> str:
     return "đã commit %s (nhánh `%s`)" % (WRAPPER_PATH, BRANCH)
 
 
+def _install_start_command(git: Git) -> str:
+    """Write `.claude/commands/aw-start.md` on the setup branch unless there, and commit it (spec SP5a §5.2)."""
+    from aw.adapters import claude
+
+    path = inside(git, claude.START_PATH)
+    if path.exists():
+        return "%s đã có, giữ nguyên" % claude.START_PATH
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(path, claude.START_COMMAND)
+    except OSError as e:
+        raise Refused("không ghi được %s: %s" % (claude.START_PATH, e)) from e
+    if git.head("HEAD") is None:
+        return "đã tạo %s; chưa commit (repo chưa có commit nào): commit tay cùng `%s`" % (claude.START_PATH, PATH)
+    try:
+        git.commit([claude.START_PATH], "feat: /aw-start cho Claude Code")
+    except GitError as e:
+        return "đã tạo %s nhưng chưa commit (%s): commit tay trước khi đẩy nhánh" % (claude.START_PATH, e)
+    return "đã commit %s (nhánh `%s`): `/aw-start` cho Claude Code" % (claude.START_PATH, BRANCH)
+
+
 def run(git: Git) -> List[str]:
     """Set the repo up; what the person has left to do."""
     _switch_branch(git)
@@ -208,9 +229,11 @@ def run(git: Git) -> List[str]:
     wrapper = _install_wrapper(git)
     if _wrapper_uncommitted_and_ours(git):
         wrapper = _commit_wrapper(git)
+    start_command = _install_start_command(git)
     return [
         "%s (nhánh `%s`)" % (done, BRANCH),
         wrapper,
+        start_command,
         "chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)",
         "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
         *hints(git.root),

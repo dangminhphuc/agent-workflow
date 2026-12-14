@@ -1,0 +1,119 @@
+"""Spec SP5a §5.2, §5.5, §5.6: the files `aw start` writes, `aw adapter claude`, the fingerprint."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from aw import cli, init, work
+from aw.adapters import claude
+from aw.console import Refused
+from aw.git import Git
+
+NAME = "2026-12-14-thu"
+
+
+def with_wrapper(repo: Git) -> Git:
+    path = repo.root / "aw" / "aw.py"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("# wrapper\n", encoding="utf-8")
+    repo.commit(["aw/aw.py"], "wrapper")
+    return repo
+
+
+def started(repo: Git) -> Git:
+    return Git(work.start(with_wrapper(repo), NAME, "main"))
+
+
+def test_start_writes_the_files(declared_repo: Git) -> None:
+    tree = started(declared_repo)
+    for rel in (claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND):
+        assert (tree.root / rel).is_file(), rel
+    assert tree.run("status", "--porcelain").strip() == ""  # excluded, so the tree stays clean
+    record = json.loads((tree.root / ".aw" / "adapter" / (NAME + ".json")).read_text(encoding="utf-8"))
+    assert record["format"] == 1 and record["python"] == sys.executable
+    assert sorted(record["files"]) == sorted([claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND])
+
+
+def test_settings_is_one_hook_on_every_tool(declared_repo: Git) -> None:
+    tree = started(declared_repo)
+    data = json.loads((tree.root / claude.SETTINGS).read_text(encoding="utf-8"))
+    [entry] = data["hooks"]["PreToolUse"]
+    assert entry["matcher"] == "*"
+    [hook] = entry["hooks"]
+    assert hook["type"] == "command"
+    assert hook["command"] == '"%s" "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude' % sys.executable
+
+
+def test_start_notes_say_to_open_a_new_session(declared_repo: Git) -> None:
+    notes: list = []  # type: ignore[type-arg]
+    tree = work.start(with_wrapper(declared_repo), NAME, "main", notes=notes)
+    assert "/aw-next" in notes[0] and str(tree) in notes[0]
+
+
+def test_no_wrapper_no_claude_dir(declared_repo: Git) -> None:
+    notes: list = []  # type: ignore[type-arg]
+    tree = work.start(declared_repo, NAME, "main", notes=notes)
+    assert not (tree / ".claude").exists()
+    assert "aw/aw.py" in notes[0]
+
+
+def test_a_committed_command_file_refuses_and_leaves_nothing(declared_repo: Git) -> None:
+    with_wrapper(declared_repo)
+    path = declared_repo.root / claude.NEXT_COMMAND
+    path.parent.mkdir(parents=True)
+    path.write_text("của team\n", encoding="utf-8")
+    declared_repo.commit([claude.NEXT_COMMAND], "team có /aw-next")
+    with pytest.raises(Refused, match="aw-next.md"):
+        work.start(declared_repo, NAME, "main")
+    assert declared_repo.branches("aw/*") == []
+    assert not (declared_repo.root.parent / (declared_repo.root.name + ".aw") / NAME).exists()
+
+
+def test_adapter_command_restores_files(declared_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    tree = started(declared_repo)
+    (tree.root / claude.SETTINGS).unlink()
+    (tree.root / claude.NEXT_COMMAND).write_text("sửa tay\n", encoding="utf-8")
+    monkeypatch.chdir(tree.root)
+    assert cli.main(["adapter", "claude"]) == 0
+    assert (tree.root / claude.SETTINGS).is_file()
+    assert "sửa tay" not in (tree.root / claude.NEXT_COMMAND).read_text(encoding="utf-8")
+    assert claude.fingerprint_problems(tree, NAME) == []
+    assert "/aw-next" in capsys.readouterr().out
+
+
+def test_fingerprint_problems(declared_repo: Git) -> None:
+    tree = started(declared_repo)
+    assert claude.fingerprint_problems(tree, NAME) == []
+    path = tree.root / claude.APPROVALS_COMMAND
+    path.write_bytes(path.read_bytes() + b" ")
+    assert claude.fingerprint_problems(tree, NAME) == [claude.APPROVALS_COMMAND]
+    (tree.root / claude.SETTINGS).unlink()
+    assert sorted(claude.fingerprint_problems(tree, NAME) or []) == sorted([claude.SETTINGS, claude.APPROVALS_COMMAND])
+
+
+def test_no_fingerprint_is_none(declared_repo: Git) -> None:
+    tree = Git(work.start(declared_repo, NAME, "main"))
+    assert claude.fingerprint_problems(tree, NAME) is None
+
+
+# --- aw init ----------------------------------------------------------------------------------------
+
+
+def test_init_writes_and_commits_aw_start(repo: Git) -> None:
+    init.run(repo)
+    assert (repo.root / claude.START_PATH).read_text(encoding="utf-8") == claude.START_COMMAND
+    assert repo.ls("HEAD", claude.START_PATH) == [claude.START_PATH]
+    assert "aw/aw.py" in repo.ls("HEAD", "aw/aw.py")
+
+
+def test_init_keeps_an_existing_aw_start(repo: Git) -> None:
+    path = repo.root / claude.START_PATH
+    path.parent.mkdir(parents=True)
+    path.write_text("của team\n", encoding="utf-8")
+    lines = init.run(repo)
+    assert path.read_text(encoding="utf-8") == "của team\n"
+    assert any("đã có, giữ nguyên" in line and "aw-start" in line for line in lines)
