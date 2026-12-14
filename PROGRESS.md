@@ -27,11 +27,11 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP3c | ↳ Repo đích                     | xong         | `docs/specs/SP3c-repo.md` | không cần (D-085) |
 | SP4 | Runtime engine                   | xong (2026-12-13, D-151: lần thử repo 1 `aw-trail` trọn vòng + 9 phát hiện ghi D-151; thẻ `v2.0.0.dev0` đã gắn; 4b1–4d4 có mục "Kết quả thử repo thật") | —    | —    |
 | SP4a | ↳ Nền, `plan`, `require`        | xong         | `docs/specs/SP4a-core.md` | `docs/plans/SP4a-core.md` |
-| SP4b1 | ↳ `design`, `breakdown`        | code xong, đã rà, chờ thử repo thật (gộp với SP4b2) | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
-| SP4b2 | ↳ `implement`                  | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
-| SP4c1 | ↳ `verify`, đo hiệu năng | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
-| SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | code xong, đã rà; chờ người thử repo thật (CI Windows bỏ qua: D-139) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
-| SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | 4d1, 4d2, 4d3 code xong, chờ người thử repo thật (D-121, D-134, D-138); 4d4 code xong (spec D-141, duyệt D-142; rà và sửa D-143: thẻ chờ CI, `aw init` commit `aw/aw.py`), CI trên `v2` xanh với 3.x (run `49064780854`); nhánh `release-dry-run` đã xoá (`dc32e36`); thẻ `v2.0.0.dev0` đã gắn 2026-12-13 (Release `49067534851`); còn người thử repo thật | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
+| SP4b1 | ↳ `design`, `breakdown`        | xong (D-151) | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
+| SP4b2 | ↳ `implement`                  | xong (D-151) | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
+| SP4c1 | ↳ `verify`, đo hiệu năng | xong (D-151) | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
+| SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | xong (D-151; bài tập `sync`/`comment`/`import` trên repo thật để lần sau, D-148) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
+| SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | xong (D-151; 4d1–4d4, thẻ `v2.0.0.dev0`) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
 | SP5 | Adapter                          | brainstorm xong (D-122…D-127, D-153); venv/`PATH` đã sửa (D-154); 4 POC xong; spec SP5a đã duyệt (D-155); plan đã duyệt (D-156), chưa làm | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
