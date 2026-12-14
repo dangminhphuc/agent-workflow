@@ -11,7 +11,7 @@ from typing import Dict, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, pydeps, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, prompts, pydeps, sync, taskcmd, work
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -201,7 +201,7 @@ def _show(console: Console, git: Git) -> int:
     except loop.NotImplementedStage as e:
         stage, kind = e.stage, "-"
     ctx = commands.build(item)
-    console.write("step: %s\n%s" % (kind, packages.human(ctx, stage)))
+    console.write("step: %s\n%s" % (kind, prompts.annotate(packages.human(ctx, stage))))
     return 0
 
 

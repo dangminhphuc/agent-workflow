@@ -85,6 +85,7 @@ class FakeConsole:
     def __init__(self, answers: List[str], interactive: bool = True) -> None:
         self.answers = list(answers)
         self.output: List[str] = []
+        self.prompts: List[str] = []  # what `ask` / `read_all` were asked, in order
         self._interactive = interactive
 
     def interactive(self) -> bool:
@@ -95,11 +96,13 @@ class FakeConsole:
 
     def ask(self, prompt: str) -> str:
         self.output.append(prompt)
+        self.prompts.append(prompt)
         assert self.answers, "FakeConsole hết câu trả lời: %r" % prompt
         return self.answers.pop(0)
 
     def read_all(self, prompt: str) -> str:
         self.output.append(prompt)
+        self.prompts.append(prompt)
         text = "\n".join(self.answers)
         self.answers.clear()
         return text

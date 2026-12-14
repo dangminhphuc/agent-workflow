@@ -1,0 +1,51 @@
+"""Spec SP5a §5.5: what the person is asked, in order, by each command that is theirs alone.
+
+`aw show` prints these under each `lệnh:` line so the person knows what will be typed before running it.
+The texts follow the `console.ask` / `console.read_all` calls of the commands; a test keeps them honest.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Dict, Tuple
+
+from aw.approvals import PROMPT
+
+YES = PROMPT
+
+LINES = "> "  # a line asked again and again until a blank (or end) line
+
+PROMPTS: Dict[str, Tuple[str, ...]] = {
+    "approve": (YES,),
+    "declaration approve": (YES,),
+    "confirm": (YES,),
+    "reject": (YES,),
+    "set": (YES,),
+    "answer": ("Câu trả lời của bạn (một dòng): ", "Khác giả định? (yes/no): ", YES),
+    "choose": ("Phương án bạn chọn (<chữ>): ", "lý do> ", YES),
+    "continue": ("Gõ yes để đặt lại bộ đếm lỗi và cho agent thử tiếp: ",),
+    "accept": ("Tên người yêu cầu thay đổi: ", LINES, YES),
+    "comment": ("Dán một góp ý, rồi Ctrl-D (Windows: Ctrl-Z, Enter):", YES),
+    "import": (YES,),
+    "source add": (LINES, YES),
+    "task record": (LINES, YES),
+    "read-sensitive": ("Tên người đã đọc mã trên: ", YES),
+    "reopen": ("Bạn là người duyệt và muốn mở lại `<stage>`? Gõ yes (khác: ghi là agent xin): ",),
+}
+
+_COMMAND = re.compile(r"`aw ((?:source add|task record|declaration approve|[a-z-]+))\b[^`]*`")
+
+
+def annotate(text: str) -> str:
+    """Add, after each line that names a person's command, one line listing what that command asks."""
+    out = []
+    for line in text.split("\n"):
+        out.append(line)
+        seen = []
+        for found in _COMMAND.finditer(line):
+            name = found.group(1)
+            if name in PROMPTS and name not in seen:
+                seen.append(name)
+                asks = "; ".join("%d. %s" % (n, p.strip().rstrip(":") or p) for n, p in enumerate(PROMPTS[name], 1))
+                out.append("  hỏi (`aw %s`): %s" % (name, asks))
+    return "\n".join(out)
