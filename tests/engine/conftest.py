@@ -84,13 +84,17 @@ def repo(repo_template: Path, tmp_path: Path) -> Git:
 def copy_work_from(template: Path, dest: Path) -> Git:
     """A private copy of a template tree that holds `repo/` and the worktree of its started work
     (`repo.aw/<name>`). A worktree links two files by absolute path (the `gitdir` files); both are
-    rewritten to the new root. (`copy_repo_from` is for a repo with no linked worktree.)"""
+    rewritten to the new root, as is the `origin` url of the common config when the tree also holds
+    the bare repo. (`copy_repo_from` is for a repo with no linked worktree.)"""
     shutil.copytree(template, dest, symlinks=True, dirs_exist_ok=True)
     old, new = os.fsencode(str(template)), os.fsencode(str(dest))
     for link in (dest / "repo" / ".git" / "worktrees").glob("*/gitdir"):
         link.write_bytes(link.read_bytes().replace(old, new))
     for pointer in dest.glob("repo.aw/*/.git"):
         pointer.write_bytes(pointer.read_bytes().replace(old, new))
+    config = dest / "repo" / ".git" / "config"
+    if config.is_file():  # `[remote "origin"] url`, when the template carries one
+        config.write_bytes(config.read_bytes().replace(old, new))
     return Git(dest / "repo")
 
 
@@ -223,6 +227,21 @@ def flow_template(judged_template: Path, tmp_path_factory: pytest.TempPathFactor
     root = tmp_path_factory.mktemp("flow-template")
     with no_git_config(home), pytest.MonkeyPatch.context() as monkeypatch, redirect_stdout(io.StringIO()):
         built_flow(judged_template, root, monkeypatch, Quiet(), PLAN)
+    return root
+
+
+@pytest.fixture(scope="session")
+def deploy_template(verify_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """What `at_deploy` (test_loop_deploy.py) and `at_operate` (test_loop_operate.py) copy: a work at
+    the gate of `deploy` — the review report accepted, `origin` the bare repo beside `repo/`. Building
+    replays the way through once per test session; no test works in it."""
+    from .deploy_data import Deploy
+    from .verify_flow import adopt_verify
+
+    home = tmp_path_factory.mktemp("deploy-home")
+    root = tmp_path_factory.mktemp("deploy-template")
+    with no_git_config(home), pytest.MonkeyPatch.context() as monkeypatch, redirect_stdout(io.StringIO()):
+        Deploy(adopt_verify(verify_template, root, monkeypatch, Quiet()), root)
     return root
 
 

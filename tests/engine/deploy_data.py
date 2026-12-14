@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, Tuple
 
 from aw import commands, loop
+from aw.git import Git
 
 from .checks_data import NAME
 from .test_git import commit_files, with_origin
@@ -24,6 +25,18 @@ class Deploy:
         v.next()
         accept(v)
         approve_report(v)
+
+    @classmethod
+    def adopt(cls, v: VerifyFlow, origin: Git) -> "Deploy":
+        """A Deploy of a copy of `deploy_template` (tests/engine/conftest.py): no replay, the state is
+        the template's; only the directories moved (`adopt_verify` rewrote the gitdir links, and the
+        `origin` url of the common config was rewritten to the copied bare repo)."""
+        self = cls.__new__(cls)
+        self.v = v
+        self.flow = v.flow
+        self.repo = v.flow.repo
+        self.origin = origin
+        return self
 
     def step(self) -> loop.Step:
         return loop.next_step(commands.factory(self.flow.work))

@@ -12,13 +12,13 @@ from aw import judge, operate, records
 from aw.declaration import Command, Declaration
 from aw.formats import OPERATIONAL_FEEDBACK
 from aw.formats.read import parse
+from aw.git import Git
 
 from .checks_data import NAME
 from .deploy_data import Deploy
 from .implement_data import CMD_PY
 from .operate_data import OK_SIGNAL, RELEASED, SCRIPT, clock, report
-from .test_target import at_verify  # noqa: F401  (the fixture)
-from .verify_flow import VerifyFlow
+from .verify_flow import VerifyFlow, adopt_verify
 
 EMPTY = "# Operational feedback\n\n- Window: none\n"
 
@@ -76,8 +76,17 @@ class Operate:
 
 
 @pytest.fixture
-def at_operate(at_verify: VerifyFlow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Operate:  # noqa: F811
-    return Operate(Deploy(at_verify, tmp_path), tmp_path, monkeypatch)
+def at_operate(
+    deploy_template: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> Operate:
+    return Operate(
+        Deploy.adopt(adopt_verify(deploy_template, tmp_path, monkeypatch, capsys), Git(tmp_path / "origin.git")),
+        tmp_path,
+        monkeypatch,
+    )
 
 
 def test_release_no_is_done_at_once(at_operate: Operate) -> None:

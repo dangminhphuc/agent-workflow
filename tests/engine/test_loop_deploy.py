@@ -13,14 +13,14 @@ from aw.git import Git
 
 from .deploy_data import Deploy
 from .checks_data import NAME
-from .verify_flow import VerifyFlow
-
-from .test_target import at_verify  # noqa: F401  (the fixture)
+from .verify_flow import VerifyFlow, adopt_verify
 
 
 @pytest.fixture
-def at_deploy(at_verify: VerifyFlow, tmp_path: Path) -> Deploy:  # noqa: F811
-    return Deploy(at_verify, tmp_path)
+def at_deploy(
+    deploy_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> Deploy:
+    return Deploy.adopt(adopt_verify(deploy_template, tmp_path, monkeypatch, capsys), Git(tmp_path / "origin.git"))
 
 
 def test_delivery_frame_written(at_deploy: Deploy) -> None:
