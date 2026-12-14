@@ -1751,7 +1751,8 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Còn để sau: các minor của D-158; quyết I2/I4 khác (đòi work item được duyệt; để nguyên) không chọn.
 - Thay thế: không.
 
-### D-160 — Ủy quyền trọn vòng lần thử repo 2 cho agent; lần thử này không đóng SP5a (2026-12-14)
+### D-161 — Ủy quyền trọn vòng lần thử repo 2 cho agent; lần thử này không đóng SP5a (2026-12-14)
+- Ghi chú số: mục này ghi nhầm là "D-160" khi thêm (trùng với D-160 CI đang có trước); sửa số thành **D-161** (2026-12-14). Commit `34d0045` trong lời nhắn vẫn gọi "D-160" — quyết định nào là quyết định này.
 - Người chọn trong phiên (câu hỏi trực tiếp của agent, 2026-12-14): agent chạy trọn vòng việc `2026-12-14-giu-nhap-ra` ở `aw-trail2`, kể cả gõ các lệnh "chỉ người" qua PTY — như D-149, lần này ở repo 2. Phạm vi: chỉ `aw-trail2` và worktree của nó; hết việc thì hết ủy quyền (tinh thần D-150).
 - **Ý nghĩa kết quả:** lần thử này là smoke-test thứ hai (vòng lặp đầy đủ; bằng chứng adapter còn giới hạn ở giai đoạn trước ủy quyền) — **không đóng SP5a**: tiêu chí D-153 mục 5 và spec §8 ("người gõ mọi lệnh 'chỉ người'") chưa đạt. SP5a còn mở; cần một lần thử người-gõ-thật về sau.
 - Bằng chứng adapter ghi được **trước** ủy quyền (phiên tương tác thật của người ở worktree, 2026-12-14): hook chặn đúng lệnh nối `;` và `ls` (luật C), agent làm theo lời từ chối; I4 có hiệu lực (Claude Code tự hỏi quyền trong phiên); phát hiện 1: `/aw-next` chỉ dẫn `aw` trần mà máy người có `~/.local/bin/aw` là wrapper **v1** `2026.10.14` → agent gọi nhầm, dừng hỏi người (không tự chạy `aw init` của v1). Việc kế ở engine: nội dung `/aw-next` phải chỉ dẫn `python3 aw/aw.py next` thay vì `aw` trần.
