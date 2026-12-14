@@ -182,15 +182,16 @@ mới, không sửa file nào team đã có; nếu file đã có thì `aw init` 
 
 File lệnh mỏng (D-125 mục 3): chỉ vòng lặp và luật chung; hướng dẫn theo stage vẫn nằm trong gói của engine.
 
-1. Chạy `aw next`, đọc loại bước và gói.
-2. `work` hay `fix`: làm theo gói, lưu bằng `aw save`, rồi quay lại bước 1.
-3. `human`: dừng. Chạy `aw show` và in nguyên văn các lệnh người cần gõ cùng các dòng sẽ được hỏi (§5.5). Không tự gõ.
+1. Chạy `python3 aw/aw.py next`, đọc loại bước và gói.
+2. `work` hay `fix`: làm theo gói, lưu bằng `python3 aw/aw.py save`, rồi quay lại bước 1.
+3. `human`: dừng. Chạy `python3 aw/aw.py show` và in nguyên văn các lệnh người cần gõ cùng các dòng sẽ được hỏi (§5.5). Không tự gõ.
 4. `session`: dừng. Bảo người mở phiên mới cho bước chấm (SP5b sẽ thay bằng subagent).
 5. `stuck`: dừng, in lý do. `done`: báo xong.
 
-Luật chung: đọc file bằng tool đọc của harness, chạy lệnh dự án bằng `aw run -- <lệnh>`, không `cd`, không sửa
-`.claude/`, `aw/`, `docs/aw/`. Một lời từ chối của hook là chỉ dẫn: làm theo, không tìm đường khác. Không đặt trần
-vòng nào ngoài `Failure limit` của lời khai.
+Luật chung: lệnh engine luôn là `python3 aw/aw.py <lệnh>`, không `aw` trần (`PATH` có thể trỏ tới bản engine khác —
+D-161 phát hiện 1); đọc file bằng tool đọc của harness, chạy lệnh dự án bằng `python3 aw/aw.py run -- <lệnh>`, không
+`cd`, không sửa `.claude/`, `aw/`, `docs/aw/`. Một lời từ chối của hook là chỉ dẫn: làm theo, không tìm đường khác.
+Không đặt trần vòng nào ngoài `Failure limit` của lời khai.
 
 ### 5.4 Lời khai: mục `## Agent tools` (sửa SP3c §5.2)
 
@@ -214,8 +215,8 @@ Mục mới, không bắt buộc. Thiếu mục thì coi như bảng rỗng, nê
 ### 5.5 `/aw-approvals` và trình tự nhập
 
 `/aw-approvals` chỉ đọc (D-124 mục 2):
-1. chạy `aw status`;
-2. với mỗi việc đang chờ người, chạy `aw show`;
+1. chạy `python3 aw/aw.py status`;
+2. với mỗi việc đang chờ người, chạy `python3 aw/aw.py show`;
 3. in lệnh cần gõ và **các dòng sẽ được hỏi, theo thứ tự** (D-153 mục 3).
 
 Phần engine của mục 3: mỗi lệnh “chỉ người” khai danh sách lời hỏi của nó ở một chỗ (cạnh `console.ask`). `aw show`
@@ -240,6 +241,7 @@ engine.
 | SP3b §5.9 | câu “hook … ghi cả lệnh không qua `aw`” không cần nữa: với luật C, lệnh không qua `aw` chỉ có thể là `git` đọc, mà đọc thì không tính. Sửa câu đó, ghi nguồn D-122 |
 | SP3c §5.2 | thêm mục `## Agent tools` (§5.4) |
 | D-125 mục 1 | `/aw-start` không gọi tiếp `/aw-next` trong cùng phiên (§5.2; quyết định 1 ở §7) |
+| D-161 phát hiện 1 | `/aw-next`, `/aw-approvals` chỉ dẫn `python3 aw/aw.py <lệnh>`, không `aw` trần (§5.3, §5.5) |
 | D-123 điểm 1 | không có hook ở checkout chính trong SP5a (quyết định 2 ở §7) |
 | `aw/formats/declaration.py`, `aw init`, `aw start`, `aw show` | như §5.2, §5.4, §5.5 |
 

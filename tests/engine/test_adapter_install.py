@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -45,6 +46,20 @@ def test_settings_is_one_hook_on_every_tool(declared_repo: Git) -> None:
     [hook] = entry["hooks"]
     assert hook["type"] == "command"
     assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2'  # no pinned interpreter (D-157)
+
+
+def test_commands_name_the_worktree_wrapper_not_bare_aw(declared_repo: Git) -> None:
+    """D-161 finding 1: a bare `aw` resolves on PATH — the person's machine had the v1 wrapper there —
+    so what the agent is told to run is always `python3 aw/aw.py <lệnh>`, the worktree's own copy."""
+    wanted = claude.files()
+    for path, subs in (
+        (claude.NEXT_COMMAND, ("next", "save", "show", "run")),
+        (claude.APPROVALS_COMMAND, ("status", "show")),
+    ):
+        text = wanted[path]
+        for sub in subs:
+            assert "python3 aw/aw.py %s" % sub in text, (path, sub)
+            assert re.search(r"(?<![/\w.])aw %s" % sub, text) is None, (path, sub)
 
 
 def test_start_notes_say_to_open_a_new_session(declared_repo: Git) -> None:

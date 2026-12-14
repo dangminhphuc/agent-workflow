@@ -114,14 +114,15 @@ description: Làm bước kế của việc này theo gói của engine
 
 Làm việc trong worktree này bằng vòng lặp sau. Hướng dẫn từng stage nằm trong gói của engine, không ở đây.
 
-1. Chạy `aw next`, đọc loại bước và gói.
-2. `work` hay `fix`: làm theo gói, lưu bằng `aw save <file>`, rồi quay lại bước 1.
-3. `human`: dừng. Chạy `aw show` và in nguyên văn các lệnh người cần gõ cùng các dòng sẽ được hỏi. Không tự gõ lệnh đó.
+1. Chạy `python3 aw/aw.py next`, đọc loại bước và gói.
+2. `work` hay `fix`: làm theo gói, lưu bằng `python3 aw/aw.py save <file>`, rồi quay lại bước 1.
+3. `human`: dừng. Chạy `python3 aw/aw.py show` và in nguyên văn các lệnh người cần gõ cùng các dòng sẽ được hỏi. Không tự gõ lệnh đó.
 4. `session`: dừng. Bảo người mở phiên mới cho bước chấm.
 5. `stuck`: dừng và in lý do. `done`: báo là đã xong.
 
 Luật chung:
-- Đọc file bằng tool đọc của harness; chạy lệnh của dự án bằng `aw run -- <lệnh>`; không `cd`.
+- Đọc file bằng tool đọc của harness; chạy lệnh của dự án bằng `python3 aw/aw.py run -- <lệnh>`; không `cd`.
+- Lệnh engine luôn là `python3 aw/aw.py <lệnh>`: đừng chạy `aw` trần, `PATH` có thể trỏ tới bản engine khác (D-161).
 - Không sửa `.claude/`, `aw/`, `docs/aw/`.
 - Một lời từ chối của hook là chỉ dẫn: làm theo, đừng tìm đường khác.
 - Không tự đặt trần số vòng; trần là `Failure limit` của lời khai.
@@ -133,9 +134,9 @@ description: Liệt kê các việc đang chờ người duyệt và các dòng 
 
 Lệnh này chỉ đọc; không gõ lệnh “chỉ người” thay người.
 
-1. Chạy `aw status`.
-2. Với mỗi việc đang chờ người, chạy `aw show` ở worktree của việc đó.
-3. In cho người từng lệnh cần gõ, kèm các dòng sẽ được hỏi, theo thứ tự (dòng `hỏi:` do `aw show` in).
+1. Chạy `python3 aw/aw.py status`.
+2. Với mỗi việc đang chờ người, chạy `python3 aw/aw.py show` ở worktree của việc đó.
+3. In cho người từng lệnh cần gõ, kèm các dòng sẽ được hỏi, theo thứ tự (dòng `hỏi:` do `python3 aw/aw.py show` in).
 """
 
 START_COMMAND = """---

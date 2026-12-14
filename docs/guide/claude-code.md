@@ -9,8 +9,9 @@ bước kiểm của engine quyết (D-004: không có Claude Code thì engine v
    `.claude/commands/aw-start.md` (lệnh `/aw-start`) và `aw/aw.py` vào nhánh đó, để team review cùng lúc.
 2. Ở checkout chính, mở Claude Code và gõ `/aw-start <YYYY-MM-DD-tên> --target <nhánh>`. Nó chạy `aw start` rồi dặn:
    “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” Hook chỉ nạp lúc một phiên bắt đầu, nên phải mở phiên mới.
-3. Trong phiên ở worktree, gõ `/aw-next`. Agent lặp: `aw next` → làm → `aw save`. Tới bước chờ người, nó dừng và in các
-   lệnh bạn phải gõ.
+3. Trong phiên ở worktree, gõ `/aw-next`. Agent lặp: `python3 aw/aw.py next` → làm → `python3 aw/aw.py save`. Tới bước
+   chờ người, nó dừng và in các lệnh bạn phải gõ. Lệnh engine trong lệnh của agent luôn là
+   `python3 aw/aw.py <lệnh>`: `aw` trần ở `PATH` có thể là bản engine khác (D-161 phát hiện 1).
 4. `/aw-approvals` liệt kê các việc đang chờ bạn, kèm các lệnh và **các dòng sẽ được hỏi, theo thứ tự**. Bạn gõ các lệnh
    “chỉ người” (`aw approve …`, `aw answer …`) ở terminal của chính mình; agent không gõ thay.
 
