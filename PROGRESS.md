@@ -4,11 +4,14 @@
 
 ## Bước tiếp theo
 
-**Đang làm: SP5a** (adapter Claude Code). Spec `docs/specs/SP5a-adapter.md` đã duyệt (D-155); plan `docs/plans/SP5a-adapter.md` đã duyệt (D-156), chưa bắt đầu task nào.
+**Đang làm: SP5a** (adapter Claude Code). Spec `docs/specs/SP5a-adapter.md` (D-155), plan `docs/plans/SP5a-adapter.md` (D-156). **Task 2–8 xong** (mã, test, tài liệu `docs/guide/claude-code.md`; chỗ làm khác plan ghi ở cuối plan, mục “Ghi chú thực hiện”). Còn hai việc cần người:
 
-1. Người chọn cách làm plan: subagent-driven hay native (agent đề xuất native).
-2. Task 1 của plan: thử tay — hook không khởi động được thì Claude Code có chạy tool không. Người mở phiên Claude Code ở `/home/dangminhphuc/github/aw-poc-sp5a`; kết quả ghi vào `docs/specs/SP5a-poc.md` (mục POC 5).
-3. Rồi Task 2→9 theo plan. Xong SP5a khi lần thử repo thật thứ hai đạt: người gõ mọi lệnh “chỉ người”, agent chỉ dùng `/aw-next` (D-153 mục 5).
+1. **Task 1 (thử tay, POC 5):** người mở phiên Claude Code ở `/home/dangminhphuc/github/aw-poc-sp5a` với lệnh hook trỏ tới file không có, chạy `rm a.txt`; kết quả ghi vào `docs/specs/SP5a-poc.md`. Nếu tool bị chặn khi hook gãy: bỏ phần ghim trình thông dịch ở `claude._hook_command` (hiện đang ghim) và ghi `D-NNN`.
+2. **Task 9 (repo thật thứ hai):** gắn thẻ engine mới, `aw init`, người gõ `/aw-start` rồi `/aw-next` ở phiên mới; người gõ mọi lệnh “chỉ người”. Đo lại thời gian `aw guard` (ở repo e2e: lệnh `aw …` 0,58 s, `write`/`git` ~1,3 s). Xong SP5a khi việc đi tới `done`; ghi `D-NNN` đóng.
+
+Test e2e `test_e2e_verify_5_scan_that_does_not_run` đỏ từ trước SP5a (đã kiểm ở `4e7bf3d`): việc riêng.
+
+Việc kế của agent: rà cả nhánh bằng một reviewer mới (plan Task 8 bước 5) khi người cho phép dùng subagent.
 
 Backlog nhỏ: phát hiện 2–9 của D-151 (làm rải theo SP5/SP6 hay thành việc riêng khi người muốn).
 
@@ -32,7 +35,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP4c1 | ↳ `verify`, đo hiệu năng | xong (D-151) | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | xong (D-151; bài tập `sync`/`comment`/`import` trên repo thật để lần sau, D-148) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | xong (D-151; 4d1–4d4, thẻ `v2.0.0.dev0`) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
-| SP5 | Adapter                          | brainstorm xong (D-122…D-127, D-153); venv/`PATH` đã sửa (D-154); 4 POC xong; spec SP5a đã duyệt (D-155); plan đã duyệt (D-156), chưa làm | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
+| SP5 | Adapter                          | brainstorm xong (D-122…D-127, D-153); venv/`PATH` đã sửa (D-154); 4 POC xong; spec SP5a đã duyệt (D-155); plan đã duyệt (D-156); Task 2–8 xong, còn Task 1 và 9 (cần người) | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
