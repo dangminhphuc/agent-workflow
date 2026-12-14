@@ -85,7 +85,10 @@ def _decide(event: Any) -> str:
     if isinstance(decision, guard.Rewrite):
         changed: Mapping[str, Any] = {**tool_input, "command": decision.command}
         return _answer("allow", updatedInput=dict(changed))
-    return _answer("allow")
+    # I4: an explicit `allow` would skip Claude Code's own permission system (its `ask` rules), so a
+    # plain `Allow` says nothing and Claude Code decides as it always does; only `Deny` and `Rewrite`
+    # answer. A broken guard still denies (`_broken`), and `|| exit 2` covers a wrapper failure.
+    return "{}"
 
 
 def handle(stdin_text: str) -> str:

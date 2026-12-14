@@ -200,7 +200,7 @@ def _same_site(url: str, prefix: str) -> bool:
 def _fetch_rule(url: str, prefixes: List[str]) -> Decision:
     if any(_same_site(url, prefix) for prefix in prefixes):
         return Allow()
-    return Deny("chỉ lấy được URL nằm dưới một nguồn của việc (`Ref` trong `## Sources`) hay `## Extra sources` của lời khai: %s" % shown(url))
+    return Deny("chỉ lấy được URL nằm dưới một nguồn do người thêm (`aw source add`, hay từ `operate`) hay `## Extra sources` của lời khai: %s" % shown(url))
 
 
 def _matches(tool: str, patterns: List[str]) -> bool:
@@ -208,9 +208,14 @@ def _matches(tool: str, patterns: List[str]) -> bool:
 
 
 def _sources_of(ctx: Any) -> List[str]:
+    """`Ref` of the sources only the engine lets a person add: `person` rows come from `aw source add`,
+    `operate` rows from `aw start --ops`; what the agent writes itself (`ticket`, `document`, …) grants
+    nothing (finding I2)."""
     prefixes: List[str] = []
     doc = ctx.parsed(WORK_ITEM_FILE).doc
     for row in doc.tables.get("Sources", []) if doc is not None else []:
+        if row.get("Kind", "") not in ("person", "operate"):
+            continue
         ref = row.get("Ref", "")
         if ref.startswith(("http://", "https://")):
             prefixes.append(ref)

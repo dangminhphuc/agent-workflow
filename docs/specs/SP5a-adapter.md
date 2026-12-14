@@ -92,6 +92,10 @@ Module adapter (`aw/adapters/claude.py`, tên tạm) chỉ đổi JSON của Cla
 Tên tool của Claude Code (`Bash`, `Edit`…) được ánh xạ sang **loại** trung tính trong adapter: `read`, `write`,
 `shell`, `fetch`, `search`, `subagent`, `inert`, `other`. Lõi chỉ biết các loại đó.
 
+**Trả lời.** `Deny` in `permissionDecision: "deny"` kèm lý do; `Rewrite` in `allow` kèm `updatedInput`. `Allow`
+thường **không trả quyết định nào** (JSON `{}`): một `allow` tường minh sẽ làm Claude Code bỏ qua hệ thống quyền
+của chính nó (các quy tắc `ask`…) với mọi lệnh gọi không bị chặn (I4, D-159).
+
 **Tìm việc.** Từ `cwd`, `aw guard` tìm gốc worktree và nhánh. Nhánh là `aw/<tên>` thì đó là worktree của việc
 `<tên>`; nó đọc `state.json` và tính bước như `loop.peek`. Ngoài worktree của một việc thì cho qua mọi thứ: hook chỉ
 được sinh vào worktree (§5.2), nên trường hợp này chỉ gặp khi agent `cd` ra ngoài, mà `cd` đã bị luật `shell` chặn.
@@ -114,7 +118,7 @@ Tên tool của Claude Code (`Bash`, `Edit`…) được ánh xạ sang **loại
 | `inert` (tool của harness không đụng file, tiến trình, mạng: danh sách việc, hỏi người, tìm tool…) | cho; danh sách nằm trong adapter |
 | `write` | `plan`…`breakdown`, `deploy`, `operate`: chỉ trong `.aw/draft/<tên>/`. `verify`: chỉ bản nháp `review/<n>.md`. `implement`: nháp và mã, trừ đường dẫn được bảo vệ. File ngoài phần `Code` của task vẫn cho ghi, vì đó là việc khai `Outside plan` mà engine kiểm (`CAP-implement-03`, D-123 điểm 2) |
 | `shell` | luật C ở §5.1.1 |
-| `fetch` | chỉ tới URL bắt đầu bằng `Ref` (http/https) của một nguồn trong bảng `Sources` của work item, hay `Where` của `## Extra sources` trong lời khai; so theo scheme, host và tiền tố đường dẫn |
+| `fetch` | chỉ tới URL bắt đầu bằng `Ref` (http/https) của một nguồn **do người thêm**: dòng có `Kind` là `person` (chỉ `aw source add` tạo được) hay `operate` (chỉ `aw start --ops` tạo được), hay `Where` của `## Extra sources` trong lời khai; dòng agent tự ghi được (`ticket`, `document`…) không cấp quyền gì (I2, D-159); so theo scheme, host và tiền tố đường dẫn |
 | `search` (tìm trên web) | chặn, trừ khi `## Agent tools` cho stage này (§5.4) |
 | `subagent` | cho; mọi lệnh gọi tool của subagent đi qua cùng hook nên chịu cùng luật (POC 2) |
 | `other` (MCP, plugin, tool mới) | chặn, trừ khi `## Agent tools` cho stage này |
@@ -142,13 +146,12 @@ nào giống secret (`INV-015`): đường dẫn và lệnh được in qua `poi
 Mọi ngoại lệ trong `aw guard` thành `Deny`: “`aw guard` không chạy được (<lý do ngắn>). Dừng lại và báo người; người
 chạy `aw next` ở terminal để xem lỗi.” Không bao giờ cho qua khi gãy.
 
-Giới hạn: luật “gãy thì từ chối” chỉ giữ được khi `aw guard` khởi động được. Nếu chính lệnh hook không chạy (không có
-`python3`, thiếu `aw/aw.py`), Claude Code coi đó là lỗi không chặn và **vẫn chạy tool**. Vì vậy:
-- `aw start` không sinh `.claude/` nếu worktree không có `aw/aw.py` (nhánh đích chưa nhận `aw/setup`), và nói lý do;
-- lệnh hook trong `settings.local.json` gọi đúng trình thông dịch đang chạy `aw start` (đường dẫn tuyệt đối, có nháy),
-  không gọi tên trần `python3`;
-- trường hợp còn lại (ai đó xoá `aw/aw.py` giữa chừng) được §5.6 bắt: file sinh ra lệch dấu vân thì có cảnh báo.
-Người làm thử lại hành vi này trên Claude Code (thêm một mục vào `SP5a-poc.md`) trước khi code §5.2.
+Giới hạn: luật “gãy thì từ chối” chỉ giữ được khi lệnh hook khởi động được. POC 5 (D-157, `claude -p`): hook trỏ tới
+file không có thì tool **bị chặn**, nên không cần ghim trình thông dịch. Vì vậy:
+- lệnh hook là `python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2` — `|| exit 2` để wrapper
+  thoát 1 (không tải được bản ghim, ghim sai…) cũng chặn tool, vì chỉ mã thoát 2 mới chặn trong Claude Code (C2, D-158);
+- phiên tương tác chưa thử riêng; Task 9 kiểm lại (D-157 điểm 3).
+Trường hợp ai đó xoá `aw/aw.py` giữa chừng được §5.6 bắt: file sinh ra lệch dấu vân thì có cảnh báo.
 
 ### 5.2 File do `aw start` sinh trong worktree
 
@@ -157,7 +160,7 @@ exclude, `git.exclude`):
 
 | File | Nội dung |
 |---|---|
-| `.claude/settings.local.json` | một hook `PreToolUse` với `matcher: "*"`, gọi `<python> "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude` (`<python>`: đường dẫn tuyệt đối của trình thông dịch đang chạy `aw start`, §5.1.2) |
+| `.claude/settings.local.json` | một hook `PreToolUse` với `matcher: "*"`, gọi `python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2` (không ghim trình thông dịch, D-157; `|| exit 2` theo C2, D-158) |
 | `.claude/commands/aw-next.md` | lệnh `/aw-next` (§5.3) |
 | `.claude/commands/aw-approvals.md` | lệnh `/aw-approvals` (§5.5) |
 

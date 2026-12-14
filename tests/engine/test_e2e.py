@@ -1732,8 +1732,9 @@ def guard_of(world: World, tool: str, tool_input: Dict[str, Any]) -> Dict[str, A
     event = json.dumps({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input, "cwd": str(world.tree)})
     found = run_process([sys.executable, "-I", "-S", str(world.pyz), "guard", "--format", "claude"], world.tree, event.encode("utf-8"))
     assert found.code == 0 and not found.crashed(), found
-    answer: Dict[str, Any] = json.loads(found.out.strip().splitlines()[-1])["hookSpecificOutput"]
-    return answer
+    answer: Dict[str, Any] = json.loads(found.out.strip().splitlines()[-1])
+    out: Dict[str, Any] = answer.get("hookSpecificOutput", {})  # I4: a plain `Allow` prints `{}` — no decision
+    return out
 
 
 def test_e2e_guard_denies_rewrites_and_allows(world: World) -> None:
@@ -1742,12 +1743,12 @@ def test_e2e_guard_denies_rewrites_and_allows(world: World) -> None:
     rewritten = guard_of(world, "Bash", {"command": "git diff"})
     assert rewritten["permissionDecision"] == "allow"
     assert rewritten["updatedInput"]["command"] == "git diff --no-textconv --no-ext-diff"
-    assert guard_of(world, "Bash", {"command": "aw next"})["permissionDecision"] == "allow"
-    assert guard_of(world, "Read", {"file_path": "README.md"})["permissionDecision"] == "allow"
+    assert guard_of(world, "Bash", {"command": "aw next"}) == {}  # I4: no decision, Claude Code's own rules apply
+    assert guard_of(world, "Read", {"file_path": "README.md"}) == {}
     code = guard_of(world, "Edit", {"file_path": str(world.tree / "src" / "app" / "x.py")})
     assert code["permissionDecision"] == "deny"  # at `plan`, only drafts
     draft = guard_of(world, "Write", {"file_path": str(world.tree / ".aw" / "draft" / NAME / "requirements.md")})
-    assert draft["permissionDecision"] == "allow"
+    assert draft == {}
 
 
 def test_e2e_guard_time(world: World) -> None:

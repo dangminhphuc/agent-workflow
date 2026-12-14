@@ -23,9 +23,11 @@ def call(tool: str, tool_input: Any, cwd: Path, **extra: Any) -> Dict[str, Any]:
     return out["hookSpecificOutput"]  # type: ignore[no-any-return]
 
 
-def test_allow(repo: Git) -> None:
-    out = call("Read", {"file_path": "x"}, repo.root)
-    assert out == {"hookEventName": "PreToolUse", "permissionDecision": "allow"}
+def test_allow_makes_no_decision(repo: Git) -> None:
+    """I4: an explicit `allow` would skip Claude Code's own permission system (its `ask` rules), so a
+    plain `Allow` says nothing; only `Rewrite` answers with `permissionDecision: "allow"`."""
+    event = {"tool_name": "Read", "tool_input": {"file_path": "x"}, "cwd": str(repo.root)}
+    assert json.loads(claude.handle(json.dumps(event))) == {}
 
 
 def test_deny_in_a_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -47,7 +49,7 @@ def test_payload_is_drawn_per_tool(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
     def fake(kind: str, tool: str, payload: Any, cwd: Path) -> guard.Decision:
         seen.update(kind=kind, tool=tool, payload=dict(payload))
-        return guard.Allow()
+        return guard.Rewrite("y")  # Rewrite, not Allow: the helper reads `hookSpecificOutput`, gone for a plain Allow (I4)
 
     monkeypatch.setattr(guard, "decide", fake)
     for tool, field, key, kind in (
@@ -131,7 +133,7 @@ def test_cli_guard(repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Ca
     assert cli.main(["guard", "--format", "claude"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 1
-    assert json.loads(lines[0])["hookSpecificOutput"]["permissionDecision"] == "allow"
+    assert json.loads(lines[0]) == {}  # I4: no decision for a plain `Allow`
 
 
 def test_cli_guard_with_garbage_still_exits_zero(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -148,7 +150,7 @@ def test_the_project_dir_of_the_hook_is_the_root(tmp_path: Path, monkeypatch: py
 
     def fake(kind: str, tool: str, payload: Any, cwd: Path, root: Any = None) -> guard.Decision:
         seen["root"] = root
-        return guard.Allow()
+        return guard.Rewrite("y")  # not Allow: the helper reads `hookSpecificOutput`, gone for a plain Allow (I4)
 
     monkeypatch.setattr(guard, "decide", fake)
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))

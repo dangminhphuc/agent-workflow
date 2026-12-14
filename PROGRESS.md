@@ -9,9 +9,9 @@
 1. **Task 1 xong** (agent chạy `claude -p`, D-157): hook gãy thì Claude Code chặn tool, đã bỏ ghim trình thông dịch. Chưa thử phiên tương tác; để ý ở Task 9.
 2. **Task 9 (repo thật thứ hai):** gắn thẻ engine mới, `aw init`, người gõ `/aw-start` rồi `/aw-next` ở phiên mới; người gõ mọi lệnh “chỉ người”. Đo lại thời gian `aw guard` (ở repo e2e: lệnh `aw …` 0,58 s, `write`/`git` ~1,3 s). Xong SP5a khi việc đi tới `done`; ghi `D-NNN` đóng.
 
-Test e2e `test_e2e_verify_5_scan_that_does_not_run` đỏ từ trước SP5a (đã kiểm ở `4e7bf3d`): việc riêng.
+Test e2e `test_e2e_verify_5_scan_that_does_not_run` đã sửa theo đúng nghĩa D-154 (commit `dd4223c`) — nó chặn Release vì `release.yml` cần CI xanh; xung đột nghĩa còn lại (đường EXC cho `dast:not-run` không còn tới được sau D-154) ghi thành phát hiện của Task 9.
 
-Đã rà bằng reviewer mới (D-158): sửa C1, C2, I1, I3. **Người quyết I2 (fetch tự cấp quyền qua `Sources`) và I4 (`allow` bỏ qua hệ thống quyền) trước Task 9.**
+Đã rà bằng reviewer mới (D-158): sửa C1, C2, I1, I3. Người đã quyết I2 và I4, sửa xong (D-159) trước Task 9.
 
 Backlog nhỏ: phát hiện 2–9 của D-151 (làm rải theo SP5/SP6 hay thành việc riêng khi người muốn).
 

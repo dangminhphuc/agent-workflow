@@ -1742,3 +1742,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Minor để lại (chưa làm): `fnmatch` của `Agent tools` rộng hơn spec (`?`, `[]`); bí danh đường dẫn Windows (dấu chấm/khoảng trắng cuối, tên 8.3); so khớp hoa/thường của `.aw/draft/<tên>`; `.mcp.json`, `CLAUDE.md`, `.gitattributes`… vẫn ghi được ở `implement`; `Skill`, `BashOutput`, `KillShell` rơi vào `other` nên bị chặn; `install` ghi qua symlink của thư mục cha; `aw adapter claude` agent chạy được; thiếu test cho lời từ chối mới của đường tắt shell.
 - Thay thế: không.
 
+### D-159 — Sửa I2 và I4 trước lần thử repo 2: fetch chỉ nguồn của người; hook không trả `allow` tường minh (2026-12-14)
+- Bối cảnh: chuẩn bị Task 9 (repo thật thứ hai) cần gắn thẻ engine mới; người quyết hai mục "chưa sửa, người quyết" của D-158, chọn sửa cả hai ngay để vào bản gắn thẻ.
+- **I4:** `Allow` thường không trả quyết định nào — adapter in `{}`; chỉ `Rewrite` (sửa lệnh `git diff/log/show`) trả `allow` tường minh kèm `updatedInput`. Lý do: một `allow` tường minh làm Claude Code bỏ qua hệ thống quyền của chính nó (các quy tắc `ask`…) với mọi lệnh gọi không bị chặn. Hệ quả có lời: ở phiên thật, các lệnh mà Claude Code tự hỏi sẽ hiện câu hỏi cho người — đúng vai người ở vòng lặp. `Deny` giữ nguyên; hook gãy vẫn từ chối (§5.1.2); `|| exit 2` vẫn che lỗi wrapper (C2).
+- **I2:** tiền tố `fetch` chỉ lấy từ nguồn engine giữ cho người: dòng `Sources` có `Kind` là `person` (chỉ `aw source add` tạo được — store từ chối lưu hàng `person` không có bản người gõ) hay `operate` (chỉ `aw start --ops` tạo được); dòng agent tự ghi được (`ticket`, `document`, `url`…) không cấp quyền gì. `## Extra sources` của lời khai giữ nguyên (đã có dấu duyệt của người).
+- **Spec:** `docs/specs/SP5a-adapter.md` §5.1 (mục mới "Trả lời"; dòng `fetch` của bảng luật), §5.1.2 (hoàn tất sửa mà D-157 đã quyết còn bỏ dở ở chữ: bỏ ghim trình thông dịch, ghi lệnh hook `… || exit 2`), §5.2 (ô hook trong bảng file) — sửa theo.
+- **Kiểm:** `test_guard.py` thêm `test_fetch_ignores_sources_the_agent_wrote`; `test_adapter_claude.py` đổi `test_allow_makes_no_decision`, `test_cli_guard` (in `{}`) và hai test dùng fake `Allow` sang `Rewrite`; 152 test của bảy file guard/adapter/prompts đạt; mypy sạch; e2e `-k "guard or verify_5"` đạt trên `.pyz` dựng mới. e2e `verify_5` đã sửa trước đó (commit `dd4223c`) theo đúng nghĩa D-154 — unblock cho Release.
+- Còn để sau: các minor của D-158; quyết I2/I4 khác (đòi work item được duyệt; để nguyên) không chọn.
+- Thay thế: không.
+

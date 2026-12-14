@@ -141,18 +141,18 @@ def test_shell_goes_through_the_shell_rule(tree: Tree) -> None:
 # --- fetch (Review Focus 5) -------------------------------------------------------------------------
 
 
-def set_sources(tree: Tree, ref: str) -> None:
-    """A saved work item with one source whose `Ref` is `ref`."""
+def set_sources(tree: Tree, kind: str, ref: str) -> None:
+    """A saved work item with one source of `kind` whose `Ref` is `ref`."""
     base = Git(tree.root).head("HEAD")
     text = (
         "# Work item\n- Job type: feature\n- Base: %s\n- Target: main\n\n## Sources\n\n"
-        "| Source | Kind | Ref | Trust | Replaces |\n|---|---|---|---|---|\n| 1 | url | %s | trusted | none |\n" % (base, ref)
+        "| Source | Kind | Ref | Trust | Replaces |\n|---|---|---|---|---|\n| 1 | %s | %s | trusted | none |\n" % (base, kind, ref)
     )
     (tree.root / "docs" / "aw" / NAME / "work-item.md").write_text(text, encoding="utf-8")
 
 
-def test_fetch_follows_the_sources(tree: Tree) -> None:
-    set_sources(tree, "https://docs.example.com/api/")
+def test_fetch_follows_a_source_the_person_added(tree: Tree) -> None:
+    set_sources(tree, "person", "https://docs.example.com/api/")
     assert tree.go("fetch", "WebFetch", url="https://docs.example.com/api/v1/x") == Allow()
     for url in (
         "https://docs.example.com.evil.io/api/",
@@ -168,6 +168,16 @@ def test_fetch_follows_the_sources(tree: Tree) -> None:
         "",
     ):
         denied(tree.go("fetch", "WebFetch", url=url))
+
+
+def test_fetch_ignores_sources_the_agent_wrote(tree: Tree) -> None:
+    """I2: a `Ref` the agent can write itself (`ticket`, `document`, …) grants nothing; only the kinds
+    the engine holds to the person (`person` via `aw source add`, `operate` via `aw start --ops`) count."""
+    for kind in ("url", "ticket", "document"):
+        set_sources(tree, kind, "https://docs.example.com/api/")
+        denied(tree.go("fetch", "WebFetch", url="https://docs.example.com/api/v1/x"))
+    set_sources(tree, "operate", "https://docs.example.com/api/")
+    assert tree.go("fetch", "WebFetch", url="https://docs.example.com/api/v1/x") == Allow()
 
 
 def test_fetch_follows_extra_sources(declared_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -278,7 +288,7 @@ def test_git_failing_inside_a_repo_is_a_denial(tree: Tree, monkeypatch: pytest.M
 
 
 def test_fetch_backslash_and_encoded_detours(tree: Tree) -> None:  # I3
-    set_sources(tree, "https://docs.example.com/api/")
+    set_sources(tree, "person", "https://docs.example.com/api/")
     for url in (
         "https://docs.example.com/api/..\\admin",
         "https://docs.example.com/api/%5c..%5cadmin",
