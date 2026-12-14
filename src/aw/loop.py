@@ -142,6 +142,11 @@ def failure_limit(ctx: Context) -> int:
         return DEFAULT_FAILURE_LIMIT
 
 
+def now() -> str:
+    """The time as the engine writes it into its records."""
+    return _now()
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).strftime(_AT)
 

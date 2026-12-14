@@ -12,6 +12,7 @@ from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
 from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, prompts, pydeps, sync, taskcmd, work
+from .checks import Context
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -186,6 +187,22 @@ def _status(console: Console, git: Git, as_json: bool, full: bool = False) -> in
     return 0
 
 
+def _adapter_gap(git: Git, item: WorkDir, ctx: Context, step: loop.Step) -> None:
+    """Spec SP5a §5.6: a warning, and a line in the evidence, when the files of the agent adapter are gone or changed.
+    Never stops the step (D-004)."""
+    from .adapters import claude
+
+    problems = claude.fingerprint_problems(git, item.name)
+    if not problems:
+        return
+    reason = "file adapter thiếu hay lệch: %s" % ", ".join(problems)
+    step.warnings.append("%s; chạy `aw adapter claude` rồi mở phiên agent mới" % reason)
+    try:
+        evidence.note_adapter_gap(ctx, step.stage, reason, loop.now())
+    except (Refused, GitError, StateError, OSError):
+        pass  # the warning above stands; the evidence is a record, not a gate
+
+
 def _next(console: Console, git: Git, as_json: bool) -> int:
     item = work.current(git)
     sync.refuse_while_merging(item)
@@ -195,6 +212,7 @@ def _next(console: Console, git: Git, as_json: bool) -> int:
         print("aw: %s" % e, file=sys.stderr)
         return 1
     ctx = commands.build(item)
+    _adapter_gap(git, item, ctx, step)
     if as_json:
         console.write(json.dumps(packages.as_json(ctx, step), ensure_ascii=False, sort_keys=True))
     else:

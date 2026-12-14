@@ -117,3 +117,49 @@ def test_init_keeps_an_existing_aw_start(repo: Git) -> None:
     lines = init.run(repo)
     assert path.read_text(encoding="utf-8") == "của team\n"
     assert any("đã có, giữ nguyên" in line and "aw-start" in line for line in lines)
+
+
+# --- aw next (spec §5.6) ----------------------------------------------------------------------------
+
+
+def next_json(tree: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> dict:  # type: ignore[type-arg]
+    monkeypatch.chdir(tree.root)
+    assert cli.main(["next", "--json"]) == 0
+    return json.loads(capsys.readouterr().out.splitlines()[-1])  # type: ignore[no-any-return]
+
+
+def next_text(tree: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> str:
+    monkeypatch.chdir(tree.root)
+    assert cli.main(["next"]) == 0
+    return capsys.readouterr().out
+
+
+def evidence_of(tree: Git) -> Path:
+    return tree.root / "docs" / "aw" / NAME / "evidence" / "adapter.json"
+
+
+def test_next_without_adapter_says_nothing(declared_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    tree = Git(work.start(declared_repo, NAME, "main"))
+    assert "adapter" not in next_text(tree, monkeypatch, capsys)
+    assert not evidence_of(tree).exists()
+
+
+def test_next_with_intact_files_says_nothing(declared_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    tree = started(declared_repo)
+    assert "aw adapter claude" not in next_text(tree, monkeypatch, capsys)
+    assert not evidence_of(tree).exists()
+
+
+def test_next_warns_once_in_the_evidence(declared_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    tree = started(declared_repo)
+    before = next_json(tree, monkeypatch, capsys)
+    (tree.root / claude.SETTINGS).unlink()
+    text = next_text(tree, monkeypatch, capsys)
+    assert "file adapter thiếu hay lệch: %s" % claude.SETTINGS in text and "aw adapter claude" in text
+    after = next_json(tree, monkeypatch, capsys)
+    assert {k: after[k] for k in ("stage", "step", "items")} == {k: before[k] for k in ("stage", "step", "items")}  # the step goes on as before
+    found = json.loads(evidence_of(tree).read_text(encoding="utf-8"))
+    assert len(found["runs"]) == 1
+    assert set(found["runs"][0]) == {"at", "stage", "reason"}
+    next_text(tree, monkeypatch, capsys)
+    assert len(json.loads(evidence_of(tree).read_text(encoding="utf-8"))["runs"]) == 1
