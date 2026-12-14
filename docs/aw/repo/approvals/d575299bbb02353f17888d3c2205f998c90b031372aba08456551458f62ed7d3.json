@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-14T17:59:13.121793Z",
+  "by": {
+    "email": "dangminhphuc@users.noreply.github.com",
+    "name": "Đặng Minh Phúc"
+  },
+  "digest": "sha256:8232b0d842137393a1bd447c2fbe151e2e789b6660e0541423ae798b1ebab6fc",
+  "kind": "approve",
+  "note": null,
+  "parts": null,
+  "signature": null,
+  "target": "declaration:Agent tools"
+}
