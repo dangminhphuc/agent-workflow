@@ -734,6 +734,12 @@ def _verify_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
         except Refused as e:
             return Step(stage, "human", [str(e)], "máy không chạy được kiểm của lượt rà; người xem lời trên"), ctx
         ctx = run.factory()
+        empty = machine_runs.not_run(ctx, number)
+        if empty:  # D-154: not kept; the next `aw next` runs it again
+            why = machine_runs.blocking(ctx, number)
+            said = "; ".join("%s: %s" % (code, why.get(code, "không có kết quả")) for code in empty)
+            text = "máy chạy không cho kết quả (%s). Người xem môi trường (venv, `PATH`) hay lệnh trong lời khai rồi nhắn “tiếp”"
+            return Step(stage, "human", ["declaration"], text % said), ctx
         failed = _report_problems(ctx, number)[1]
         if failed:
             how = "agent rà ghi kết quả không đạt thành phát hiện hay ngoại lệ; gọi `aw next`"

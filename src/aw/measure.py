@@ -92,8 +92,11 @@ def changed_files(git: Git) -> List[str]:
     return [p for p in git.run("diff", "--name-only", "-z", "HEAD").split("\0") if p and not p.startswith("docs/aw/")]
 
 
-def run(git: Git, commands: Sequence[Command], masking: Tuple[bool, List[str]]) -> Tuple[Values, Optional[str]]:
-    """Run every measurement command at the tree of `git`: the numbers merged, or why they do not count."""
+def run(
+    git: Git, commands: Sequence[Command], masking: Tuple[bool, List[str]], nothing: Optional[List[str]] = None
+) -> Tuple[Values, Optional[str]]:
+    """Run every measurement command at the tree of `git`: the numbers merged, or why they do not count.
+    The commands that gave no result at all (`runner.Ran.nothing`) are added to `nothing` when given."""
     found: Values = {}
     if not commands:
         return {}, "lời khai không có lệnh `performance` nào"
@@ -103,6 +106,8 @@ def run(git: Git, commands: Sequence[Command], masking: Tuple[bool, List[str]]) 
         if before:
             return {}, "cây mã đã bị sửa trước lệnh đo (%s)" % shown(before[0])
         ran = runner.execute(git.root, command, split_command(command.argv_text), masking, timeout=TIMEOUT, git=git)
+        if ran.nothing and nothing is not None:
+            nothing.append(command.argv_text)
         after = changed_files(git)
         if after or git.head("HEAD") != head:
             return {}, "lệnh đo đã sửa cây mã: %s" % shown(after[0] if after else "HEAD")

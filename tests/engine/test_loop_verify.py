@@ -238,3 +238,25 @@ def test_reviewer_that_changes_code_stays_stopped(at_verify: VerifyFlow, commit:
     else:
         git.run("checkout", "--", "src/app/a.py")
     assert at_verify.next()["step"] != "stuck"
+
+
+def test_e2e_with_no_result_waits_on_person_then_runs_again(at_verify: VerifyFlow, monkeypatch: pytest.MonkeyPatch) -> None:
+    """D-154: a machine run that gave no result (here: its program is not found) is not kept; the person sees
+    why, and the next `aw next` runs it again."""
+    from aw import runner
+
+    real = runner.execute
+
+    def missing(root: Path, command: Any, argv: Any, *rest: Any, **named: Any) -> Any:
+        if any(str(a).endswith("e2e.py") for a in argv):
+            argv = ["no-such-program-aw"]
+        return real(root, command, argv, *rest, **named)
+
+    monkeypatch.setattr(runner, "execute", missing)
+    found = at_verify.next()
+    assert found["step"] == "human" and "declaration" in found["items"], found
+    assert machine(at_verify)["key"] is None and "PATH" in machine(at_verify)["blocking"]["e2e:1"]
+    monkeypatch.setattr(runner, "execute", real)
+    found = at_verify.next()
+    assert (found["stage"], found["step"]) == ("verify", "human") and "aw accept" in found["items"], found
+    assert machine(at_verify)["blocking"] == {}

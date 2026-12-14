@@ -38,7 +38,9 @@ _RAW_KINDS = ("performance", "dast", "scan", "deps", "signals")
 class Ran:
     """One run: `exit_code` None when it did not end by itself; `tests` the statuses of the report of a
     `test` or `e2e` command; `report` the bytes of the report of a `performance` or `dast` command
-    (never written out); `problem` why the run cannot count (no report, too slow, no program)."""
+    (never written out); `problem` why the run cannot count (no report, too slow, no program); `nothing`
+    whether it gave no result at all (no program, could not start, no report): a run to make again, not
+    a result to keep (D-154)."""
 
     argv: List[str]
     kind: str
@@ -48,6 +50,7 @@ class Ran:
     output: str
     at: str
     report: Optional[bytes] = None
+    nothing: bool = False
 
     @property
     def ok(self) -> bool:
@@ -127,8 +130,26 @@ def _shown(raw: bytes, masking: Tuple[bool, List[str]]) -> str:
     return text[-TAIL:]
 
 
-def _failed(argv: Sequence[str], kind: str, problem: str) -> Ran:
-    return Ran(list(argv), kind, None, None, problem, "", now())
+def _failed(argv: Sequence[str], kind: str, problem: str, nothing: bool = False) -> Ran:
+    return Ran(list(argv), kind, None, None, problem, "", now(), nothing=nothing)
+
+
+NO_REPORT = "lệnh chạy xong mà không ghi báo cáo nào ở `Report`"
+_CAUSE_LIMIT = 200
+
+
+def _no_report(code: Optional[int], output: str) -> str:
+    """Why a run left no report: with a failed exit, its code and the last line of what it printed (D-154).
+    `output` has had every line that looks like a secret taken out (`_shown`)."""
+    if code is None or code == 0:
+        return NO_REPORT
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if not lines:
+        return "mã thoát %d, không ghi báo cáo nào ở `Report`; chạy lệnh đó bằng tay để xem lỗi" % code
+    last = lines[-1]
+    if len(last) > _CAUSE_LIMIT:
+        last = last[: _CAUSE_LIMIT - 1] + "…"
+    return "mã thoát %d, không ghi báo cáo nào ở `Report`; %s" % (code, last)
 
 
 def execute(
@@ -143,7 +164,10 @@ def execute(
     one that it tracks stops the run. A `test` command must leave a JUnit report; `performance` and `dast` a report."""
     program = find_program(root, argv[0]) if argv else None
     if program is None:
-        return _failed(argv, command.kind, "không tìm thấy chương trình của lệnh")
+        shown_name = ("`%s`" % argv[0]) if argv and not scan_secrets(argv[0]) else "của lệnh"
+        return _failed(
+            argv, command.kind, "không tìm thấy chương trình %s trong `PATH` của phiên này (thiếu venv?)" % shown_name, True
+        )
     if command.report is not None:
         old = _matching(root, command.report)
         tracked = is_tracked(git) if git is not None else (lambda _rel: False)
@@ -157,7 +181,7 @@ def execute(
     try:
         proc = _spawn(program, argv, root)
     except OSError as e:
-        return _failed(argv, command.kind, "không chạy được: %s" % (e.strerror or "lỗi"))
+        return _failed(argv, command.kind, "không chạy được: %s" % (e.strerror or "lỗi"), True)
     box = bytearray()
     reader = threading.Thread(target=_keep_end, args=(proc.stdout, box), daemon=True)
     reader.start()
@@ -176,9 +200,12 @@ def execute(
         tests, problem = _read_reports(root, command.report)
     if problem is None and command.report is not None and command.kind in _RAW_KINDS:
         report, problem = _raw_report(root, command.report)
+    nothing = problem == NO_REPORT
+    if nothing:
+        problem = _no_report(code, output)
     if command.report is not None:
         _drop_reports(root, command.report, git)
-    return Ran(list(argv), command.kind, code, tests, problem, output, now(), report)
+    return Ran(list(argv), command.kind, code, tests, problem, output, now(), report, nothing)
 
 
 def _drop_reports(root: Path, pattern: str, git: Optional[Git]) -> None:
@@ -195,7 +222,7 @@ def _drop_reports(root: Path, pattern: str, git: Optional[Git]) -> None:
 def _raw_report(root: Path, pattern: str) -> Tuple[Optional[bytes], Optional[str]]:
     files = _matching(root, pattern)
     if not files:
-        return None, "lệnh chạy xong mà không ghi báo cáo nào ở `Report`"
+        return None, NO_REPORT
     if len(files) > 1:
         return None, "`Report` khớp nhiều hơn một file"
     try:
@@ -211,7 +238,7 @@ def _raw_report(root: Path, pattern: str) -> Tuple[Optional[bytes], Optional[str
 def _read_reports(root: Path, pattern: str) -> Tuple[Optional[Dict[str, str]], Optional[str]]:
     files = _matching(root, pattern)
     if not files:
-        return None, "lệnh chạy xong mà không ghi báo cáo nào ở `Report`"
+        return None, NO_REPORT
     rank = {"passed": 0, "skipped": 1, "failure": 2, "error": 3}
     merged: Dict[str, str] = {}
     for path in files:

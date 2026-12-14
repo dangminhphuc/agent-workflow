@@ -44,6 +44,13 @@ def ready(ctx: Context, n: int) -> bool:
     return _stored(ctx, n).get("key") == key(ctx)
 
 
+def not_run(ctx: Context, n: int) -> List[str]:
+    """The codes of round `n` whose command gave no result (D-154): while there is one, the round is not
+    kept and the next `aw next` runs it again."""
+    found = _stored(ctx, n).get("nothing")
+    return [str(c) for c in found] if isinstance(found, list) else []
+
+
 def blocking(ctx: Context, n: int) -> Dict[str, str]:
     """Code -> why, of what did not pass in round `n`."""
     found = _stored(ctx, n).get("blocking")
@@ -90,13 +97,15 @@ def run_command(
     return ran, None
 
 
-def _e2e(ctx: Context, rows: List[Row], blocked: Dict[str, str]) -> None:
+def _e2e(ctx: Context, rows: List[Row], blocked: Dict[str, str], nothing: List[str]) -> None:
     commands = _commands(ctx, "e2e")
     if not commands:
         blocked["e2e:0"] = "lời khai không có lệnh `e2e` nào cho `verify`"
         rows.append(("e2e", FAIL, blocked["e2e:0"]))
     for number, command in enumerate(commands, 1):
         ran, why = run_command(ctx, ctx.git, command)
+        if ran.nothing:
+            nothing.append("e2e:%d" % number)
         if why is not None:
             blocked["e2e:%d" % number] = _cell(why)
         count = "" if ran.tests is None else ", %d test" % len(ran.tests)
@@ -109,12 +118,15 @@ def _targets(ctx: Context) -> List[Tuple[str, str]]:
     return [(i.id, i.fields["Target"]) for i in doc.items if i.id.startswith("REQ-") and "Target" in i.fields] if doc else []
 
 
-def _measure(ctx: Context, rows: List[Row], blocked: Dict[str, str]) -> None:
+def _measure(ctx: Context, rows: List[Row], blocked: Dict[str, str], nothing: List[str]) -> None:
     assert ctx.declaration is not None
     targets = _targets(ctx)
     if not targets:
         return
-    values, problem = measure.run(ctx.git, _commands(ctx, "performance"), ctx.declaration.declaration.masking())
+    empty: List[str] = []
+    values, problem = measure.run(ctx.git, _commands(ctx, "performance"), ctx.declaration.declaration.masking(), empty)
+    if empty:
+        nothing.extend("measure:%s" % req for req, _text in targets)
     for req, text in targets:
         wanted = measure.target(text)
         why = problem
@@ -132,8 +144,12 @@ def _measure(ctx: Context, rows: List[Row], blocked: Dict[str, str]) -> None:
         rows.append(("measure", PASS if why is None else FAIL, detail))
 
 
-def _scan(ctx: Context, git: Git, command: Command) -> Tuple[Optional[Tuple[List[sarif.Result], str]], str]:
+def _scan(
+    ctx: Context, git: Git, command: Command, nothing: Optional[List[str]] = None
+) -> Tuple[Optional[Tuple[List[sarif.Result], str]], str]:
     ran, why = run_command(ctx, git, command)
+    if ran.nothing and nothing is not None:
+        nothing.append("dast:not-run")
     if why is not None:
         return None, why
     if ran.report is None:
@@ -149,7 +165,7 @@ def _code(result: sarif.Result) -> str:
     return "dast:%s:%s" % (result.rule, where)
 
 
-def _dast(ctx: Context, rows: List[Row], blocked: Dict[str, str], findings: Dict[str, Any]) -> None:
+def _dast(ctx: Context, rows: List[Row], blocked: Dict[str, str], findings: Dict[str, Any], nothing: List[str]) -> None:
     assert ctx.declaration is not None
     commands = _commands(ctx, "dast")
     wanted = sarif.SEVERITIES.index(ctx.declaration.declaration.limit("Blocking severity"))
@@ -161,7 +177,7 @@ def _dast(ctx: Context, rows: List[Row], blocked: Dict[str, str], findings: Dict
     if not commands:
         return not_run("lời khai không có lệnh `dast` nào cho `verify`")
     for command in commands:
-        change, why = _scan(ctx, ctx.git, command)
+        change, why = _scan(ctx, ctx.git, command, nothing)
         if change is None:
             not_run("%s: %s" % (command.argv_text, why))
             continue
@@ -218,11 +234,18 @@ def ensure(ctx: Context, n: int) -> None:
         rows: List[Row] = []
         blocked: Dict[str, str] = {}
         findings: Dict[str, Any] = {}
-        _e2e(ctx, rows, blocked)
-        _measure(ctx, rows, blocked)
+        nothing: List[str] = []
+        _e2e(ctx, rows, blocked, nothing)
+        _measure(ctx, rows, blocked, nothing)
         if is_high(ctx):
-            _dast(ctx, rows, blocked, findings)
-        stored = {"key": wanted, "rows": [[_cell(c) for c in row] for row in rows], "blocking": blocked, "findings": findings}
+            _dast(ctx, rows, blocked, findings, nothing)
+        stored = {
+            "key": None if nothing else wanted,  # a run that gave no result is made again (D-154)
+            "rows": [[_cell(c) for c in row] for row in rows],
+            "blocking": blocked,
+            "findings": findings,
+            "nothing": sorted(set(nothing)),
+        }
         found = evidence.load(ctx, "review") or {}
         entry = {**review.rounds(ctx)[str(n)], "machine": stored}
         evidence.save(ctx, "review", {**found, "rounds": {**review.rounds(ctx), str(n): entry}}, "aw: kết quả máy chạy lượt rà %d" % n)

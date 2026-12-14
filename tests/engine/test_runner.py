@@ -146,3 +146,48 @@ def test_run_is_for_the_stage_that_runs_commands(
     flow = Flow(copy_repo_from(judged_template, tmp_path / "repo"), monkeypatch, capsys)
     code, out = flow.run("run", "--", "python", "-m", "pytest", "--junitxml=.aw/junit.xml")
     assert code == 1 and "implement" in out
+
+
+# D-154: a run that gave no result says why, and is marked as such
+
+
+def test_no_report_after_failed_exit_shows_the_cause(tmp_path: Path) -> None:
+    body = "import sys\nprint('collecting', flush=True)\nsys.stderr.write('No module named pytest\\n')\nraise SystemExit(1)"
+    ran = runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), script(tmp_path, body), OFF)
+    assert ran.problem is not None and "mã thoát 1" in ran.problem and "No module named pytest" in ran.problem
+    assert ran.nothing and not ran.ok
+
+
+def test_no_report_after_clean_exit_keeps_the_old_words(tmp_path: Path) -> None:
+    ran = runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), script(tmp_path, "print('ok')"), OFF)
+    assert ran.problem == "lệnh chạy xong mà không ghi báo cáo nào ở `Report`" and ran.nothing
+
+
+def test_no_report_cause_never_shows_a_secret(tmp_path: Path) -> None:
+    token = "ghp_" + "a1B2" * 9
+    body = "import sys\nsys.stderr.write('token=%s\\n')\nraise SystemExit(2)" % token
+    ran = runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), script(tmp_path, body), OFF)
+    assert ran.problem is not None and "mã thoát 2" in ran.problem and token not in ran.problem
+
+
+def test_no_report_long_cause_is_cut(tmp_path: Path) -> None:
+    body = "import sys\nsys.stderr.write('E' * 500 + '\\n')\nraise SystemExit(1)"
+    ran = runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), script(tmp_path, body), OFF)
+    assert ran.problem is not None and "E" * 199 + "…" in ran.problem and "E" * 201 not in ran.problem
+
+
+def test_missing_program_names_it_and_path(tmp_path: Path) -> None:
+    ran = runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), ["no-such-program-aw", "-q"], OFF)
+    assert ran.problem is not None and "`no-such-program-aw`" in ran.problem and "PATH" in ran.problem
+    assert ran.nothing
+
+
+def test_a_result_is_not_nothing(tmp_path: Path) -> None:
+    argv = script(tmp_path, "import pathlib;pathlib.Path('r.xml').write_text('%s')" % JUNIT_BAD)
+    assert not runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), argv, OFF).nothing
+    assert not runner.execute(tmp_path, Command("implement", "other", "x", None), script(tmp_path, "raise SystemExit(3)"), OFF).nothing
+
+
+def test_too_slow_is_a_result(tmp_path: Path) -> None:
+    ran = runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), script(tmp_path, "import time; time.sleep(5)"), OFF, timeout=0.5)
+    assert ran.problem is not None and "quá" in ran.problem and not ran.nothing

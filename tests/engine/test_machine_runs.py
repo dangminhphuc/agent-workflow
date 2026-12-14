@@ -182,3 +182,30 @@ def test_command_editing_code_blocks(repo: Git, tmp_path: Path) -> None:
     machine_runs.ensure(ctx, 1)
     assert "README.md" in machine_runs.blocking(ctx, 1)["e2e:1"]
     assert (repo.root / "README.md").read_text().endswith("x")
+
+
+# D-154: a run that gave no result is not kept, so the next `aw next` runs it again
+
+
+def test_e2e_without_its_report_is_not_kept(repo: Git, tmp_path: Path) -> None:
+    ctx = started(repo, tmp_path, exit=1)
+    machine_runs.ensure(ctx, 1)
+    assert not machine_runs.ready(ctx, 1)
+    assert "mã thoát 1" in machine_runs.blocking(ctx, 1)["e2e:1"]
+    assert rows_of(ctx)[0]["Result"] == "fail" and "mã thoát 1" in rows_of(ctx)[0]["Detail"]
+    configure(tmp_path / "tools", junit=1)
+    machine_runs.ensure(ctx, 1)
+    assert machine_runs.ready(ctx, 1) and machine_runs.blocking(ctx, 1) == {}
+    assert calls(tmp_path / "tools") == ["e2e", "e2e"]
+
+
+def test_missing_program_is_not_kept(repo: Git, tmp_path: Path) -> None:
+    ctx = started(repo, tmp_path, rows=["| verify | e2e | `no-such-program-aw` | none |"])
+    machine_runs.ensure(ctx, 1)
+    assert not machine_runs.ready(ctx, 1)
+    assert machine_runs.not_run(ctx, 1) == ["e2e:1"]
+
+
+def test_dast_change_without_report_is_not_kept(repo: Git, tmp_path: Path) -> None:
+    ctx = dast(repo, tmp_path, OLD, None)
+    assert not machine_runs.ready(ctx, 1)
