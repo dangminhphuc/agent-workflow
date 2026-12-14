@@ -1687,3 +1687,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Kiểm:** 210 test đạt (202 cũ + 8 mới); full unit `-n auto` **2626 đạt, 2 bỏ qua, 4 xfailed** (18 phút); mypy sạch (212 file); `aw_compiler check --root interface` sạch.
 - **Ghi chú:** venv của repo thiếu `pytest-xdist` (D-145 có trong requirements-dev nhưng venv chưa cài) — đã cài `3.8.0` theo requirements-dev.
 - Thay thế: không.
+
+### D-153 — Mở lại SP5 sau lần thử `aw-trail`: giữ D-122…D-127, thứ tự trước spec SP5a (2026-12-14)
+- Bối cảnh: SP4 xong (D-151); brainstorm SP5 đã chốt ở D-122…D-127. Lần thử `aw-trail` cho thêm ba điều liên quan: agent gõ `yes` thay người (D-149) nên chưa biết agent có lách quy trình không (ngoại lệ D-127 mục 4 chưa được kiểm); phát hiện 1 của D-151 (lượt máy chạy dùng `PATH` của phiên, thiếu venv thì hỏng) chạm thẳng `aw run` mà D-122 buộc mọi lệnh dự án đi qua; phát hiện 6 (trình tự nhập của lệnh người không được gợi ý) chạm `/aw-approvals`.
+- Người chọn (“theo đề xuất cả năm”):
+  1. Giữ nguyên D-122…D-127; spec SP5a chỉ thêm điều mới từ lần thử.
+  2. Phát hiện 1 (venv/`PATH`) sửa trong engine (SP4, việc cải tiến riêng) **trước** spec SP5a, vì `aw run` và hook đều dựa vào nó.
+  3. `/aw-approvals` in cả trình tự nhập của lệnh người (mỗi dòng sẽ được hỏi, theo thứ tự), không chỉ câu lệnh — giải phát hiện 6 ở phía adapter; engine vẫn có thể sửa lời nhắc riêng.
+  4. Làm bốn POC của D-127 mục 3 **trước** khi viết spec SP5a, bắt đầu bằng POC `! aw approve …` có là terminal thật (`console.TtyConsole.interactive()`), vì kết quả của nó định cách duyệt.
+  5. Tiêu chí xong SP5a: một lần thử repo thật (repo 2) trong đó người gõ các lệnh “chỉ người”, agent chỉ dùng `/aw-next` (không ủy quyền gõ `yes` như D-149).
+- Thay thế: không.

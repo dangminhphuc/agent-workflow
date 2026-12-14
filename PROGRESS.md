@@ -6,7 +6,9 @@
 
 **SP4 XONG (2026-12-13, D-151).** Lần thử repo thật repo 1 (`aw-trail`) chạy trọn vòng việc `2026-12-13-hien-stderr-khi-test-hong` bằng bản Release `v2.0.0.dev0` (duyệt do agent gõ theo D-149/D-150): done, merge `81b496a..20773a3` lên `origin/trial-target`, `aw-records` trên origin, log ở `aw-trail-logs/`. 9 phát hiện ghi ở D-151 (chưa sửa, lý do kèm mỗi mục).
 
-**Làm ngay (người chọn):** (a) **xong 2026-12-13, D-152** — sửa stderr đã port về engine (`src/aw/declaration.py` + `tests/engine/test_declaration_stderr.py`; full unit 2626 đạt `-n auto`, mypy sạch); (b) mở brainstorm SP5 (D-122…D-127 đã cắt SP5a/SP5b) — cần người duyệt mở đầu. Các phát hiện 1–9 của D-151 là backlog cải tiến nhỏ, làm rải theo SP5/SP6 hoặc thành việc riêng khi người muốn.
+**Làm ngay (D-153, 2026-12-14):** SP5 mở lại, giữ D-122…D-127. Thứ tự: (1) **sửa phát hiện 1 của D-151 trong engine** — lượt máy chạy (`runner.py`, `aw run`, test/e2e) dùng `PATH` của phiên gọi `aw`, thiếu venv thì hỏng và thông báo che nguyên nhân; cần brainstorm cách sửa (người chọn) rồi làm; (2) bốn POC của D-127 mục 3, bắt đầu `! aw approve …` có là terminal thật; (3) spec SP5a (thêm: `/aw-approvals` in trình tự nhập; tiêu chí xong = lần thử repo 2 có người gõ duyệt, agent chỉ dùng `/aw-next`). Các phát hiện 2–9 của D-151 vẫn là backlog nhỏ.
+
+**Đã xong 2026-12-13 (D-152):** sửa stderr đã port về engine (`src/aw/declaration.py` + `tests/engine/test_declaration_stderr.py`; full unit 2626 đạt `-n auto`, mypy sạch).
 
 **Đã xong 2026-12-13 (điều kiện 3 của D-147):** gắn thẻ `v2.0.0.dev0` trên `9b91f2e`; run `release` `49067534851` xanh (ci trên thẻ xanh, 3.x). Release có `aw.pyz` và `aw.pyz.sha256`; sha256 tải về khớp file `.sha256` (`8c4505d5…3854b`), `python3 -I -S aw.pyz --version` in `2.0.0.dev0`. Ở repo thử rỗng (không có mã engine): `aw init` bằng bản Release tạo `aw/aw.py` và `aw/repo.md` (nhánh `aw/setup`, `Engine: 2.0.0.dev0 sha256:8c4505d5…3854b`); `python3 aw/aw.py --version` in `2.0.0.dev0`, exit 0. Chưa kiểm wrapper lấy `.pyz` từ mạng hay cache.
 
@@ -56,7 +58,7 @@ SP4a: xong (Task 1–11; commit Task 11 `ea003e0`). Thử tay trên Windows bị
 | SP4c1 | ↳ `verify`, đo hiệu năng | code xong, đã rà, chờ thử repo thật | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | code xong, đã rà; chờ người thử repo thật (CI Windows bỏ qua: D-139) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | 4d1, 4d2, 4d3 code xong, chờ người thử repo thật (D-121, D-134, D-138); 4d4 code xong (spec D-141, duyệt D-142; rà và sửa D-143: thẻ chờ CI, `aw init` commit `aw/aw.py`), CI trên `v2` xanh với 3.x (run `49064780854`); nhánh `release-dry-run` đã xoá (`dc32e36`); thẻ `v2.0.0.dev0` đã gắn 2026-12-13 (Release `49067534851`); còn người thử repo thật | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
-| SP5 | Adapter                          | brainstorm xong, chờ SP4 (D-122…D-127) | —    | —    |
+| SP5 | Adapter                          | brainstorm xong (D-122…D-127, D-153); trước spec SP5a: sửa venv/`PATH` ở engine, rồi 4 POC | —    | —    |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
