@@ -7,11 +7,19 @@ instead; anything it quotes goes through `pointers.shown` (INV-015).
 
 from __future__ import annotations
 
+import fnmatch
+import os
+import re
 import shlex
 from dataclasses import dataclass
-from typing import List, Optional, Union
+from pathlib import Path
+from typing import Any, List, Mapping, Optional, Sequence, Union
+from urllib.parse import unquote, urlsplit
 
+from aw import commands, loop, work
+from aw.git import Git
 from aw.pointers import shown
+from aw.store import WORK_ITEM_FILE
 
 
 @dataclass(frozen=True)
@@ -118,3 +126,145 @@ def shell_rule(command: str) -> Decision:
     if tokens[0] in _READERS:
         return Deny("đọc file bằng tool đọc, không bằng `%s`; " % shown(tokens[0]) + _HOW)
     return Deny("lệnh `%s` không được chạy trực tiếp: " % shown(tokens[0]) + _HOW)
+
+
+# --- the rule of the whole tool call (spec §5.1) ----------------------------------------------------
+
+KINDS = ("read", "write", "shell", "fetch", "search", "subagent", "inert", "other")
+WAITING = ("human", "stuck", "done")  # steps in which the machine waits for a person
+_REVIEW_DRAFT = re.compile(r"review/[^/]+\.md")
+_PROTECTED_FIRST = (".claude", "aw", ".git", ".aw")
+_WAIT = "Máy đang chờ người. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ."
+
+
+def PROTECTED(rel: Sequence[str], name: str) -> bool:  # noqa: N802 — read as a constant table
+    """Is the path (parts, relative to the worktree root) one that no write may touch (spec §5.1)?"""
+    parts = [p.casefold() for p in rel]
+    if any(p == ".git" for p in parts):
+        return True
+    if parts[:3] == [".aw", "draft", name.casefold()]:
+        return False
+    return bool(parts) and (parts[0] in _PROTECTED_FIRST or parts[:2] == ["docs", "aw"])
+
+
+def _is_aw(command: str) -> bool:
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    return any(tuple(tokens[: len(form)]) == form for form in AW_FORMS)
+
+
+def _write_rule(raw: str, cwd: Path, root: Path, name: str, stage: str) -> Decision:
+    path = Path(raw)
+    if not path.is_absolute():
+        path = cwd / path
+    try:
+        real = Path(os.path.realpath(path))
+        rel = real.relative_to(Path(os.path.realpath(root)))
+    except (ValueError, OSError):
+        return Deny("không ghi ra ngoài worktree của việc: %s; ghi nháp ở `.aw/draft/%s/` rồi `aw save <file>`" % (shown(raw), name))
+    parts = rel.parts
+    where = shown(rel.as_posix())
+    if not parts or PROTECTED(parts, name):
+        return Deny("`%s` do engine giữ, không ghi trực tiếp; nháp ở `.aw/draft/%s/`, lưu bằng `aw save <file>`" % (where, name))
+    draft = parts[:3] == (".aw", "draft", name)
+    if draft and stage == "verify":
+        inner = "/".join(parts[3:])
+        if _REVIEW_DRAFT.fullmatch(inner):
+            return Allow()
+        return Deny("ở `verify` chỉ ghi bản rà `.aw/draft/%s/review/<n>.md`, rồi `aw save` nó" % name)
+    if draft or stage == "implement":
+        return Allow()
+    return Deny("ở stage `%s` chỉ ghi nháp ở `.aw/draft/%s/`; lưu bằng `aw save <file>`" % (stage, name))
+
+
+def _same_site(url: str, prefix: str) -> bool:
+    try:
+        u, p = urlsplit(url), urlsplit(prefix)
+        if u.scheme not in ("http", "https") or u.scheme != p.scheme:
+            return False
+        if "@" in u.netloc or u.hostname is None or u.hostname != p.hostname or u.port != p.port:
+            return False
+    except ValueError:
+        return False
+    if any(seg in ("..", ".") for seg in unquote(u.path).split("/")):
+        return False
+    base = p.path or "/"
+    return u.path == base or u.path.startswith(base if base.endswith("/") else base + "/")
+
+
+def _fetch_rule(url: str, prefixes: List[str]) -> Decision:
+    if any(_same_site(url, prefix) for prefix in prefixes):
+        return Allow()
+    return Deny("chỉ lấy được URL nằm dưới một nguồn của việc (`Ref` trong `## Sources`) hay `## Extra sources` của lời khai: %s" % shown(url))
+
+
+def _matches(tool: str, patterns: List[str]) -> bool:
+    return any(fnmatch.fnmatchcase(tool, pattern) for pattern in patterns)
+
+
+def _sources_of(ctx: Any) -> List[str]:
+    prefixes: List[str] = []
+    doc = ctx.parsed(WORK_ITEM_FILE).doc
+    for row in doc.tables.get("Sources", []) if doc is not None else []:
+        ref = row.get("Ref", "")
+        if ref.startswith(("http://", "https://")):
+            prefixes.append(ref)
+    return prefixes
+
+
+def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path) -> Decision:
+    """The rule for one tool call. `kind` is neutral (see `KINDS`); `payload` holds what the adapter
+    drew out of the call: `path` (write), `command` (shell), `url` (fetch)."""
+    if kind in ("read", "inert"):
+        return Allow()
+    try:
+        git = Git(Path(Git(cwd).run("rev-parse", "--show-toplevel").rstrip("\r\n")))
+        name = work._work_of(git.run("branch", "--show-current").strip())
+    except Exception:  # not a repo, or git not answering: not the worktree of a work
+        return Allow()
+    if name is None:
+        return Allow()
+    ctx: Any = None
+    why: Optional[str] = None
+    stage = ""
+    try:
+        item = work.current(git)
+        ctx = commands.build(item)
+        step = loop.peek(lambda: ctx)
+        stage = step.stage
+        if step.kind in WAITING:
+            why = _WAIT
+    except loop.NotImplementedStage as e:
+        stage, why = e.stage, "stage `%s` thuộc lát sau của engine nên chưa có luật; chỉ chạy `aw …` và đọc file" % shown(e.stage)
+    except Exception as e:  # state.json or something else unreadable: the narrow rule, never the wide one
+        why = "không đọc được trạng thái của việc (%s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi" % shown(str(e))
+    if why is not None:  # only `read`, `inert` and `aw …`
+        if kind == "shell":
+            first = shell_rule(str(payload.get("command", "")))
+            if isinstance(first, Allow) and _is_aw(str(payload.get("command", ""))):
+                return first
+        return Deny(why)
+    if kind == "shell":
+        return shell_rule(str(payload.get("command", "")))
+    if kind == "write":
+        return _write_rule(str(payload.get("path", "")), Path(cwd), git.root, name, stage)
+    if kind == "subagent":
+        return Allow()
+    declared = ctx.declaration
+    patterns: List[str] = []
+    prefixes = _sources_of(ctx)
+    if declared is not None:
+        if "Agent tools" not in declared.unapproved_parts:
+            patterns = declared.declaration.agent_tools(stage)
+        if "Extra sources" not in declared.unapproved_parts:
+            prefixes += [w for w in declared.declaration.extra_sources() if w.startswith(("http://", "https://"))]
+    if kind == "fetch":
+        return _fetch_rule(str(payload.get("url", "")), prefixes)
+    if _matches(tool, patterns):  # `search` and `other` only
+        return Allow()
+    return Deny(
+        "tool `%s` chưa được cho ở stage `%s`; người thêm một dòng `| %s | %s |` vào `## Agent tools` của `aw/repo.md` nếu muốn mở"
+        % (shown(tool), stage, stage, shown(tool))
+    )

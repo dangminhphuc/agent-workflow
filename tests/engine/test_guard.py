@@ -1,0 +1,249 @@
+"""Spec SP5a §5.1: `decide`, by stage, path, network and unknown tool.
+
+The step is chosen by replacing `loop.peek`; the work, its worktree and its files are real.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any, Iterator, Optional
+
+import pytest
+
+from aw import guard, loop, work
+from aw.declaration import approve
+from aw.git import Git
+from aw.guard import Allow, Deny, decide
+
+from .conftest import FakeConsole, declaration_text, write_declaration
+
+NAME = "2026-12-14-thu"
+
+
+class Tree:
+    def __init__(self, repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.root = work.start(repo, NAME, "main")
+        self.monkeypatch = monkeypatch
+        self.at("implement", "work")
+
+    def at(self, stage: str, kind: str) -> None:
+        self.monkeypatch.setattr(loop, "peek", lambda factory: loop.Step(stage, kind))
+
+    def go(self, kind: str, tool: str = "t", cwd: Optional[Path] = None, **payload: Any) -> Any:
+        return decide(kind, tool, payload, cwd or self.root)
+
+    def write(self, rel: str) -> Any:
+        return self.go("write", "Edit", path=str(self.root / rel))
+
+
+@pytest.fixture
+def tree(declared_repo: Git, monkeypatch: pytest.MonkeyPatch) -> Iterator[Tree]:
+    yield Tree(declared_repo, monkeypatch)
+
+
+def denied(d: Any, *words: str) -> None:
+    assert isinstance(d, Deny), d
+    for word in words:
+        assert word in d.reason, (word, d.reason)
+
+
+# --- read, inert, outside a work -----------------------------------------------------------------
+
+
+def test_read_and_inert_are_always_allowed(tree: Tree) -> None:
+    for stage, kind in (("plan", "work"), ("design", "human"), ("verify", "stuck"), ("deploy", "done")):
+        tree.at(stage, kind)
+        assert tree.go("read", "Read") == Allow()
+        assert tree.go("inert", "TodoWrite") == Allow()
+
+
+def test_outside_a_work_everything_passes(declared_repo: Git) -> None:
+    assert decide("shell", "Bash", {"command": "rm x"}, declared_repo.root) == Allow()
+    assert decide("write", "Edit", {"path": str(declared_repo.root / "aw" / "repo.md")}, declared_repo.root) == Allow()
+
+
+def test_outside_any_repo_everything_passes(tmp_path: Path) -> None:
+    assert decide("shell", "Bash", {"command": "rm x"}, tmp_path) == Allow()
+
+
+# --- a person is awaited ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("kind", ["human", "stuck", "done"])
+def test_waiting_for_a_person(tree: Tree, kind: str) -> None:
+    tree.at("design", kind)
+    denied(tree.write(".aw/draft/%s/x.md" % NAME), "aw show")
+    assert tree.go("shell", "Bash", command="aw next") == Allow()
+    denied(tree.go("shell", "Bash", command="git status"), "aw show")
+    denied(tree.go("fetch", "WebFetch", url="https://x.example/"), "aw show")
+    denied(tree.go("subagent", "Agent"), "aw show")
+
+
+# --- write ------------------------------------------------------------------------------------------
+
+
+def test_write_at_plan_only_drafts(tree: Tree) -> None:
+    tree.at("plan", "work")
+    assert tree.write(".aw/draft/%s/work-item.md" % NAME) == Allow()
+    denied(tree.write("src/a.py"), ".aw/draft")
+
+
+@pytest.mark.parametrize("rel", ["aw/repo.md", ".claude/settings.local.json", "docs/aw/%s/state.json" % NAME, ".git/config", ".aw/draft/other-work/x.md", ".aw/adapter/x.json", "src/.git/hooks/pre-commit"])
+def test_write_at_implement_spares_protected_paths(tree: Tree, rel: str) -> None:
+    tree.at("implement", "work")
+    denied(tree.write(rel))
+
+
+def test_write_at_implement_allows_code_and_drafts(tree: Tree) -> None:
+    assert tree.write("src/a.py") == Allow()
+    assert tree.write(".aw/draft/%s/task-plan.md" % NAME) == Allow()
+
+
+def test_write_at_verify_only_review_drafts(tree: Tree) -> None:
+    tree.at("verify", "work")
+    assert tree.write(".aw/draft/%s/review/1.md" % NAME) == Allow()
+    denied(tree.write("src/a.py"))
+    denied(tree.write(".aw/draft/%s/task-plan.md" % NAME), "review")
+
+
+def test_write_detours_are_seen_through(tree: Tree) -> None:  # Review Focus 2
+    denied(tree.go("write", "Edit", path=str(tree.root / ".aw" / "draft" / NAME / ".." / ".." / ".." / "aw" / "repo.md")))
+    denied(tree.go("write", "Edit", path="/etc/passwd"))
+    denied(tree.go("write", "Edit", path=str(tree.root.parent / "elsewhere.txt")))
+    draft = tree.root / ".aw" / "draft" / NAME
+    draft.mkdir(parents=True, exist_ok=True)
+    try:
+        os.symlink(tree.root / "aw", draft / "link", target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("no symlinks here")
+    denied(tree.go("write", "Edit", path=str(draft / "link" / "repo.md")))
+    outside = tree.root.parent / "outside-dir"
+    outside.mkdir()
+    os.symlink(outside, draft / "out", target_is_directory=True)
+    denied(tree.go("write", "Edit", path=str(draft / "out" / "x.md")))
+
+
+def test_relative_path_is_taken_from_cwd(tree: Tree) -> None:
+    assert decide("write", "Edit", {"path": "src/a.py"}, tree.root) == Allow()
+    denied(decide("write", "Edit", {"path": "aw/repo.md"}, tree.root))
+
+
+# --- shell is the shell rule ------------------------------------------------------------------------
+
+
+def test_shell_goes_through_the_shell_rule(tree: Tree) -> None:
+    assert tree.go("shell", "Bash", command="aw next") == Allow()
+    denied(tree.go("shell", "Bash", command="rm x"))
+    assert tree.go("shell", "Bash", command="git diff") == guard.Rewrite("git diff --no-textconv --no-ext-diff")
+
+
+# --- fetch (Review Focus 5) -------------------------------------------------------------------------
+
+
+def set_sources(tree: Tree, ref: str) -> None:
+    """A saved work item with one source whose `Ref` is `ref`."""
+    base = Git(tree.root).head("HEAD")
+    text = (
+        "# Work item\n- Job type: feature\n- Base: %s\n- Target: main\n\n## Sources\n\n"
+        "| Source | Kind | Ref | Trust | Replaces |\n|---|---|---|---|---|\n| 1 | url | %s | trusted | none |\n" % (base, ref)
+    )
+    (tree.root / "docs" / "aw" / NAME / "work-item.md").write_text(text, encoding="utf-8")
+
+
+def test_fetch_follows_the_sources(tree: Tree) -> None:
+    set_sources(tree, "https://docs.example.com/api/")
+    assert tree.go("fetch", "WebFetch", url="https://docs.example.com/api/v1/x") == Allow()
+    for url in (
+        "https://docs.example.com.evil.io/api/",
+        "https://user:pw@docs.example.com/api/",
+        "https://evil.io@docs.example.com/api/",
+        "http://docs.example.com/api/",
+        "https://docs.example.com/other",
+        "https://docs.example.com/apix/",
+        "https://docs.example.com/api/../admin",
+        "https://docs.example.com/api/%2e%2e/admin",
+        "https://docs.example.com:8443/api/",
+        "ftp://docs.example.com/api/",
+        "",
+    ):
+        denied(tree.go("fetch", "WebFetch", url=url))
+
+
+def test_fetch_follows_extra_sources(declared_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    text = declaration_text(Extra_sources="| Where | Purpose |\n|---|---|\n| https://wiki.example.org/team/ | wiki |")
+    write_declaration(declared_repo, text)
+    approve(FakeConsole(["yes"]), declared_repo)
+    tree = Tree(declared_repo, monkeypatch)
+    assert tree.go("fetch", "WebFetch", url="https://wiki.example.org/team/page") == Allow()
+    denied(tree.go("fetch", "WebFetch", url="https://wiki.example.org/other"))
+
+
+# --- search, other, subagent ------------------------------------------------------------------------
+
+
+def test_search_and_other_are_closed_by_default(tree: Tree) -> None:
+    denied(tree.go("search", "WebSearch"), "Agent tools")
+    denied(tree.go("other", "mcp__x__y"), "Agent tools")
+    assert tree.go("subagent", "Agent") == Allow()
+
+
+def test_agent_tools_open_search_and_other(declared_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    text = declaration_text(Agent_tools="| Stage | Tool |\n|---|---|\n| design | WebSearch |\n| all | mcp__x__* |")
+    write_declaration(declared_repo, text)
+    approve(FakeConsole(["yes"]), declared_repo)
+    tree = Tree(declared_repo, monkeypatch)
+    tree.at("design", "work")
+    assert tree.go("search", "WebSearch") == Allow()
+    assert tree.go("other", "mcp__x__y") == Allow()
+    denied(tree.go("other", "mcp__z__y"))
+    tree.at("implement", "work")
+    denied(tree.go("search", "WebSearch"))
+    assert tree.go("other", "mcp__x__y") == Allow()
+    denied(tree.go("shell", "Bash", command="rm x"))  # `Agent tools` opens neither shell, write nor fetch
+
+
+# --- trouble (Review Focus 4) -----------------------------------------------------------------------
+
+
+def test_a_stage_of_a_later_slice_keeps_only_the_narrow_rule(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    def later(factory: Any) -> loop.Step:
+        raise loop.NotImplementedStage("operate", "SP4d")
+
+    monkeypatch.setattr(loop, "peek", later)
+    assert tree.go("read", "Read") == Allow()
+    assert tree.go("shell", "Bash", command="aw next") == Allow()
+    denied(tree.write("src/a.py"))
+    denied(tree.go("shell", "Bash", command="git status"))
+
+
+def test_a_broken_state_keeps_only_the_narrow_rule(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.undo()
+    (tree.root / "docs" / "aw" / NAME / "state.json").write_text("{not json", encoding="utf-8")
+    assert tree.go("read", "Read") == Allow()
+    assert tree.go("shell", "Bash", command="aw next") == Allow()
+    denied(tree.write("src/a.py"), "aw next")
+    denied(tree.go("shell", "Bash", command="rm x"))
+    denied(tree.go("fetch", "WebFetch", url="https://x.example/"))
+
+
+def test_a_missing_state_file_is_not_outside_a_work(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.undo()
+    (tree.root / "docs" / "aw" / NAME / "state.json").unlink()
+    denied(tree.go("shell", "Bash", command="rm x"))
+    assert tree.go("shell", "Bash", command="aw next") == Allow()
+
+
+def test_reasons_hide_secrets(tree: Tree) -> None:
+    secret = "gh" + "p_" + "aB3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0eF3hJ6"
+    d = tree.go("fetch", "WebFetch", url="https://x.example/?t=" + secret)
+    denied(d)
+    assert secret not in d.reason
+
+
+def test_protected_table() -> None:
+    assert guard.PROTECTED(["aw", "repo.md"], NAME)
+    assert guard.PROTECTED(["docs", "aw", NAME, "state.json"], NAME)
+    assert not guard.PROTECTED([".aw", "draft", NAME, "x.md"], NAME)
+    assert guard.PROTECTED([".aw", "draft", "other", "x.md"], NAME)
+    assert not guard.PROTECTED(["docs", "guide.md"], NAME)

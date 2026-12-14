@@ -72,7 +72,7 @@ def shown_parts(console: FakeConsole) -> List[str]:
 def test_every_interface_item_has_a_section() -> None:
     # the table of spec SP3c §5.2
     assert SECTIONS == (
-        "Production code", "Sensitive code", "Fence files", "Commands", "Agent commands", "Limits",
+        "Production code", "Sensitive code", "Fence files", "Commands", "Agent commands", "Agent tools", "Limits",
         "Inline suppressions", "PII masking", "Security scans", "Security catalogue", "Repository rules",
         "Conventions", "Stage documents", "Knowledge documents", "Extra sources", "Runbook", "Signature",
     )  # fmt: skip
@@ -130,7 +130,7 @@ def test_declared_values_replace_defaults() -> None:
     assert found.judge is None and found.sensitive() == ["src/auth/**"]
 
 
-@pytest.mark.parametrize("name", SECTIONS)
+@pytest.mark.parametrize("name", [n for n in SECTIONS if n not in fmt.OPTIONAL_SECTIONS])
 def test_every_section_required(name: str) -> None:
     text = declaration_text()
     start = text.index("## %s\n" % name)

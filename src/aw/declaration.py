@@ -93,6 +93,8 @@ class Declaration:
     _rules: List[Tuple[str, str, str]] = field(default_factory=list)  # name, rule, command
     _group_commands: Dict[str, Command] = field(default_factory=dict)
     _dep_commands: Dict[str, Command] = field(default_factory=dict)
+    _agent_tools: List[Tuple[str, str]] = field(default_factory=list)  # stage or `all`, tool pattern
+    _extra_sources: List[str] = field(default_factory=list)  # `Where` of each row
 
     def commands(self, stage: str) -> List[Command]:
         return [c for c in self._commands if c.stage == stage]
@@ -108,6 +110,14 @@ class Declaration:
     @property
     def review(self) -> Optional[str]:
         return self._agents.get("Review")
+
+    def agent_tools(self, stage: str) -> List[str]:
+        """The tool patterns `## Agent tools` opens for `stage` (rows for `stage` or `all`)."""
+        return [tool for at, tool in self._agent_tools if at in (stage, "all")]
+
+    def extra_sources(self) -> List[str]:
+        """`Where` of each row of `## Extra sources`, as declared."""
+        return list(self._extra_sources)
 
     def limit(self, name: str) -> str:
         """The value that applies, the default spelled out; KeyError for an unknown limit."""
@@ -219,6 +229,8 @@ class _Checker:
         self.rule_rows: List[Tuple[str, str, str]] = []
         self.group_cmds: Dict[str, Command] = {}
         self.dep_cmds: Dict[str, Command] = {}
+        self.tools: List[Tuple[str, str]] = []
+        self.sources: List[str] = []
         self.signature_required = False
         self.sections: Dict[str, Tuple[int, List[Block]]] = {}
         current: Optional[str] = None
@@ -248,6 +260,7 @@ class _Checker:
             "Fence files": self.path_list,
             "Commands": self.command_table,
             "Agent commands": self.agent_commands,
+            "Agent tools": self.agent_tools,
             "Limits": self.limit_fields,
             "Inline suppressions": self.suppression_list,
             "PII masking": self.pii,
@@ -432,6 +445,19 @@ class _Checker:
             if _unquote(value) != "none":
                 self.agents[field] = self.command(at, value)
 
+    def agent_tools(self, name: str, line: int, blocks: List[Block]) -> None:
+        stages = ["all", *load_contract().stage_ids()]
+        for at, row in self.table(name, blocks, fmt.AGENT_TOOL_COLUMNS):
+            stage, tool = _unquote(row["Stage"]), _unquote(row["Tool"])
+            if not (self.ascii(at, stage) and self.ascii(at, tool)):
+                continue
+            if stage not in stages:
+                self.problem(at, "`## %s`: `Stage` phải là `all` hay một trong %s" % (name, ", ".join("`%s`" % s for s in stages[1:])))
+            elif not tool.strip() or any(c.isspace() for c in tool) or "*" in tool[:-1]:
+                self.problem(at, "`## %s`: `Tool` là một tên tool, được thêm `*` ở cuối" % name)
+            else:
+                self.tools.append((stage, tool))
+
     def extra(self, name: str, rest: Sequence[Block]) -> None:
         if rest:
             self.problem(rest[0].line, "`## %s`: nội dung lạ" % name)
@@ -597,7 +623,8 @@ class _Checker:
                 self.problem(at, "`Path` phải là đường dẫn tính từ gốc repo, dùng `/`, không có `..`")
 
     def extra_sources(self, name: str, line: int, blocks: List[Block]) -> None:
-        self.table(name, blocks, fmt.SOURCE_COLUMNS)
+        for _, row in self.table(name, blocks, fmt.SOURCE_COLUMNS):
+            self.sources.append(_unquote(row["Where"]))
 
     def runbook(self, name: str, line: int, blocks: List[Block]) -> None:
         for at, row in self.table(name, blocks, fmt.RUNBOOK_COLUMNS):
@@ -701,6 +728,8 @@ def parse_declaration(text: str) -> Tuple[Optional[Declaration], List[Problem]]:
             checker.rule_rows,
             checker.group_cmds,
             checker.dep_cmds,
+            checker.tools,
+            checker.sources,
         ),
         [],
     )

@@ -19,6 +19,7 @@ SECTIONS: Tuple[str, ...] = (
     "Fence files",
     "Commands",
     "Agent commands",
+    "Agent tools",
     "Limits",
     "Inline suppressions",
     "PII masking",
@@ -33,12 +34,13 @@ SECTIONS: Tuple[str, ...] = (
     "Signature",
 )
 _WITH_SUBHEADINGS = ("Security scans", "Conventions")
+OPTIONAL_SECTIONS = ("Agent tools",)  # a file made before SP5a has none: it reads as an empty table
 
 DECLARATION = FileSpec(
     kind="declaration",
     title="Repository declaration",
     head=(FieldSpec("Format"), FieldSpec("Engine")),
-    sections=tuple(ProseSpec(name, subheadings=name in _WITH_SUBHEADINGS) for name in SECTIONS),
+    sections=tuple(ProseSpec(name, required=name not in OPTIONAL_SECTIONS, subheadings=name in _WITH_SUBHEADINGS) for name in SECTIONS),
     ordered=True,
 )
 
@@ -55,6 +57,7 @@ CATALOGUE_COLUMNS = ("Category", "Question")
 RULE_COLUMNS = ("Name", "Rule", "Command")
 DOCUMENT_COLUMNS = ("Stage", "Path")
 SOURCE_COLUMNS = ("Where", "Purpose")
+AGENT_TOOL_COLUMNS = ("Stage", "Tool")
 RUNBOOK_COLUMNS = ("Action", "When", "Command", "Target")
 KEY_COLUMNS = ("Name", "Email", "Public key")
 
