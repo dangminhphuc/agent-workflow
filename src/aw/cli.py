@@ -105,6 +105,8 @@ def _parser() -> argparse.ArgumentParser:
     mode = syncing.add_mutually_exclusive_group()
     mode.add_argument("--continue", dest="continue_", action="store_true", help="hoàn tất sau khi giải xung đột")
     mode.add_argument("--abort", action="store_true", help="bỏ lần sync đang dở")
+    guarding = commands.add_parser("guard", help="hook của agent: quyết định một lệnh gọi tool (agent không gọi)")
+    guarding.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     commands.add_parser("read-sensitive", help="đọc mã nhạy cảm bị đụng và ghi tên (chỉ người)")
     lister = commands.add_parser("deplist", help="liệt kê phụ thuộc trực tiếp của dự án Python ở thư mục hiện tại (`aw-deps/1`)")
     lister.add_argument("out", help="file báo cáo JSON sẽ ghi")
@@ -305,7 +307,21 @@ def _deplist(out: str) -> int:
     return 0
 
 
+def _guard(console: Console) -> int:
+    """`aw guard --format claude`: the hook's JSON in at stdin, the answer out; always exit 0."""
+    from .adapters import claude
+
+    try:
+        text = sys.stdin.read()
+    except Exception:  # noqa: BLE001 — answered below as a broken input
+        text = ""
+    console.write(claude.handle(text))
+    return 0
+
+
 def _run(console: Console, parsed: argparse.Namespace) -> int:
+    if parsed.command == "guard":
+        return _guard(console)
     if parsed.command == "deplist":
         return _deplist(parsed.out)
     git = _repo()
