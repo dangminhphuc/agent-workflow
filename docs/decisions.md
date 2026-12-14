@@ -1714,3 +1714,8 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   2. SP5a không đặt hook ở checkout chính; lời khai ở đó được giữ bằng dấu duyệt theo digest. **Thay thế: D-123 điểm 1** (phần “ở checkout chính: chặn ghi `aw/`”).
 - Việc phải làm trước khi code §5.2: thử lại trên Claude Code rằng hook không khởi động được thì tool vẫn chạy (§5.1.2), ghi vào `SP5a-poc.md`.
 - Tiếp theo: plan SP5a (`docs/plans/SP5a-adapter.md`), người duyệt.
+
+### D-156 — Duyệt plan SP5a (2026-12-14)
+- Người duyệt `docs/plans/SP5a-adapter.md` (9 task), gồm cả 5 chỗ plan tự đặt.
+- Người dặn chưa làm tiếp trong phiên này. Cách làm (subagent-driven hay native; agent đề xuất native) chưa chọn, sẽ chọn khi bắt đầu.
+- Tiếp theo: Task 1 (thử tay hook không khởi động được; cần người mở phiên Claude Code ở `/home/dangminhphuc/github/aw-poc-sp5a`).
