@@ -44,7 +44,7 @@ def test_settings_is_one_hook_on_every_tool(declared_repo: Git) -> None:
     assert entry["matcher"] == "*"
     [hook] = entry["hooks"]
     assert hook["type"] == "command"
-    assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude'  # no pinned interpreter (D-157)
+    assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2'  # no pinned interpreter (D-157)
 
 
 def test_start_notes_say_to_open_a_new_session(declared_repo: Git) -> None:

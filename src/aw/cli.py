@@ -199,7 +199,7 @@ def _adapter_gap(git: Git, item: WorkDir, ctx: Context, step: loop.Step) -> None
     step.warnings.append("%s; chạy `aw adapter claude` rồi mở phiên agent mới" % reason)
     try:
         evidence.note_adapter_gap(ctx, step.stage, reason, loop.now())
-    except (Refused, GitError, StateError, OSError):
+    except Exception:  # noqa: BLE001 — never stop the step for a record
         pass  # the warning above stands; the evidence is a record, not a gate
 
 

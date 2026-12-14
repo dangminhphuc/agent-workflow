@@ -247,3 +247,43 @@ def test_protected_table() -> None:
     assert not guard.PROTECTED([".aw", "draft", NAME, "x.md"], NAME)
     assert guard.PROTECTED([".aw", "draft", "other", "x.md"], NAME)
     assert not guard.PROTECTED(["docs", "guide.md"], NAME)
+
+
+# --- review findings (SP5a, fresh reviewer) ---------------------------------------------------------
+
+
+def test_a_call_made_from_outside_the_project_root_is_not_free(tree: Tree, tmp_path: Path) -> None:  # C1
+    elsewhere = tmp_path / "isolated-subagent"
+    elsewhere.mkdir()
+    assert decide("read", "Read", {}, elsewhere, root=tree.root) == Allow()
+    denied(decide("shell", "Bash", {"command": "rm x"}, elsewhere, root=tree.root), "worktree")
+    denied(decide("write", "Edit", {"path": str(elsewhere / "a.py")}, elsewhere, root=tree.root), "worktree")
+    denied(decide("shell", "Bash", {"command": "aw next"}, elsewhere, root=tree.root))
+    assert decide("shell", "Bash", {"command": "aw next"}, tree.root / "src" if (tree.root / "src").is_dir() else tree.root, root=tree.root) == Allow()
+
+
+def test_a_root_that_is_no_work_passes(declared_repo: Git, tmp_path: Path) -> None:
+    assert decide("shell", "Bash", {"command": "rm x"}, declared_repo.root, root=declared_repo.root) == Allow()
+
+
+def test_git_failing_inside_a_repo_is_a_denial(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:  # I1
+    from aw.git import GitError
+
+    def broken(self: Git, *args: str) -> str:
+        raise GitError("git không trả lời")
+
+    monkeypatch.setattr(Git, "run", broken)
+    denied(tree.go("shell", "Bash", command="rm x"), "aw next")
+    denied(tree.write("src/a.py"), "aw next")
+
+
+def test_fetch_backslash_and_encoded_detours(tree: Tree) -> None:  # I3
+    set_sources(tree, "https://docs.example.com/api/")
+    for url in (
+        "https://docs.example.com/api/..\\admin",
+        "https://docs.example.com/api/%5c..%5cadmin",
+        "https://docs.example.com/api/%5C..%5Cadmin",
+        "https://docs.example.com/api/a%2f..%2f..%2fadmin",
+        "https://docs.example.com/api/a;x/../../admin",
+    ):
+        denied(tree.go("fetch", "WebFetch", url=url))

@@ -1729,3 +1729,16 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   3. Xét lại nếu Task 9 (phiên tương tác) cho kết quả khác.
 - Thay thế: một phần spec SP5a §5.1.2 (giới hạn “vẫn chạy tool” và gạch đầu dòng ghim trình thông dịch ở §5.2); không thay quyết định nào.
 
+### D-158 — Rà nhánh SP5a bằng reviewer mới: sửa 5 lỗi, để 2 việc cho người quyết (2026-12-14)
+- Reviewer mới (subagent) rà `4e7bf3d..HEAD`; agent sửa bằng TDD (mỗi lỗi có test đỏ trước):
+  1. **C1** — hook neo theo `cwd` của sự kiện nên subagent chạy trong worktree riêng (`isolation: "worktree"`) được cho qua mọi thứ. Nay adapter đọc `CLAUDE_PROJECT_DIR` và `decide(..., root=)` tìm việc ở đó; lệnh gọi có `cwd` ngoài worktree của việc bị từ chối (trừ `read`, `inert`).
+  2. **C2** — chỉ mã thoát 2 mới chặn tool trong Claude Code; wrapper `aw/aw.py` thoát 1 khi ngoại tuyến hay ghim sai thì tool vẫn chạy. Lệnh hook thêm `|| exit 2`.
+  3. **I1** — `decide` cho qua mọi thứ khi git lỗi. Nay chỉ cho qua khi cây không có `.git` ở đâu cả; còn lại từ chối.
+  4. **I3** — URL `fetch` có `\`, `%5c`, `%2f`, `;` trong path bị từ chối (parser URL kiểu WHATWG đọc `\` thành `/`).
+  5. **M7** — cảnh báo dấu vân ở `aw next` không bao giờ làm hỏng `aw next`.
+- **Chưa sửa, người quyết:**
+  - **I2** — tiền tố `fetch` lấy từ cột `Ref` của `## Sources` trong `work-item.md`, mà agent tự ghi được (`Kind` là `ticket`/`document`, `Trust` không bị khoá). Agent có thể tự thêm một nguồn rồi WebFetch tới đó. Hướng sửa: chỉ tính nguồn do người thêm (`aw source add`) hay từ `operate`, hoặc đòi work item được người duyệt. Spec §5.1 hiện cho phép cách này.
+  - **I4** — hook trả `permissionDecision: "allow"` thì bỏ qua hệ thống quyền của Claude Code (các quy tắc `ask`, hỏi mặc định) với mọi lệnh gọi không bị từ chối. Reviewer chưa thử trên phiên thật. Hướng sửa: chỉ `allow` khi `Rewrite`, còn lại không trả quyết định.
+- Minor để lại (chưa làm): `fnmatch` của `Agent tools` rộng hơn spec (`?`, `[]`); bí danh đường dẫn Windows (dấu chấm/khoảng trắng cuối, tên 8.3); so khớp hoa/thường của `.aw/draft/<tên>`; `.mcp.json`, `CLAUDE.md`, `.gitattributes`… vẫn ghi được ở `implement`; `Skill`, `BashOutput`, `KillShell` rơi vào `other` nên bị chặn; `install` ghi qua symlink của thư mục cha; `aw adapter claude` agent chạy được; thiếu test cho lời từ chối mới của đường tắt shell.
+- Thay thế: không.
+

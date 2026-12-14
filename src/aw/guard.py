@@ -188,6 +188,9 @@ def _same_site(url: str, prefix: str) -> bool:
             return False
     except ValueError:
         return False
+    lowered = u.path.lower()
+    if "\\" in u.path or ";" in u.path or "%5c" in lowered or "%2f" in lowered:  # a parser may read these as `/` (finding I3)
+        return False
     if any(seg in ("..", ".") for seg in unquote(u.path).split("/")):
         return False
     base = p.path or "/"
@@ -214,18 +217,42 @@ def _sources_of(ctx: Any) -> List[str]:
     return prefixes
 
 
-def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path) -> Decision:
+def _has_git(path: Path) -> bool:
+    """Is `path` in a tree that has a `.git` (a directory, or the file of a worktree)?"""
+    try:
+        here = path.resolve()
+    except OSError:
+        return True  # cannot tell: treat as a repo, so that a failure is a denial
+    return any((p / ".git").exists() for p in (here, *here.parents))
+
+
+def _inside(path: Path, root: Path) -> bool:
+    try:
+        Path(os.path.realpath(path)).relative_to(Path(os.path.realpath(root)))
+    except (ValueError, OSError):
+        return False
+    return True
+
+
+def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Optional[Path] = None) -> Decision:
     """The rule for one tool call. `kind` is neutral (see `KINDS`); `payload` holds what the adapter
-    drew out of the call: `path` (write), `command` (shell), `url` (fetch)."""
+    drew out of the call: `path` (write), `command` (shell), `url` (fetch). `root` is the project the
+    agent was started in, when the adapter knows it: the work is looked up there, and a call whose
+    `cwd` is outside it (a subagent in a worktree of its own) is not free (review finding C1)."""
     if kind in ("read", "inert"):
         return Allow()
+    base = cwd if root is None else root
     try:
-        git = Git(Path(Git(cwd).run("rev-parse", "--show-toplevel").rstrip("\r\n")))
+        git = Git(Path(Git(base).run("rev-parse", "--show-toplevel").rstrip("\r\n")))
         name = work._work_of(git.run("branch", "--show-current").strip())
-    except Exception:  # not a repo, or git not answering: not the worktree of a work
-        return Allow()
+    except Exception as e:  # noqa: BLE001
+        if _has_git(base):  # git is there but fails: never let a call through (spec §5.1.2)
+            return Deny("`aw guard` không chạy được (git: %s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi." % shown(str(e)))
+        return Allow()  # not a repo at all: not the worktree of a work
     if name is None:
         return Allow()
+    if root is not None and not _inside(cwd, git.root):
+        return Deny("lệnh gọi này chạy ngoài worktree của việc (%s); chỉ làm việc trong worktree đó" % shown(str(cwd)))
     if kind == "shell":
         # the stage cannot change the answer for a command that is refused anyway or is `aw …` itself;
         # only `git …` depends on it, and finding the stage costs well over a second (SP5a Task 8)

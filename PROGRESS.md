@@ -11,7 +11,7 @@
 
 Test e2e `test_e2e_verify_5_scan_that_does_not_run` đỏ từ trước SP5a (đã kiểm ở `4e7bf3d`): việc riêng.
 
-Việc kế của agent: rà cả nhánh bằng một reviewer mới (plan Task 8 bước 5) khi người cho phép dùng subagent.
+Đã rà bằng reviewer mới (D-158): sửa C1, C2, I1, I3. **Người quyết I2 (fetch tự cấp quyền qua `Sources`) và I4 (`allow` bỏ qua hệ thống quyền) trước Task 9.**
 
 Backlog nhỏ: phát hiện 2–9 của D-151 (làm rải theo SP5/SP6 hay thành việc riêng khi người muốn).
 

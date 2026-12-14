@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict
 
@@ -137,3 +138,37 @@ def test_cli_guard_with_garbage_still_exits_zero(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr("sys.stdin", io.StringIO("\x00\x01 not json"))
     assert cli.main(["guard", "--format", "claude"]) == 0
     assert json.loads(capsys.readouterr().out)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+# --- review findings (SP5a, fresh reviewer) ---------------------------------------------------------
+
+
+def test_the_project_dir_of_the_hook_is_the_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # C1
+    seen: Dict[str, Any] = {}
+
+    def fake(kind: str, tool: str, payload: Any, cwd: Path, root: Any = None) -> guard.Decision:
+        seen["root"] = root
+        return guard.Allow()
+
+    monkeypatch.setattr(guard, "decide", fake)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+    call("Read", {"file_path": "x"}, tmp_path)
+    assert seen["root"] == tmp_path
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR")
+    call("Read", {"file_path": "x"}, tmp_path)
+    assert seen["root"] is None
+
+
+def test_a_hook_that_exits_one_still_blocks(tmp_path: Path) -> None:  # C2: only exit 2 blocks in Claude Code
+    import shutil
+    import subprocess
+
+    bash, python = shutil.which("bash"), shutil.which("python3")
+    if bash is None or python is None:
+        pytest.skip("needs bash and python3")
+    wrapper = tmp_path / "aw" / "aw.py"
+    wrapper.parent.mkdir()
+    wrapper.write_text("import sys\nsys.exit(1)\n", encoding="utf-8")
+    assert claude.HOOK_COMMAND.endswith("|| exit 2")
+    done = subprocess.run([bash, "-c", claude.HOOK_COMMAND], env={**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path)}, capture_output=True)
+    assert done.returncode == 2

@@ -75,7 +75,11 @@ def _decide(event: Any) -> str:
         if not isinstance(value, str):
             raise ValueError("tool_input của %s thiếu `%s`" % (tool, field))
         payload[_NAMES[kind]] = value
-    decision = guard.decide(kind, tool, payload, Path(raw_cwd))
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    if project and Path(project).is_dir():
+        decision = guard.decide(kind, tool, payload, Path(raw_cwd), root=Path(project))
+    else:
+        decision = guard.decide(kind, tool, payload, Path(raw_cwd))
     if isinstance(decision, guard.Deny):
         return _answer("deny", permissionDecisionReason=decision.reason)
     if isinstance(decision, guard.Rewrite):
@@ -144,7 +148,8 @@ nó in). Rồi dừng: hook của worktree chỉ nạp lúc một phiên bắt �
 
 
 # POC 5 (D-157): a hook command that cannot start makes Claude Code refuse the tool, so no interpreter is pinned
-HOOK_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude'
+# only exit 2 blocks a tool; any other failure (the wrapper's exit 1 when offline, say) lets it run, hence `|| exit 2`
+HOOK_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2'
 
 
 def files() -> Dict[str, str]:
