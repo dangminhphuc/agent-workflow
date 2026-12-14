@@ -20,7 +20,7 @@ mypy                                         # strict; covers src, tests and too
 python -m aw_compiler check --root interface # check interface/ and that interface/generated is current
 python -m aw_compiler generate --root interface   # rewrite interface/generated/overview.md
 python tools/build.py --out dist/aw.pyz      # build the engine
-AW_PYZ=dist/aw.pyz pytest tests/engine/test_e2e.py   # end-to-end scenarios run against the built .pyz
+AW_PYZ=dist/aw.pyz pytest -n auto tests/engine/test_e2e.py   # end-to-end scenarios run against the built .pyz
 python -m aw --version                       # run the CLI from source
 ```
 

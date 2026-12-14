@@ -16,7 +16,15 @@ from aw import judge
 from aw.declaration import approve
 
 from .checks_data import CHANGE_ROWS
-from .conftest import FakeConsole, copy_repo_from, declaration_text, judge_command, write_declaration
+from .conftest import (
+    FakeConsole,
+    Quiet,
+    copy_repo_from,
+    copy_work_from,
+    declaration_text,
+    judge_command,
+    write_declaration,
+)
 from .flow_data import Flow
 from .implement_data import COMMANDS, PLAN, SCANS_OFF, commit_tests
 
@@ -64,23 +72,39 @@ class VerifyFlow:
         return len(counted.read_text()) if counted.exists() else 0
 
 
+_REAL_EXECUTE = judge.execute  # the module attribute before any test patches it (`script_judge` needs the true one)
+
+
+def script_judge(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every judge pass answers as `flow.judge`; the review command stays real (it is given a `limit`)."""
+    monkeypatch.setattr(
+        judge, "execute", lambda *a, **k: _REAL_EXECUTE(*a, **k) if "limit" in k else flow.judge(*a, **k)
+    )
+
+
 def build(
-    judged_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    judged_template: Path,
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str] | Quiet,  # a Quiet when the session fixture builds the template
 ) -> VerifyFlow:
-    folder = tmp_path / "reviewer"
+    """A work driven to the gate of `verify` under `root` (`root/repo`, its worktree, `root/reviewer`).
+    Also what `verify_template` (tests/engine/conftest.py) builds once per session: the review and e2e
+    commands are declared by a path relative to the tree they run at (D-160), so `adopt_verify` can copy
+    the whole neighbourhood and the copies keep working."""
+    folder = root / "reviewer"
     folder.mkdir()
     shutil.copy(str(FAKE), str(folder / "fake_reviewer.py"))
     (folder / "e2e.py").write_text(E2E % str(folder / "e2e.fail"), encoding="utf-8")
-    git = copy_repo_from(judged_template, tmp_path / "repo")
-    review = "%s %s" % (shlex.quote(sys.executable), shlex.quote(str(folder / "fake_reviewer.py")))
+    git = copy_repo_from(judged_template, root / "repo")
+    review = "%s %s" % (shlex.quote(sys.executable), shlex.quote("../../reviewer/fake_reviewer.py"))
     agents = "- Judge: `%s`\n- Judge isolated: `%s`\n- Review: `%s`" % (judge_command(), judge_command(), review)
-    commands = COMMANDS.replace("`make e2e *`", "`%s %s`" % (shlex.quote(sys.executable), shlex.quote(str(folder / "e2e.py"))))
+    commands = COMMANDS.replace("`make e2e *`", "`%s ../../reviewer/e2e.py`" % shlex.quote(sys.executable))
     write_declaration(git, declaration_text(Agent_commands=agents, Commands=commands, Security_scans=SCANS_OFF))
     approve(FakeConsole(["yes"]), git)
     commit_tests(git, {"t::a": "passed"}, {"src/app/__init__.py": "", "src/lib/__init__.py": ""}, message="mã")
-    real = judge.execute
     flow = Flow(git, monkeypatch, capsys)  # scripts the judge; the review command stays real (it is given a `limit`)
-    monkeypatch.setattr(judge, "execute", lambda *a, **k: real(*a, **k) if "limit" in k else flow.judge(*a, **k))
+    script_judge(flow, monkeypatch)
     flow.to_breakdown_done(PLAN)
     for rel in ("src/app/a.py", "src/lib/b.py"):
         flow.ok("task", "start")
@@ -91,4 +115,20 @@ def build(
     flow.next()
     flow.draft("change.md", CHANGE_ROWS(Tests=[["REQ-1", "test:status.txt::a"]]))
     flow.ok("save", "change.md")
+    return VerifyFlow(flow, folder)
+
+
+def adopt_verify(
+    template: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str] | Quiet,
+) -> VerifyFlow:
+    """`at_verify` of a private copy of `verify_template`: no replay, the state is the template's (D-160)."""
+    folder = tmp_path / "reviewer"
+    git = copy_work_from(template, tmp_path)
+    (folder / "e2e.py").write_text(E2E % str(folder / "e2e.fail"), encoding="utf-8")  # the `e2e.fail` of this copy
+    (folder / "count").unlink(missing_ok=True)  # runs of the template's review, if any, stay out of this copy
+    flow = Flow.adopt(git, monkeypatch, capsys)
+    script_judge(flow, monkeypatch)
     return VerifyFlow(flow, folder)

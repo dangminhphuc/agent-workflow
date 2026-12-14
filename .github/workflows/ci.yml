@@ -29,7 +29,7 @@ jobs:
       # one command per step: the Windows shell does not stop at the first failing line
       - run: pip install -r requirements-dev.txt -e .
       # the end-to-end scenarios run below, against the .pyz built in this job
-      # -n auto: pytest-xdist runs the unit suite on all runner cores (D-145)
+      # -n auto: pytest-xdist runs both suites on all runner cores (D-145 unit, D-160 e2e)
       - run: pytest -n auto --durations=25 --ignore=tests/engine/test_e2e.py
       - run: mypy
       - run: python -m aw_compiler check --root interface
@@ -39,6 +39,6 @@ jobs:
         run: python -c "import hashlib, pathlib, sys; h = [hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in ('dist/aw.pyz', 'dist/again.pyz')]; print(*h); sys.exit(h[0] != h[1])"
       - run: python -I -S dist/aw.pyz --version
       - name: end-to-end scenarios against the built .pyz
-        run: pytest tests/engine/test_e2e.py --durations=12
+        run: pytest tests/engine/test_e2e.py -n auto --durations=12
         env:
           AW_PYZ: dist/aw.pyz

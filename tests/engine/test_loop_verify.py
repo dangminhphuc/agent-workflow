@@ -10,12 +10,12 @@ import pytest
 
 from aw import commands, evidence, loop, review
 
-from .verify_flow import BLOCK, IMPACT, MET, SHOULD, STRIP, VerifyFlow, build
+from .verify_flow import BLOCK, IMPACT, MET, SHOULD, STRIP, VerifyFlow, adopt_verify
 
 
 @pytest.fixture
-def at_verify(judged_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> VerifyFlow:
-    return build(judged_template, tmp_path, monkeypatch, capsys)
+def at_verify(verify_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> VerifyFlow:
+    return adopt_verify(verify_template, tmp_path, monkeypatch, capsys)
 
 
 def ctx(v: VerifyFlow) -> Any:

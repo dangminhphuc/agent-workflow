@@ -1751,3 +1751,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Còn để sau: các minor của D-158; quyết I2/I4 khác (đòi work item được duyệt; để nguyên) không chọn.
 - Thay thế: không.
 
+### D-160 — CI chậm: fixture flow dựng template một lần, e2e chạy `-n auto` (2026-12-14)
+- Bối cảnh: mỗi run CI mất ~50–55 phút (unit 20–25 phút, e2e 30 phút, mypy 25 giây). Đo và profile cho thấy nút cổ chai không phải runner hay tốc độ Python (cùng một test deploy: setup 26,2 s ở máy local == 26,5 s ở runner): fixture `at_verify`/`at_implement` đi lại toàn bộ flow (`aw start` → …) cho **từng test** — setup 17–26 giây/test; phần engine tự tính chỉ vài giây, còn lại là hàng nghìn lần gọi git subprocess (một setup ~5.940 spawn). Riêng e2e: 67 scenario độc lập (mỗi cái repo tmp riêng) chạy tuần tự dù D-145 đã bật xdist cho unit.
+- Quyết định:
+  1. Trạng thái flow dựng **một lần mỗi phiên test** thành template, mỗi test nhận bản copy riêng: `flow_template` (đầu `implement`, từ `built_flow`) và `verify_template` (cửa `verify`, từ `build`) ở `tests/engine/conftest.py`, scope session (mỗi worker xdist tự dựng của nó). Copy giữ nguyên cả phụ cận `repo/`, `repo.aw/<tên>/`, `reviewer/` (`copy_work_from`); hai file gitdir giữ đường dẫn tuyệt đối được viết lại theo gốc mới. Lệnh review/e2e trong declaration khai bằng đường dẫn **tương đối với cây chạy lệnh** (`../../reviewer/…` — lệnh chạy tại `git.root` của worktree) nên bản copy chạy đúng mà không phải sửa declaration (dấu duyệt theo digest vẫn khớp); `e2e.py` của từng copy viết lại theo thư mục của copy đó. Test nhận trạng thái qua `Flow.adopt` (không `aw start` lại) với `adopt_verify`/`adopt_flow`.
+  2. e2e chạy `-n auto` như unit. **Thay thế: D-145** (mục "Bước e2e giữ nguyên, chạy tuần tự"); `ci.yml` và lệnh trong `CLAUDE.md` sửa theo.
+- Kiểm: mypy sạch (222 file); full unit `-n auto` **2766 đạt, 2 bỏ qua, 4 xfailed trong 12:38** (máy 6 nhân; cùng suite trên runner CI 4 nhân từng mất 24:44 — run 49330336777); e2e trên `.pyz` dựng mới, `-n auto` **67 đạt trong 11:21** (trước đó tuần tự 29:59 cùng run đó); setup `at_verify` từ 17–26 giây xuống ~1 giây/test (template ~16 giây, một lần mỗi worker).
+- Còn thấy nhưng để sau (khi người muốn): một lệnh git spawn 2 process (`git.py:148` hỏi `git config --get-regexp hook…` cho từng lệnh); `Deploy.__init__` vẫn đi lại verify→deploy cho từng test (~8 giây); push tag chạy `ci.yml` và `release.yml` (gọi lại `ci.yml` qua `workflow_call`) — toàn bộ suite chạy 2 lần song song cho cùng một commit.
+- Thay thế: D-145 (nêu trên).
+

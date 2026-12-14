@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import io
 import os
 import shutil
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Iterator, List
 
 import pytest
@@ -77,6 +79,26 @@ def repo_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def repo(repo_template: Path, tmp_path: Path) -> Git:
     """A repo of its own with one commit on `main`: `README.md`."""
     return copy_repo_from(repo_template, tmp_path / "repo")
+
+
+def copy_work_from(template: Path, dest: Path) -> Git:
+    """A private copy of a template tree that holds `repo/` and the worktree of its started work
+    (`repo.aw/<name>`). A worktree links two files by absolute path (the `gitdir` files); both are
+    rewritten to the new root. (`copy_repo_from` is for a repo with no linked worktree.)"""
+    shutil.copytree(template, dest, symlinks=True, dirs_exist_ok=True)
+    old, new = os.fsencode(str(template)), os.fsencode(str(dest))
+    for link in (dest / "repo" / ".git" / "worktrees").glob("*/gitdir"):
+        link.write_bytes(link.read_bytes().replace(old, new))
+    for pointer in dest.glob("repo.aw/*/.git"):
+        pointer.write_bytes(pointer.read_bytes().replace(old, new))
+    return Git(dest / "repo")
+
+
+class Quiet:
+    """Stands in for `capsys` where no test reads what the engine printed: a template is being built."""
+
+    def readouterr(self) -> SimpleNamespace:
+        return SimpleNamespace(out="", err="")
 
 
 class FakeConsole:
@@ -188,3 +210,32 @@ def judged_template(repo_template: Path, tmp_path_factory: pytest.TempPathFactor
 def judged_repo(judged_template: Path, tmp_path: Path) -> Git:
     """A repo as `declared_repo` whose declaration names a judge command for both passes."""
     return copy_repo_from(judged_template, tmp_path / "repo")
+
+
+@pytest.fixture(scope="session")
+def flow_template(judged_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """What `at_implement` (tests/engine/implement_data.py) copies: a work at the start of `implement`.
+    Building replays the way through once per test session; no test works in it. The command lines in
+    its declaration name no file of the tree's neighbourhood, so a private copy keeps working."""
+    from .implement_data import PLAN, built_flow
+
+    home = tmp_path_factory.mktemp("flow-home")
+    root = tmp_path_factory.mktemp("flow-template")
+    with no_git_config(home), pytest.MonkeyPatch.context() as monkeypatch, redirect_stdout(io.StringIO()):
+        built_flow(judged_template, root, monkeypatch, Quiet(), PLAN)
+    return root
+
+
+@pytest.fixture(scope="session")
+def verify_template(judged_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """What `at_verify` (test_target.py, test_loop_verify.py, test_sync.py) copies: a work at the gate
+    of `verify`. Building replays the way through once per test session; no test works in it. The review
+    and e2e commands are declared by a path relative to the tree (D-160), so a private copy of the
+    neighbourhood (`repo/`, `repo.aw/<name>/`, `reviewer/`) keeps them working."""
+    from .verify_flow import build
+
+    home = tmp_path_factory.mktemp("verify-home")
+    root = tmp_path_factory.mktemp("verify-template")
+    with no_git_config(home), pytest.MonkeyPatch.context() as monkeypatch, redirect_stdout(io.StringIO()):
+        build(judged_template, root, monkeypatch, Quiet())
+    return root

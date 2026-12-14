@@ -13,7 +13,7 @@ from aw.git import Git
 
 from .deploy_data import Deploy
 from .checks_data import NAME
-from .verify_flow import VerifyFlow, build
+from .verify_flow import VerifyFlow
 
 from .test_target import at_verify  # noqa: F401  (the fixture)
 

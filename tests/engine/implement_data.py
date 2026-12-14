@@ -15,7 +15,15 @@ from aw.declaration import Loaded, approve
 from aw.git import Git
 
 from .checks_data import TASK_PLAN, context, loaded_declaration
-from .conftest import FakeConsole, copy_repo_from, declaration_text, judge_command, write_declaration
+from .conftest import (
+    FakeConsole,
+    Quiet,
+    copy_repo_from,
+    copy_work_from,
+    declaration_text,
+    judge_command,
+    write_declaration,
+)
 from .flow_data import Flow
 
 PY = sys.executable
@@ -114,17 +122,28 @@ def manual_plan(plan: str = PLAN) -> str:
 
 @pytest.fixture
 def at_implement(
-    judged_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    flow_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> Flow:
     """A work whose plan is done (two tasks; `plan` of `at_implement_with` for another), the next stage `implement`."""
-    return built_flow(judged_template, tmp_path, monkeypatch, capsys, PLAN)
+    return adopt_flow(flow_template, tmp_path, monkeypatch, capsys)
+
+
+def adopt_flow(
+    template: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str] | Quiet,
+) -> Flow:
+    """`at_implement` of a private copy of `flow_template` (D-160): no replay, the state is the template's."""
+    git = copy_work_from(template, tmp_path)
+    return Flow.adopt(git, monkeypatch, capsys)
 
 
 def built_flow(
     judged_template: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str] | Quiet,  # a Quiet when the session fixture builds the template
     plan: str,
     job: Optional[str] = None,
     scans_off: bool = False,

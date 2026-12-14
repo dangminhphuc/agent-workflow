@@ -16,7 +16,7 @@ from aw.git import Git
 from aw.store import WorkDir
 
 from .checks_data import DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN
-from .conftest import FakeConsole
+from .conftest import FakeConsole, Quiet
 
 SOURCE_TEXT = "Khoá tài khoản sau 5 lần đăng nhập sai.\n\nTài khoản quản trị không bị khoá.\n"
 _CAPABILITY = re.compile(r"^### (CAP-[a-z]+-[0-9]+) — ", re.MULTILINE)
@@ -74,7 +74,9 @@ def fill_item(text: str, trust: str = "trusted", job: str = "feature") -> str:
 
 
 class Flow:
-    def __init__(self, repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    def __init__(
+        self, repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str] | Quiet
+    ) -> None:
         self.repo = repo
         self.monkeypatch = monkeypatch
         self.capsys = capsys
@@ -82,7 +84,25 @@ class Flow:
         monkeypatch.setattr(judge, "execute", self.judge)
         monkeypatch.chdir(repo.root)
         assert main(["start", NAME, "--target", "main"], FakeConsole([])) == 0
-        self.tree = (repo.root.parent / "repo.aw" / NAME).resolve()
+        self._bind(monkeypatch, capsys)
+
+    @classmethod
+    def adopt(
+        cls, repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str] | Quiet
+    ) -> "Flow":
+        """A Flow of a repo where the work `aw/<name>` was started already: no `aw start`, just the binding
+        (what a private copy of a template needs; replaying the way through is what a template saves)."""
+        self = cls.__new__(cls)
+        self.repo = repo
+        self.monkeypatch = monkeypatch
+        self.capsys = capsys
+        self.judge = FakeJudge()
+        monkeypatch.setattr(judge, "execute", self.judge)
+        self._bind(monkeypatch, capsys)
+        return self
+
+    def _bind(self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str] | Quiet) -> None:
+        self.tree = (self.repo.root.parent / "repo.aw" / NAME).resolve()
         monkeypatch.chdir(self.tree)
         self.git = Git(self.tree)
         self.work = WorkDir(self.git, NAME)

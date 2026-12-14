@@ -13,14 +13,14 @@ from aw.git import Git
 
 from .checks_data import CHANGE_ROWS
 from .test_git import commit_files, with_origin
-from .verify_flow import VerifyFlow, build
+from .verify_flow import VerifyFlow, adopt_verify
 
 CONFLICT = "src/app/a.py"  # the flow's task wrote `x = 1` here
 
 
 @pytest.fixture
-def at_verify(judged_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> VerifyFlow:
-    return build(judged_template, tmp_path, monkeypatch, capsys)
+def at_verify(verify_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> VerifyFlow:
+    return adopt_verify(verify_template, tmp_path, monkeypatch, capsys)
 
 
 @pytest.fixture
