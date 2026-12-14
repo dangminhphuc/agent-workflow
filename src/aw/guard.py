@@ -226,6 +226,13 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path) -> Decis
         return Allow()
     if name is None:
         return Allow()
+    if kind == "shell":
+        # the stage cannot change the answer for a command that is refused anyway or is `aw …` itself;
+        # only `git …` depends on it, and finding the stage costs well over a second (SP5a Task 8)
+        command = str(payload.get("command", ""))
+        first = shell_rule(command)
+        if isinstance(first, Deny) or _is_aw(command):
+            return first
     ctx: Any = None
     why: Optional[str] = None
     stage = ""

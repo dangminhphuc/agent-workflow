@@ -1718,3 +1718,40 @@ def test_e2e_wrapper_runs_the_pinned_pyz(pyz: Path, tmp_path: Path) -> None:
     cached.write_bytes(cached.read_bytes() + b"x")
     bad = wrap("--version", extra={"AW_RELEASE_BASE": (tmp_path / "gone").as_uri()})
     assert bad.returncode == 1 and bad.stderr.startswith("aw.py: ") and not cached.exists(), bad
+
+
+# --- aw guard on the built .pyz (SP5a) --------------------------------------------------------------
+
+
+def guard_of(world: World, tool: str, tool_input: Dict[str, Any]) -> Dict[str, Any]:
+    event = json.dumps({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input, "cwd": str(world.tree)})
+    found = run_process([sys.executable, "-I", "-S", str(world.pyz), "guard", "--format", "claude"], world.tree, event.encode("utf-8"))
+    assert found.code == 0 and not found.crashed(), found
+    answer: Dict[str, Any] = json.loads(found.out.strip().splitlines()[-1])["hookSpecificOutput"]
+    return answer
+
+
+def test_e2e_guard_denies_rewrites_and_allows(world: World) -> None:
+    denied = guard_of(world, "Bash", {"command": "rm x"})
+    assert denied["permissionDecision"] == "deny" and "aw run -- " in denied["permissionDecisionReason"]
+    rewritten = guard_of(world, "Bash", {"command": "git diff"})
+    assert rewritten["permissionDecision"] == "allow"
+    assert rewritten["updatedInput"]["command"] == "git diff --no-textconv --no-ext-diff"
+    assert guard_of(world, "Bash", {"command": "aw next"})["permissionDecision"] == "allow"
+    assert guard_of(world, "Read", {"file_path": "README.md"})["permissionDecision"] == "allow"
+    code = guard_of(world, "Edit", {"file_path": str(world.tree / "src" / "app" / "x.py")})
+    assert code["permissionDecision"] == "deny"  # at `plan`, only drafts
+    draft = guard_of(world, "Write", {"file_path": str(world.tree / ".aw" / "draft" / NAME / "requirements.md")})
+    assert draft["permissionDecision"] == "allow"
+
+
+def test_e2e_guard_time(world: World) -> None:
+    import statistics
+    import time
+
+    spent = []
+    for _ in range(20):
+        began = time.perf_counter()
+        guard_of(world, "Bash", {"command": "aw next"})
+        spent.append(time.perf_counter() - began)
+    print("aw guard: trung vị %.3fs, lớn nhất %.3fs (20 lần, .pyz, -I -S)" % (statistics.median(spent), max(spent)))

@@ -228,3 +228,17 @@ kiểm dấu vân của chúng.
 - Phủ spec: §5.1 (Task 3–5), §5.1.1 (Task 3), §5.1.2 (Task 1, 5, 6), §5.2 (Task 6), §5.3 (Task 6), §5.4 (Task 4), §5.5 (Task 2, 6), §5.6 (Task 7), §5.7 (Task 4, 8), §5.8 (Task 2–8), §8 (Task 9).
 - Tên dùng chung giữa các task: `Allow`/`Deny`/`Rewrite`/`Decision`, `shell_rule`, `decide`, `KINDS`, `TOOL_KINDS`, `kind_of`, `handle`, `files`, `START_COMMAND`, `install`, `fingerprint_problems`, `PROMPTS`, `annotate`, `Declaration.agent_tools`.
 - Năm mục của Review Focus đều có test ở task sở hữu (Task 3, 4, 5).
+
+## Ghi chú thực hiện (2026-12-14, Task 2–8)
+
+Task 1 (thử tay) và Task 9 (repo thật thứ hai) cần người; Task 2→8 đã làm. Chỗ đã quyết khác plan:
+
+1. **Task 6 làm theo nhánh “có ghim trình thông dịch”** vì chưa có kết quả POC 5. Nếu POC 5 cho thấy hook gãy thì chặn tool, bỏ phần ghim ở `claude._hook_command` và ghi `D-NNN`.
+2. Task 2: `test_prompts_match_the_code` so lời hỏi với mã nguồn bằng cách dò chuỗi, không chạy `answer`/`accept` với `FakeConsole`. Lý do: hai lệnh đó cần dựng cả một việc ở stage `require`/`verify`. `FakeConsole.prompts` vẫn được thêm cho test sau.
+3. Task 3: “cho” trong danh sách ví dụ nghĩa là không `Deny`: `git log` thiếu cờ nhận `Rewrite` theo spec §5.1.1. Dò toán tử bằng một vòng duyệt ký tự (theo dõi nháy đơn/kép), không dùng `shlex(punctuation_chars)`: cần phân biệt `$` trong nháy kép (vẫn bị cấm) với trong nháy đơn.
+4. Task 4: test của `decide` thay `loop.peek` để chọn bước, còn việc, worktree, file đều thật; `fetch` đọc bảng `Sources` của `work-item.md` đã lưu. Thêm: đường dẫn có thành phần `.git` ở bất kỳ cấp nào đều được bảo vệ (hook của repo lồng); URL có `..` hay `%2e%2e` trong path bị từ chối; so tiền tố path theo ranh giới `/`.
+5. Task 5: lời từ chối khi gãy giữ dấu backtick của spec (`` `aw guard` không chạy được ``).
+6. Task 6: `install` chạy **trước** `save_start`, vì sau commit đầu nhánh đã rời `made_at` nên `drop_worktree` không xoá nhánh; `work.start` nhận thêm `notes` để trả câu cho người. `aw init` commit `aw-start.md` thành một commit riêng.
+7. Task 7: `evidence/adapter.json` là `{"format": 1, "work": …, "runs": [{at, stage, reason}]}`.
+8. Task 8: **đo thời gian `aw guard`** trên `.pyz` (`-I -S`, repo e2e, 20 lần): ban đầu trung vị 1,29 s. Phần lớn là ~140 lần gọi `git` để nạp lời khai và tính `loop.peek`; riêng khởi động `.pyz` đã 0,56 s. Chỗ tự đặt 4 gợi ý đọc thẳng `state.json`, nhưng `state.json` không cho biết bước có chờ người hay không, nên không dùng được. Thay vào đó: lệnh `shell` đã bị `shell_rule` từ chối hay là lệnh `aw …` thì quyết ngay, không tìm stage. Kết quả: lệnh `aw …` trung vị 0,58 s. `write` và `git` vẫn tốn ~1,3 s mỗi lần; nếu lần thử repo thật thấy chậm thì cache bước đã tính (theo digest `state.json`) là việc kế. Lưu ý: ở repo thật hook còn đi qua `aw/aw.py` (wrapper) nên khởi động có thể gấp đôi; Task 9 đo lại.
+9. Dòng `Co-Authored-By` ở mỗi commit theo phiên đang chạy (Sonnet 5.5), không theo plan (Opus 5.5).

@@ -166,8 +166,9 @@ output đổi phiên bản và stage xong (D-100).
 - Lệnh của dự án đi qua `aw run`: ngoài danh sách của stage thì từ chối; mọi lệnh chạy ghi vào `evidence/commands.json`.
 - Quyền ghi: mỗi lần `next` và `save`, máy so cây làm việc với quyền ghi của stage; mã đổi ở stage không được ghi mã
   thì không đạt.
-- Hook của harness (SP5) chặn trước và ghi cả lệnh không qua `aw`. Lệnh đã ghi mà ngoài quyền: lượt chạy stage không
-  hợp lệ, chạy lại.
+- Hook của harness (SP5) chặn trước các lệnh `shell`, `write`, `fetch` ngoài quyền của stage (`aw guard`, spec SP5a; D-122, D-155).
+  Lệnh không qua `aw` chỉ còn có thể là `git` đọc (`status`, `diff`, `log`, `show`), mà đọc thì không tính, nên hook không ghi lệnh nào.
+  Lệnh đã ghi ở `evidence/commands.json` mà ngoài quyền: lượt chạy stage không hợp lệ, chạy lại.
 - **Giới hạn đã chấp nhận:** không có hook thì lệnh chạy thẳng, và truy cập mạng, không bị phát hiện.
 - Lệnh `aw` của quy trình không tính là lệnh agent chạy (D-080); `aw run` thì lệnh dự án bên trong vẫn tính. Engine bảo
   đảm các lệnh `aw` khác không chạy gì do agent chỉ định: chỉ chạy lệnh đã khai trong lời khai đã duyệt và git. Lệnh chứng minh của task (`Proof`) do agent viết, nên
