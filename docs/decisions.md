@@ -1751,6 +1751,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Còn để sau: các minor của D-158; quyết I2/I4 khác (đòi work item được duyệt; để nguyên) không chọn.
 - Thay thế: không.
 
+### D-160 — Ủy quyền trọn vòng lần thử repo 2 cho agent; lần thử này không đóng SP5a (2026-12-14)
+- Người chọn trong phiên (câu hỏi trực tiếp của agent, 2026-12-14): agent chạy trọn vòng việc `2026-12-14-giu-nhap-ra` ở `aw-trail2`, kể cả gõ các lệnh "chỉ người" qua PTY — như D-149, lần này ở repo 2. Phạm vi: chỉ `aw-trail2` và worktree của nó; hết việc thì hết ủy quyền (tinh thần D-150).
+- **Ý nghĩa kết quả:** lần thử này là smoke-test thứ hai (vòng lặp đầy đủ; bằng chứng adapter còn giới hạn ở giai đoạn trước ủy quyền) — **không đóng SP5a**: tiêu chí D-153 mục 5 và spec §8 ("người gõ mọi lệnh 'chỉ người'") chưa đạt. SP5a còn mở; cần một lần thử người-gõ-thật về sau.
+- Bằng chứng adapter ghi được **trước** ủy quyền (phiên tương tác thật của người ở worktree, 2026-12-14): hook chặn đúng lệnh nối `;` và `ls` (luật C), agent làm theo lời từ chối; I4 có hiệu lực (Claude Code tự hỏi quyền trong phiên); phát hiện 1: `/aw-next` chỉ dẫn `aw` trần mà máy người có `~/.local/bin/aw` là wrapper **v1** `2026.10.14` → agent gọi nhầm, dừng hỏi người (không tự chạy `aw init` của v1). Việc kế ở engine: nội dung `/aw-next` phải chỉ dẫn `python3 aw/aw.py next` thay vì `aw` trần.
+- Thay thế: không.
+
 ### D-160 — CI chậm: fixture flow dựng template một lần, e2e chạy `-n auto` (2026-12-14)
 - Bối cảnh: mỗi run CI mất ~50–55 phút (unit 20–25 phút, e2e 30 phút, mypy 25 giây). Đo và profile cho thấy nút cổ chai không phải runner hay tốc độ Python (cùng một test deploy: setup 26,2 s ở máy local == 26,5 s ở runner): fixture `at_verify`/`at_implement` đi lại toàn bộ flow (`aw start` → …) cho **từng test** — setup 17–26 giây/test; phần engine tự tính chỉ vài giây, còn lại là hàng nghìn lần gọi git subprocess (một setup ~5.940 spawn). Riêng e2e: 67 scenario độc lập (mỗi cái repo tmp riêng) chạy tuần tự dù D-145 đã bật xdist cho unit.
 - Quyết định:
