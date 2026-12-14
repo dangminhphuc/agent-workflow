@@ -1697,3 +1697,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   4. Làm bốn POC của D-127 mục 3 **trước** khi viết spec SP5a, bắt đầu bằng POC `! aw approve …` có là terminal thật (`console.TtyConsole.interactive()`), vì kết quả của nó định cách duyệt.
   5. Tiêu chí xong SP5a: một lần thử repo thật (repo 2) trong đó người gõ các lệnh “chỉ người”, agent chỉ dùng `/aw-next` (không ủy quyền gõ `yes` như D-149).
 - Thay thế: không.
+
+### D-154 — Sửa phát hiện 1 của D-151: lượt máy chạy hỏng vì môi trường (2026-12-14)
+- Bối cảnh: lệnh của lời khai chạy bằng `PATH` của phiên gọi `aw` (`declaration.find_program`); thiếu venv thì `python3 -m pytest` hỏng ngay (`No module named pytest`), engine chỉ báo “không ghi báo cáo nào”, và ở `verify` kết quả hỏng được lưu theo khoá (thay đổi, lời khai, engine, lượt — `machine_runs.key`) nên sửa môi trường xong vẫn không chạy lại tới khi người `reject`. Lượt test ở điểm xuất phát (`evidence.ensure_base`) vốn đã chạy lại khi hỏng.
+- Người chọn (“theo đề xuất”):
+  1. Khi lệnh thoát ≠ 0 mà không ghi báo cáo, thông báo kèm mã thoát và dòng cuối không rỗng của output (output đã bỏ dòng giống secret và che dữ liệu cá nhân ở `runner._shown`; cắt 200 ký tự). Khi không tìm thấy chương trình, thông báo nêu tên chương trình và nhắc `PATH`.
+  2. Không ghim môi trường (bỏ: ghim đường dẫn theo việc; mục `## Environment` trong lời khai — worktree không có `.venv`, đường dẫn tuyệt đối khác giữa các máy). Xét lại nếu lần thử repo 2 còn gặp.
+  3. Lượt máy chạy của `verify` có lệnh **không cho kết quả** (không tìm thấy hay không chạy được chương trình, hay không ghi báo cáo) thì không lưu khoá: bảng `Machine results` vẫn ghi để thấy nguyên nhân, `aw next` trả bước `human` như lượt ở điểm xuất phát, và lần `aw next` sau chạy lại. Lượt đó không bao giờ tính là đạt. Lệnh quá giờ vẫn là kết quả (lưu như cũ).
+- Thay thế: không.
