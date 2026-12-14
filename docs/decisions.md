@@ -1680,3 +1680,10 @@ Việc `2026-12-13-hien-stderr-khi-test-hong` (bugfix, normal: `declaration chec
 - **Điểm tốt:** mọi chặn hoạt động đúng (Outside plan, Modified tests, secret scan chặn phát hiện mới, cổng deploy chặn tới khi người xác nhận); approval giữ theo phiên bản nội dung nên dựng lại artifact không phải duyệt lại; merge fast-forward và `aw-records` lên origin chuẩn.
 - **Việc tiếp theo từ lần thử:** đem sửa stderr (nhánh `trial-target` của `aw-trail`) về repo engine bằng một việc mới đúng quy trình; các phát hiện 1–9 trên làm việc cải tiến nhỏ của engine hoặc ghi vào backlog SP5/SP6 tuỳ loại.
 - Thay thế: không.
+
+### D-152 — Đem sửa stderr từ lần thử `aw-trail` về repo engine (2026-12-13)
+Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp theo quy thường của repo engine (không chạy tool `aw` trên chính repo engine — `aw init` ở đây chưa làm và không cần cho một port nhỏ).
+- **Nguồn:** `origin/trial-target` (`20773a3`) của clone `aw-trail`; diff `81b496a..20773a3` giới hạn đúng 2 file: `src/aw/declaration.py` (+27/−1 — hàm `_stderr_cause`, `_try` đổi `stderr=PIPE` và nối nguyên nhân vào thông báo khi thoát ≠ 0) và file test mới `tests/engine/test_declaration_stderr.py` (8 test). `test_declaration.py` ở lần thử được trả về bản gốc nên không port gì. Mã nguồn của `v2` ở hai file này giống bản base lần thử (kiểm diff rỗng trước khi áp) — áp bằng `git checkout origin/trial-target -- <2 file>`, sạch.
+- **Kiểm:** 210 test đạt (202 cũ + 8 mới); full unit `-n auto` **2626 đạt, 2 bỏ qua, 4 xfailed** (18 phút); mypy sạch (212 file); `aw_compiler check --root interface` sạch.
+- **Ghi chú:** venv của repo thiếu `pytest-xdist` (D-145 có trong requirements-dev nhưng venv chưa cài) — đã cài `3.8.0` theo requirements-dev.
+- Thay thế: không.

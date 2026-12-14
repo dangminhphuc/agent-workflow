@@ -1135,6 +1135,28 @@ def _stamps(root: Path, pattern: str) -> Stamp:
     return found
 
 
+def _stderr_cause(stderr: bytes) -> str:
+    """One line of cause from a failed command's stderr (DEC-1): the last non-empty line, shown whole
+    or cut at 200 characters with an ending `…`; a line shaped like a secret becomes a digest of that
+    line, never the value (INV-015). Empty when stderr holds no line to show."""
+    if not stderr:
+        return ""
+    text = stderr.decode("utf-8", "replace")
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    last = lines[-1]
+    hits = scan_secrets(last)
+    if hits:
+        return "dòng stderr giống %s; dòng đó: sha256:%s" % (
+            hits[0].kind,
+            hashlib.sha256(last.encode("utf-8")).hexdigest(),
+        )
+    if len(last) > 200:
+        return last[:199] + "…"
+    return last
+
+
 def _try(git: Git, command: Command, timeout: float) -> Optional[str]:
     """Run one command; what went wrong, or None. Its report must be a file the command wrote."""
     argv = split_command(command.argv_text)
@@ -1148,7 +1170,7 @@ def _try(git: Git, command: Command, timeout: float) -> Optional[str]:
             cwd=str(git.root),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,  # the output of a command may hold secrets
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,  # held in memory only (DEC-1); shown scanned, one line
             timeout=timeout,
         )
     except subprocess.TimeoutExpired:
@@ -1156,6 +1178,9 @@ def _try(git: Git, command: Command, timeout: float) -> Optional[str]:
     except OSError as e:
         return "không chạy được: %s" % e.strerror
     if proc.returncode != 0:
+        cause = _stderr_cause(proc.stderr or b"")
+        if cause:
+            return "mã thoát %d; %s" % (proc.returncode, cause)
         return "mã thoát %d; chạy lệnh đó bằng tay để xem lỗi" % proc.returncode
     if command.report is None:
         return None

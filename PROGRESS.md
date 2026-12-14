@@ -6,7 +6,7 @@
 
 **SP4 XONG (2026-12-13, D-151).** Lần thử repo thật repo 1 (`aw-trail`) chạy trọn vòng việc `2026-12-13-hien-stderr-khi-test-hong` bằng bản Release `v2.0.0.dev0` (duyệt do agent gõ theo D-149/D-150): done, merge `81b496a..20773a3` lên `origin/trial-target`, `aw-records` trên origin, log ở `aw-trail-logs/`. 9 phát hiện ghi ở D-151 (chưa sửa, lý do kèm mỗi mục).
 
-**Làm ngay (người chọn):** (a) mở việc mới ở repo engine đem sửa stderr từ `trial-target` của `aw-trail` về (cherry-pick có duyệt hoặc làm lại đúng quy trình); (b) mở brainstorm SP5 (D-122…D-127 đã cắt SP5a/SP5b). Cả hai cần người duyệt mở đầu vì ủy quyền D-149 chỉ áp dụng trong `aw-trail` (D-150).
+**Làm ngay (người chọn):** (a) **xong 2026-12-13, D-152** — sửa stderr đã port về engine (`src/aw/declaration.py` + `tests/engine/test_declaration_stderr.py`; full unit 2626 đạt `-n auto`, mypy sạch); (b) mở brainstorm SP5 (D-122…D-127 đã cắt SP5a/SP5b) — cần người duyệt mở đầu. Các phát hiện 1–9 của D-151 là backlog cải tiến nhỏ, làm rải theo SP5/SP6 hoặc thành việc riêng khi người muốn.
 
 **Đã xong 2026-12-13 (điều kiện 3 của D-147):** gắn thẻ `v2.0.0.dev0` trên `9b91f2e`; run `release` `49067534851` xanh (ci trên thẻ xanh, 3.x). Release có `aw.pyz` và `aw.pyz.sha256`; sha256 tải về khớp file `.sha256` (`8c4505d5…3854b`), `python3 -I -S aw.pyz --version` in `2.0.0.dev0`. Ở repo thử rỗng (không có mã engine): `aw init` bằng bản Release tạo `aw/aw.py` và `aw/repo.md` (nhánh `aw/setup`, `Engine: 2.0.0.dev0 sha256:8c4505d5…3854b`); `python3 aw/aw.py --version` in `2.0.0.dev0`, exit 0. Chưa kiểm wrapper lấy `.pyz` từ mạng hay cache.
 
