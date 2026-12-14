@@ -454,6 +454,28 @@ def test_every_hook_event_is_switched_off(repo: Git, monkeypatch: pytest.MonkeyP
     assert "hook.%s.enabled=false" % event in calls[-1][0]
 
 
+def test_a_hook_defined_after_the_first_call_is_still_switched_off(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    """(D-162) The hooks listing is cached between calls; a hook the config gains later still gets its
+    switch: writing config touches a stamped file, so the next call lists again."""
+    repo.run("status")  # the cache is built here, with no hook defined
+    repo.run("config", "hook.later.command", "pre-commit")
+    calls = record_git(monkeypatch)
+    repo.run("status")
+    argv, _env = calls[-1]
+    assert "hook.later.enabled=false" in argv
+
+
+def test_the_hooks_listing_is_not_repeated_for_every_call(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    """(D-162) One listing serves the calls that follow, until a config file changes: it used to be one
+    of the two spawns of every call."""
+    repo.run("status")
+    calls = record_git(monkeypatch)
+    repo.run("status")
+    repo.run("status")
+    listed = [argv for argv, _env in calls if "--get-regexp" in argv]
+    assert listed == []
+
+
 def test_the_new_worktree_is_filled_with_its_own_hooks_off(
     repo: Git, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -5,6 +5,9 @@ engine runs only declared commands and git (spec SP3b §5.9), and a hook in the 
 agent can edit. Replace refs are ignored: a commit holds what it holds.
 Accepted limit (git >= 2.54): a hook seen only by a child git (conditional include) or set in a
 submodule's own config may still run; both need editing git config, which can already run filter drivers.
+The hooks listing (the `git config --get-regexp` of every call) is cached per `Git` until a watched
+config file changes (D-162); a hook added to a file the stamps do not watch — an `include`d file, say —
+stays out of the switch-off until the next watched write, and the blanket switches cover it on newer git.
 
 Paths given to and returned by `Git` are relative to the top of the working tree, use `/`, and are
 taken literally (no glob, no pathspec magic).
@@ -118,10 +121,64 @@ class Git:
     def __init__(self, root: Path) -> None:
         """`root` is the top of a working tree."""
         self.root = Path(root)
+        # (D-162) the hooks listing is cached until one of the config files it reads changes; see `_hooks_off_now`
+        self._hooks_off: Optional[Tuple[Tuple[Tuple[int, int], ...], List[str]]] = None
 
     def run(self, *args: str) -> str:
         """The standard output of `git <args>`; bytes that are not UTF-8 survive as surrogates."""
         return self._checked(args).decode("utf-8", "surrogateescape")
+
+    def _common(self) -> Path:
+        """The common git directory: `.git` itself, or the one a linked worktree points at."""
+        dot_git = self.root / ".git"
+        if not dot_git.is_file():
+            return dot_git
+        with suppress(OSError, ValueError):
+            said = dot_git.read_text(encoding="utf-8", errors="surrogateescape").strip()
+            gitdir = Path(said.split("gitdir:", 1)[1].strip())
+            if not gitdir.is_absolute():
+                gitdir = self.root / gitdir
+            said = (gitdir / "commondir").read_text(encoding="utf-8", errors="surrogateescape").strip()
+            common = Path(said)
+            if common.is_absolute():
+                return common
+            return (gitdir / common).resolve()
+        return dot_git  # on any doubt the ordinary place: the listing runs as it always did
+
+    @staticmethod
+    def _stamp(path: Path) -> Tuple[int, int]:
+        """mtime and size of `path`, or `(0, 0)` when it is missing (creating it changes the stamp)."""
+        with suppress(OSError):
+            st = path.stat()
+            return (st.st_mtime_ns, st.st_size)
+        return (0, 0)
+
+    def _config_files(self) -> List[Path]:
+        """The config files the hooks listing reads: the common one, the worktree's own one, the global
+        ones. An `include`d file is not watched (an accepted limit, like the listing's own blind spots);
+        writing the watched ones — what `git config` does — re-lists."""
+        files = [self._common() / "config", self._common() / "config.worktree"]
+        global_ = os.environ.get("GIT_CONFIG_GLOBAL")
+        if global_:
+            files.append(Path(global_))
+        else:
+            home = Path.home()
+            files += [home / ".gitconfig", Path(os.environ.get("XDG_CONFIG_HOME", str(home / ".config"))) / "git" / "config"]
+        return files
+
+    def _hooks_off_now(self) -> List[str]:
+        """What `_configured_hooks_off` answers as of now, cached until a config file changes (D-162).
+
+        The listing is one of the two spawns of every git call, and on a busy tree half of all of them;
+        it is the same until a watched file changes, which `git config` does on every write. A hook added
+        to a file the stamps do not watch stays out until the next write or a new `Git`."""
+        key = tuple(self._stamp(path) for path in self._config_files())
+        cached = self._hooks_off
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        options = self._configured_hooks_off()
+        self._hooks_off = (key, options)
+        return options
 
     def _spawn(
         self, options: Sequence[str], args: Sequence[str], timeout: Optional[int] = None, prompt: bool = True
@@ -146,7 +203,7 @@ class Git:
             raise GitError("không chạy được git ở %s: %s" % (self.root, e)) from e
 
     def _call(self, args: Sequence[str]) -> "subprocess.CompletedProcess[bytes]":
-        return self._spawn(self._configured_hooks_off(), args)
+        return self._spawn(self._hooks_off_now(), args)
 
     def _configured_hooks_off(self) -> List[str]:
         """Switch off, by name, every hook the config defines now."""
