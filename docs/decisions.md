@@ -1719,3 +1719,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Người duyệt `docs/plans/SP5a-adapter.md` (9 task), gồm cả 5 chỗ plan tự đặt.
 - Người dặn chưa làm tiếp trong phiên này. Cách làm (subagent-driven hay native; agent đề xuất native) chưa chọn, sẽ chọn khi bắt đầu.
 - Tiếp theo: Task 1 (thử tay hook không khởi động được; cần người mở phiên Claude Code ở `/home/dangminhphuc/github/aw-poc-sp5a`).
+
+### D-157 — POC 5: hook không khởi động được thì tool bị chặn; bỏ ghim trình thông dịch (2026-12-14)
+- Bối cảnh: spec SP5a §5.1.2 giả định hook không khởi động được thì Claude Code vẫn chạy tool, nên `aw start` ghim đường dẫn tuyệt đối của trình thông dịch vào lệnh hook. D-155 buộc thử lại điều đó trước khi code §5.2.
+- Kết quả POC 5 (`docs/specs/SP5a-poc.md`): với hook trỏ tới file không có, `rm a.txt` **không chạy**; không hook thì chạy. Agent đã chạy POC (`claude -p`), chưa có người thử phiên tương tác.
+- Quyết định (theo plan SP5a, chỗ tự đặt 1; agent ghi, người đọc lại khi duyệt):
+  1. Lệnh hook là `python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude`; không ghim đường dẫn trình thông dịch; dấu vân không ghi `python`.
+  2. Giữ việc `aw start` không sinh `.claude/` khi worktree thiếu `aw/aw.py` (để người biết lý do sớm), nhưng không còn là biện pháp chống hở.
+  3. Xét lại nếu Task 9 (phiên tương tác) cho kết quả khác.
+- Thay thế: một phần spec SP5a §5.1.2 (giới hạn “vẫn chạy tool” và gạch đầu dòng ghim trình thông dịch ở §5.2); không thay quyết định nào.
+

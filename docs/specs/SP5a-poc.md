@@ -51,3 +51,10 @@ Ghi chép tạm, gộp vào spec SP5a khi viết. Mã thử ở ngoài repo: `/h
 - Hệ quả cho spec: SP5a không dựa vào sandbox. Giữ giới hạn đã chấp nhận của D-123 điểm 3 (mạng bên trong
   `aw run` không chặn); nếu sau này dùng sandbox thì engine phải tự kiểm nó chạy thật (ví dụ proxy có mặt), vì
   Claude Code không báo khi nó tắt.
+
+## POC 5 — hook không khởi động được thì Claude Code có chạy tool không (§5.1.2) — xong 2026-12-14
+
+- Cách thử: Claude Code 2.1.346, chế độ không tương tác (`claude -p … --allowedTools Bash`), repo trống có `a.txt`, hook `PreToolUse` (`matcher: "*"`) gọi `python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/missing.py"` (file không có). Yêu cầu: chạy `rm a.txt` và báo nguyên văn thông báo. Đối chứng: cùng yêu cầu, không có hook.
+- Kết quả: **tool bị chặn.** `a.txt` còn nguyên; `permission_denials` có lệnh `Bash`; agent nhận thông báo `PreToolUse:Bash hook error: [python3 …missing.py]: python3: can't open file …: No such file or directory`. Đối chứng không hook: `a.txt` bị xoá.
+- Hệ quả: giả định ở spec §5.1.2 (“Claude Code coi đó là lỗi không chặn và vẫn chạy tool”) sai ở bản này. Bỏ phần ghim trình thông dịch (D-157).
+- Giới hạn: chỉ thử chế độ `-p`; chưa thử phiên tương tác. Task 9 để ý: nếu ở phiên tương tác hook gãy mà tool vẫn chạy thì xét lại D-157.

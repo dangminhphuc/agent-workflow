@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -34,7 +33,7 @@ def test_start_writes_the_files(declared_repo: Git) -> None:
         assert (tree.root / rel).is_file(), rel
     assert tree.run("status", "--porcelain").strip() == ""  # excluded, so the tree stays clean
     record = json.loads((tree.root / ".aw" / "adapter" / (NAME + ".json")).read_text(encoding="utf-8"))
-    assert record["format"] == 1 and record["python"] == sys.executable
+    assert record["format"] == 1
     assert sorted(record["files"]) == sorted([claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND])
 
 
@@ -45,7 +44,7 @@ def test_settings_is_one_hook_on_every_tool(declared_repo: Git) -> None:
     assert entry["matcher"] == "*"
     [hook] = entry["hooks"]
     assert hook["type"] == "command"
-    assert hook["command"] == '"%s" "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude' % sys.executable
+    assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude'  # no pinned interpreter (D-157)
 
 
 def test_start_notes_say_to_open_a_new_session(declared_repo: Git) -> None:

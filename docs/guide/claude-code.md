@@ -54,5 +54,4 @@ không mở được ghi file, `shell` hay `fetch`.
 ## Giới hạn
 
 - Hook chỉ nạp lúc phiên bắt đầu; dấu vân chỉ cho biết file còn nguyên, không chứng minh phiên đã nạp.
-- Nếu lệnh hook không khởi động được (không có trình thông dịch, thiếu `aw/aw.py`), Claude Code vẫn chạy tool. `aw start`
-  ghim đường dẫn tuyệt đối của trình thông dịch và không sinh `.claude/` khi thiếu `aw/aw.py`.
+- Nếu lệnh hook không khởi động được (không có `python3`, thiếu `aw/aw.py`), Claude Code **chặn tool** (POC 5, D-157), nên không có chuyện tool chạy không có hook. `aw start` vẫn không sinh `.claude/` khi thiếu `aw/aw.py`, để người biết lý do ngay từ đầu.

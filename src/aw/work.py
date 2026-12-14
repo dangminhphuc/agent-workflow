@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import sys
 import unicodedata
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -261,7 +260,7 @@ def start(
         # before the first commit, so that a refusal still finds the branch where `add_worktree` made it
         from aw.adapters import claude  # here: the adapter reads `work`, so a top-level import would loop
 
-        said = claude.install(inside, name, sys.executable)
+        said = claude.install(inside, name)
         if notes is not None:
             notes.append(said)
         saved = save_start(item, base, target)

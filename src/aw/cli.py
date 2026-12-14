@@ -353,7 +353,7 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "adapter":
         from .adapters import claude
 
-        console.write(claude.install(git, work.current(git).name, sys.executable, replace=True))
+        console.write(claude.install(git, work.current(git).name, replace=True))
         return 0
     if parsed.command == "init":
         for line in init.run(git):

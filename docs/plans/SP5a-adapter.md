@@ -233,7 +233,7 @@ kiểm dấu vân của chúng.
 
 Task 1 (thử tay) và Task 9 (repo thật thứ hai) cần người; Task 2→8 đã làm. Chỗ đã quyết khác plan:
 
-1. **Task 6 làm theo nhánh “có ghim trình thông dịch”** vì chưa có kết quả POC 5. Nếu POC 5 cho thấy hook gãy thì chặn tool, bỏ phần ghim ở `claude._hook_command` và ghi `D-NNN`.
+1. **Task 1 đã chạy (agent, `claude -p`, 2026-12-14): hook gãy thì tool bị chặn** (`SP5a-poc.md` POC 5, D-157). Vì vậy bỏ phần ghim trình thông dịch ở Task 6: `files()` và `install()` không nhận `python`, lệnh hook là `python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" …`. Chưa thử phiên tương tác.
 2. Task 2: `test_prompts_match_the_code` so lời hỏi với mã nguồn bằng cách dò chuỗi, không chạy `answer`/`accept` với `FakeConsole`. Lý do: hai lệnh đó cần dựng cả một việc ở stage `require`/`verify`. `FakeConsole.prompts` vẫn được thêm cho test sau.
 3. Task 3: “cho” trong danh sách ví dụ nghĩa là không `Deny`: `git log` thiếu cờ nhận `Rewrite` theo spec §5.1.1. Dò toán tử bằng một vòng duyệt ký tự (theo dõi nháy đơn/kép), không dùng `shlex(punctuation_chars)`: cần phân biệt `$` trong nháy kép (vẫn bị cấm) với trong nháy đơn.
 4. Task 4: test của `decide` thay `loop.peek` để chọn bước, còn việc, worktree, file đều thật; `fetch` đọc bảng `Sources` của `work-item.md` đã lưu. Thêm: đường dẫn có thành phần `.git` ở bất kỳ cấp nào đều được bảo vệ (hook của repo lồng); URL có `..` hay `%2e%2e` trong path bị từ chối; so tiền tố path theo ranh giới `/`.

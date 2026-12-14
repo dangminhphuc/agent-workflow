@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import shlex
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
@@ -144,14 +143,13 @@ nó in). Rồi dừng: hook của worktree chỉ nạp lúc một phiên bắt �
 """
 
 
-def _hook_command(python: str) -> str:
-    quoted = '"%s"' % python if not any(c in python for c in '"$`') else shlex.quote(python)
-    return '%s "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude' % quoted
+# POC 5 (D-157): a hook command that cannot start makes Claude Code refuse the tool, so no interpreter is pinned
+HOOK_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude'
 
 
-def files(python: str) -> Dict[str, str]:
-    """Relative path -> content of what `aw start` writes (python: the interpreter that runs `aw start`)."""
-    settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": _hook_command(python)}]}]}}
+def files() -> Dict[str, str]:
+    """Relative path -> content of what `aw start` writes."""
+    settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_COMMAND}]}]}}
     return {
         SETTINGS: json.dumps(settings, indent=2, ensure_ascii=False) + "\n",
         NEXT_COMMAND: _NEXT,
@@ -167,14 +165,14 @@ def _record(git: Git, name: str) -> Path:
     return git.root.joinpath(*FINGERPRINT_DIR.split("/"), name + ".json")
 
 
-def install(git: Git, name: str, python: str, replace: bool = False) -> str:
+def install(git: Git, name: str, replace: bool = False) -> str:
     """Write the files and their fingerprint into the worktree `git`; what to tell the person.
 
     Nothing is written when the worktree has no `aw/aw.py`. A file that is already there is refused,
     unless `replace` and the file is one this adapter left (not tracked)."""
     if not git.root.joinpath(*WRAPPER.split("/")).is_file():
         return "không sinh `.claude/` vì worktree không có `%s` (nhánh đích chưa nhận `aw/setup`); chạy `aw adapter claude` sau khi có" % WRAPPER
-    wanted = files(python)
+    wanted = files()
     for rel in wanted:
         path = git.root.joinpath(*rel.split("/"))
         if os.path.lexists(path) and not (replace and not git.ls("HEAD", rel)):
@@ -186,7 +184,7 @@ def install(git: Git, name: str, python: str, replace: bool = False) -> str:
         git.exclude(rel)
     record = _record(git, name)
     record.parent.mkdir(parents=True, exist_ok=True)
-    write_atomic(record, json.dumps({"format": 1, "python": python, "files": {rel: _sha(t) for rel, t in wanted.items()}}, indent=2, sort_keys=True) + "\n")
+    write_atomic(record, json.dumps({"format": 1, "files": {rel: _sha(t) for rel, t in wanted.items()}}, indent=2, sort_keys=True) + "\n")
     return "mở phiên agent mới ở %s rồi gõ `/aw-next` (hook chỉ nạp lúc phiên bắt đầu)" % git.root
 
 

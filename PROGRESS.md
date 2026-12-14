@@ -4,9 +4,9 @@
 
 ## Bước tiếp theo
 
-**Đang làm: SP5a** (adapter Claude Code). Spec `docs/specs/SP5a-adapter.md` (D-155), plan `docs/plans/SP5a-adapter.md` (D-156). **Task 2–8 xong** (mã, test, tài liệu `docs/guide/claude-code.md`; chỗ làm khác plan ghi ở cuối plan, mục “Ghi chú thực hiện”). Còn hai việc cần người:
+**Đang làm: SP5a** (adapter Claude Code). Spec `docs/specs/SP5a-adapter.md` (D-155), plan `docs/plans/SP5a-adapter.md` (D-156). **Task 2–8 xong** (mã, test, tài liệu `docs/guide/claude-code.md`; chỗ làm khác plan ghi ở cuối plan, mục “Ghi chú thực hiện”). Còn một việc cần người:
 
-1. **Task 1 (thử tay, POC 5):** người mở phiên Claude Code ở `/home/dangminhphuc/github/aw-poc-sp5a` với lệnh hook trỏ tới file không có, chạy `rm a.txt`; kết quả ghi vào `docs/specs/SP5a-poc.md`. Nếu tool bị chặn khi hook gãy: bỏ phần ghim trình thông dịch ở `claude._hook_command` (hiện đang ghim) và ghi `D-NNN`.
+1. **Task 1 xong** (agent chạy `claude -p`, D-157): hook gãy thì Claude Code chặn tool, đã bỏ ghim trình thông dịch. Chưa thử phiên tương tác; để ý ở Task 9.
 2. **Task 9 (repo thật thứ hai):** gắn thẻ engine mới, `aw init`, người gõ `/aw-start` rồi `/aw-next` ở phiên mới; người gõ mọi lệnh “chỉ người”. Đo lại thời gian `aw guard` (ở repo e2e: lệnh `aw …` 0,58 s, `write`/`git` ~1,3 s). Xong SP5a khi việc đi tới `done`; ghi `D-NNN` đóng.
 
 Test e2e `test_e2e_verify_5_scan_that_does_not_run` đỏ từ trước SP5a (đã kiểm ở `4e7bf3d`): việc riêng.
