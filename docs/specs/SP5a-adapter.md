@@ -1,6 +1,6 @@
 # SP5a — Adapter Claude Code: `aw guard`, hook, lệnh `/aw-*`
 
-Trạng thái: **chờ duyệt**. Quyết định nền: D-004, D-122…D-125, D-127, D-153. Kết quả POC: `docs/specs/SP5a-poc.md`
+Trạng thái: **đã duyệt** (D-155). Quyết định nền: D-004, D-122…D-125, D-127, D-153. Kết quả POC: `docs/specs/SP5a-poc.md`
 (gộp vào §3 và §4 dưới đây). Luật: `interface/overview.md` mục “Quyền theo stage”, `INV-017`, SP3b §5.9.
 Khung đã có: SP4 (`loop.py`, `work.py`, `runner.py` và `aw run`, `declaration.py`, wrapper `aw/aw.py` của SP4d4).
 

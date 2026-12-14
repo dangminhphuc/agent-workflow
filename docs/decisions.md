@@ -1706,3 +1706,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   3. Lượt máy chạy của `verify` có lệnh **không cho kết quả** (không tìm thấy hay không chạy được chương trình, hay không ghi báo cáo) thì không lưu khoá: bảng `Machine results` vẫn ghi để thấy nguyên nhân, `aw next` trả bước `human` như lượt ở điểm xuất phát, và lần `aw next` sau chạy lại. Lượt đó không bao giờ tính là đạt. Lệnh quá giờ vẫn là kết quả (lưu như cũ).
 - **Kết quả (2026-12-14):** `runner.Ran.nothing`, `runner._no_report`; `machine_runs.not_run` (lưu `key: None` khi có lệnh không cho kết quả); `measure.run` nhận danh sách `nothing`; `loop` trả `human` với `declaration`. 11 test mới (`test_runner.py`, `test_machine_runs.py`, `test_loop_verify.py`); full unit `-n auto` **2637 đạt, 2 bỏ qua, 4 xfailed** (20 phút); mypy sạch. Chưa chạy e2e trên `.pyz` (CI chạy).
 - Thay thế: không.
+
+### D-155 — Duyệt spec SP5a (2026-12-14)
+- Người duyệt `docs/specs/SP5a-adapter.md` “theo đề xuất”, gồm cả 11 quyết định của agent ở §7.
+- Hai quyết định trong đó sửa quyết định cũ:
+  1. `/aw-start` chạy `aw start` rồi bảo người mở phiên mới ở worktree; không gọi tiếp `/aw-next` trong cùng phiên (hook chỉ nạp lúc bắt đầu phiên, POC 2). **Thay thế: D-125 mục 1** (phần “rồi `/aw-next`”).
+  2. SP5a không đặt hook ở checkout chính; lời khai ở đó được giữ bằng dấu duyệt theo digest. **Thay thế: D-123 điểm 1** (phần “ở checkout chính: chặn ghi `aw/`”).
+- Việc phải làm trước khi code §5.2: thử lại trên Claude Code rằng hook không khởi động được thì tool vẫn chạy (§5.1.2), ghi vào `SP5a-poc.md`.
+- Tiếp theo: plan SP5a (`docs/plans/SP5a-adapter.md`), người duyệt.
