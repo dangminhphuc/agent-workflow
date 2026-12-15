@@ -1,6 +1,8 @@
 {
   "artifacts": {
     "work-item": {
+      "built_from": {},
+      "built_parts": {},
       "parts": {
         "Sources": "sha256:4433b605f73aeb6ec1faa97303c92c06ee35972f5742dc51de4e186a3f31e143",
         "head": "sha256:4cb03463671ef5da6c5e5c297e4c704e4e8ae3239296bdd69b9d0012ad197029",
