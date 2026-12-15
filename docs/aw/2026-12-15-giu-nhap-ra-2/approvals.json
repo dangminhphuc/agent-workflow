@@ -51,6 +51,26 @@
       "parts": null,
       "signature": null,
       "target": "DEC-1"
+    },
+    {
+      "at": "2026-12-15T01:49:38.422548Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:2bdd5dd5db56ee8d1d8e4d77eaeb9fb0a591f9a5327d34e51f294f2971fd254b",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "DEC-1": "sha256:0a96e0a1807d822ce076b92759b5c2fc81e597652baa22b2717c18d051e2b419",
+        "DES-1": "sha256:de365db56b4a8340221cb2fe565fed6c61de1719039873122978895f79c1aa02",
+        "Existing code": "sha256:2bea4cb1663f11c5e1885bf392de0fff6aba1f4fc9ff4d173c41991310b42436",
+        "Knowledge": "sha256:24ad7e4e4198126e2a5d2d18a9ea4c384993c7b29114bc055ac3d51ecd52cc4d",
+        "Trust boundaries": "sha256:d308a724a229e3b5321135ddd0f1a10896565decb2f36f63b3b16a428352c6d9",
+        "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+      },
+      "signature": null,
+      "target": "design"
     }
   ],
   "work": "2026-12-15-giu-nhap-ra-2"
