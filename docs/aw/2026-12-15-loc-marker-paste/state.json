@@ -3,7 +3,7 @@
     "design": {
       "built_from": {
         "open-questions": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
-        "requirements": "sha256:fcb3dd66b3269a24c66a5704ffbe40422617c517669adbab45efa6a46055c706",
+        "requirements": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
         "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
       },
       "built_parts": {
@@ -17,7 +17,7 @@
           "No abuse cases": "sha256:38c7e3d9b93f5414eb4e249f865e459ebd98a4fbb1e9549a8affa1e4d6c0a066",
           "Out of scope": "sha256:ea4c8bc23bbc148e12c22f651529d1c054d2189de3fe4a3748649457abfccecb",
           "REQ-1": "sha256:f91b6fa2355da271e1fc62d5a0e1c5c1545952f54e0272a8cebd0edf4aca1e5f",
-          "Skipped stages": "sha256:3a1740ed9c23e2cc529217e4ddb754a09ced6ae197c5faa6e7d234303509a3f5",
+          "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
           "head": "sha256:9c0df6fbd86d6f9dc50780821f890e29ac084abc1ec3819222dda71a3c6442a4"
         },
         "work-item": {
