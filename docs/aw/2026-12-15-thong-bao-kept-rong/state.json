@@ -118,14 +118,7 @@
       "version": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
     }
   },
-  "failures": {
-    "INV-004": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:a25bcfcb394e68345667c1df12631e216fdbdb509fe462531c2b5ad6a114f9a4",
-      "stage": "breakdown"
-    }
-  },
+  "failures": {},
   "files": {
     "design.md": "sha256:aa58c97ace4260521bfdbe3dc94c575121ab31f869759d53139c80bf7d5eb1fd",
     "judgements/breakdown-1.json": "sha256:9438881b65eeca451c09643f3da96d4c4e62bc9d9fd149aef4d45c4af9fca479",
