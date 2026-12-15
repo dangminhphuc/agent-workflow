@@ -1,0 +1,43 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "DEC-1 giữ nguyên hai phương án kèm đánh đổi, Chosen: A; không có quyết định ngầm mới trong bản lưu lại.",
+      "pointers": [
+        "DEC-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "DES-1 vẫn nói rõ cơ chế đạt REQ-1 (lọc hai chuỗi từng dòng trong _typed) và cách kiểm; không thêm hành vi mới.",
+      "pointers": [
+        "DES-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Knowledge vẫn 'none' đúng theo lời khai (Knowledge documents: none).",
+      "pointers": [
+        "artifact:design"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
+    "open-questions": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
+    "requirements": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
+    "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
+  }
+}
