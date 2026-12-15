@@ -43,7 +43,10 @@
     "REQ": 1
   },
   "pending": {
-    "plan": {}
+    "plan": {},
+    "require": {
+      "work-item": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
+    }
   },
   "person_sources": {
     "2": "sha256:27a8ad74775761664d95645c3118ea9df99fbe3ac315d95a80361089064d7aec"
