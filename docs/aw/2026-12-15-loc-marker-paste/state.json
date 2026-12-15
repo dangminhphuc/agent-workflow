@@ -155,6 +155,16 @@
     "REQ": 1,
     "TSK": 1
   },
+  "judge_sessions": {
+    "require-stage": {
+      "package": "sha256:2e0e7893522a19fde98f8c98482b95ad4ebcbab91d8b16d6beee35b79c8bbb6d",
+      "versions": {
+        "open-questions": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
+        "requirements": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
+        "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
+      }
+    }
+  },
   "pending": {
     "breakdown": {
       "design": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
