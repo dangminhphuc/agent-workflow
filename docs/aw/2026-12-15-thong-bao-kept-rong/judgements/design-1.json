@@ -1,0 +1,43 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "Không có lựa chọn nào đáng thành quyết định: chỉ đổi chữ một thông báo kiểm, không đụng dữ liệu lưu hay giao diện ngoài; không có quyết định ngầm.",
+      "pointers": [
+        "artifact:design"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "DES-1 ghi Serves REQ-1 và nói rõ thông báo mới đạt REQ-1 thế nào; không thêm hành vi quan sát được mới ngoài yêu cầu.",
+      "pointers": [
+        "DES-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Mục Knowledge ghi đúng 'không có tri thức bền vững liên quan'; thay đổi không dựa vào hay đi ngược tri thức đã giữ.",
+      "pointers": [
+        "artifact:design"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:aa58c97ace4260521bfdbe3dc94c575121ab31f869759d53139c80bf7d5eb1fd",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:7ecc0b32880ff5a7e1755a387e244485462eb1da05082ec01843c10e53339f34",
+    "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
+  }
+}

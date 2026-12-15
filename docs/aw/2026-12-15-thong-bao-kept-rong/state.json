@@ -94,6 +94,7 @@
   },
   "files": {
     "design.md": "sha256:aa58c97ace4260521bfdbe3dc94c575121ab31f869759d53139c80bf7d5eb1fd",
+    "judgements/design-1.json": "sha256:0a1bf6980c3c2a6daa9371cb09c28a7657791c8e5956673f9311198132701dbf",
     "judgements/plan-1.json": "sha256:c82f3f03af4f310544002fd147ee039efceb5606f9dafd5495f3799d5b519e46",
     "judgements/require-1.json": "sha256:455d595de5f1e71c2ecb32bc838bf6b459e84ff9cb1793f0fadb3a3eca863b8e",
     "judgements/require-2.json": "sha256:7482d0276120e21270962536324e35426f07f587adf28dae3dfd27be0ef185b8",
@@ -107,17 +108,6 @@
   "ids": {
     "DES": 1,
     "REQ": 1
-  },
-  "judge_sessions": {
-    "design-stage": {
-      "package": "sha256:288ef950b4203a10a8f1ee36990cf4db95d7102bfebc64d479ecd83e5d5ac783",
-      "versions": {
-        "design": "sha256:aa58c97ace4260521bfdbe3dc94c575121ab31f869759d53139c80bf7d5eb1fd",
-        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
-        "requirements": "sha256:7ecc0b32880ff5a7e1755a387e244485462eb1da05082ec01843c10e53339f34",
-        "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
-      }
-    }
   },
   "pending": {
     "design": {
