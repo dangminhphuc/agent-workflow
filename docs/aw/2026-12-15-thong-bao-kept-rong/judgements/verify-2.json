@@ -1,0 +1,67 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "REQ-1 đạt trong thay đổi: nhánh mới nêu rõ danh sách rỗng, test mới phủ đúng hai ca và đạt theo lượt máy; phiên rà khác phiên làm thay đổi.",
+      "pointers": [
+        "test:tests/engine/test_keep.py::test_kept_from_when_nothing_kept_says_the_list_is_empty",
+        "code:src/aw/keep.py#L204-L211"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "Không có câu hỏi mở nào nên không có chỗ đối chiếu; luật thỏa rỗng.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Conventions và Knowledge của gói đều none, thay đổi không làm tài liệu nào sai đi.",
+      "pointers": [
+        "code:src/aw/keep.py#L204-L211"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-11",
+      "kept_from": "none",
+      "note": "bugfix với đúng một thay đổi hành vi quan sát được (chữ thông báo khi danh sách rỗng), có con trỏ tới REQ-1 đã duyệt; không có thay đổi hành vi nào khác trong diff.",
+      "pointers": [
+        "REQ-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Đã đọc thay đổi theo góc bảo mật: không có điểm vào mới, không đọc/ghi dữ liệu mới, không thêm ghi log; một điểm xem ghi ở Security points.",
+      "pointers": [
+        "code:src/aw/keep.py#L204-L211"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:76fe15814dba5321a110807b1040a0fcf3dae4904ed3b2b62daace734b421b3a",
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "review",
+  "report": "sha256:b33de8c2eca04734c1536972364e6c0771736dd21e59f4d24eea38b3d8710648",
+  "round": 1,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:1deff55ac4d5323bf18b92ca3b488c92ade6edb626619c64fd991d77e9bf2b2d",
+    "design": "sha256:aa58c97ace4260521bfdbe3dc94c575121ab31f869759d53139c80bf7d5eb1fd",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:7ecc0b32880ff5a7e1755a387e244485462eb1da05082ec01843c10e53339f34",
+    "task-plan": "sha256:f84d51ca11db73340c8f4672270dd44d053eabc222c5b3f61b7bb0d4431e83b2",
+    "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
+  }
+}
