@@ -1790,3 +1790,9 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Kiểm: `test_guard.py` thêm 3 test (lượt hai không gọi `loop.peek`; state đổi → tính lại và cờ chờ người được cache; file cache hỏng bị bỏ qua qua tính lại); `Tree.at` của test giờ mô phỏng `aw next` (viết `state.json`); mypy sạch; đo trên `aw-trail2` (việc ở verify, bằng chứng dày, chạy từ `src/` không qua wrapper): lần 1 13,33 s (tính + ghi cache), lần 2/3 0,24/0,23 s; quyết định đúng (deny write ở verify).
 - Việc còn lại: phát hành bản engine mới để repo thật hưởng qua wrapper; hai điểm thiết kế để quyết ở engine theo D-163 (INV-005 sau sync; INV-017 so log theo thời điểm).
 - Thay thế: không.
+
+### D-165 — `aw sync` làm tươi pending của các stage đã đi; gỡ điểm chết INV-005 sau sync (2026-12-15)
+- Bối cảnh: D-163 — run cũ `2026-12-14-giu-nhap-ra` dừng ở verify: sync ở deploy làm `change.md` đổi phiên bản, mà `pending["deploy"]` giữ bản cũ (chỉ được record khi deploy work chạy); `aw save delivery.md` ghi `built_from` theo pending cũ → INV-005 đỏ vĩnh viễn. `aw reopen deploy` (người) ghi entry nhưng verify gate chặn trước khi loop tới deploy work; `aw continue` không đổi. Số đo: `aw-trail2-logs/trial2-old-work-2026-12-15.md`.
+- Quyết định: `_finish` của `aw sync` (sau merge, trong cùng lần ghi state với reopen) làm tươi `state.pending[stage]` cho **mọi stage đã có pending** theo `loop.input_versions(ctx, stage)` tại thời điểm sync; stage mà input_versions từ chối (ví dụ `operate` thiếu signals) giữ pending cũ. Hệ quả: sau sync, việc lưu lại bất kỳ output nào ghi `built_from` theo phiên bản input lúc sync → INV-005 chấp nhận không cần vòng thêm; và stage chỉ đổi bằng `aw next` (luôn viết state) nên các lượt máy khác không bị ảnh hưởng.
+- Kiểm: `test_sync.py` thêm test "sync refreshes the pending of visited stages" (pending gán tay cũ → sync → pending == input_versions hiện tại); mypy sạch; test_sync 13 đạt.
+- Thay thế: không.
