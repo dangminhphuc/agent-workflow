@@ -1,13 +1,24 @@
 {
-  "artifacts": {},
+  "artifacts": {
+    "work-item": {
+      "parts": {
+        "sources/1.md": "sha256:86969a807533de8d78a4f62c9c4036e9c71441334fd6bc7b4c0ae94c7ef0bea4"
+      },
+      "version": null
+    }
+  },
   "failures": {},
-  "files": {},
+  "files": {
+    "sources/1.md": "sha256:86969a807533de8d78a4f62c9c4036e9c71441334fd6bc7b4c0ae94c7ef0bea4"
+  },
   "format": 1,
   "ids": {},
   "pending": {
     "plan": {}
   },
-  "person_sources": {},
+  "person_sources": {
+    "1": "sha256:86969a807533de8d78a4f62c9c4036e9c71441334fd6bc7b4c0ae94c7ef0bea4"
+  },
   "proposed_base": "505d5133e228e558fb5b3556791774b2d0bd085e",
   "redo": [],
   "reopen": [],
