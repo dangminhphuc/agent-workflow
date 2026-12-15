@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "records": [
+    {
+      "at": "2026-12-15T01:48:27.782733Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Sources": "sha256:4433b605f73aeb6ec1faa97303c92c06ee35972f5742dc51de4e186a3f31e143",
+        "head": "sha256:4cb03463671ef5da6c5e5c297e4c704e4e8ae3239296bdd69b9d0012ad197029",
+        "sources/1.md": "sha256:532180f188fdaaa948302d79af86cd3c7f77bcb120a6d4e5f9df50172e971cef",
+        "sources/2.md": "sha256:27a8ad74775761664d95645c3118ea9df99fbe3ac315d95a80361089064d7aec"
+      },
+      "signature": null,
+      "target": "work-item"
+    }
+  ],
+  "work": "2026-12-15-giu-nhap-ra-2"
+}
