@@ -1,0 +1,35 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Nguồn 1 là tham chiếu có định danh (docs/decisions.md D-151 kèm repo, nhánh, commit); nguồn 2 là lời người chép nguyên văn từ phiên 2026-12-14; không có nguồn nào là tóm tắt của agent.",
+      "pointers": [
+        "src:1.1",
+        "src:1.2",
+        "src:2.1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Bản chữ nguồn 1 trích đúng nguyên văn điểm 4 của D-151 kèm bối cảnh hai lần kẹt INV-008; nguồn 2 đúng lời người đã nói trong phiên.",
+      "pointers": [
+        "src:1.1",
+        "src:1.2",
+        "src:2.1"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
+  }
+}

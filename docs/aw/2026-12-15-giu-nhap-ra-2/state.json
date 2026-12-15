@@ -14,20 +14,13 @@
   },
   "failures": {},
   "files": {
+    "judgements/plan-1.json": "sha256:367c37bde07ac19426230f1c5a2b7cc8704ff945f9287e504eeb0a7bf2fd0366",
     "sources/1.md": "sha256:532180f188fdaaa948302d79af86cd3c7f77bcb120a6d4e5f9df50172e971cef",
     "sources/2.md": "sha256:27a8ad74775761664d95645c3118ea9df99fbe3ac315d95a80361089064d7aec",
     "work-item.md": "sha256:9348146cfed5b946294bfea61c3935e75b151c45c09da8a5f944fb841a03ec90"
   },
   "format": 1,
   "ids": {},
-  "judge_sessions": {
-    "plan-stage": {
-      "package": "sha256:1bf1795e652b0a70d70f4bbab5c6f36dd81c6ca6e36052f17b450b0a2c89ef29",
-      "versions": {
-        "work-item": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
-      }
-    }
-  },
   "pending": {
     "plan": {}
   },
