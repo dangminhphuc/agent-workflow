@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "records": [
+    {
+      "at": "2026-12-15T19:53:22.006866Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Sources": "sha256:177ef38cb68726e545891501b9d6d9af7740655d7f54a84740c824f29fde6393",
+        "head": "sha256:0720e79da139425540e4f35418a33ac0655cf688bf257cb5f97f2608f9b7991d",
+        "sources/1.md": "sha256:86969a807533de8d78a4f62c9c4036e9c71441334fd6bc7b4c0ae94c7ef0bea4"
+      },
+      "signature": null,
+      "target": "work-item"
+    }
+  ],
+  "work": "2026-12-15-loc-marker-paste"
+}
