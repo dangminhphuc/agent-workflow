@@ -14,7 +14,7 @@ none
 ## Commands
 | Stage | Kind | Command | Report |
 |---|---|---|---|
-| implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_review.py tests/engine/test_review_fixes.py tests/engine/test_loop_verify.py --junitxml=.aw/junit-1.xml *` | `.aw/junit-1.xml` |
+| implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_review.py tests/engine/test_review_fixes.py tests/engine/test_loop_verify.py tests/engine/test_review_draft.py --junitxml=.aw/junit-1.xml *` | `.aw/junit-1.xml` |
 | verify | e2e | `python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k "second_round" --junitxml=.aw/e2e-1.xml` | `.aw/e2e-1.xml` |
 
 ## Agent commands
