@@ -356,9 +356,24 @@
   "person_sources": {
     "2": "sha256:27a8ad74775761664d95645c3118ea9df99fbe3ac315d95a80361089064d7aec"
   },
-  "proposed_base": "3824aa3a4b6c87c29fe6b72b78953618abd8f056",
+  "proposed_base": "7273242790bfada977198dfc6d187199300339c2",
   "redo": [],
-  "reopen": [],
+  "reopen": [
+    {
+      "at": "2026-12-15T04:06:42.911598Z",
+      "because": "SYNC",
+      "by": "machine",
+      "reason": "nhánh đích đi tiếp tới 7273242790bf: đặt `Base` của work-item.md là 7273242790bfada977198dfc6d187199300339c2, rồi xin người duyệt phần đổi",
+      "stage": "plan",
+      "versions": {
+        "work-item": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
+      }
+    }
+  ],
+  "sync": {
+    "merge": "8bae0d613dc9e42dfb9cfdce73a4ea7a0de8535b",
+    "target_head": "7273242790bfada977198dfc6d187199300339c2"
+  },
   "target": "trial-target",
   "tasks": {
     "TSK-1": {
