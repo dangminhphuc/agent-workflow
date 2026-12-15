@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -11,8 +12,9 @@ from aw.git import Git
 from aw.loop import input_versions
 from aw.store import save_files
 
-from .checks_data import answer, codes, loaded_declaration, record, context
+from .checks_data import NAME, answer, codes, loaded_declaration, record, context
 from .checks_data import TASK_PLAN
+from .conftest import declaration_text, write_declaration
 
 REQ2 = "\n## REQ-2 — Thông báo\n- Sources: src:1.2\n- Durable: no\n\nHiện thông báo.\n\n### Criteria\n- thấy thông báo\n"
 
@@ -204,3 +206,30 @@ def test_answered_question_opens_new_round(repo: Git) -> None:
     review.open_round(ctx)
     answer(ctx, "Q-1", "30 phút")
     assert review.needed(ctx)
+
+
+def test_inv_017_accepts_commands_of_the_declaration_at_the_head(repo: Git) -> None:
+    """(run cũ trial 2, D-166) sau sync, nhật ký giữ cả lượt chạy theo lời khai cũ: một mục lệnh
+    khớp lời khai ở điểm xuất phát hay ở đầu nhánh việc đều được INV-017 chấp nhận."""
+    from aw.checks import invariants
+
+    ctx = made(repo)
+    old = ["python", "-m", "pytest", "--junitxml=.aw/junit.xml"]
+    new = ["python", "-m", "pytest", "-x", "--junitxml=.aw/junit.xml"]
+    log = json.dumps({"format": 1, "work": NAME, "commands": [
+        {"stage": "implement", "argv": old, "exit_code": 0, "at": "2026-12-15T00:00:00Z"},
+        {"stage": "implement", "argv": new, "exit_code": 0, "at": "2026-12-15T00:01:00Z"},
+    ]})
+    # lời khai ở đầu nhánh việc khai thêm lệnh thứ hai (như khi sync mang lời khai mới về)
+    write_declaration(repo, declaration_text(Commands=(
+        "| Stage | Kind | Command | Report |\n|---|---|---|---|\n"
+        "| implement | test | `python -m pytest --junitxml=.aw/junit.xml` | `.aw/junit.xml` |\n"
+        "| verify | e2e | `make e2e *` | none |\n"
+        "| implement | test | `python -m pytest -x --junitxml=.aw/junit.xml` | `.aw/junit.xml` |"
+    )))
+    repo.commit(["aw/repo.md"], "lời khai hai lệnh test")
+    log_path = ctx.work.path / "evidence/commands.json"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(log, encoding="utf-8")
+    said = [f.message for f in invariants.inv_017(ctx, "implement") if f.path == "evidence/commands.json"]
+    assert said == []

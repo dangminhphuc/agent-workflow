@@ -401,7 +401,11 @@ def repro(work: Any, pointer: str) -> str:
     head = ctx.git.head("HEAD")
     assert head is not None
     if ("A", path) not in ctx.git.changed(ctx.base, head):
-        raise Refused("`%s` phải là file mới của thay đổi (đã commit, chưa có ở điểm xuất phát)" % path)
+        raise Refused(
+            "`%s` phải là file mới của thay đổi (đã commit, chưa có ở điểm xuất phát). Lưu ý: lượt base chạy đúng "
+            "lệnh test đã khai, nên file test tái hiện phải nằm trong lệnh đó — với việc bugfix, lời khai nên khai "
+            "lệnh test dạng thư mục (ví dụ `tests/engine *`) để phủ file test mới" % path
+        )
     content = ctx.git.show(head, path)
     if content is None or not name:
         raise Refused("không đọc được `%s` ở commit hiện tại" % path)
@@ -412,7 +416,8 @@ def repro(work: Any, pointer: str) -> str:
         raise Refused("lượt chạy ở điểm xuất phát hỏng: %s" % run["problem"])
     if status != "failure":
         raise Refused(
-            "test `%s` ở điểm xuất phát có trạng thái `%s`, phải là `failure` (một `error` không phải tái hiện lỗi; vắng thì tên sai)"
+            "test `%s` ở điểm xuất phát có trạng thái `%s`, phải là `failure` (một `error` không phải tái hiện lỗi; "
+            "vắng thì tên sai — lệnh test khai báo phải chạy tới file chứa test tái hiện)"
             % (name, status or "vắng")
         )
     save(ctx, "reproduction", {"test": pointer, "base": {"status": status, "commit": ctx.base}, "change": None}, "aw: ghi tái hiện lỗi")

@@ -1796,3 +1796,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Quyết định: `_finish` của `aw sync` (sau merge, trong cùng lần ghi state với reopen) làm tươi `state.pending[stage]` cho **mọi stage đã có pending** theo `loop.input_versions(ctx, stage)` tại thời điểm sync; stage mà input_versions từ chối (ví dụ `operate` thiếu signals) giữ pending cũ. Hệ quả: sau sync, việc lưu lại bất kỳ output nào ghi `built_from` theo phiên bản input lúc sync → INV-005 chấp nhận không cần vòng thêm; và stage chỉ đổi bằng `aw next` (luôn viết state) nên các lượt máy khác không bị ảnh hưởng.
 - Kiểm: `test_sync.py` thêm test "sync refreshes the pending of visited stages" (pending gán tay cũ → sync → pending == input_versions hiện tại); mypy sạch; test_sync 13 đạt.
 - Thay thế: không.
+
+### D-166 — INV-017 nhận lệnh khớp lời khai ở đầu nhánh việc; thông báo `aw repro` nói rõ bẫy (2026-12-15)
+- Bối cảnh: D-163 phát hiện 3/5 — sau sync, nhật ký lệnh giữ cả lượt chạy theo lời khai cũ; INV-017 chỉ so với lời khai tại điểm xuất phát nên đỏ vĩnh viễn (chỉ hóa giải bằng khai cả hai lệnh); và `aw repro` từ chối test tái hiện mà không nói rõ nguyên nhân bẫy INV-014 × repro (file mới không nằm trong lệnh test liệt kê tường minh).
+- Quyết định: (1) INV-017 nhánh `implement` tính thêm lệnh test của lời khai **ở đầu nhánh việc** (`git show HEAD aw/repo.md`, parse được thì cộng vào danh sách so — `src/aw/checks/invariants.py`); một mục nhật ký đạt khi khớp một trong hai bản. Không mở cửa cho lệnh lạ: cả hai bản đều là lời khai đã duyệt của work. (2) Hai lời từ chối của `aw repro` nói rõ: test tái hiện phải nằm trong lệnh test đã khai, và việc bugfix nên khai lệnh test dạng thư mục (`tests/engine *`) để phủ file tái hiện mới (`src/aw/evidence.py`).
+- Còn mở cho người quyết: đổi semantic cho lượt tái hiện (đọc lời khai ở HEAD thay vì base cho lần chạy trong cây base), hay bắt buộc khuôn khai báo — chưa làm.
+- Kiểm: `test_review.py` thêm test (log hai mục: mục cũ khớp base, mục mới khớp head → INV-017 rỗng; đỏ khi revert fix); test_registry/test_runner vẫn đạt; mypy sạch.
+- Thay thế: không.
