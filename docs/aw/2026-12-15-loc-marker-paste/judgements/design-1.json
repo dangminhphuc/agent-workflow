@@ -1,0 +1,43 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "Lựa chọn duy nhất đáng thành quyết định (lọc ở đâu) đã tách thành DEC-1 với hai phương án kèm đánh đổi; không còn quyết định ngầm trong văn xuôi.",
+      "pointers": [
+        "DEC-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "DES-1 ghi Serves REQ-1 và nói rõ cơ chế đạt yêu cầu (lọc hai chuỗi từng dòng trong _typed) cùng cách kiểm; không thêm hành vi quan sát được mới.",
+      "pointers": [
+        "DES-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Lời khai khai Knowledge documents: none nên mục Knowledge ghi không có tri thức liên quan là đúng.",
+      "pointers": [
+        "artifact:design"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
+    "open-questions": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
+    "requirements": "sha256:fcb3dd66b3269a24c66a5704ffbe40422617c517669adbab45efa6a46055c706",
+    "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
+  }
+}
