@@ -1,5 +1,26 @@
 {
   "artifacts": {
+    "requirements": {
+      "built_from": {
+        "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
+      },
+      "built_parts": {
+        "work-item": {
+          "Sources": "sha256:177ef38cb68726e545891501b9d6d9af7740655d7f54a84740c824f29fde6393",
+          "head": "sha256:0720e79da139425540e4f35418a33ac0655cf688bf257cb5f97f2608f9b7991d",
+          "sources/1.md": "sha256:86969a807533de8d78a4f62c9c4036e9c71441334fd6bc7b4c0ae94c7ef0bea4"
+        }
+      },
+      "parts": {
+        "Escaped defect": "sha256:59b45a76d819f353189552068f9aa406317c4b6d7a9ecce05e12d078dc1503e6",
+        "No abuse cases": "sha256:38c7e3d9b93f5414eb4e249f865e459ebd98a4fbb1e9549a8affa1e4d6c0a066",
+        "Out of scope": "sha256:cedba57da6611226ac89fc97d83c5b21b138a2a8d687d652d4ccb212bc3b9094",
+        "REQ-1": "sha256:f91b6fa2355da271e1fc62d5a0e1c5c1545952f54e0272a8cebd0edf4aca1e5f",
+        "Skipped stages": "sha256:3a1740ed9c23e2cc529217e4ddb754a09ced6ae197c5faa6e7d234303509a3f5",
+        "head": "sha256:9c0df6fbd86d6f9dc50780821f890e29ac084abc1ec3819222dda71a3c6442a4"
+      },
+      "version": "sha256:9af2aa424f6300c0ec46f62c54fc623b6d10162a6850abb4b9c3ab1c22c6218f"
+    },
     "work-item": {
       "built_from": {},
       "built_parts": {},
@@ -14,11 +35,14 @@
   "failures": {},
   "files": {
     "judgements/plan-1.json": "sha256:bf734ee6fe83aa3e656bf64d51b5d594267d332c30e6532c044ceff49907a3f2",
+    "requirements.md": "sha256:9af2aa424f6300c0ec46f62c54fc623b6d10162a6850abb4b9c3ab1c22c6218f",
     "sources/1.md": "sha256:86969a807533de8d78a4f62c9c4036e9c71441334fd6bc7b4c0ae94c7ef0bea4",
     "work-item.md": "sha256:7d2e582d6671de773cca90e3165b1b7b2ed81568ac7e59c5adf8dca39457bb0c"
   },
   "format": 1,
-  "ids": {},
+  "ids": {
+    "REQ": 1
+  },
   "pending": {
     "plan": {},
     "require": {
