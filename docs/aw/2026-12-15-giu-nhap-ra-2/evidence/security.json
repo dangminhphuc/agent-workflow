@@ -455,12 +455,12 @@
         "suppressed_by": null
       }
     ],
-    "key": "sha256:a151ca456d8ab402149e47d0a1bfe3345a584fa5678e2e6cdd5f2daa35063ebe",
+    "key": "sha256:27bb467b0c649ef1db0190b2064b8b6db727f7cc4628bfba42b48936aa0029ad",
     "ran": [],
     "signature": {},
     "tools": {}
   },
-  "change_version": "sha256:fa6219189c4abc40b95e4181e5d53bfb80dc68a9feaaeccc360324c2aac493f0",
+  "change_version": "sha256:8b6b44032548359a230cdefa651410c5d7d9781a4c1acf598ebd2a086aa3ac52",
   "dependencies": {},
   "disabled": {
     "sast": "repo thử chưa dựng tool quét nào; không có lệnh để khai",
