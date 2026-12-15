@@ -1819,3 +1819,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Kiểm: `test_prompts.py` thêm `test_annotate_approve_design_says_per_decision`; 5 test prompts đạt; chạy tay `annotate` trên mẫu dòng lệnh của verify/design, đầu ra khớp trình tự thật. mypy sạch; full unit `-n auto` 2778 đạt (D-167); e2e trên `.pyz` `2.0.0.dev4` — ghi ở D-169 khi có số liệu.
 - Còn thấy, để sau: cùng một lệnh nêu trên hai dòng thì dòng `hỏi` in hai lần (`seen` của `annotate` tính theo dòng) — chỉ là nhiễu, không sai.
 - Thay thế: không.
+
+### D-169 — Gắn thẻ `v2.0.0.dev4`: bản đủ sửa cho các repo ghim (2026-12-15)
+- Người chọn (phiên 2026-12-15): làm hết việc 2 (D-168) rồi gắn một thẻ duy nhất. Thẻ lightweight `v2.0.0.dev4` tại `5fc9cf5` (bump commit), như các thẻ trước.
+- Gồm mới so với `v2.0.0.dev3`: port **đủ** D-151 #4 — guard `if not draft_there:` của `open_round` (`947d589`); phần `invariants.py` của D-166 bị sót (`ef35b82`). (Sửa `/aw-next` `9df2c40`, cache guard D-164, sync D-165, `/aw-approvals` `03ade03` đã có trước `dev3`.)
+- **Cảnh báo:** `v2.0.0.dev2` và `v2.0.0.dev3` ghi trong lời thẻ "open_round giu nhap" nhưng hai thẻ đó chỉ có phần `draft_there` + thông báo của `7e4d301`, **không có guard** — khung vẫn được lưu thành artifact khi nháp cùng số đang soạn dỡ. Repo nào ghim hai thẻ đó chưa có sửa thật; đổi lên `dev4`.
+- Kiểm trước khi gắn: full unit `-n auto` 2778 đạt (D-167); e2e trên `.pyz` dựng từ `5fc9cf5`: **67 đạt (16:44)**; hai lần dựng `.pyz` cùng sha256 (`63a087f3…`); `python -I -S dist/aw.pyz --version` in `2.0.0.dev4`; mypy sạch (223 file); `aw_compiler check` sạch.
+- Thay thế: không.
