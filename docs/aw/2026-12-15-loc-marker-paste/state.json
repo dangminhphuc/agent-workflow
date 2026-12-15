@@ -132,6 +132,7 @@
   "files": {
     "design.md": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
     "evidence/commands.json": "sha256:9c5d3ef62a92598e936cb0b9b042c5ea896dc318ff7643e374c245e8ef28cad3",
+    "evidence/task.json": "sha256:39f4c8e6bd01b3f61b30b5db53791ec1e97e49648587a8503a77aea40246303a",
     "evidence/test.json": "sha256:52c8fff5e5e1d924775a689656bc2862ef6940c34681ca6cb8545c4ff0af42e8",
     "judgements/breakdown-1.json": "sha256:002a82043882930ae4fd71ed88e7e93d34e13ea937788bee82ae18931ed4eed4",
     "judgements/design-1.json": "sha256:607b358e3460bf7987131177a34090d11b5cf3797008c9271f050670a1f5c744",
@@ -185,8 +186,10 @@
   "target": "trial-target",
   "tasks": {
     "TSK-1": {
+      "change_version": "sha256:e134278af9ad19480efb16d0dec8edf53c97e204441a7320923e2ad09ecc1a0f",
+      "commit": "558bac67a7f50e695985e31c439b0e308c605996",
       "last": null,
-      "status": "open"
+      "status": "done"
     }
   },
   "tasks_seen": {
