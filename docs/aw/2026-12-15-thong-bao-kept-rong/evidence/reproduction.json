@@ -3,7 +3,10 @@
     "commit": "19992a98d45b48c5fe572f697e2992b380d26031",
     "status": "failure"
   },
-  "change": null,
+  "change": {
+    "change_version": "sha256:76fe15814dba5321a110807b1040a0fcf3dae4904ed3b2b62daace734b421b3a",
+    "status": "passed"
+  },
   "format": 1,
   "test": "test:tests/engine/test_keep_empty_message.py::test_kept_from_when_nothing_kept_says_the_list_is_empty",
   "work": "2026-12-15-thong-bao-kept-rong"
