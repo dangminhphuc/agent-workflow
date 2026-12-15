@@ -285,6 +285,41 @@
       "parts": null,
       "signature": null,
       "target": "acceptance:1"
+    },
+    {
+      "at": "2026-12-15T03:35:43.512575Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:7574eacb78ca97763742cec28d12e9d010de4d044727a4bb9c539c97634f0fe8",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Acceptance": "sha256:d8edf60c7872cbf159b80af0e8a5bd3c5a50385360bd72ec4d064ad53698fc43",
+        "Behaviour changes": "sha256:2b33570e98763519074f5fdf087160836e8166ea339f391517261e97c76a7ea3",
+        "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
+        "FIND-10": "sha256:1aa6294e64dba400516af68bd0f66dc904c3fac46375437b7d7c9ea7850163f6",
+        "FIND-11": "sha256:63d898b373ff8d37e653e1fe92c384eca3acf281c9bb69ddf3bea5de8e6b84ac",
+        "FIND-2": "sha256:2acd7b280ef56784a1888b2b7b390b0b62ab2819c5ab0bc19a7e974bacae7f62",
+        "FIND-3": "sha256:0a5e45ce56676ec273591c0dbc9e9ded4d0ebc38890fddebe98ace8e88ad40a0",
+        "FIND-4": "sha256:b7f53ad6ef13f3401cb1b05f9727f59b7119176f5cf8932f8f390217092293dc",
+        "FIND-5": "sha256:6da85893f5243b6e8565f7cc0a948e6816f8e0d5d7e5eb71b1b135e389698dad",
+        "FIND-6": "sha256:12f716681131e26f1b4451385361ab1b6da93690ca80bcdba1af2d84826ff2c2",
+        "FIND-7": "sha256:a17a85d45eaddb6c53c1b0ad0fde1d1b4fcfa6d1399acf63c865f0fc84895eaa",
+        "FIND-8": "sha256:ac6362cb77f111868aa6fa4c6c9cecad429112d6b6730e25da2be145750a2224",
+        "FIND-9": "sha256:ff8d89403b7a15bf925fd349631ca2fd4300a63ab5b858a1a3301276e72c5b02",
+        "Machine results": "sha256:0e6f479f5be362e41ecf84359056c0af210d0c3ec046da7459c89e0f8c8330eb",
+        "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
+        "Performance impact": "sha256:9080595c6508f302ee1060ba1c2ff47bc1f3ff2bde8ba6dccc0791f6a2a065c4",
+        "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
+        "Security points": "sha256:21374b49b51e7873e17a0eac8a86b1cac906afae6d3e741193ded61b19923896",
+        "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
+        "Verdicts": "sha256:8fc053b3bef159b59ec38ab79e9c98c3568bd3ffd9ad6422f909391c7b1cb28d",
+        "head": "sha256:4e07fa7f520135d623a8a779b27fc4e663281498729a550065ac08b3571ee25e"
+      },
+      "signature": null,
+      "target": "review-report"
     }
   ],
   "work": "2026-12-15-giu-nhap-ra-2"
