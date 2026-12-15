@@ -334,6 +334,14 @@
     "REQ": 1,
     "TSK": 1
   },
+  "judge_sessions": {
+    "plan-stage": {
+      "package": "sha256:34ac72055e143cd4084b85f5f371057ef5cdb0f86e3b5f79837595cb96b5e69d",
+      "versions": {
+        "work-item": "sha256:ebd88f7b8996794d994da5e4883d91a8dc824e917046e73d20e4b445ce76ec3b"
+      }
+    }
+  },
   "pending": {
     "breakdown": {
       "design": "sha256:2bdd5dd5db56ee8d1d8e4d77eaeb9fb0a591f9a5327d34e51f294f2971fd254b",
