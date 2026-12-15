@@ -1,5 +1,16 @@
 {
   "artifacts": {
+    "design": {
+      "parts": {
+        "DEC-1": "sha256:0a96e0a1807d822ce076b92759b5c2fc81e597652baa22b2717c18d051e2b419",
+        "DES-1": "sha256:de365db56b4a8340221cb2fe565fed6c61de1719039873122978895f79c1aa02",
+        "Existing code": "sha256:2bea4cb1663f11c5e1885bf392de0fff6aba1f4fc9ff4d173c41991310b42436",
+        "Knowledge": "sha256:24ad7e4e4198126e2a5d2d18a9ea4c384993c7b29114bc055ac3d51ecd52cc4d",
+        "Trust boundaries": "sha256:d308a724a229e3b5321135ddd0f1a10896565decb2f36f63b3b16a428352c6d9",
+        "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+      },
+      "version": "sha256:2bdd5dd5db56ee8d1d8e4d77eaeb9fb0a591f9a5327d34e51f294f2971fd254b"
+    },
     "open-questions": {
       "built_from": {
         "work-item": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
@@ -53,6 +64,7 @@
   },
   "failures": {},
   "files": {
+    "design.md": "sha256:2bdd5dd5db56ee8d1d8e4d77eaeb9fb0a591f9a5327d34e51f294f2971fd254b",
     "judgements/plan-1.json": "sha256:367c37bde07ac19426230f1c5a2b7cc8704ff945f9287e504eeb0a7bf2fd0366",
     "judgements/require-1.json": "sha256:fd4f2680cbeeffd06e1909405a79adde974df7603e5d0863c70c343c5c0596d8",
     "judgements/require-2.json": "sha256:238f8486c826030aa0c4ebba1e5955e2f3cfc31f954baad0ee1b6cc0967c9f83",
@@ -64,6 +76,8 @@
   },
   "format": 1,
   "ids": {
+    "DEC": 1,
+    "DES": 1,
     "REQ": 1
   },
   "pending": {
