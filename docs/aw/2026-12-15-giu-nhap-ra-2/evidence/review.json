@@ -13,6 +13,19 @@
         "work-item": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
       },
       "kept": [],
+      "machine": {
+        "blocking": {},
+        "findings": {},
+        "key": "sha256:7519465a1cfbc1da20a6ad445bb2d244cec97782b7e1822a91106eab9a3a21fa",
+        "nothing": [],
+        "rows": [
+          [
+            "e2e",
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"second_round\" --junitxml=.aw/e2e-1.xml: đạt, 2 test"
+          ]
+        ]
+      },
       "parts": {
         "change": {
           "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
