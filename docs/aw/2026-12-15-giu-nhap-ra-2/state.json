@@ -166,5 +166,12 @@
   "proposed_base": "3824aa3a4b6c87c29fe6b72b78953618abd8f056",
   "redo": [],
   "reopen": [],
-  "target": "trial-target"
+  "target": "trial-target",
+  "tasks": {},
+  "tasks_seen": {
+    "items": {
+      "TSK-1": "sha256:6dbfea8fd3423974afebcb90b1cde8ecff9846ce89cef723aaf3569157ba6229"
+    },
+    "plan": "sha256:7c2e42c1c1f7d9f1b8c20024d4e3b7d4d47592714ed97e64a929c6f61c82a1d8"
+  }
 }
