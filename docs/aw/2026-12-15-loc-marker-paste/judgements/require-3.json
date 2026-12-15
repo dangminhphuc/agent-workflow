@@ -1,0 +1,42 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "Ba tiêu chí vẫn quan sát được như bản trước; bản mới chỉ bỏ dòng sentinel `none` trong `## Skipped stages` (bảng rỗng theo chuẩn) nên nội dungREQ-1 không đổi.",
+      "pointers": [
+        "REQ-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "Hai câu hỏi mở non-blocking chưa có câu trả lời; không có yêu cầu nào phải sửa theo câu trả lời.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "Lời khai vẫn ghi `Sensitive code: none`; đề xuất normal vẫn đúng.",
+      "pointers": [
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 3,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
+    "requirements": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
+    "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
+  }
+}
