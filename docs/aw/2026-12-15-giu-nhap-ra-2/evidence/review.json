@@ -70,6 +70,136 @@
       "requirements": {
         "REQ-1": "sha256:e6e4fa79efbe510684204b9cb2c8b32a72ccc22257faa9678bc7a203fbb103f5"
       }
+    },
+    "2": {
+      "change_version": "sha256:8b6b44032548359a230cdefa651410c5d7d9781a4c1acf598ebd2a086aa3ac52",
+      "commit": "536c39bb435d652b158fff5b60a4fadf0e205a2f",
+      "inputs": {
+        "change": "sha256:53a10ec5132b584139de34115fe45cee425e5f93e52afbd144bb0648d1494d43",
+        "design": "sha256:2bdd5dd5db56ee8d1d8e4d77eaeb9fb0a591f9a5327d34e51f294f2971fd254b",
+        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+        "requirements": "sha256:21617e905b9f2ef2bd3a5cea5c99ec223d824bedbcce2902f0e9c785758084f0",
+        "task-plan": "sha256:7c2e42c1c1f7d9f1b8c20024d4e3b7d4d47592714ed97e64a929c6f61c82a1d8",
+        "work-item": "sha256:ebd88f7b8996794d994da5e4883d91a8dc824e917046e73d20e4b445ce76ec3b"
+      },
+      "kept": [
+        {
+          "key": "REQ-1",
+          "round": 1,
+          "row": [
+            "REQ-1",
+            "met",
+            "test:tests/engine/test_review_draft.py::test_reopening_the_same_number_keeps_the_draft_being_written, test:tests/engine/test_review.py::test_reopening_the_same_number_keeps_the_draft_being_written, code:src/aw/review.py#L322-L339",
+            "none",
+            "1"
+          ],
+          "section": "Verdicts"
+        },
+        {
+          "key": "điểm vào",
+          "round": 1,
+          "row": [
+            "điểm vào",
+            "code:src/aw/review.py#L322-L325",
+            "1"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "đọc dữ liệu",
+          "round": 1,
+          "row": [
+            "đọc dữ liệu",
+            "code:src/aw/review.py#L325-L327",
+            "1"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "ghi log",
+          "round": 1,
+          "row": [
+            "ghi log",
+            "code:src/aw/review.py#L328-L331",
+            "1"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "kiểm quyền",
+          "round": 1,
+          "row": [
+            "kiểm quyền",
+            "code:src/aw/review.py#L332-L339",
+            "1"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "mở lại lượt rà cùng số khi nháp đang soạn dỡ: giữ nguyên nháp và lời bằng chứng nêu rõ thay vì ghi đè",
+          "round": 1,
+          "row": [
+            "mở lại lượt rà cùng số khi nháp đang soạn dỡ: giữ nguyên nháp và lời bằng chứng nêu rõ thay vì ghi đè",
+            "REQ-1",
+            "1"
+          ],
+          "section": "Behaviour changes"
+        },
+        {
+          "key": "Đặng Minh Phúc",
+          "round": 1,
+          "row": [
+            "Đặng Minh Phúc",
+            "việc sửa đúng REQ-1, test tái hiện đỏ ở base xanh sau sửa, cho merge",
+            "1"
+          ],
+          "section": "Acceptance"
+        }
+      ],
+      "parts": {
+        "change": {
+          "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
+          "Library versions": "sha256:333ae7b7b30563b18de2b7390f86d60c0434e23e4e15678661794a79eef52dd0",
+          "Modified tests": "sha256:a4c6823b06c36eea1c4de7492e1ca2c94f7e6052ad39c4a09af746da82e8ddea",
+          "New dependencies": "sha256:8bfe819efb935d1c7366edf25697dbcfc1338054f013268760530f43e62aebe8",
+          "Outside plan": "sha256:b85f095eba6c28918c9206c3763a7551a0739d18a186b14f5e00caec66b516ce",
+          "Suppressions": "sha256:38115e04d7bf6bdfc41bae879cac0e81f564029a978a600a37e328dbeb2e4ad1",
+          "Tests": "sha256:44fcd64c703d159dc148c8d9f5c3f06bca4f6a4e9494aac04e10ebe93314587f",
+          "head": "sha256:4caabe2c271995444e8f36395e0cc0b3b30c52548005a2bf148e799dd890ee00"
+        },
+        "design": {
+          "DEC-1": "sha256:0a96e0a1807d822ce076b92759b5c2fc81e597652baa22b2717c18d051e2b419",
+          "DES-1": "sha256:de365db56b4a8340221cb2fe565fed6c61de1719039873122978895f79c1aa02",
+          "Existing code": "sha256:2bea4cb1663f11c5e1885bf392de0fff6aba1f4fc9ff4d173c41991310b42436",
+          "Knowledge": "sha256:24ad7e4e4198126e2a5d2d18a9ea4c384993c7b29114bc055ac3d51ecd52cc4d",
+          "Trust boundaries": "sha256:d308a724a229e3b5321135ddd0f1a10896565decb2f36f63b3b16a428352c6d9",
+          "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+        },
+        "open-questions": {
+          "head": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+        },
+        "requirements": {
+          "Escaped defect": "sha256:98869bed60a894c8a00991890038b0c5cc85fab1ea1fc02390ad0d9ea15ed0f6",
+          "No abuse cases": "sha256:b84f557b27c6db139733dc4805d9a632e9ab779fb912a9da1fd9a3938d6e8cb0",
+          "Out of scope": "sha256:b06fabefb136afc53c912db85e55c31486d19a9c75900068e571ee7636f97842",
+          "REQ-1": "sha256:e6e4fa79efbe510684204b9cb2c8b32a72ccc22257faa9678bc7a203fbb103f5",
+          "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
+          "head": "sha256:e5c8c966239fa56bb6ea329555df06a374b0d2f133d353ec5b7386013a8ceb94"
+        },
+        "task-plan": {
+          "TSK-1": "sha256:0aaa6f66b66d8dc9176544b3d5bab53ca804e30b1c634489ace96bfec55cdcde",
+          "head": "sha256:277147bfceabd313316725a3e1081a9e696a6528ab82fee990a6894f88b9f5e1"
+        },
+        "work-item": {
+          "Sources": "sha256:4433b605f73aeb6ec1faa97303c92c06ee35972f5742dc51de4e186a3f31e143",
+          "head": "sha256:78d50e8508866db33f7b1e899e148ff5b7547d9a963746750143631898276255",
+          "sources/1.md": "sha256:532180f188fdaaa948302d79af86cd3c7f77bcb120a6d4e5f9df50172e971cef",
+          "sources/2.md": "sha256:27a8ad74775761664d95645c3118ea9df99fbe3ac315d95a80361089064d7aec"
+        }
+      },
+      "requirements": {
+        "REQ-1": "sha256:e6e4fa79efbe510684204b9cb2c8b32a72ccc22257faa9678bc7a203fbb103f5"
+      }
     }
   },
   "work": "2026-12-15-giu-nhap-ra-2"
