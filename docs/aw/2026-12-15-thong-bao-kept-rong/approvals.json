@@ -257,6 +257,41 @@
       "parts": null,
       "signature": null,
       "target": "acceptance:1"
+    },
+    {
+      "at": "2026-12-15T18:48:16.508581Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:05d9af16d784115af1c45a1d8956d1041abc0f78aa05f6ea19642ac751143ad0",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Acceptance": "sha256:e20188f074482a0768bb03a9867e7d14be2e7aadf66bd0f8ee180599e70ab588",
+        "Behaviour changes": "sha256:a2fc87beefdddb37f7a0df57a6dc7a0cdff32aca2947f1308b05209c59295d89",
+        "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
+        "FIND-10": "sha256:1aa6294e64dba400516af68bd0f66dc904c3fac46375437b7d7c9ea7850163f6",
+        "FIND-11": "sha256:63d898b373ff8d37e653e1fe92c384eca3acf281c9bb69ddf3bea5de8e6b84ac",
+        "FIND-2": "sha256:2acd7b280ef56784a1888b2b7b390b0b62ab2819c5ab0bc19a7e974bacae7f62",
+        "FIND-3": "sha256:0a5e45ce56676ec273591c0dbc9e9ded4d0ebc38890fddebe98ace8e88ad40a0",
+        "FIND-4": "sha256:b7f53ad6ef13f3401cb1b05f9727f59b7119176f5cf8932f8f390217092293dc",
+        "FIND-5": "sha256:6da85893f5243b6e8565f7cc0a948e6816f8e0d5d7e5eb71b1b135e389698dad",
+        "FIND-6": "sha256:12f716681131e26f1b4451385361ab1b6da93690ca80bcdba1af2d84826ff2c2",
+        "FIND-7": "sha256:a17a85d45eaddb6c53c1b0ad0fde1d1b4fcfa6d1399acf63c865f0fc84895eaa",
+        "FIND-8": "sha256:ac6362cb77f111868aa6fa4c6c9cecad429112d6b6730e25da2be145750a2224",
+        "FIND-9": "sha256:ff8d89403b7a15bf925fd349631ca2fd4300a63ab5b858a1a3301276e72c5b02",
+        "Machine results": "sha256:0e6f479f5be362e41ecf84359056c0af210d0c3ec046da7459c89e0f8c8330eb",
+        "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
+        "Performance impact": "sha256:5c6789bcccbcb28e9d07cffe64916ae46c373a3f71134f582ded8298c9ca0681",
+        "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
+        "Security points": "sha256:eb8e0acd807bc480d6399666289e1b97adc688ed86142b82007962c3eb1f4799",
+        "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
+        "Verdicts": "sha256:270cf895c1b6ce2a0346e0ba348ead7d9fe705b523db773be7343cfa9308e19f",
+        "head": "sha256:c188e891a771ca34ab2aa6ac4f4db9273e1ff7fd1e5745150db9c9eb6aa91d86"
+      },
+      "signature": null,
+      "target": "review-report"
     }
   ],
   "work": "2026-12-15-thong-bao-kept-rong"
