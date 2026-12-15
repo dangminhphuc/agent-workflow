@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, List, Optional
 
 import pytest
 
@@ -29,6 +29,9 @@ class Tree:
 
     def at(self, stage: str, kind: str) -> None:
         self.monkeypatch.setattr(loop, "peek", lambda factory: loop.Step(stage, kind))
+        # every real stage move is an `aw next`, which writes `state.json`; the guard cache keys on it
+        state = self.root / "docs" / "aw" / NAME / "state.json"
+        state.write_bytes(state.read_bytes() + b"\n")
 
     def go(self, kind: str, tool: str = "t", cwd: Optional[Path] = None, **payload: Any) -> Any:
         return decide(kind, tool, payload, cwd or self.root)
@@ -122,6 +125,48 @@ def test_write_detours_are_seen_through(tree: Tree) -> None:  # Review Focus 2
     outside.mkdir()
     os.symlink(outside, draft / "out", target_is_directory=True)
     denied(tree.go("write", "Edit", path=str(draft / "out" / "x.md")))
+
+
+# --- the stage cache (Task 9: `aw guard` trên repo bằng chứng dày) --------------------------------
+
+
+def test_second_decide_reuses_the_cache(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    """(D-163 phát hiện 2) bước đã tính được cache theo digest `state.json` + `aw/repo.md`: state
+    không đổi thì lệnh `decide` thứ hai trả lời mà không tính lại (`loop.peek` không được gọi)."""
+    calls: List[int] = []
+    real = loop.peek
+    def counting(factory: Any) -> Any:
+        calls.append(1)
+        return real(factory)
+
+    monkeypatch.setattr(loop, "peek", counting)
+    assert isinstance(tree.write("src/app/a.py"), Allow)
+    assert (tree.root / ".aw" / "guard-step.json").is_file()
+    assert isinstance(tree.write("src/app/a.py"), Allow)
+    assert calls == [1]
+
+
+def test_cache_is_left_behind_when_the_state_moves(tree: Tree, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert isinstance(tree.write("src/app/a.py"), Allow)
+    state = tree.root / "docs/aw" / NAME / "state.json"
+    state.write_bytes(state.read_bytes() + b"\n")  # digest mới, nội dung vẫn hợp lệ
+    tree.at("verify", "human")
+    calls: List[int] = []
+    real = loop.peek
+    def counting(factory: Any) -> Any:
+        calls.append(1)
+        return real(factory)
+
+    monkeypatch.setattr(loop, "peek", counting)
+    denied(tree.write("src/app/a.py"), "chờ người")
+    assert calls == [1]
+
+
+def test_a_broken_cache_file_is_ignored(tree: Tree) -> None:
+    cache = tree.root / ".aw" / "guard-step.json"
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_bytes(b"not json")
+    assert isinstance(tree.write("src/app/a.py"), Allow)
 
 
 def test_relative_path_is_taken_from_cwd(tree: Tree) -> None:

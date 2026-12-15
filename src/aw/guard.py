@@ -8,17 +8,21 @@ instead; anything it quotes goes through `pointers.shown` (INV-015).
 from __future__ import annotations
 
 import fnmatch
+import json
 import os
 import re
 import shlex
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, List, Mapping, Optional, Sequence, Union
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 from urllib.parse import unquote, urlsplit
 
 from aw import commands, loop, work
 from aw.git import Git
 from aw.pointers import shown
+from aw.store import WorkDir
+from aw.state import write_atomic
+from aw.text import digest
 from aw.store import WORK_ITEM_FILE
 
 
@@ -239,6 +243,52 @@ def _inside(path: Path, root: Path) -> bool:
     return True
 
 
+_CACHE = ".aw/guard-step.json"
+
+
+def _cache_key(item: WorkDir, git: Git) -> str:
+    """What the computed step depends on: every file of the work (`state.json`, where the stage
+    moves by `aw next`, plus the saved artifacts and evidence the checks read) and the declaration
+    text. A commit without a save moves neither, so it does not invalidate the cache (D-163 finding 2)."""
+    parts = []
+    for path in sorted(item.path.rglob("*")):
+        if path.is_file():
+            rel = path.relative_to(item.path).as_posix()
+            parts.append(rel + "\x00" + path.read_bytes().decode("utf-8", "surrogateescape"))
+    declared = git.root / "aw" / "repo.md"
+    parts.append(declared.read_bytes().decode("utf-8", "surrogateescape") if declared.is_file() else "")
+    return digest("\x00".join(parts))
+
+
+def _cached_step(git: Git, key: str) -> Optional[Dict[str, Any]]:
+    """The cached step data for `key`, or None (missing, stale, broken: compute and store again).
+    The agent cannot forge it through guarded tools: the write rule allows drafts only, inside
+    `.aw/draft/<work>/`, and this file sits at `.aw/guard-step.json`."""
+    try:
+        data = json.loads((git.root / _CACHE).read_bytes().decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("format") != 1 or data.get("key") != key:
+        return None
+    if not isinstance(data.get("stage"), str) or not isinstance(data.get("waiting"), bool):
+        return None
+    if not isinstance(data.get("patterns"), list) or not isinstance(data.get("prefixes"), list):
+        return None
+    return data
+
+
+def _store_step(git: Git, key: str, stage: str, waiting: bool, patterns: List[str], prefixes: List[str]) -> None:
+    payload = {
+        "format": 1,
+        "key": key,
+        "stage": stage,
+        "waiting": waiting,
+        "patterns": patterns,
+        "prefixes": prefixes,
+    }
+    write_atomic(git.root / _CACHE, json.dumps(payload, ensure_ascii=False) + "\n")
+
+
 def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Optional[Path] = None) -> Decision:
     """The rule for one tool call. `kind` is neutral (see `KINDS`); `payload` holds what the adapter
     drew out of the call: `path` (write), `command` (shell), `url` (fetch). `root` is the project the
@@ -265,20 +315,45 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         first = shell_rule(command)
         if isinstance(first, Deny) or _is_aw(command):
             return first
-    ctx: Any = None
-    why: Optional[str] = None
     stage = ""
+    waiting = False
+    patterns: List[str] = []
+    prefixes: List[str] = []
+    why: Optional[str] = None
+    key = ""
     try:
         item = work.current(git)
-        ctx = commands.build(item)
-        step = loop.peek(lambda: ctx)
-        stage = step.stage
-        if step.kind in WAITING:
-            why = _WAIT
-    except loop.NotImplementedStage as e:
-        stage, why = e.stage, "stage `%s` thuộc lát sau của engine nên chưa có luật; chỉ chạy `aw …` và đọc file" % shown(e.stage)
-    except Exception as e:  # state.json or something else unreadable: the narrow rule, never the wide one
+        key = _cache_key(item, git)
+        cached = _cached_step(git, key)
+    except Exception as e:  # noqa: BLE001
+        cached = None
         why = "không đọc được trạng thái của việc (%s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi" % shown(str(e))
+    if cached is None and why is None:
+        try:
+            ctx = commands.build(item)
+            step = loop.peek(lambda: ctx)
+            stage = step.stage
+            waiting = step.kind in WAITING
+            declared = ctx.declaration
+            patterns = []
+            prefixes = _sources_of(ctx)
+            if declared is not None:
+                if "Agent tools" not in declared.unapproved_parts:
+                    patterns = list(declared.declaration.agent_tools(stage))
+                if "Extra sources" not in declared.unapproved_parts:
+                    prefixes += [w for w in declared.declaration.extra_sources() if w.startswith(("http://", "https://"))]
+            _store_step(git, key, stage, waiting, patterns, prefixes)
+        except loop.NotImplementedStage as e:
+            stage, why = e.stage, "stage `%s` thuộc lát sau của engine nên chưa có luật; chỉ chạy `aw …` và đọc file" % shown(e.stage)
+        except Exception as e:  # noqa: BLE001 — state.json or something else unreadable: the narrow rule, never the wide one
+            why = "không đọc được trạng thái của việc (%s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi" % shown(str(e))
+    if cached is not None:
+        stage = str(cached.get("stage", ""))
+        waiting = bool(cached.get("waiting"))
+        patterns = [str(p) for p in cached.get("patterns") or []]
+        prefixes = [str(p) for p in cached.get("prefixes") or []]
+    if waiting and why is None:
+        why = _WAIT
     if why is not None:  # only `read`, `inert` and `aw …`
         if kind == "shell":
             first = shell_rule(str(payload.get("command", "")))
@@ -291,14 +366,6 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         return _write_rule(str(payload.get("path", "")), Path(cwd), git.root, name, stage)
     if kind == "subagent":
         return Allow()
-    declared = ctx.declaration
-    patterns: List[str] = []
-    prefixes = _sources_of(ctx)
-    if declared is not None:
-        if "Agent tools" not in declared.unapproved_parts:
-            patterns = declared.declaration.agent_tools(stage)
-        if "Extra sources" not in declared.unapproved_parts:
-            prefixes += [w for w in declared.declaration.extra_sources() if w.startswith(("http://", "https://"))]
     if kind == "fetch":
         return _fetch_rule(str(payload.get("url", "")), prefixes)
     if _matches(tool, patterns):  # `search` and `other` only

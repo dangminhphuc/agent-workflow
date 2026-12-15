@@ -1782,3 +1782,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Khoảng hở mới, chấp nhận (ghi ở đầu mô-đun): hook thêm vào một file được `include` (hoặc `includeIf` có điều kiện) mà không đụng file nào được theo dõi thì chờ tới lần viết sau hay một đối tượng `Git` mới; `core.hooksPath` (mọi git) và công tắc bao trùm theo sự kiện (git ≥ 2.55) vẫn tắt nó ở những bản git đó.
 - Thay thế: không.
 
+
+### D-164 — Cache bước cho `aw guard` theo digest thư mục việc; 13,3 s → 0,24 s trên repo thật (2026-12-15)
+- Bối cảnh: D-163 phát hiện 2 — ở repo thật có việc `done` + bằng chứng dày, đường tính stage của `aw guard` (write/git/fetch/other) mất ~13,1 s mỗi lần, chủ yếu `loop.peek`; đây là việc kế mà Task 9 chỉ ra (chỗ tự đặt 4 của plan SP5a).
+- Thiết kế (chỗ tự đặt 4, do agent quyết): kết quả tính được cache ở `.aw/guard-step.json` trong worktree, khoá là digest của **mọi file trong thư mục việc** (`docs/aw/<tên>/` — gồm `state.json`, artifact, bằng chứng rà) cộng `aw/repo.md` — đúng tập đầu vào của bước (`src/aw/guard.py`: `_cache_key`, `_cached_step`, `_store_step`). Cache chứa: stage, cờ chờ người, patterns của `## Agent tools`, extra sources http(s). Một commit không kèm lưu không invalidate (stage chỉ đổi bằng `aw next`, thứ luôn viết `state.json`). Các đường lỗi (state đọc không được, stage thuộc lát sau) không cache — tính lại mỗi lần.
+- Tin cậy: guard chỉ cho agent ghi nháp ở `.aw/draft/<tên>/`, nên file cache ở `.aw/guard-step.json` không bị agent đụng qua công cụ được bảo vệ; khoá cache kế thừa đúng mức tin cậy của `state.json` (agent sửa state.json là vi phạm khác mà engine đã phát hiện qua git).
+- Kiểm: `test_guard.py` thêm 3 test (lượt hai không gọi `loop.peek`; state đổi → tính lại và cờ chờ người được cache; file cache hỏng bị bỏ qua qua tính lại); `Tree.at` của test giờ mô phỏng `aw next` (viết `state.json`); mypy sạch; đo trên `aw-trail2` (việc ở verify, bằng chứng dày, chạy từ `src/` không qua wrapper): lần 1 13,33 s (tính + ghi cache), lần 2/3 0,24/0,23 s; quyết định đúng (deny write ở verify).
+- Việc còn lại: phát hành bản engine mới để repo thật hưởng qua wrapper; hai điểm thiết kế để quyết ở engine theo D-163 (INV-005 sau sync; INV-017 so log theo thời điểm).
+- Thay thế: không.
