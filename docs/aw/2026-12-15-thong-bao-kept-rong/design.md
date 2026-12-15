@@ -12,11 +12,8 @@ khớp, không đổi khuôn báo cáo rà; chỉ đổi chữ của một thôn
 
 ## Existing code
 
-`src/aw/keep.py` — hàm kiểm kết luận được giữ của báo cáo rà: với mỗi dòng báo cáo ghi `Kept from`
-mà không nằm trong danh sách được giữ (không nguyên và không ghi ở `## Not kept`), chặn lưu bằng
-thông báo "dòng `%s` ghi `Kept from` mà không có trong danh sách được giữ". Danh sách được giữ lấy
-từ entry của lượt trong `evidence/review.json` (trường `kept`); sau khi lượt bị từ chối hay mở lại,
-danh sách này rỗng — đúng tình huống phát hiện 5 của D-151.
+- `src/aw/keep.py` — hàm kiểm kết luận được giữ của báo cáo rà (vòng `for row in rows:` quanh dòng 205–211): với mỗi dòng báo cáo ghi `Kept from` mà không nằm trong danh sách được giữ (không nguyên và không ghi ở `## Not kept`), chặn lưu bằng thông báo "dòng `%s` ghi `Kept from` mà không có trong danh sách được giữ".
+- `src/aw/keep.py` — danh sách được giữ lấy từ entry của lượt trong `evidence/review.json` (trường `kept`); sau khi lượt bị từ chối hay mở lại, danh sách này rỗng — đúng tình huống phát hiện 5 của D-151.
 
 ## Knowledge
 
