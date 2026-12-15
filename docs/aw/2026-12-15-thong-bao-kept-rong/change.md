@@ -4,6 +4,7 @@
 
 | File | Task | Reason |
 |---|---|---|
+| tests/engine/test_keep_empty_message.py | TSK-1 | file test tái hiện của INV-008: `aw repro` đòi file mới so với điểm xuất phát, nên để ngoài phần `Code` khai của task |
 
 ## Modified tests
 
