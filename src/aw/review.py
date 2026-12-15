@@ -327,12 +327,13 @@ def open_round(ctx: Context) -> int:
         "aw: mở lượt rà %d (nháp soạn dỡ có sẵn, giữ nguyên)" % number if draft_there else "aw: mở lượt rà %d" % number
     )
     evidence.save(ctx, "review", {**found, "rounds": {**rounds(ctx), str(number): entry}}, said)
-    saved = save_files(
-        ctx.work, {path(number): text}, "aw: khung báo cáo rà %d" % number,
-        human_values=human, built_from=inputs(ctx), keep_drafts=True, engine=True,
-    )
-    if not saved.ok:
-        raise Refused("không ghi được khung báo cáo rà:\n%s" % "\n".join(saved.messages()))
+    if not draft_there:
+        saved = save_files(
+            ctx.work, {path(number): text}, "aw: khung báo cáo rà %d" % number,
+            human_values=human, built_from=inputs(ctx), keep_drafts=True, engine=True,
+        )
+        if not saved.ok:
+            raise Refused("không ghi được khung báo cáo rà:\n%s" % "\n".join(saved.messages()))
     ctx._parsed.clear()
     ctx.state = ctx.work.state()
     return number

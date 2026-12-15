@@ -83,7 +83,7 @@ def test_reopening_the_same_number_keeps_the_draft_being_written(repo: Git) -> N
     draft.write_text(written, encoding="utf-8")
     assert review.open_round(ctx) == 1
     assert draft.read_text(encoding="utf-8") == written  # byte for byte
-    assert "nháp soạn dỡ có sẵn" in repo.run("log", "--format=%s", "-2")  # the entry says the draft is kept
+    assert "nháp soạn dỡ có sẵn" in repo.run("log", "--format=%s", "-1")  # the entry says the draft is kept
 
 
 def test_opening_with_no_draft_writes_the_frame(repo: Git) -> None:
