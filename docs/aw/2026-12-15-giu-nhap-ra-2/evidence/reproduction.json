@@ -3,7 +3,10 @@
     "commit": "3824aa3a4b6c87c29fe6b72b78953618abd8f056",
     "status": "failure"
   },
-  "change": null,
+  "change": {
+    "change_version": "sha256:fa6219189c4abc40b95e4181e5d53bfb80dc68a9feaaeccc360324c2aac493f0",
+    "status": "passed"
+  },
   "format": 1,
   "test": "test:tests/engine/test_review_draft.py::test_reopening_the_same_number_keeps_the_draft_being_written",
   "work": "2026-12-15-giu-nhap-ra-2"
