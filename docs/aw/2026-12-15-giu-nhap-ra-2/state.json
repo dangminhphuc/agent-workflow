@@ -246,7 +246,7 @@
       "built_from": {
         "design": "sha256:2bdd5dd5db56ee8d1d8e4d77eaeb9fb0a591f9a5327d34e51f294f2971fd254b",
         "requirements": "sha256:21617e905b9f2ef2bd3a5cea5c99ec223d824bedbcce2902f0e9c785758084f0",
-        "work-item": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
+        "work-item": "sha256:ebd88f7b8996794d994da5e4883d91a8dc824e917046e73d20e4b445ce76ec3b"
       },
       "built_parts": {
         "design": {
@@ -267,7 +267,7 @@
         },
         "work-item": {
           "Sources": "sha256:4433b605f73aeb6ec1faa97303c92c06ee35972f5742dc51de4e186a3f31e143",
-          "head": "sha256:4cb03463671ef5da6c5e5c297e4c704e4e8ae3239296bdd69b9d0012ad197029",
+          "head": "sha256:78d50e8508866db33f7b1e899e148ff5b7547d9a963746750143631898276255",
           "sources/1.md": "sha256:532180f188fdaaa948302d79af86cd3c7f77bcb120a6d4e5f9df50172e971cef",
           "sources/2.md": "sha256:27a8ad74775761664d95645c3118ea9df99fbe3ac315d95a80361089064d7aec"
         }
