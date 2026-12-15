@@ -67,6 +67,7 @@
   "files": {
     "judgements/plan-1.json": "sha256:bf734ee6fe83aa3e656bf64d51b5d594267d332c30e6532c044ceff49907a3f2",
     "judgements/require-1.json": "sha256:ad1fe059821e9c1f3315f996988cdf4d977ce23c060264a77c085e20955d900c",
+    "judgements/require-2.json": "sha256:f7dc764081454c02be84ba0e655ec7e41949670aa96db3045106362d853005e7",
     "open-questions.md": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
     "requirements.md": "sha256:fcb3dd66b3269a24c66a5704ffbe40422617c517669adbab45efa6a46055c706",
     "sources/1.md": "sha256:86969a807533de8d78a4f62c9c4036e9c71441334fd6bc7b4c0ae94c7ef0bea4",
