@@ -18,6 +18,26 @@
       },
       "signature": null,
       "target": "work-item"
+    },
+    {
+      "at": "2026-12-15T17:20:45.993886Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:7ecc0b32880ff5a7e1755a387e244485462eb1da05082ec01843c10e53339f34",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Escaped defect": "sha256:09dae43d5af189ce85245bc5fcdebfccd9698a0d26dc9bc90a3e036750c18535",
+        "No abuse cases": "sha256:f9e421fa36391da98da96980a1cec36c53731c778dcec79af5010f449bdab458",
+        "Out of scope": "sha256:b06fabefb136afc53c912db85e55c31486d19a9c75900068e571ee7636f97842",
+        "REQ-1": "sha256:92243539e1d899749a4e2938597e8b0c013aa4056da554a4c6b0e90c55afc3d2",
+        "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
+        "head": "sha256:6bdb05d29d0a67608c10bff3f10c226c0fa7bca955760294d2eaf995d00c71fa"
+      },
+      "signature": null,
+      "target": "requirements"
     }
   ],
   "work": "2026-12-15-thong-bao-kept-rong"
