@@ -1,0 +1,32 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "pytest",
+        "-o",
+        "pythonpath=src",
+        "-n",
+        "auto",
+        "tests/engine",
+        "--ignore=tests/engine/test_e2e.py",
+        "--ignore=tests/engine/test_repro.py",
+        "--ignore=tests/engine/test_loop_verify.py",
+        "--ignore=tests/engine/test_loop_deploy.py",
+        "--ignore=tests/engine/test_loop_implement.py",
+        "--ignore=tests/engine/test_loop_design.py",
+        "--ignore=tests/engine/test_sync.py",
+        "--ignore=tests/engine/test_tasks.py",
+        "--ignore=tests/engine/test_exceptions.py",
+        "--ignore=tests/engine/test_target.py",
+        "--junitxml=.aw/junit-1.xml"
+      ],
+      "at": "2026-12-15T21:02:58Z",
+      "exit_code": 1,
+      "stage": "implement"
+    }
+  ],
+  "format": 1,
+  "work": "2026-12-15-loc-marker-paste"
+}

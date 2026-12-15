@@ -124,6 +124,7 @@
   "failures": {},
   "files": {
     "design.md": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
+    "evidence/commands.json": "sha256:ef8237369b8aa461bf7fe23c75a40a5752ce5528d8b0c69b40c53345c5942264",
     "evidence/test.json": "sha256:52c8fff5e5e1d924775a689656bc2862ef6940c34681ca6cb8545c4ff0af42e8",
     "judgements/breakdown-1.json": "sha256:002a82043882930ae4fd71ed88e7e93d34e13ea937788bee82ae18931ed4eed4",
     "judgements/design-1.json": "sha256:607b358e3460bf7987131177a34090d11b5cf3797008c9271f050670a1f5c744",
