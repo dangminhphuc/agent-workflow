@@ -236,8 +236,18 @@ def _ran_commands(ctx: Context, stage: str) -> List[Finding]:
                 findings.append(Finding("INV-017", "`plan`, `require` không được chạy lệnh dự án; nhật ký ghi %d lệnh" % len(ran), "evidence/commands.json"))
     if stage == "implement" and ctx.declaration is not None:
         from aw import runner
+        from aw.declaration import PATH, parse_declaration
 
         declared = list(ctx.declaration.declaration.commands("implement"))
+        # (D-166) lời khai có thể đổi giữa work (sync mang bản duyệt mới về): một mục nhật ký được
+        # chấp nhận khi khớp lệnh của lời khai ở điểm xuất phát hay ở đầu nhánh việc.
+        head = ctx.git.head("HEAD")
+        if head is not None:
+            raw = ctx.git.show(head, PATH)
+            if raw is not None:
+                parsed, _problems = parse_declaration(raw.decode("utf-8", "replace"))
+                if parsed is not None:
+                    declared = declared + list(parsed.commands("implement"))
         log = ctx.work.path / "evidence" / "commands.json"
         try:
             data = json.loads(log.read_bytes().decode("utf-8")) if log.exists() else {}
