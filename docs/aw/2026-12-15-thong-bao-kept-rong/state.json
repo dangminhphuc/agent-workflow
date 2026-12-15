@@ -1,5 +1,38 @@
 {
   "artifacts": {
+    "design": {
+      "built_from": {
+        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+        "requirements": "sha256:7ecc0b32880ff5a7e1755a387e244485462eb1da05082ec01843c10e53339f34",
+        "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
+      },
+      "built_parts": {
+        "open-questions": {
+          "head": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+        },
+        "requirements": {
+          "Escaped defect": "sha256:09dae43d5af189ce85245bc5fcdebfccd9698a0d26dc9bc90a3e036750c18535",
+          "No abuse cases": "sha256:f9e421fa36391da98da96980a1cec36c53731c778dcec79af5010f449bdab458",
+          "Out of scope": "sha256:b06fabefb136afc53c912db85e55c31486d19a9c75900068e571ee7636f97842",
+          "REQ-1": "sha256:92243539e1d899749a4e2938597e8b0c013aa4056da554a4c6b0e90c55afc3d2",
+          "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
+          "head": "sha256:6bdb05d29d0a67608c10bff3f10c226c0fa7bca955760294d2eaf995d00c71fa"
+        },
+        "work-item": {
+          "Sources": "sha256:1c15b0e61cbfafce38cdb2d8fa1417a5afde2e49c21a20c48256ef621686dc5e",
+          "head": "sha256:fb0eb53ae4addbed5e91b339053b534af555509ceedaff3329992a7fa145819a",
+          "sources/1.md": "sha256:067f4d8e3f64e53f0f76a59435778e30393c3cc6819ec2d074aa5ed4f0e17898",
+          "sources/2.md": "sha256:b50d042380f5c4fafa80d736b49f7ca46c151ab9f957bda791fe1c9448764460"
+        }
+      },
+      "parts": {
+        "DES-1": "sha256:596ca82425927885f2ea0fff482f59770fe7440ff4c3105c5298e43276930893",
+        "Existing code": "sha256:bdb58754fc256c09c870e2a3b79e5ab867834ca3101a6facd29b47d708472a95",
+        "Knowledge": "sha256:295409637210bc460a330d130622e841f5f1dddfedf52a73a1a0e0ee4266f0cd",
+        "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+      },
+      "version": "sha256:6b55fdeac42716e2fe63ad0f743d43ede796ee82341a711c27134e4f095efbae"
+    },
     "open-questions": {
       "built_from": {
         "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
@@ -53,6 +86,7 @@
   },
   "failures": {},
   "files": {
+    "design.md": "sha256:6b55fdeac42716e2fe63ad0f743d43ede796ee82341a711c27134e4f095efbae",
     "judgements/plan-1.json": "sha256:c82f3f03af4f310544002fd147ee039efceb5606f9dafd5495f3799d5b519e46",
     "judgements/require-1.json": "sha256:455d595de5f1e71c2ecb32bc838bf6b459e84ff9cb1793f0fadb3a3eca863b8e",
     "judgements/require-2.json": "sha256:7482d0276120e21270962536324e35426f07f587adf28dae3dfd27be0ef185b8",
@@ -64,6 +98,7 @@
   },
   "format": 1,
   "ids": {
+    "DES": 1,
     "REQ": 1
   },
   "pending": {
