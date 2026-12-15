@@ -1,0 +1,71 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "Phiên rà đọc diff và phán REQ-1 đạt trên căn cứ test tái hiện (đỏ ở base, xanh trên thay đổi) và mã DES-1 tại src/aw/review.py#L322-L340.",
+      "pointers": [
+        "REQ-1",
+        "test:tests/engine/test_review_draft.py::test_reopening_the_same_number_keeps_the_draft_being_written"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "Không có câu hỏi mở nào nên không có đối chiếu câu trả lời cần ghi.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Tri thức liên quan là D-151 (phát hiện nguồn gốc) — mã sau sửa khớp điều nó mô tả; không có quy ước trong lời khai và không có chỗ tắt tại chỗ nào được thêm.",
+      "pointers": [
+        "src:1.1",
+        "code:src/aw/review.py#L322-L339"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-11",
+      "kept_from": "none",
+      "note": "Một thay đổi hành vi quan sát được duy nhất (giữ nháp khi mở lại lượt cùng số) đã được định nghĩa từ trước ở REQ-1; không có hành vi ngoài yêu cầu.",
+      "pointers": [
+        "REQ-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Đã xem điểm vào (open_round gọi từ loop), chỗ đọc nháp, chỗ ghi lời bằng chứng (không chép dữ liệu người), kiểm quyền không đổi (save_files vẫn qua store); việc normal nên không đi danh mục bảo mật.",
+      "pointers": [
+        "code:src/aw/review.py#L322-L325",
+        "code:src/aw/review.py#L325-L327",
+        "code:src/aw/review.py#L328-L331",
+        "code:src/aw/review.py#L332-L339"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:fa6219189c4abc40b95e4181e5d53bfb80dc68a9feaaeccc360324c2aac493f0",
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "review",
+  "report": "sha256:66a1150f3958101c6f0ab4dd09081619a8aa6c4644ba46c37e57edb146ddfa0c",
+  "round": 1,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:53a10ec5132b584139de34115fe45cee425e5f93e52afbd144bb0648d1494d43",
+    "design": "sha256:2bdd5dd5db56ee8d1d8e4d77eaeb9fb0a591f9a5327d34e51f294f2971fd254b",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:21617e905b9f2ef2bd3a5cea5c99ec223d824bedbcce2902f0e9c785758084f0",
+    "task-plan": "sha256:7c2e42c1c1f7d9f1b8c20024d4e3b7d4d47592714ed97e64a929c6f61c82a1d8",
+    "work-item": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
+  }
+}
