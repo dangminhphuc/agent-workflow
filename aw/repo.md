@@ -14,6 +14,7 @@ none
 ## Commands
 | Stage | Kind | Command | Report |
 |---|---|---|---|
+| implement | test | `python3 -m pytest -o pythonpath=src tests/engine/test_review.py tests/engine/test_review_fixes.py tests/engine/test_loop_verify.py --junitxml=.aw/junit-1.xml *` | `.aw/junit-1.xml` |
 | implement | test | `python3 -m pytest -o pythonpath=src -n auto tests/engine --ignore=tests/engine/test_e2e.py --ignore=tests/engine/test_repro.py --ignore=tests/engine/test_loop_verify.py --ignore=tests/engine/test_loop_deploy.py --ignore=tests/engine/test_loop_implement.py --ignore=tests/engine/test_loop_design.py --ignore=tests/engine/test_sync.py --ignore=tests/engine/test_tasks.py --ignore=tests/engine/test_exceptions.py --ignore=tests/engine/test_target.py --junitxml=.aw/junit-1.xml *` | `.aw/junit-1.xml` |
 | verify | e2e | `python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k "second_round" --junitxml=.aw/e2e-1.xml` | `.aw/e2e-1.xml` |
 
