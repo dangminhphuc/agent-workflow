@@ -322,7 +322,11 @@ def open_round(ctx: Context) -> int:
         "kept": keep.to_entry(kept),
     }
     found = evidence.load(ctx, "review") or {}
-    evidence.save(ctx, "review", {**found, "rounds": {**rounds(ctx), str(number): entry}}, "aw: mở lượt rà %d" % number)
+    draft_there = (ctx.work.draft / path(number)).is_file()
+    said = (
+        "aw: mở lượt rà %d (nháp soạn dỡ có sẵn, giữ nguyên)" % number if draft_there else "aw: mở lượt rà %d" % number
+    )
+    evidence.save(ctx, "review", {**found, "rounds": {**rounds(ctx), str(number): entry}}, said)
     saved = save_files(
         ctx.work, {path(number): text}, "aw: khung báo cáo rà %d" % number,
         human_values=human, built_from=inputs(ctx), keep_drafts=True, engine=True,
