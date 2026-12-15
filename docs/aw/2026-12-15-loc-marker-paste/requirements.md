@@ -29,7 +29,6 @@ Không có tình huống lạm dụng: việc chỉ bỏ hai chuỗi điều khi
 
 | Stage | Reason |
 |---|---|
-| none | none |
 
 ## Escaped defect
 - Caused by earlier change: unknown — chưa rõ: nguồn không nói mã nào gây ra lỗi; `_typed` hiện không có bước lọc chuỗi bracketed-paste, nhưng chưa có bằng chứng nào cho thấy một thay đổi trước đó đã bỏ bước đó, nên chưa khẳng định là hồi quy.
