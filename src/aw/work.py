@@ -50,6 +50,7 @@ _SOURCE_NUMBER = re.compile(r"(%s)\.md" % SOURCE_NUMBER)
 _ROW_NUMBER = re.compile(r"[0-9]{1,%d}" % len(str(MAX_SOURCE_NUMBER)))
 _OBJECT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _LINE_LIMIT = 4095  # bytes a terminal in line mode takes in one line (Linux); the rest is dropped
+_PASTE_MARKS = ("\x1b[200~", "\x1b[201~")  # bracketed-paste start and end, sent by the terminal (D-172 finding 5)
 
 
 @dataclass(frozen=True)
@@ -400,6 +401,8 @@ def _typed(console: Console) -> str:
             line = console.ask("> ")
             if line.strip() == _END:
                 break
+            for mark in _PASTE_MARKS:  # the terminal sends them around a multi-line paste
+                line = line.replace(mark, "")
             lines.append(line)
             if len(line.encode("utf-8", "surrogatepass")) >= _LINE_LIMIT:
                 console.write(
