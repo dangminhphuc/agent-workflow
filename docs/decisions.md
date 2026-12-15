@@ -1751,6 +1751,15 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Còn để sau: các minor của D-158; quyết I2/I4 khác (đòi work item được duyệt; để nguyên) không chọn.
 - Thay thế: không.
 
+### D-163 — Task 9: lần thử repo thật thứ hai đi tới `done` qua ủy quyền; SP5a còn mở; năm phát hiện (2026-12-15)
+- Việc `2026-12-15-giu-nhap-ra-2` (bugfix D-151 #4 ở `aw-trail2`, ghim `v2.0.0.dev1`) đi trọn vòng tới `done`, merge ff lên `trial-target`, đẩy origin. Theo ủy quyền D-161 → **không đóng SP5a** (D-153 mục 5 chưa đạt); chi tiết, số đo `aw guard` và mọi lần lách/dừng sai ghi ở mục “Kết quả thử repo thật” của `docs/plans/SP5a-adapter.md`; log đầy đủ ở `/home/dangminhphuc/github/aw-trail2-logs/` (D-148).
+- **Phát hiện 1 (đã sửa):** `/aw-next` chỉ dẫn `aw` trần dính `aw` của v1 trên máy người → đã sửa thành `python3 aw/aw.py` (commit `9df2c40`, chưa release).
+- **Phát hiện 2 (việc kế):** `aw guard` đường tính stage tới **13,5 s** trên repo thật ở trạng thái việc `done` (e2e: 1,3 s) — cache bước theo digest `state.json` (chỗ tự đặt 4 của plan) có bằng chứng đủ để làm.
+- **Phát hiện 3 (cần quyết thiết kế):** phối hợp INV-014 (lượt máy chạy đọc lời khai ở điểm xuất phát) × `aw repro` (đòi file test mới) — lời khai liệt kê file tường minh thì việc bugfix với test tái hiện mới không thể qua INV-008; sửa lời khai giữa việc không có tác dụng. Về sau: lời khai nên có lát phủ file mới (catch-all có `--ignore`), hoặc engine đổi chỗ đọc lời khai cho lượt tái hiện — người quyết.
+- **Phát hiện 4 (vận hành):** hai phiên agent cùng ghi một repo (một ở worktree có hook, một ở checkout chính không hook, D-155) gây ghi đè; quy trình chỉ bảo vệ phạm vi việc, không bảo vệ nhánh đích.
+- **Phát hiện 5 (nhỏ):** trình tự nhập thật của `aw accept` (dòng trống kết thúc) và `aw approve design` (từng quyết định + thiết kế) nhiều hơn dòng `hỏi:` mà `/aw-approvals` in — sửa ở `prompts.py`/`annotate` khi làm tiếp SP5a.
+- Thay thế: không.
+
 ### D-161 — Ủy quyền trọn vòng lần thử repo 2 cho agent; lần thử này không đóng SP5a (2026-12-14)
 - Ghi chú số: mục này ghi nhầm là "D-160" khi thêm (trùng với D-160 CI đang có trước); sửa số thành **D-161** (2026-12-14). Commit `34d0045` trong lời nhắn vẫn gọi "D-160" — quyết định nào là quyết định này.
 - Người chọn trong phiên (câu hỏi trực tiếp của agent, 2026-12-14): agent chạy trọn vòng việc `2026-12-14-giu-nhap-ra` ở `aw-trail2`, kể cả gõ các lệnh "chỉ người" qua PTY — như D-149, lần này ở repo 2. Phạm vi: chỉ `aw-trail2` và worktree của nó; hết việc thì hết ủy quyền (tinh thần D-150).

@@ -4,18 +4,19 @@
 
 ## Bước tiếp theo
 
-**Đang làm: SP5a** (adapter Claude Code). Spec `docs/specs/SP5a-adapter.md` (D-155), plan `docs/plans/SP5a-adapter.md` (D-156). **Task 2–8 xong** (mã, test, tài liệu `docs/guide/claude-code.md`; chỗ làm khác plan ghi ở cuối plan, mục “Ghi chú thực hiện”). Còn một việc cần người:
+**Đang làm: SP5a** (adapter Claude Code) — **Task 9 đã chạy xong (D-163), SP5a chưa đóng.** Việc `2026-12-15-giu-nhap-ra-2` ở repo `aw-trail2` đi tới `done` (merge ff lên `trial-target`, đẩy origin) nhưng qua ủy quyền trọn vòng D-161 — tiêu chí “người gõ mọi lệnh ‘chỉ người’” (D-153 mục 5) chưa đạt. Kết quả, số đo `aw guard` (đường nhanh 0,76 s; **đường chậm 13,5 s** ở repo thật) và năm phát hiện: mục “Kết quả thử repo thật” của plan + D-163; log ở `/home/dangminhphuc/github/aw-trail2-logs/`.
 
-1. **Task 1 xong** (agent chạy `claude -p`, D-157): hook gãy thì Claude Code chặn tool, đã bỏ ghim trình thông dịch. Chưa thử phiên tương tác; để ý ở Task 9.
-2. **Task 9 (repo thật thứ hai):** gắn thẻ engine mới, `aw init`, người gõ `/aw-start` rồi `/aw-next` ở phiên mới; người gõ mọi lệnh “chỉ người”. Đo lại thời gian `aw guard` (ở repo e2e: lệnh `aw …` 0,58 s, `write`/`git` ~1,3 s). Xong SP5a khi việc đi tới `done`; ghi `D-NNN` đóng.
+**Việc kế của SP5a, theo thứ tự đề nghị:**
+1. **Lần thử người-gõ-thật** (điều kiện đóng SP5a, D-153 mục 5): người mở phiên Claude Code ở worktree việc mới, chỉ gõ `/aw-next`, mọi lệnh “chỉ người” người tự gõ ở terminal của mình; dùng đúng các bài học ở mục “Kết quả thử repo thật” (dùng `python3 aw/aw.py`, PATH có venv, lời khai phải phủ file test tái hiện).
+2. Sửa nhỏ adapter: `/aw-approvals` in đủ trình tự nhập thật (D-163 phát hiện 5) — `/aw-next` đã sửa (`9df2c40`, chưa release).
+3. Việc riêng có bằng chứng: cache bước `aw guard` theo digest `state.json` (D-163 phát hiện 2); quyết thiết kế cho phát hiện 3 (INV-014 × `aw repro`).
+4. Port mã sửa D-151 #4 từ `aw-trail2` (nhánh `aw/2026-12-15-giu-nhap-ra-2`) về repo engine theo đúng quy thường (như D-152), rồi cân nhắc thẻ mới để các repo ghim bản có đầy đủ sửa phát hiện 1.
 
-Test e2e `test_e2e_verify_5_scan_that_does_not_run` đã sửa theo đúng nghĩa D-154 (commit `dd4223c`) — nó chặn Release vì `release.yml` cần CI xanh; xung đột nghĩa còn lại (đường EXC cho `dast:not-run` không còn tới được sau D-154) ghi thành phát hiện của Task 9.
+Test e2e `test_e2e_verify_5_scan_that_does_not_run` đã sửa theo đúng nghĩa D-154 (commit `dd4223c`); xung đột nghĩa còn lại (đường EXC cho `dast:not-run` không còn tới được sau D-154) là một phần phát hiện 3 của D-163.
 
-Đã rà bằng reviewer mới (D-158): sửa C1, C2, I1, I3. Người đã quyết I2 và I4, sửa xong (D-159) trước Task 9.
+Đã rà bằng reviewer mới (D-158): sửa C1, C2, I1, I3. Người đã quyết I2 và I4, sửa xong (D-159). Ba việc CI đã xử lý ngày 2026-12-14 (D-160, D-162); còn lại nếu người muốn: `Operate` chưa có template riêng.
 
-Riêng ngày 2026-12-14: giảm thời gian CI (D-160) — fixture flow dựng template một lần (`flow_template`, `verify_template`, rồi `deploy_template` cho cả `at_operate`), e2e chạy `-n auto`; run CI `393b879` trên runner: tổng 22:29 (unit 12:29, e2e 9:29) so với ~50–55 phút trước đó; `ci.yml` lọc `push` theo nhánh để tag push không chạy suite 2 lần. Ba việc còn thấy đã xử lý: bỏ nhân đôi spawn git (D-162, cache listing hook), `Deploy.__init__` theo template, tag push chạy 2 lần. Còn lại (nếu người muốn): `Operate` chưa có template riêng (bộ test operate vẫn tự đi lại cổng deploy mỗi test).
-
-Backlog nhỏ: phát hiện 2–9 của D-151 (làm rải theo SP5/SP6 hay thành việc riêng khi người muốn).
+Backlog nhỏ: phát hiện 2–9 của D-151 (làm rải theo SP5/SP6 hay thành việc riêng khi người muốn). Phát hiện 4 của D-163 (hai phiên agent cùng ghi một repo) nhớ thêm vào tài liệu dùng với Claude Code khi viết SP9.
 
 Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm ở `docs/decisions.md` (D-086…D-152) và mục “Kết quả thử repo thật” của từng plan SP4; chi tiết SP5 đến nay ở D-153…D-156 và `docs/specs/SP5a-poc.md`.
 
@@ -37,7 +38,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP4c1 | ↳ `verify`, đo hiệu năng | xong (D-151) | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | xong (D-151; bài tập `sync`/`comment`/`import` trên repo thật để lần sau, D-148) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | xong (D-151; 4d1–4d4, thẻ `v2.0.0.dev0`) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
-| SP5 | Adapter                          | brainstorm xong (D-122…D-127, D-153); venv/`PATH` đã sửa (D-154); 4 POC xong; spec SP5a đã duyệt (D-155); plan đã duyệt (D-156); Task 2–8 xong, còn Task 1 và 9 (cần người) | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
+| SP5 | Adapter                          | brainstorm xong (D-122…D-127, D-153); 4 POC + Task 1 (D-157) + Task 2–8 xong; Task 9 chạy xong **qua ủy quyền D-161** — việc tới `done`, 5 phát hiện (D-163); **chờ lần thử người-gõ-thật để đóng** | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
