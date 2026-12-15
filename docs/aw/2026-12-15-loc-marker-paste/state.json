@@ -50,20 +50,7 @@
       "version": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
     }
   },
-  "failures": {
-    "CAP-require-06": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:c415a8e471954526ea8355401c067aa27559174c3994ce17e9d321f412a42ad4",
-      "stage": "require"
-    },
-    "CAP-require-12": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:c415a8e471954526ea8355401c067aa27559174c3994ce17e9d321f412a42ad4",
-      "stage": "require"
-    }
-  },
+  "failures": {},
   "files": {
     "judgements/plan-1.json": "sha256:bf734ee6fe83aa3e656bf64d51b5d594267d332c30e6532c044ceff49907a3f2",
     "judgements/require-1.json": "sha256:ad1fe059821e9c1f3315f996988cdf4d977ce23c060264a77c085e20955d900c",
