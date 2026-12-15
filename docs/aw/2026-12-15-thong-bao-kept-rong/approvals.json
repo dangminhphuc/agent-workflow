@@ -38,6 +38,24 @@
       },
       "signature": null,
       "target": "requirements"
+    },
+    {
+      "at": "2026-12-15T17:21:51.939895Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:aa58c97ace4260521bfdbe3dc94c575121ab31f869759d53139c80bf7d5eb1fd",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "DES-1": "sha256:596ca82425927885f2ea0fff482f59770fe7440ff4c3105c5298e43276930893",
+        "Existing code": "sha256:7646b5fba7ad08a35f176ace3f4c08095fd210cc3d7a788c01254bb688a3955e",
+        "Knowledge": "sha256:295409637210bc460a330d130622e841f5f1dddfedf52a73a1a0e0ee4266f0cd",
+        "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+      },
+      "signature": null,
+      "target": "design"
     }
   ],
   "work": "2026-12-15-thong-bao-kept-rong"
