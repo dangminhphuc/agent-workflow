@@ -57,3 +57,10 @@ def test_annotate_adds_lines() -> None:
 def test_annotate_leaves_other_lines() -> None:
     text = "lệnh: `aw next`\nchữ khác `aw save x`\n"
     assert annotate(text) == text
+
+
+def test_annotate_approve_design_says_per_decision() -> None:
+    """D-163 finding 5: `aw approve design` asks once per unkept DEC and once for the design."""
+    out = annotate("lệnh: `aw approve design` (sau cùng)\n")
+    assert "từng DEC-" in out and "cho thiết kế" in out
+    assert "hỏi (`aw approve design`)" in out

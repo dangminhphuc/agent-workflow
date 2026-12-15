@@ -17,6 +17,7 @@ LINES = "> "  # a line asked again and again until a blank (or end) line
 
 PROMPTS: Dict[str, Tuple[str, ...]] = {
     "approve": (YES,),
+    "approve design": (PROMPT, YES),  # thật ra: từng DEC-… chưa giữ một lần, rồi một lần cho thiết kế
     "declaration approve": (YES,),
     "confirm": (YES,),
     "reject": (YES,),
@@ -24,7 +25,7 @@ PROMPTS: Dict[str, Tuple[str, ...]] = {
     "answer": ("Câu trả lời của bạn (một dòng): ", "Khác giả định? (yes/no): ", YES),
     "choose": ("Phương án bạn chọn (<chữ>): ", "lý do> ", YES),
     "continue": ("Gõ yes để đặt lại bộ đếm lỗi và cho agent thử tiếp: ",),
-    "accept": ("Tên người yêu cầu thay đổi: ", LINES, YES),
+    "accept": ("Tên người yêu cầu thay đổi: ", "Lời chấp nhận (dòng trống để kết thúc): ", YES),
     "comment": ("Dán một góp ý, rồi Ctrl-D (Windows: Ctrl-Z, Enter):", YES),
     "import": (YES,),
     "source add": (LINES, YES),
@@ -44,6 +45,13 @@ def annotate(text: str) -> str:
         seen = []
         for found in _COMMAND.finditer(line):
             name = found.group(1)
+            if name == "approve" and "design" in line and "approve design" not in seen:
+                seen.append("approve design")
+                out.append(
+                    "  hỏi (`aw approve design`): 1. Gõ yes để ghi dấu — hỏi lại một lần cho từng DEC-… chưa giữ, "
+                    "2. Gõ yes để ghi dấu — cho thiết kế"
+                )
+                continue
             if name in PROMPTS and name not in seen:
                 seen.append(name)
                 asks = "; ".join("%d. %s" % (n, p.strip().rstrip(":") or p) for n, p in enumerate(PROMPTS[name], 1))
