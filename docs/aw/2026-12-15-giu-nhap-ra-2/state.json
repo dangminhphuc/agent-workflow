@@ -244,10 +244,10 @@
     }
   },
   "failures": {
-    "CAP-verify-01": {
+    "CAP-verify-05": {
       "count": 1,
-      "phase": "pre",
-      "seen": "sha256:8fef6ae47e0c7ede34b751f5c8e65f999c24f0749b08c36bc6b56a3d7e3dc4f9",
+      "phase": "judge",
+      "seen": "sha256:d8ebe347e6556a698c0ae142d87d125d73fca1a030d3e2abdb2fce1fc45dd2af",
       "stage": "verify"
     }
   },
