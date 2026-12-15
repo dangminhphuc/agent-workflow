@@ -156,6 +156,19 @@
           "section": "Acceptance"
         }
       ],
+      "machine": {
+        "blocking": {},
+        "findings": {},
+        "key": "sha256:59c6a8c77a2d900dc127e43c634101d79439e9190bd24ca975b7f8ddd89101a8",
+        "nothing": [],
+        "rows": [
+          [
+            "e2e",
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"second_round\" --junitxml=.aw/e2e-1.xml: đạt, 2 test"
+          ]
+        ]
+      },
       "parts": {
         "change": {
           "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
