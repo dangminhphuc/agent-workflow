@@ -1,0 +1,34 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Một task duy nhất làm trọn và kiểm được trong một lượt (sửa _typed + hai ca unit test); không phụ thuộc task nào; Proof là lệnh test đã khai nên máy chạy được.",
+      "pointers": [
+        "TSK-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Task không chọn kỹ thuật ngoài design: đúng DEC-1 (lọc ở _typed, không ở đường lưu chung) và DES-1; Code đúng hai file khai.",
+      "pointers": [
+        "TSK-1"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
+    "requirements": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
+    "task-plan": "sha256:d866ba86f8f27d4a9fdd8a7e40b671205534854c8ad99cec1c90f1e6b0f6371f",
+    "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
+  }
+}
