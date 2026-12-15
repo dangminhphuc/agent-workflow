@@ -337,6 +337,19 @@
       "values": {
         "head.Release": "no: engine của lần thử, merge về nhánh đích là đủ; không phát hành"
       }
+    },
+    {
+      "at": "2026-12-15T03:37:50.469101Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:680e1563c22d558339c1505a6324dab98450b62d41d3617bd70fe07be75bbbec",
+      "kind": "confirm",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:rollback"
     }
   ],
   "work": "2026-12-15-giu-nhap-ra-2"
