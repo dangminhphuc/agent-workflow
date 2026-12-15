@@ -261,4 +261,7 @@ Task 1 (thử tay) và Task 9 (repo thật thứ hai) cần người; Task 2→8
 4. Phán rà có con trỏ không giải được → **INV-016 chặn toàn chuỗi về `plan`**, mà đường nạp lại phán đòi vòng rà được gán lại — deadlock một vòng, gỡ bằng người `aw reject review-report` rồi nạp phán sửa đúng (nhánh “đã trả lời một lần được sửa lại”).
 5. `aw accept` kết thúc lời bằng **dòng trống** (không phải `.` như `source add`); `aw approve design` hỏi **từng quyết định rồi thiết kế** — trình tự nhập thật nhiều hơn dòng `hỏi:` mà `aw show` in (phát hiện nhỏ cho `/aw-approvals`).
 
+
+**Bổ sung (2026-12-15, phiên OpenCode — việc cũ `2026-12-14-giu-nhap-ra`, lập trước phát hiện 3):** việc này dừng ở `verify`, `INV-005` — một cấu trúc chết riêng: sau sync ở `deploy`, `delivery` giữ `built_from` theo `pending["deploy"]` cũ, mà pending chỉ làm tươi khi deploy work chạy lại; deploy đứng sau verify trong thứ tự stage nên verify gate chặn trước khi loop tới deploy, và `aw reopen deploy` (người, qua PTY) chỉ ghi entry chứ không gỡ. Cần quyết ở engine cùng cụm phát hiện 3: sau sync, output của stage sau phải làm tươi được từ đầu verify, hay pending của các stage phải làm tươi ngay khi sync. Việc để parked tại verify (nhánh `aw/2026-12-14-giu-nhap-ra` đã push, chứa hai test tái hiện REQ-1 và bản sửa `open_round` tái sử dụng được); việc thay thế `2026-12-15-giu-nhap-ra-2` đi tới `done` độc lập với việc này.
+
 Số đo chi tiết và nhật ký đầy đủ: `/home/dangminhphuc/github/aw-trail2-logs/` (D-148).
