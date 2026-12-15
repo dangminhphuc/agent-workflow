@@ -121,20 +121,7 @@
       "version": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
     }
   },
-  "failures": {
-    "INV-004": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:ba4525d4e2ce36d4ab04a35dc8977a692ca35cc78fabf3071c0dfecc8728f7b5",
-      "stage": "breakdown"
-    },
-    "INV-013": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:ba4525d4e2ce36d4ab04a35dc8977a692ca35cc78fabf3071c0dfecc8728f7b5",
-      "stage": "breakdown"
-    }
-  },
+  "failures": {},
   "files": {
     "design.md": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
     "judgements/breakdown-1.json": "sha256:002a82043882930ae4fd71ed88e7e93d34e13ea937788bee82ae18931ed4eed4",
