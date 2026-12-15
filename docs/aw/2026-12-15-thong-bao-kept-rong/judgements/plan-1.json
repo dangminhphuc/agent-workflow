@@ -1,0 +1,33 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Cả hai nguồn là lời người duyệt gõ nguyên văn qua `aw source add`, không phải tóm tắt do agent suy ra.",
+      "pointers": [
+        "src:1.1",
+        "src:2.1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Bản chữ đúng như lúc gõ; dòng đầu nguồn 2 có ký tự paste của terminal (dấu ESC[200~) — nguyên văn thật của lúc gõ, agent nguồn không sửa.",
+      "pointers": [
+        "src:1.1",
+        "src:2.1"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
+  }
+}
