@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import suppress
 from typing import Any, Dict, List
 
 from aw import commands, loop, target
@@ -156,6 +157,12 @@ def _finish(work: WorkDir, head: str, note: str) -> str:
         state.proposed_base = head
         state.other["sync"] = {"target_head": head, "merge": merge}
         state.reopen.append(entry)
+        # the pending of every visited stage is re-recorded with the versions as of the sync, so a
+        # later re-save of one of its outputs (a `delivery` at `verify`, say) records `built_from`
+        # that INV-005 accepts — the old-run deadlock of the trial 2 (2026-12-15)
+        for stage in list(state.pending):
+            with suppress(Refused):
+                state.pending[stage] = loop.input_versions(ctx, stage)
 
     saved = save_state(work, change, "aw: sync xong, mở lại plan")
     if not saved.ok:

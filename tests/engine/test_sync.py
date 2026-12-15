@@ -10,9 +10,12 @@ import pytest
 from aw import commands, loop, sync
 from aw.console import Refused
 from aw.git import Git
+from aw.state import State
 
 from .checks_data import CHANGE_ROWS
+from .deploy_data import Deploy
 from .test_git import commit_files, with_origin
+from .test_loop_deploy import at_deploy  # noqa: F401  (the fixture)
 from .verify_flow import VerifyFlow, adopt_verify
 
 CONFLICT = "src/app/a.py"  # the flow's task wrote `x = 1` here
@@ -30,7 +33,7 @@ def synced(at_verify: VerifyFlow, tmp_path: Path) -> VerifyFlow:
     return at_verify
 
 
-def move_target(v: VerifyFlow, files: dict[str, bytes]) -> str:
+def move_target(v: Any, files: dict[str, bytes]) -> str:
     """`main` goes on, here and on `origin`."""
     head = commit_files(v.flow.repo, files, "nhánh đích đi tiếp")
     assert v.flow.repo.push("refs/heads/main", "refs/heads/main") is None
@@ -155,3 +158,22 @@ def test_sync_killed_between_merge_and_state_is_finished_by_the_next_sync(synced
     state = ctx(synced).state
     assert "hoàn tất" in said and state.proposed_base == new and state.other["sync"]["target_head"] == new
     assert [(r.stage, r.because) for r in state.reopen] == [("plan", "SYNC")]
+
+
+def test_sync_refreshes_the_pending_of_visited_stages(at_deploy: Deploy) -> None:
+    """(run cũ, INV-005) sau sync, pending của các stage đã đi được được ghi lại theo phiên bản
+    input lúc sync — `delivery` lưu lại ở verify khi đó ghi `built_from` mà INV-005 chấp nhận."""
+    from aw import loop
+    from aw.store import save_state
+
+    work = at_deploy.flow.work
+
+    def stale(state: State) -> None:
+        state.pending["deploy"] = {"change": "sha256:" + "0" * 64}
+
+    saved = save_state(work, stale, "aw: pending cũ của test")
+    assert saved.ok, saved.messages()
+    move_target(at_deploy, {"mới.txt": b"x\n"})
+    sync.start(work)
+    state = at_deploy.ctx().state
+    assert state.pending["deploy"] == loop.input_versions(at_deploy.ctx(), "deploy")
