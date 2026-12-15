@@ -309,6 +309,19 @@
       "values": {
         "head.Release": "no: engine của lần thử, merge về nhánh đích là đủ; không phát hành"
       }
+    },
+    {
+      "at": "2026-12-15T18:49:28.959298Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:68f3efc6ef0d985beee4922abd1451ce82482ab0b3164f74ba3dea8881536ada",
+      "kind": "confirm",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:rollback"
     }
   ],
   "work": "2026-12-15-thong-bao-kept-rong"
