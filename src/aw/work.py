@@ -393,7 +393,7 @@ def _saved_item(item: WorkDir) -> Optional[str]:
 
 
 def _typed(console: Console) -> str:
-    console.write("Gõ lời của bạn, nhiều dòng được; kết thúc bằng một dòng chỉ có `%s`" % _END)
+    console.write("Gõ lời của bạn, nhiều dòng được; kết thúc bằng một dòng chỉ có `.`")
     lines: List[str] = []
     try:
         while True:

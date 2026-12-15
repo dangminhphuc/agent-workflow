@@ -901,6 +901,34 @@ def unapproved(doc: Doc, current: Mapping[str, approvals.Record]) -> List[str]:
     return out
 
 
+def _base_gate_said(git: Git) -> Optional[str]:
+    """D-172 finding 2: on a work branch, the gate that `aw next` applies judges the declaration AT THE
+    BASE against the records committed there — a record committed on the work branch cannot fix it, so
+    "nothing to approve" would leave the person stuck. When that gate would refuse, say what does."""
+    here = git.run("branch", "--show-current").strip()
+    if not here.startswith("aw/"):
+        return None
+    state = inside(git, "docs/aw/%s/state.json" % here[len("aw/"):])
+    try:
+        data = json.loads(state.read_bytes().decode("utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None
+    base = data.get("proposed_base")
+    if not isinstance(base, str) or not re.fullmatch(r"[0-9a-f]{40}", base):
+        return None
+    try:
+        loaded = load_at(git, base, ["refs/heads/" + here])
+    except Refused:
+        return None
+    if not loaded.unapproved_parts:
+        return None
+    return (
+        "phần %s của %s ở điểm xuất phát `%s` chưa có dấu ở đó — dấu phải commit trên nhánh đích: chạy "
+        "`aw approve declaration` trên nhánh đích, rồi làm lại việc (`aw start`) hay `aw sync`"
+        % (", ".join(loaded.unapproved_parts), PATH, base[:12])
+    )
+
+
 # --- loading ----------------------------------------------------------------------------------------
 
 
@@ -1035,6 +1063,9 @@ def approve(console: Console, git: Git) -> str:
         before = part_digests(parse(fmt.DECLARATION, old.decode("utf-8", "replace"), PATH)[0])
     pending = [p for p in [HEAD, *doc.order] if p in missing or before.get(p) != digests[p]]
     if not pending:
+        said = _base_gate_said(git)
+        if said is not None:
+            return said
         return "mọi phần của %s đã có dấu được commit; không có gì để duyệt" % PATH
 
     for part in pending:

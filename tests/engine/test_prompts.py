@@ -64,3 +64,24 @@ def test_annotate_approve_design_says_per_decision() -> None:
     out = annotate("lệnh: `aw approve design` (sau cùng)\n")
     assert "từng DEC-" in out and "cho thiết kế" in out
     assert "hỏi (`aw approve design`)" in out
+
+
+def test_annotate_source_add_says_the_dot_line_and_no_yes() -> None:
+    """D-172 finding 4: `aw source add` ends on a line holding only `.`, with no confirm at all."""
+    out = annotate("lệnh: `aw source add 2026-12-15-x`\n")
+    assert "kết thúc bằng một dòng chỉ có" in out
+    assert "Gõ yes để ghi dấu" not in out
+
+
+def test_annotate_task_record_names_the_three_parts() -> None:
+    """D-172 finding 4: `aw task record` asks the three manual-check parts, no confirm."""
+    out = annotate("lệnh: `aw task record TSK-1`\n")
+    assert "Bạn đã kiểm gì" in out and "Bạn thấy gì" in out and "Vì sao không viết được test" in out
+    assert "Gõ yes để ghi dấu" not in out
+
+
+def test_annotate_comment_has_no_confirm() -> None:
+    """D-172 finding 4: `aw comment` reads until Ctrl-D; no confirm follows."""
+    out = annotate("lệnh: `aw comment`\n")
+    assert "Ctrl-D" in out
+    assert "Gõ yes để ghi dấu" not in out

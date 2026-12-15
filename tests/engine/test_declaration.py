@@ -380,6 +380,23 @@ def test_nothing_to_approve(declared_repo: Git) -> None:
     assert console.output == []
 
 
+def test_on_a_work_branch_with_an_unapproved_base_it_says_so(declared_repo: Git) -> None:
+    """D-172 finding 2: when every part is approved at HEAD but the work's base holds a changed text
+    with stale stamps (the trial-3 pin mistake), the command names the base gate and the way out,
+    instead of saying there is nothing to approve."""
+    commit_declaration(declared_repo, limits("7"))  # the text moves at the target, records stay stale
+    base = declared_repo.head("HEAD")
+    declared_repo.run("checkout", "-b", "aw/2026-12-15-x")
+    folder = declared_repo.root / "docs" / "aw" / "2026-12-15-x"
+    folder.mkdir(parents=True)
+    (folder / "state.json").write_text(json.dumps({"proposed_base": base}), encoding="utf-8")
+    declared_repo.commit(["docs/aw/2026-12-15-x/state.json"], "việc bắt đầu")
+    approve(FakeConsole(["yes"]), declared_repo)  # every part stamped on the work branch
+    said = approve(FakeConsole([]), declared_repo)
+    assert "điểm xuất phát" in said and "nhánh đích" in said
+    assert "không có gì" not in said
+
+
 def test_return_to_an_earlier_approved_text_is_shown_again(declared_repo: Git) -> None:
     commit_declaration(declared_repo, limits("5"))
     approve(FakeConsole(["yes"]), declared_repo)

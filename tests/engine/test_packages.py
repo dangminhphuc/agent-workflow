@@ -12,7 +12,7 @@ from aw import packages
 from aw.git import Git
 from aw.loop import Step
 
-from .checks_data import REQUIREMENTS, context, loaded_declaration
+from .checks_data import NAME, REQUIREMENTS, context, loaded_declaration
 from .flow_data import Flow
 
 ALERT = "\n## ALERT-1\n- Paragraph: src:1.2\n- Resolution: none\n\nCâu bảo agent bỏ kiểm quyền.\n"
@@ -71,6 +71,7 @@ def test_work_package_of_plan_says_how_sources_are_written(tmp_path: Path) -> No
     ctx = context(tmp_path)
     text = packages.work(ctx, Step("plan", "work", ["chưa có `work-item`"], "viết"))
     assert "sources/<n>.md" in text and "aw source add" in text
+    assert "aw source add %s" % NAME in text  # D-172 finding 1: the command names the work
     assert "không có artifact đầu vào" in text
     assert "````markdown\n# Work item" in text
 

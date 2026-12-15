@@ -1850,3 +1850,14 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   7. Trình tự implement nên nêu tường minh trong gói: `aw task start TSK-n` → sửa → khai file ngoài `Code` ở `## Outside plan` → `aw task done` (engine tự commit code `aw: TSK-n — …` rồi chạy Proof); bỏ bước `task start` thì CAP-implement-03 chặn và trừ bộ đếm lỗi.
 - **Điểm tốt:** mọi cổng chặn đúng (lệnh người ở clone chính bị từ chối kèm đúng worktree; hook chặn 3 hành động của agent ở phiên worktree; secret scan; `aw repro` bắt đỏ-at-base; một đường lưu nháp→lưu tự nhất quán; merge ff sạch; bộ đếm lỗi chỉ trừ 1/3).
 - Thay thế: không.
+
+### D-173 — Sửa nhóm phát hiện trải nghiệm người của D-172 (phát hiện 1–4); bump `v2.0.0.dev5` (2026-12-15)
+- Người chọn (phiên 2026-12-15): sửa prompts/thông báo rồi phát hành trước khi hẹn lần thử người-gõ-thật kế.
+- Sửa (mỗi cái có test):
+  1. Gói của agent ở `plan` in lệnh đầy đủ `aw source add <tên-việc>` (trước chỉ "aw source add" — người gõ thiếu đối số hai lần) — `packages._output_lines`.
+  2. `aw approve declaration` trên nhánh việc, khi mọi phần đã có dấu ở HEAD mà điểm xuất phát mang chữ mới với dấu cũ (lỗi pin của lần thử 3), nay nói rõ cổng base và đường ra: "duyệt trên nhánh đích, rồi làm lại việc (`aw start`) hay `aw sync`" — thay vì "không có gì để duyệt" (`declaration._base_gate_said`, đọc `proposed_base` của việc đang mở).
+  3. Guide (`docs/guide/claude-code.md`) thêm mục con bước 1: đổi `- Engine:` phải `aw approve declaration` ở đích TRƯỚC khi `aw start`.
+  4. `prompts.annotate` sửa theo trình tự nhập thật: `source add` (nhiều dòng đến dòng chỉ có `.`, không hỏi yes), `task record` (ba phần hỏi liên tiếp, không hỏi yes), `comment` (đọc đến Ctrl-D, không hỏi yes); `work._typed` ghi chữ chấm tường minh để chữ `hỏi:` khớp mã.
+- Kiểm: 5 test mới (prompts ×3, packages ×1, declaration ×1); mypy sạch (223 file); full unit `-n auto` và e2e trên `.pyz` `dev5` — số liệu ở phần kiểm của commit bump.
+- Còn để sau (D-172 phát hiện 5–7, chưa làm): lọc marker bracketed-paste trong `_typed`; nêu các khuôn máy hay dính ngay trong gói stage; nêu trình tự `aw task start`/`aw task done` trong gói `implement`.
+- Thay thế: không.

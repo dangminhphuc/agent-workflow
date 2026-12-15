@@ -7,6 +7,10 @@ bước kiểm của engine quyết (D-004: không có Claude Code thì engine v
 
 1. Một lần cho mỗi repo: `aw init`, điền `aw/repo.md`, `aw approve declaration`, merge nhánh `aw/setup`. `aw init` ghi cả
    `.claude/commands/aw-start.md` (lệnh `/aw-start`) và `aw/aw.py` vào nhánh đó, để team review cùng lúc.
+   - Đổi dòng `- Engine:` (ghim bản engine mới) thì phải `aw approve declaration` ở **nhánh đích** TRƯỚC khi
+     `aw start` việc mới (D-172 phát hiện 3): cổng lời khai của việc đọc dấu ở điểm xuất phát của nó, dấu commit
+     trên nhánh việc không đếm. Việc nào đã start trước khi duyệt thì duyệt ở đích, xoá worktree + nhánh việc rồi
+     `aw start` lại (hay `aw sync` — nó đổi điểm xuất phát của việc).
 2. Ở checkout chính, mở Claude Code và gõ `/aw-start <YYYY-MM-DD-tên> --target <nhánh>`. Nó chạy `aw start` rồi dặn:
    “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” Hook chỉ nạp lúc một phiên bắt đầu, nên phải mở phiên mới.
 3. Trong phiên ở worktree, gõ `/aw-next`. Agent lặp: `python3 aw/aw.py next` → làm → `python3 aw/aw.py save`. Tới bước
