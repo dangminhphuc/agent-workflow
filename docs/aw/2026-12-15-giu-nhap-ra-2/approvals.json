@@ -18,6 +18,26 @@
       },
       "signature": null,
       "target": "work-item"
+    },
+    {
+      "at": "2026-12-15T01:49:06.670890Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:21617e905b9f2ef2bd3a5cea5c99ec223d824bedbcce2902f0e9c785758084f0",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Escaped defect": "sha256:98869bed60a894c8a00991890038b0c5cc85fab1ea1fc02390ad0d9ea15ed0f6",
+        "No abuse cases": "sha256:b84f557b27c6db139733dc4805d9a632e9ab779fb912a9da1fd9a3938d6e8cb0",
+        "Out of scope": "sha256:b06fabefb136afc53c912db85e55c31486d19a9c75900068e571ee7636f97842",
+        "REQ-1": "sha256:e6e4fa79efbe510684204b9cb2c8b32a72ccc22257faa9678bc7a203fbb103f5",
+        "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
+        "head": "sha256:e5c8c966239fa56bb6ea329555df06a374b0d2f133d353ec5b7386013a8ceb94"
+      },
+      "signature": null,
+      "target": "requirements"
     }
   ],
   "work": "2026-12-15-giu-nhap-ra-2"
