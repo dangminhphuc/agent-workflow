@@ -19,7 +19,7 @@ Khi người duyệt dán nhiều dòng vào `aw source add`, nội dung đã l�
 
 | Paragraph | Reason |
 |---|---|
-| src:1.1 — "cả hai nguồn của việc 2026-12-15-thong-bao-kept-rong đều dính" | Hai nguồn đó thuộc việc khác, không nằm trong work item này; việc này chỉ sửa mã `_typed`. |
+| src:1.1 | Câu "cả hai nguồn của việc 2026-12-15-thong-bao-kept-rong đều dính" nói về nguồn của việc khác, không nằm trong work item này; việc này chỉ sửa mã `_typed`. |
 
 ## No abuse cases
 
@@ -32,5 +32,4 @@ Không có tình huống lạm dụng: việc chỉ bỏ hai chuỗi điều khi
 | none | none |
 
 ## Escaped defect
-- Caused by earlier change: unknown
-- Why: nguồn không nói mã nào gây ra lỗi. `_typed` hiện không có bước lọc chuỗi bracketed-paste, nhưng chưa có bằng chứng nào cho thấy một thay đổi trước đó đã bỏ bước đó, nên chưa khẳng định đây là hồi quy.
+- Caused by earlier change: unknown — chưa rõ: nguồn không nói mã nào gây ra lỗi; `_typed` hiện không có bước lọc chuỗi bracketed-paste, nhưng chưa có bằng chứng nào cho thấy một thay đổi trước đó đã bỏ bước đó, nên chưa khẳng định là hồi quy.
