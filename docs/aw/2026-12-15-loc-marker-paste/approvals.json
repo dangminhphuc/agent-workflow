@@ -17,6 +17,26 @@
       },
       "signature": null,
       "target": "work-item"
+    },
+    {
+      "at": "2026-12-15T19:58:51.101477Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:fcb3dd66b3269a24c66a5704ffbe40422617c517669adbab45efa6a46055c706",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Escaped defect": "sha256:7966b8923b62183c52fc4acf738eea8b7da8a4cc845e6064f377239d1b8b7676",
+        "No abuse cases": "sha256:38c7e3d9b93f5414eb4e249f865e459ebd98a4fbb1e9549a8affa1e4d6c0a066",
+        "Out of scope": "sha256:ea4c8bc23bbc148e12c22f651529d1c054d2189de3fe4a3748649457abfccecb",
+        "REQ-1": "sha256:f91b6fa2355da271e1fc62d5a0e1c5c1545952f54e0272a8cebd0edf4aca1e5f",
+        "Skipped stages": "sha256:3a1740ed9c23e2cc529217e4ddb754a09ced6ae197c5faa6e7d234303509a3f5",
+        "head": "sha256:9c0df6fbd86d6f9dc50780821f890e29ac084abc1ec3819222dda71a3c6442a4"
+      },
+      "signature": null,
+      "target": "requirements"
     }
   ],
   "work": "2026-12-15-loc-marker-paste"
