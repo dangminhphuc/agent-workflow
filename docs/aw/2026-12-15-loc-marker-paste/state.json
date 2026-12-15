@@ -157,6 +157,12 @@
       "requirements": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
       "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
     },
+    "implement": {
+      "design": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
+      "requirements": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
+      "task-plan": "sha256:d866ba86f8f27d4a9fdd8a7e40b671205534854c8ad99cec1c90f1e6b0f6371f",
+      "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
+    },
     "plan": {},
     "require": {
       "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
