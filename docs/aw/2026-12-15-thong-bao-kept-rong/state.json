@@ -20,6 +20,14 @@
   },
   "format": 1,
   "ids": {},
+  "judge_sessions": {
+    "plan-stage": {
+      "package": "sha256:8a9ed04914d32020b74a6880b02d3a3a573537cebf2f53f577a99d39a0aac099",
+      "versions": {
+        "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
+      }
+    }
+  },
   "pending": {
     "plan": {}
   },
