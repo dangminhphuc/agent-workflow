@@ -1,0 +1,10 @@
+{
+  "base": {
+    "commit": "3824aa3a4b6c87c29fe6b72b78953618abd8f056",
+    "status": "failure"
+  },
+  "change": null,
+  "format": 1,
+  "test": "test:tests/engine/test_review_draft.py::test_reopening_the_same_number_keeps_the_draft_being_written",
+  "work": "2026-12-15-giu-nhap-ra-2"
+}
