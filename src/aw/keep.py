@@ -204,7 +204,10 @@ def check(doc: Doc, wanted: Sequence[Kept], rel: str) -> List[Problem]:
         allowed = {k.row for k in listed}
         for row in rows:
             if row[-1] != NONE and row not in allowed:
-                message = "dòng `%s` ghi `Kept from` mà không có trong danh sách được giữ"
+                if listed:
+                    message = "dòng `%s` ghi `Kept from` mà không có trong danh sách được giữ"
+                else:
+                    message = "dòng `%s` ghi `Kept from` mà danh sách được giữ rỗng — không còn kết luận nào được giữ"
                 problems.append(Problem(rel, 0, message % label(section, row[0])))
     return problems
 

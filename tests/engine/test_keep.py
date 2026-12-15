@@ -231,3 +231,15 @@ def test_sensitive_reader_dropped_when_file_changes(repo: Git) -> None:
     approved_round(ctx)
     write(repo, "src/auth/s.py", CODE + "z = 3\n")
     assert "Sensitive code readers" not in kept(ctx)
+
+
+def test_kept_from_when_nothing_kept_says_the_list_is_empty(repo: Git) -> None:
+    """REQ-1 (D-151 finding 5): with no approved round the kept list is empty; the check says so,
+    not that the row is missing from a list that is not there."""
+    ctx = started(repo)
+    doc = review.doc(ctx, 1)
+    assert doc is not None
+    doc.tables["Verdicts"][0]["Kept from"] = "1"
+    said = save_agent(ctx, normalise_str(render(doc)))
+    assert "danh sách được giữ rỗng" in said
+    assert "không có trong danh sách được giữ" not in said
