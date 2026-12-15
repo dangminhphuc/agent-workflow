@@ -10,7 +10,7 @@
 1. **Lần thử người-gõ-thật** (điều kiện đóng SP5a, D-153 mục 5): người mở phiên Claude Code ở worktree việc mới, chỉ gõ `/aw-next`, mọi lệnh “chỉ người” người tự gõ ở terminal của mình; dùng đúng các bài học ở mục “Kết quả thử repo thật” (dùng `python3 aw/aw.py`, PATH có venv, lời khai phải phủ file test tái hiện).
 2. Sửa nhỏ adapter: `/aw-approvals` in đủ trình tự nhập thật (D-163 phát hiện 5) — `/aw-next` đã sửa (`9df2c40`, chưa release).
 3. **Cache bước `aw guard` — đã làm (D-164, commit `5886fe7`)**: cache `.aw/guard-step.json` khoá bằng digest mọi file của thư mục việc + `aw/repo.md`; đo lại repo thật **13,33 s → 0,24 s**. Chưa release — repo thật hưởng sau khi gắn thẻ mới. Điểm chết INV-005 sau sync đã sửa (D-165); INV-017 đã nhận lệnh khớp lời khai ở base hay head và `aw repro` nói rõ bẫy (D-166); còn mở cho người quyết: đổi semantic đọc lời khai cho lượt tái hiện (chi tiết `aw-trail2-logs/trial2-old-work-2026-12-15.md`).
-4. Port mã sửa D-151 #4 từ `aw-trail2` (nhánh `aw/2026-12-15-giu-nhap-ra-2`) về repo engine theo đúng quy thường (như D-152), rồi cân nhắc thẻ mới để các repo ghim bản có đầy đủ sửa phát hiện 1.
+4. **Port mã sửa D-151 #4 — đã làm (D-167, commit `947d589`)**: hoàn tất guard `if not draft_there:` của `open_round` (bản port đầu `7e4d301` thiếu guard và test quá yếu); thêm file test tái hiện `tests/engine/test_review_draft.py`; phần `invariants.py` của D-166 bị sót ở `50d15dd` đã commit riêng (`ef35b82`). Còn mở: cân nhắc thẻ mới (`v2.0.0.dev4`) để repo ghim bản đủ sửa — chờ người quyết.
 
 Test e2e `test_e2e_verify_5_scan_that_does_not_run` đã sửa theo đúng nghĩa D-154 (commit `dd4223c`); xung đột nghĩa còn lại (đường EXC cho `dast:not-run` không còn tới được sau D-154) là một phần phát hiện 3 của D-163.
 
