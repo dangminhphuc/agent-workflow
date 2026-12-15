@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "rounds": {
+    "1": {
+      "change_version": "sha256:76fe15814dba5321a110807b1040a0fcf3dae4904ed3b2b62daace734b421b3a",
+      "commit": "7a2f273f90dbc951699206bc2e524dc94d1efb90",
+      "inputs": {
+        "change": "sha256:1deff55ac4d5323bf18b92ca3b488c92ade6edb626619c64fd991d77e9bf2b2d",
+        "design": "sha256:aa58c97ace4260521bfdbe3dc94c575121ab31f869759d53139c80bf7d5eb1fd",
+        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+        "requirements": "sha256:7ecc0b32880ff5a7e1755a387e244485462eb1da05082ec01843c10e53339f34",
+        "task-plan": "sha256:f84d51ca11db73340c8f4672270dd44d053eabc222c5b3f61b7bb0d4431e83b2",
+        "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
+      },
+      "kept": [],
+      "parts": {
+        "change": {
+          "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
+          "Library versions": "sha256:333ae7b7b30563b18de2b7390f86d60c0434e23e4e15678661794a79eef52dd0",
+          "Modified tests": "sha256:64c74494192e32444c0622832a13fafb686b6dbf8f4170fab02bd2ce4c95b7a1",
+          "New dependencies": "sha256:8bfe819efb935d1c7366edf25697dbcfc1338054f013268760530f43e62aebe8",
+          "Outside plan": "sha256:65196dd6215182834e5f6c59ab2a2aca99f7f45fc12adabca5b4b3b52de4e412",
+          "Suppressions": "sha256:38115e04d7bf6bdfc41bae879cac0e81f564029a978a600a37e328dbeb2e4ad1",
+          "Tests": "sha256:18281d627af32281deaf92fad74d9708a49eda93803a0dfc82dd13ce044b628a",
+          "head": "sha256:4caabe2c271995444e8f36395e0cc0b3b30c52548005a2bf148e799dd890ee00"
+        },
+        "design": {
+          "DES-1": "sha256:596ca82425927885f2ea0fff482f59770fe7440ff4c3105c5298e43276930893",
+          "Existing code": "sha256:7646b5fba7ad08a35f176ace3f4c08095fd210cc3d7a788c01254bb688a3955e",
+          "Knowledge": "sha256:295409637210bc460a330d130622e841f5f1dddfedf52a73a1a0e0ee4266f0cd",
+          "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+        },
+        "open-questions": {
+          "head": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+        },
+        "requirements": {
+          "Escaped defect": "sha256:09dae43d5af189ce85245bc5fcdebfccd9698a0d26dc9bc90a3e036750c18535",
+          "No abuse cases": "sha256:f9e421fa36391da98da96980a1cec36c53731c778dcec79af5010f449bdab458",
+          "Out of scope": "sha256:b06fabefb136afc53c912db85e55c31486d19a9c75900068e571ee7636f97842",
+          "REQ-1": "sha256:92243539e1d899749a4e2938597e8b0c013aa4056da554a4c6b0e90c55afc3d2",
+          "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
+          "head": "sha256:6bdb05d29d0a67608c10bff3f10c226c0fa7bca955760294d2eaf995d00c71fa"
+        },
+        "task-plan": {
+          "TSK-1": "sha256:bd0cc4ace61af1ba6d7a828b21205d6eb47ab6e49f5ae2ad123b1616e3d0b399",
+          "head": "sha256:277147bfceabd313316725a3e1081a9e696a6528ab82fee990a6894f88b9f5e1"
+        },
+        "work-item": {
+          "Sources": "sha256:1c15b0e61cbfafce38cdb2d8fa1417a5afde2e49c21a20c48256ef621686dc5e",
+          "head": "sha256:fb0eb53ae4addbed5e91b339053b534af555509ceedaff3329992a7fa145819a",
+          "sources/1.md": "sha256:067f4d8e3f64e53f0f76a59435778e30393c3cc6819ec2d074aa5ed4f0e17898",
+          "sources/2.md": "sha256:b50d042380f5c4fafa80d736b49f7ca46c151ab9f957bda791fe1c9448764460"
+        }
+      },
+      "requirements": {
+        "REQ-1": "sha256:92243539e1d899749a4e2938597e8b0c013aa4056da554a4c6b0e90c55afc3d2"
+      }
+    }
+  },
+  "work": "2026-12-15-thong-bao-kept-rong"
+}
