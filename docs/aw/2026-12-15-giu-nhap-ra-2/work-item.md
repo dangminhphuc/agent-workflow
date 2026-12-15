@@ -1,6 +1,6 @@
 # Work item
 - Job type: bugfix
-- Base: 3824aa3a4b6c87c29fe6b72b78953618abd8f056
+- Base: 7273242790bfada977198dfc6d187199300339c2
 - Target: trial-target
 
 ## Sources
