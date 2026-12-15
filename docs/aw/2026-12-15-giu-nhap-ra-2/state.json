@@ -50,7 +50,7 @@
     "delivery": {
       "built_from": {
         "change": "sha256:53a10ec5132b584139de34115fe45cee425e5f93e52afbd144bb0648d1494d43",
-        "review-report": "sha256:7574eacb78ca97763742cec28d12e9d010de4d044727a4bb9c539c97634f0fe8"
+        "review-report": "sha256:1280af8f2a5419ac00502fa891b088f0e7bf4c413dcff68c53601bc6d765cdb0"
       },
       "built_parts": {
         "change": {
@@ -64,8 +64,8 @@
           "head": "sha256:4caabe2c271995444e8f36395e0cc0b3b30c52548005a2bf148e799dd890ee00"
         },
         "review-report": {
-          "Acceptance": "sha256:d8edf60c7872cbf159b80af0e8a5bd3c5a50385360bd72ec4d064ad53698fc43",
-          "Behaviour changes": "sha256:2b33570e98763519074f5fdf087160836e8166ea339f391517261e97c76a7ea3",
+          "Acceptance": "sha256:0e6308bde16892bbc5df7b037e093d2dba132a56b73505dcab3009a47046c251",
+          "Behaviour changes": "sha256:d98b2e855f995a87239c6fe2c50d2546e1d46d8eac9b0318ee815c593b0cd065",
           "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
           "FIND-10": "sha256:1aa6294e64dba400516af68bd0f66dc904c3fac46375437b7d7c9ea7850163f6",
           "FIND-11": "sha256:63d898b373ff8d37e653e1fe92c384eca3acf281c9bb69ddf3bea5de8e6b84ac",
@@ -81,10 +81,10 @@
           "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
           "Performance impact": "sha256:9080595c6508f302ee1060ba1c2ff47bc1f3ff2bde8ba6dccc0791f6a2a065c4",
           "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
-          "Security points": "sha256:21374b49b51e7873e17a0eac8a86b1cac906afae6d3e741193ded61b19923896",
+          "Security points": "sha256:a94f8cb90cea791d462d71d5959e4c3bc9785761f5d254261be56d73a3e87572",
           "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
-          "Verdicts": "sha256:8fc053b3bef159b59ec38ab79e9c98c3568bd3ffd9ad6422f909391c7b1cb28d",
-          "head": "sha256:4e07fa7f520135d623a8a779b27fc4e663281498729a550065ac08b3571ee25e"
+          "Verdicts": "sha256:5c96e8e2e47b6e09a5a4629e8000ba2b8bb7851d5c139a21a92cba10740b8e93",
+          "head": "sha256:c3b996ed5cad173f17a838d6808716d4970dd49a30a4b5eb2b9e1e34bc5f2bd1"
         }
       },
       "parts": {
