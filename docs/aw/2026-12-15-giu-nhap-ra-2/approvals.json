@@ -271,6 +271,20 @@
       "values": {
         "FIND-11.Choice": "skip"
       }
+    },
+    {
+      "at": "2026-12-15T03:35:34.866698Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:3c901429c7346dac73721c5ecef056315ae868be6ee3f566e5dde1ab76afef21",
+      "kind": "set",
+      "name": "Đặng Minh Phúc",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "acceptance:1"
     }
   ],
   "work": "2026-12-15-giu-nhap-ra-2"
