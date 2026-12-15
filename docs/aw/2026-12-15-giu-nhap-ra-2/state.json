@@ -290,7 +290,14 @@
       "version": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
     }
   },
-  "failures": {},
+  "failures": {
+    "CAP-plan-01": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:f32e39faa90aead72e50ad165927e577f7397ca4f07c8011c1e10fe32884a468",
+      "stage": "plan"
+    }
+  },
   "files": {
     "change.md": "sha256:53a10ec5132b584139de34115fe45cee425e5f93e52afbd144bb0648d1494d43",
     "delivery.md": "sha256:f9fbf073a8e3953bf1da31859c63f9b702bee5af4cb98e523819632e22384d44",
