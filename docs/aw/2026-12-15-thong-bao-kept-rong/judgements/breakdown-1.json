@@ -1,0 +1,34 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Một task duy nhất làm trọn và kiểm được trong một lượt: sửa thông báo kèm hai ca unit test; không phụ thuộc task nào.",
+      "pointers": [
+        "TSK-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Task không chọn kỹ thuật nào ngoài design: chỉ sửa chữ thông báo theo DES-1 và thêm unit test đúng như design nói.",
+      "pointers": [
+        "TSK-1"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:aa58c97ace4260521bfdbe3dc94c575121ab31f869759d53139c80bf7d5eb1fd",
+    "requirements": "sha256:7ecc0b32880ff5a7e1755a387e244485462eb1da05082ec01843c10e53339f34",
+    "task-plan": "sha256:f84d51ca11db73340c8f4672270dd44d053eabc222c5b3f61b7bb0d4431e83b2",
+    "work-item": "sha256:4642846b06aa9e9dfc123c1d3e5beb8053c4be595edbaa643d0066683cdaf11e"
+  }
+}
