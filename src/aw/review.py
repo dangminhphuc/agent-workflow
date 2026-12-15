@@ -322,13 +322,18 @@ def open_round(ctx: Context) -> int:
         "kept": keep.to_entry(kept),
     }
     found = evidence.load(ctx, "review") or {}
-    evidence.save(ctx, "review", {**found, "rounds": {**rounds(ctx), str(number): entry}}, "aw: mở lượt rà %d" % number)
-    saved = save_files(
-        ctx.work, {path(number): text}, "aw: khung báo cáo rà %d" % number,
-        human_values=human, built_from=inputs(ctx), keep_drafts=True, engine=True,
+    draft_there = (ctx.work.draft / path(number)).is_file()
+    said = (
+        "aw: mở lượt rà %d (nháp soạn dỡ có sẵn, giữ nguyên)" % number if draft_there else "aw: mở lượt rà %d" % number
     )
-    if not saved.ok:
-        raise Refused("không ghi được khung báo cáo rà:\n%s" % "\n".join(saved.messages()))
+    evidence.save(ctx, "review", {**found, "rounds": {**rounds(ctx), str(number): entry}}, said)
+    if not draft_there:
+        saved = save_files(
+            ctx.work, {path(number): text}, "aw: khung báo cáo rà %d" % number,
+            human_values=human, built_from=inputs(ctx), keep_drafts=True, engine=True,
+        )
+        if not saved.ok:
+            raise Refused("không ghi được khung báo cáo rà:\n%s" % "\n".join(saved.messages()))
     ctx._parsed.clear()
     ctx.state = ctx.work.state()
     return number
