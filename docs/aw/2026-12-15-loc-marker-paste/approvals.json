@@ -50,6 +50,26 @@
       "parts": null,
       "signature": null,
       "target": "DEC-1"
+    },
+    {
+      "at": "2026-12-15T20:12:30.309014Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "DEC-1": "sha256:fd7817e44d7d99b2c9f55422366d3b6a3ee06ff2e629f6dd1ec942b1f8038023",
+        "DES-1": "sha256:fdf17985bf5556dceeee684074156513f9d3d22f5ffd9029b42dc632a1c4ea4f",
+        "Existing code": "sha256:63377d8a0d03db3445573ebc0cccec1936ecb2c35ad5bf4d535548a86313e6e8",
+        "Knowledge": "sha256:0c91f4a1cb264e67ce644748ebf39202d0d35735b45fec471d9611a9de7e36d7",
+        "Trust boundaries": "sha256:39f374c78bf477c84dd229c9f82b6e611dbadebdb7879a366b17193a56fc21f0",
+        "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+      },
+      "signature": null,
+      "target": "design"
     }
   ],
   "work": "2026-12-15-loc-marker-paste"
