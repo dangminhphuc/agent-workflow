@@ -254,6 +254,23 @@
       "values": {
         "FIND-10.Choice": "skip"
       }
+    },
+    {
+      "artifact": "review-report",
+      "at": "2026-12-15T03:03:31.958385Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:848d8ccb74c7cf76983b50366d6f923f96aa7883e8f4818a39fcb08b12afeab0",
+      "kind": "set",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "review-report:FIND-11",
+      "values": {
+        "FIND-11.Choice": "skip"
+      }
     }
   ],
   "work": "2026-12-15-giu-nhap-ra-2"
