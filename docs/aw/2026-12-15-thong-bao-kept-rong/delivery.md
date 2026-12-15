@@ -1,5 +1,5 @@
 # Delivery
-- Release: none
+- Release: no: engine của lần thử, merge về nhánh đích là đủ; không phát hành
 - Environment: tuỳ chọn — không phát hành; merge thẳng vào nhánh đích
 
 ## Rollback
