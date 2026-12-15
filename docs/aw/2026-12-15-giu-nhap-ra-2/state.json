@@ -243,7 +243,20 @@
       "version": "sha256:24389a468ad3a44b8e0b4b2b920e03eb0032fc71174d08357b93cccd9e029678"
     }
   },
-  "failures": {},
+  "failures": {
+    "CAP-verify-02": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:f3c8ec91c8530fcb87b26e4742ee9e9c2352eeceaacb6bb9365a8f6236747fe9",
+      "stage": "verify"
+    },
+    "INV-007": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:f3c8ec91c8530fcb87b26e4742ee9e9c2352eeceaacb6bb9365a8f6236747fe9",
+      "stage": "verify"
+    }
+  },
   "files": {
     "change.md": "sha256:53a10ec5132b584139de34115fe45cee425e5f93e52afbd144bb0648d1494d43",
     "design.md": "sha256:2bdd5dd5db56ee8d1d8e4d77eaeb9fb0a591f9a5327d34e51f294f2971fd254b",
