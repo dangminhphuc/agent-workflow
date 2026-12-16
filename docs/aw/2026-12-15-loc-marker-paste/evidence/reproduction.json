@@ -1,0 +1,10 @@
+{
+  "base": {
+    "commit": "505d5133e228e558fb5b3556791774b2d0bd085e",
+    "status": "failure"
+  },
+  "change": null,
+  "format": 1,
+  "test": "test:tests/engine/test_source_paste.py::test_source_add_drops_bracketed_paste_markers",
+  "work": "2026-12-15-loc-marker-paste"
+}
