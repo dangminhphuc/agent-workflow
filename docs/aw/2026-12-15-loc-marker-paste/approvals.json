@@ -141,6 +141,23 @@
       "values": {
         "FIND-3.Choice": "skip"
       }
+    },
+    {
+      "artifact": "review-report",
+      "at": "2026-12-16T05:13:16.095270Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:2218a1959ba80ef936ff0320a722ef1af9cf4f4a4377c6e38332c72ca84baa6b",
+      "kind": "set",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "review-report:FIND-4",
+      "values": {
+        "FIND-4.Choice": "skip"
+      }
     }
   ],
   "work": "2026-12-15-loc-marker-paste"
