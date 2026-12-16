@@ -601,8 +601,11 @@ def _deploy_view(ctx: Context) -> List[str]:
     out = ["", "## Giao (`delivery.md`)"]
     if doc is None:
         return out + ["chưa có: agent soạn rồi `aw save delivery.md`"]
-    out += ["- Release: %s" % shown(doc.head.get("Release", "")), "", shown_text(deploy_checks.rollback_text(doc))]
-    out += ["", "lệnh: `aw set head Release \"no: <lý do>\"`, rồi `aw confirm rollback`"]
+    out.append("- Release: %s" % shown(doc.head.get("Release", "")))
+    if deploy_checks.environment(doc):
+        out.append("- Environment: %s" % shown(deploy_checks.environment(doc)))
+    out += ["", shown_text(deploy_checks.rollback_text(doc))]
+    out += ["", "lệnh: `aw set head Release yes` (hay `\"no: <lý do>\"`), rồi `aw confirm rollback`"]
     for item in comments.items(ctx):
         out += ["", "## Góp ý PR `%s`" % item.id] + _part_text(ctx, "comments", item.id)
         out.append("lệnh: `aw set %s Decision fix` (chỉ `code`, `requirement`), `reply`, hay `\"skip: <lý do>\"`" % item.id)

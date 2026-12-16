@@ -34,7 +34,8 @@ DELIVERY_RESULT = FileSpec(
         FieldSpec("Commit author"),
         FieldSpec("Mismatch", required=False),
         FieldSpec("Released version", default=NONE),
-        FieldSpec("Released at", required=False, default=NONE),  # UTC, written by the machine (SP6 fills it)
-        FieldSpec("Rolled back", required=False, default=NONE),  # `none`, or why, written by the machine (SP6)
+        FieldSpec("Released commit", required=False, default=NONE),  # holds the merge commit (SP6a)
+        FieldSpec("Released at", required=False, default=NONE),  # UTC, written by the machine (from `release`, SP6a)
+        FieldSpec("Rolled back", required=False, default=NONE),  # `none`, or why, written by the machine (SP6a)
     ),
 )

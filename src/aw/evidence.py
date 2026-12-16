@@ -28,10 +28,11 @@ REPRODUCTION_FILE = "evidence/reproduction.json"
 REVIEW_FILE = "evidence/review.json"
 PERFORMANCE_FILE = "evidence/performance.json"
 SIGNALS_FILE = "evidence/signals.json"
+RELEASE_FILE = "evidence/release.json"
 ADAPTER_FILE = "evidence/adapter.json"  # runs that had no hook (spec SP5a §5.6)
 FORMAT = 1
 SECURITY_FORMAT = 2  # of `security.json` itself (the groups that run a command, SP4d1); an older one counts as not made
-_FILES = {"test": TEST_FILE, "security": SECURITY_FILE, "task": TASK_FILE, "reproduction": REPRODUCTION_FILE, "review": REVIEW_FILE, "performance": PERFORMANCE_FILE, "signals": SIGNALS_FILE, "adapter": ADAPTER_FILE}
+_FILES = {"test": TEST_FILE, "security": SECURITY_FILE, "task": TASK_FILE, "reproduction": REPRODUCTION_FILE, "review": REVIEW_FILE, "performance": PERFORMANCE_FILE, "signals": SIGNALS_FILE, "release": RELEASE_FILE, "adapter": ADAPTER_FILE}
 _RANK = {"passed": 0, "skipped": 1, "failure": 2, "error": 3}
 
 

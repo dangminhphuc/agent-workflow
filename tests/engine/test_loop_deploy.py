@@ -225,3 +225,9 @@ def test_target_moved_after_the_merge_still_finishes(at_deploy: Deploy) -> None:
     at_deploy.merge_ff()
     at_deploy.advance_target()
     _finished(at_deploy)
+
+
+def test_show_offers_both_release_words(at_deploy: Deploy) -> None:
+    _wants_release(at_deploy)
+    code, out = at_deploy.flow.run("show")
+    assert code == 0 and "aw set head Release yes" in out and "- Environment: chính thức" in out, out
