@@ -1876,3 +1876,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Ghi nhận thẳng, người đã đọc: **không có một lần thử nào người gõ trọn vòng từ đầu tới cuối** — lần thử 3 ủy quyền từ giữa verify (D-171), lần thử 4 ủy quyền từ verify (người chọn "tự chạy đến khi pass" vì mỏi tay). Tiêu chí mới gặp theo kiểu cộng dồn bằng chứng qua 4 lần thử, không phải một lần trọn vòng. Hệ quả được chấp nhận: trải nghiệm "một người đi trọn vòng không nghỉ" chưa từng được đo; nếu sau này cần, làm lại theo bảng copy-paste có sẵn (`aw-trail2-logs/trial4-huong-dan-nguoi.md`).
 - SP5a **xong**. Adapter giữ hành vi đã xây (hook chặn trước, `/aw-next`, `/aw-approvals`, lời từ chối chỉ đường). Các việc để sau của SP5 (D-172 phát hiện 6–7 — nêu khuôn máy trong gói stage, nêu trình tự `aw task` trong gói implement) chuyển thành backlog nhỏ gắn với SP6/SP9.
 - Thay thế: D-153 mục 5 (các mục 1–4 của D-153 giữ nguyên).
+
+### D-176 — SP6 cắt lát; SP6a phát hành (2026-12-16)
+- Người chọn (brainstorm, “theo đề xuất” rồi “B”):
+  1. Thử trên chính repo engine (tag `v*` → `release.yml` → GitHub Release).
+  2. SP6a: phát hành, kết quả, hoàn tác. SP6b: giám sát thật. Để sau: tự kéo góp ý PR, ticket (D-127), tín hiệu bảo mật mặc định.
+  3. Kết quả phát hành: repo khai lệnh `release`, engine chạy để hỏi và đọc JSON. Không chọn: CI ghi `aw-records` (CI cần quyền ghi); người gõ (trái `CAP-deploy-04`).
+  4. Người hay hệ thống ngoài phát hành và hoàn tác; engine chỉ hỏi kết quả.
+  5. Bản phát hành phải **chứa** commit đã merge, không phải trùng. Không chọn “trùng”: chặn commit nâng phiên bản và việc gộp nhiều thay đổi. Cái giá: commit sau gỡ mất thay đổi thì máy không thấy. Chữ ở `06-deploy.md` sửa khi người duyệt spec SP6a.
+- Spec: `docs/specs/SP6a-release.md` (chờ duyệt).
+- Thay thế: không.
