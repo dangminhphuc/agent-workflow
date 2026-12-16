@@ -271,13 +271,6 @@ def test_source_add_masks_phone(declared_repo: Git) -> None:
     assert item.read("work-item.md") is None  # the draft stays a draft
 
 
-def test_source_add_keeps_text_without_markers_byte_for_byte(declared_repo: Git) -> None:
-    item = started(declared_repo)
-    work.add_person_source(item, person("Dòng một, có é.", "Dòng hai: [x] ~ ^"))
-    saved = item.read("sources/1.md")
-    assert saved is not None and "> Dòng một, có é." in saved and "> Dòng hai: [x] ~ ^" in saved
-
-
 def test_the_draft_with_the_person_source_saves(declared_repo: Git) -> None:
     item = started(declared_repo)
     work.add_person_source(item, person("lời tôi"))

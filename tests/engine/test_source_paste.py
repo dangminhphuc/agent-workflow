@@ -30,3 +30,10 @@ def test_source_add_drops_bracketed_paste_markers(declared_repo: Git) -> None:
     saved = item.read("sources/1.md")
     assert saved is not None and start not in saved and end not in saved
     assert "> trước dán nhiều dòng" in saved and "> dòng hai" in saved
+
+
+def test_source_add_keeps_text_without_markers_byte_for_byte(declared_repo: Git) -> None:
+    item = started(declared_repo)
+    work.add_person_source(item, person("Dòng một, có é.", "Dòng hai: [x] ~ ^"))
+    saved = item.read("sources/1.md")
+    assert saved is not None and "> Dòng một, có é." in saved and "> Dòng hai: [x] ~ ^" in saved
