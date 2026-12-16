@@ -8,7 +8,8 @@ from typing import Any
 
 import pytest
 
-from aw import commands, merged, records
+from aw import commands, loop, merged, records, release
+from aw.checks import deploy as deploy_checks
 from aw.git import Git
 
 from .deploy_data import Deploy, declare_release
@@ -231,3 +232,94 @@ def test_show_offers_both_release_words(at_deploy: Deploy) -> None:
     _wants_release(at_deploy)
     code, out = at_deploy.flow.run("show")
     assert code == 0 and "aw set head Release yes" in out and "- Environment: chính thức" in out, out
+
+
+# --- after the merge, with a release (spec SP6a §4.5) ------------------------------------------------
+
+
+def _report(status: str, **more: str) -> str:
+    base = {"format": "aw-release/1", "status": status}
+    if status in ("success", "failed"):
+        base.update({"commit": "@SHA@", "version": "v1", "at": "2026-12-16T08:00:00Z"})
+    if status == "rolled-back":
+        base.update({"at": "2026-12-16T09:00:00Z", "note": "lỗi đăng nhập"})
+    return json.dumps({**base, **more})
+
+
+def _merged_release(d: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    control = declare_release(monkeypatch, tmp_path)
+    _wants_release(d)
+    d.confirm()
+    d.step()
+    d.merge_ff()
+    return control
+
+
+def _result(d: Deploy) -> str:
+    return records.read(d.repo, NAME, "delivery-result.md") or ""
+
+
+def test_pending_waits(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _merged_release(at_deploy, tmp_path, monkeypatch)
+    step = at_deploy.step()
+    assert (step.stage, step.kind, step.items) == ("deploy", "human", ["phát hành"]), step
+
+
+def test_success_finishes_deploy(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    control.write_text(_report("success"), encoding="utf-8")
+    step = at_deploy.step()
+    assert step.stage == "operate", step
+    assert "- Released at: 2026-12-16T08:00:00Z" in _result(at_deploy) and "- Released version: v1" in _result(at_deploy)
+
+
+def test_second_next_does_not_run_the_command_again(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    control.write_text(_report("success"), encoding="utf-8")
+    at_deploy.step()
+    control.write_text("rác", encoding="utf-8")
+    step = at_deploy.step()
+    assert step.stage == "operate", step
+    assert _result(at_deploy).count("- Released at:") == 1
+
+
+def test_failed_stops_and_a_later_success_replaces_it(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    control.write_text(_report("failed"), encoding="utf-8")
+    step = at_deploy.step()
+    assert (step.stage, step.items) == ("deploy", ["hoàn tác hoặc phát hành lại"]) and "v1" in step.text, step
+    assert "- Released at" not in _result(at_deploy)
+    control.write_text(_report("success"), encoding="utf-8")
+    assert at_deploy.step().stage == "operate"
+
+
+def test_rolled_back_finishes_deploy(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    control.write_text(_report("rolled-back"), encoding="utf-8")
+    step = at_deploy.step()
+    assert step.stage == "operate", step
+    assert "- Rolled back: lỗi đăng nhập" in _result(at_deploy)
+
+
+def test_broken_report_writes_nothing(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    control.write_text("không phải JSON", encoding="utf-8")
+    step = at_deploy.step()
+    assert (step.stage, step.kind) == ("deploy", "human") and "JSON" in step.items[0], step
+    assert "- Released at" not in _result(at_deploy)
+
+
+def test_peek_runs_nothing(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    control.write_text(_report("success"), encoding="utf-8")
+    loop.peek(commands.factory(at_deploy.flow.work))
+    assert release.reports(at_deploy.ctx()) == [] and "- Released at" not in _result(at_deploy)
+
+
+def test_cap_deploy_04_wants_a_result_for_a_release(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    at_deploy.step()
+    assert [f.code for f in deploy_checks.deploy_04(at_deploy.ctx())] == ["CAP-deploy-04"]
+    control.write_text(_report("success"), encoding="utf-8")
+    at_deploy.step()
+    assert deploy_checks.deploy_04(at_deploy.ctx()) == []

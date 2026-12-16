@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, operate, records, redo, review, reviewer, target, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, operate, records, redo, release, review, reviewer, target, tasks
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
@@ -793,8 +793,9 @@ def _people_step(stage: str, found: Sequence[deploy_checks.Hold]) -> Step:
 
 
 def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
-    """`deploy` without a release (spec SP4c2 §5.2): the person sets `Release` and confirms, the gate opens, the
-    person merges, the machine recognises the merge and writes its result on the records branch. None once it is there."""
+    """`deploy` (spec SP4c2 §5.2, SP6a §4.5): the person sets `Release` and confirms, the gate opens, the person
+    merges, the machine recognises the merge and writes its result on the records branch; with a release it then
+    waits for the result of that too. None once it is all there."""
     stage = STAGE_DEPLOY
     name = ctx.work.name
     result = records.read(ctx.git, name, deploy_checks.RESULT_FILE)
@@ -808,6 +809,8 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
         if "- Mismatch:" in result:
             text = "phiên bản đã merge khác phiên bản đã rà; không quay lại `implement` vì thay đổi đã merge. Mở việc mới bằng `aw start` với nguồn trỏ về việc này"
             return Step(stage, "human", [deploy_checks.RESULT_FILE], text), ctx
+        if _released(ctx):
+            return _release_step(run, ctx)
         return None, ctx
     reasons = work_reasons(ctx, stage)
     if reasons:
@@ -847,6 +850,29 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     if said is not None:
         return Step(stage, "human", [said], "đã thấy merge nhưng chưa ghi được lên `%s`; xem lời trên rồi nhắn “tiếp”" % records.RECORDS_BRANCH), ctx
     return _deploy_gate(run, run.factory())
+
+
+def _release_step(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
+    """After the merge of a released change (spec SP6a §4.5): ask the `release` command until it reports a success
+    or a rollback. The engine never releases and never rolls back; it only asks. None once there is a result."""
+    stage = STAGE_DEPLOY
+    if operate.released_at(ctx) is not None or operate.rolled_back(ctx):
+        return None, ctx
+    if not run.act:
+        return Step(stage, "work", [], "chờ máy hỏi kết quả phát hành: agent gọi `aw next`"), ctx
+    report, why = release.look(ctx)
+    if report is None:
+        cause = why or "không hỏi được kết quả phát hành"
+        return Step(stage, "human", [cause], "không lấy được kết quả phát hành; làm theo lời trên rồi nhắn “tiếp”"), ctx
+    if report.status == "pending":
+        return Step(stage, "human", ["phát hành"], "đã merge, chưa có kết quả phát hành: người phát hành (hay chờ hệ thống triển khai) rồi nhắn “tiếp”"), ctx
+    if report.status == "failed":
+        text = "bản phát hành %s không đạt: người hoàn tác hoặc phát hành lại ở hệ thống triển khai, rồi nhắn “tiếp”"
+        return Step(stage, "human", ["hoàn tác hoặc phát hành lại"], text % report.version), ctx
+    said = release.record(ctx, report)
+    if said is not None:
+        return Step(stage, "human", [said], "có kết quả phát hành nhưng chưa ghi được lên `%s`; xem lời trên rồi nhắn “tiếp”" % records.RECORDS_BRANCH), ctx
+    return None, run.factory()
 
 
 # --- the stage `operate` (spec SP4d3 §5.4) ---------------------------------------------------------

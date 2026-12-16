@@ -157,7 +157,16 @@ def deploy_04(ctx: Context) -> List[Finding]:
     if not records.pushed(ctx.git, name, RESULT_FILE, fetch=False):
         return [Finding("CAP-deploy-04", "kết quả merge chưa ghi lên `%s`" % records.RECORDS_BRANCH)]
     text = records.read(ctx.git, name, RESULT_FILE) or ""
-    return [Finding("CAP-deploy-04", "phiên bản đã merge khác phiên bản đã rà")] if "- Mismatch:" in text else []
+    if "- Mismatch:" in text:
+        return [Finding("CAP-deploy-04", "phiên bản đã merge khác phiên bản đã rà")]
+    doc = delivery(ctx)
+    if doc is None or release_word(doc) != "yes":
+        return []
+    from aw import operate
+
+    if operate.released_at(ctx) is None and not operate.rolled_back(ctx):
+        return [Finding("CAP-deploy-04", "chưa có kết quả phát hành đạt hay đã hoàn tác")]
+    return []
 
 
 def deploy_02(ctx: Context) -> List[Finding]:
