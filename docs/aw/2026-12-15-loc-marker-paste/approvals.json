@@ -277,6 +277,20 @@
       "values": {
         "FIND-11.Choice": "skip"
       }
+    },
+    {
+      "at": "2026-12-16T05:13:29.364581Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:e7460cd8e0a5387a923d36f1739f70e2c113abd10f30527cccc3716ca70efa20",
+      "kind": "set",
+      "name": "Đặng Minh Phúc (gõ qua ủy quyền D-171)",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "acceptance:1"
     }
   ],
   "work": "2026-12-15-loc-marker-paste"
