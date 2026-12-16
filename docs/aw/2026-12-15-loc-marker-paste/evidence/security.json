@@ -462,7 +462,7 @@
     "signature": {},
     "tools": {}
   },
-  "change_version": "sha256:fdcf1fba581eb3df7e159cf8936a2aaaaed116148df2be4ad648784aa2f50817",
+  "change_version": "sha256:1dd2e035039e8eef41abc081a62b9a40fa1ec874f2a6b2a55d0092c63c13d2bd",
   "dependencies": {},
   "disabled": {
     "sast": "repo thử chưa dựng tool quét nào; không có lệnh để khai",
