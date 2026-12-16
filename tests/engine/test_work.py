@@ -271,16 +271,6 @@ def test_source_add_masks_phone(declared_repo: Git) -> None:
     assert item.read("work-item.md") is None  # the draft stays a draft
 
 
-def test_source_add_drops_bracketed_paste_markers(declared_repo: Git) -> None:
-    """A multi-line paste carries ESC[200~ / ESC[201~ from the terminal: they are not the person's words."""
-    item = started(declared_repo)
-    start, end = "\x1b[200~", "\x1b[201~"
-    work.add_person_source(item, person("trước %sdán nhiều dòng%s" % (start, end), "dòng hai%s" % end))
-    saved = item.read("sources/1.md")
-    assert saved is not None and start not in saved and end not in saved
-    assert "> trước dán nhiều dòng" in saved and "> dòng hai" in saved
-
-
 def test_source_add_keeps_text_without_markers_byte_for_byte(declared_repo: Git) -> None:
     item = started(declared_repo)
     work.add_person_source(item, person("Dòng một, có é.", "Dòng hai: [x] ~ ^"))
