@@ -1031,3 +1031,18 @@ def test_signals_for_another_stage_is_refused() -> None:
 def test_signals_needs_a_json_report() -> None:
     bad(_with_signals("| operate | signals | `./s.sh` | none |"))
     bad(_with_signals("| operate | signals | `./s.sh` | `.aw/s.xml` |"))
+
+
+def test_declares_a_release_command_for_deploy() -> None:
+    found = good(_with_signals("| deploy | release | `./release.sh *` | `.aw/release.json` |"))
+    assert found.release_command() == Command("deploy", "release", "./release.sh *", ".aw/release.json")
+    assert good(declaration_text()).release_command() is None
+
+
+def test_release_needs_a_json_report() -> None:
+    bad(_with_signals("| deploy | release | `./r.sh` | none |"))
+
+
+def test_only_one_release_command() -> None:
+    rows = "| deploy | release | `./a.sh` | `.aw/a.json` |\n| deploy | release | `./b.sh` | `.aw/b.json` |"
+    assert any("tối đa một" in p for p in bad(_with_signals(rows)))

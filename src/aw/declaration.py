@@ -156,6 +156,11 @@ class Declaration:
         found = [c for c in self._commands if c.stage == "operate" and c.kind == "signals"]
         return found[0] if found else None
 
+    def release_command(self) -> Optional[Command]:
+        """The command that tells the result of a release (`deploy`), if one is declared."""
+        found = [c for c in self._commands if c.stage == "deploy" and c.kind == "release"]
+        return found[0] if found else None
+
     def dependency_commands(self) -> Dict[str, Command]:
         """The `list` and `check` commands of the dependency reputation check, those declared."""
         return dict(self._dep_commands)
@@ -429,6 +434,9 @@ class _Checker:
                 self.problem(at, "lệnh `%s` chỉ khai cho stage %s" % (kind, stages))
                 continue
             report = self.report(at, row["Report"], fmt.REPORT_ENDINGS.get(kind, ()), kind in fmt.REPORT_REQUIRED)
+            if kind == "release" and any(c.kind == kind for c in self.commands):
+                self.problem(at, "`## Commands`: tối đa một lệnh `release`")
+                continue
             if command is not None:
                 self.commands.append(Command(stage, kind, command, report))
         if len(self.problems) == before:

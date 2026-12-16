@@ -81,8 +81,9 @@ REPORT_ENDINGS: Dict[str, Tuple[str, ...]] = {
     "performance": (".json",),
     "dast": (".sarif", ".json"),
     "signals": (".json",),
+    "release": (".json",),
 }
-REPORT_REQUIRED = ("test", "performance", "dast", "signals")
+REPORT_REQUIRED = ("test", "performance", "dast", "signals", "release")
 AGENT_COMMANDS = ("Judge", "Judge isolated", "Review")
 SCAN_GROUPS = ("secret", "sast", "sca", "iac", "container")  # of CAP-implement-05
 SEVERITIES = ("critical", "high", "medium", "low")
