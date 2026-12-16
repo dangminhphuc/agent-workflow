@@ -46,6 +46,52 @@
       },
       "version": "sha256:6e172dae6a1b40bce2ec46bccc9d83a0b1e56e94b861e5e98766e397f0edf5ea"
     },
+    "delivery": {
+      "built_from": {
+        "change": "sha256:6e172dae6a1b40bce2ec46bccc9d83a0b1e56e94b861e5e98766e397f0edf5ea",
+        "review-report": "sha256:0f9d621d086d21d67b220283668efc0d260ba379fbc78a0c627f5d9958c78156"
+      },
+      "built_parts": {
+        "change": {
+          "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
+          "Library versions": "sha256:333ae7b7b30563b18de2b7390f86d60c0434e23e4e15678661794a79eef52dd0",
+          "Modified tests": "sha256:1c633efda71a4698d003eb2d7611117ae999abdb91ea21900920df00f66bc67e",
+          "New dependencies": "sha256:8bfe819efb935d1c7366edf25697dbcfc1338054f013268760530f43e62aebe8",
+          "Outside plan": "sha256:1bfc4043c984c6040181c970805d013a62cc63646ca9a287d5ad16b2433ae2d3",
+          "Suppressions": "sha256:38115e04d7bf6bdfc41bae879cac0e81f564029a978a600a37e328dbeb2e4ad1",
+          "Tests": "sha256:815003f64dea1200fad5b3dbd34d479b63bca2c75f77b43cd8f03399b4a3ca30",
+          "head": "sha256:4caabe2c271995444e8f36395e0cc0b3b30c52548005a2bf148e799dd890ee00"
+        },
+        "review-report": {
+          "Acceptance": "sha256:a2172dbff44328530861788ab8029441f667273c7c3a31f4f42b00c5af9892e0",
+          "Behaviour changes": "sha256:231299055706d5aefd927851aefdf62f5e68f93594a060062788f5915ba636ad",
+          "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
+          "FIND-10": "sha256:1aa6294e64dba400516af68bd0f66dc904c3fac46375437b7d7c9ea7850163f6",
+          "FIND-11": "sha256:63d898b373ff8d37e653e1fe92c384eca3acf281c9bb69ddf3bea5de8e6b84ac",
+          "FIND-2": "sha256:2acd7b280ef56784a1888b2b7b390b0b62ab2819c5ab0bc19a7e974bacae7f62",
+          "FIND-3": "sha256:0a5e45ce56676ec273591c0dbc9e9ded4d0ebc38890fddebe98ace8e88ad40a0",
+          "FIND-4": "sha256:b7f53ad6ef13f3401cb1b05f9727f59b7119176f5cf8932f8f390217092293dc",
+          "FIND-5": "sha256:6da85893f5243b6e8565f7cc0a948e6816f8e0d5d7e5eb71b1b135e389698dad",
+          "FIND-6": "sha256:12f716681131e26f1b4451385361ab1b6da93690ca80bcdba1af2d84826ff2c2",
+          "FIND-7": "sha256:a17a85d45eaddb6c53c1b0ad0fde1d1b4fcfa6d1399acf63c865f0fc84895eaa",
+          "FIND-8": "sha256:ac6362cb77f111868aa6fa4c6c9cecad429112d6b6730e25da2be145750a2224",
+          "FIND-9": "sha256:ff8d89403b7a15bf925fd349631ca2fd4300a63ab5b858a1a3301276e72c5b02",
+          "Machine results": "sha256:0e6f479f5be362e41ecf84359056c0af210d0c3ec046da7459c89e0f8c8330eb",
+          "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
+          "Performance impact": "sha256:aa2e0f8731fda64295d533e22b99fcccfe2632f94b42dff5beee569ebdcc9593",
+          "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
+          "Security points": "sha256:c4cc83e42b1b9f09bafa1ed7d45ae22698ddf178cb0b86dc9d1251e73001c879",
+          "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
+          "Verdicts": "sha256:51ca88eda80cba41c65e0f7b3f3c4eab6a5705cef57ad9a04399f66fa0c56577",
+          "head": "sha256:d3ec577dbff0fb277552c97242e9adb3354dd585985a330e5afec46bfcfdeb40"
+        }
+      },
+      "parts": {
+        "Rollback": "sha256:22ff3fb7647a67675d978e5bcc1e0091d8e9f0884f1c70d7c1f98acf0b8729d6",
+        "head": "sha256:851ca1e67035ff3776fad4656f563b2f95e2e6efddf3d6d979cfbdecc6c3c03d"
+      },
+      "version": "sha256:b3211f017582495629029391cd9363301025f286af9dbffd693382017b8c4b72"
+    },
     "design": {
       "built_from": {
         "open-questions": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
@@ -246,6 +292,7 @@
   "failures": {},
   "files": {
     "change.md": "sha256:6e172dae6a1b40bce2ec46bccc9d83a0b1e56e94b861e5e98766e397f0edf5ea",
+    "delivery.md": "sha256:b3211f017582495629029391cd9363301025f286af9dbffd693382017b8c4b72",
     "design.md": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
     "evidence/commands.json": "sha256:9c5d3ef62a92598e936cb0b9b042c5ea896dc318ff7643e374c245e8ef28cad3",
     "evidence/reproduction.json": "sha256:6a35a37d33e654bdc7c7a7b58921a4a1e223999ac5d2af646204649576046a4d",
