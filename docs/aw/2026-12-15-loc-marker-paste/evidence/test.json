@@ -4849,7 +4849,7 @@
   },
   "change": {
     "broken": false,
-    "change_version": "sha256:fdcf1fba581eb3df7e159cf8936a2aaaaed116148df2be4ad648784aa2f50817",
+    "change_version": "sha256:1dd2e035039e8eef41abc081a62b9a40fa1ec874f2a6b2a55d0092c63c13d2bd",
     "commands": [
       {
         "argv": [
@@ -4863,10 +4863,10 @@
           "tests/engine/test_loop_verify.py",
           "--junitxml=.aw/junit-1.xml"
         ],
-        "at": "2026-12-16T00:59:24Z",
+        "at": "2026-12-16T01:19:54Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/aw-trail2.aw/2026-12-15-loc-marker-paste\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 46 items\n\ntests/engine/test_review.py ..............                               [ 30%]\ntests/engine/test_review_fixes.py ............                           [ 56%]\ntests/engine/test_loop_verify.py ....................                    [100%]\n\n- generated xml file: /home/dangminhphuc/github/aw-trail2.aw/2026-12-15-loc-marker-paste/.aw/junit-1.xml -\n======================== 46 passed in 474.44s (0:07:54) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/aw-trail2.aw/2026-12-15-loc-marker-paste\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 46 items\n\ntests/engine/test_review.py ..............                               [ 30%]\ntests/engine/test_review_fixes.py ............                           [ 56%]\ntests/engine/test_loop_verify.py ....................                    [100%]\n\n- generated xml file: /home/dangminhphuc/github/aw-trail2.aw/2026-12-15-loc-marker-paste/.aw/junit-1.xml -\n======================== 46 passed in 471.81s (0:07:51) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_verify::test_bad_report_goes_back_to_reviewer": "passed",
@@ -4939,10 +4939,10 @@
           "--ignore=tests/engine/test_target.py",
           "--junitxml=.aw/junit-1.xml"
         ],
-        "at": "2026-12-16T01:09:56Z",
+        "at": "2026-12-16T01:31:46Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/aw-trail2.aw/2026-12-15-loc-marker-paste\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncreated: 6/6 workers\n6 workers [2363 items]\n\n........................................................................ [  3%]\n........................................................................ [  6%]\n........................................................................ [  9%]\n........................................................................ [ 12%]\n........................................................................ [ 15%]\n........................................................................ [ 18%]\n.....................................ss................................. [ 21%]\n........................................................................ [ 24%]\n........................................................................ [ 27%]\n........x............................................................... [ 30%]\n........................................................................ [ 33%]\n........................................................................ [ 36%]\n........................................................................ [ 39%]\n.......................................x......x................x........ [ 42%]\n........................................................................ [ 45%]\n........................................................................ [ 48%]\n........................................................................ [ 51%]\n........................................................................ [ 54%]\n........................................................................ [ 57%]\n........................................................................ [ 60%]\n........................................................................ [ 63%]\n........................................................................ [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 73%]\n........................................................................ [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 82%]\n........................................................................ [ 85%]\n........................................................................ [ 88%]\n........................................................................ [ 91%]\n........................................................................ [ 94%]\n........................................................................ [ 97%]\n...........................................................              [100%]\n- generated xml file: /home/dangminhphuc/github/aw-trail2.aw/2026-12-15-loc-marker-paste/.aw/junit-1.xml -\n============ 2357 passed, 2 skipped, 4 xfailed in 589.62s (0:09:49) ============\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/aw-trail2.aw/2026-12-15-loc-marker-paste\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncreated: 6/6 workers\n6 workers [2363 items]\n\n........................................................................ [  3%]\n........................................................................ [  6%]\n........................................................................ [  9%]\n........................................................................ [ 12%]\n........................................................................ [ 15%]\n........................................................................ [ 18%]\n...................................ss................................... [ 21%]\n........................................................................ [ 24%]\n........................................................................ [ 27%]\n........................................................................ [ 30%]\n...............x........................................................ [ 33%]\n........................................................................ [ 36%]\n........................................................................ [ 39%]\n......................................................x....x............ [ 42%]\n.x...................................................................... [ 45%]\n........................................................................ [ 48%]\n........................................................................ [ 51%]\n........................................................................ [ 54%]\n........................................................................ [ 57%]\n........................................................................ [ 60%]\n........................................................................ [ 63%]\n........................................................................ [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 73%]\n........................................................................ [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 82%]\n........................................................................ [ 85%]\n........................................................................ [ 88%]\n........................................................................ [ 91%]\n........................................................................ [ 94%]\n........................................................................ [ 97%]\n...........................................................              [100%]\n- generated xml file: /home/dangminhphuc/github/aw-trail2.aw/2026-12-15-loc-marker-paste/.aw/junit-1.xml -\n============ 2357 passed, 2 skipped, 4 xfailed in 666.15s (0:11:06) ============\n",
         "problem": null,
         "tests": {
           "tests.engine.test_adapter_claude::test_a_crash_in_decide_is_a_denial": "passed",
@@ -6977,6 +6977,7 @@
           "tests.engine.test_signals::test_rejects_bad_reports[{\"format\": \"aw-signals/2\", \"signals\": [{\"id\": \"s1\", \"kind\": \"metric\", \"name\": \"login_failures\", \"at\": \"2026-12-10T08:00:00Z\", \"text\": \"t\\u0103ng g\\u1ea5p ba\"}]}]": "passed",
           "tests.engine.test_signals::test_rejects_more_than_max_signals": "passed",
           "tests.engine.test_source_paste::test_source_add_drops_bracketed_paste_markers": "passed",
+          "tests.engine.test_source_paste::test_source_add_keeps_text_without_markers_byte_for_byte": "passed",
           "tests.engine.test_store::test_a_confirmed_source_is_never_written_again": "passed",
           "tests.engine.test_store::test_a_deleted_saved_file_is_no_baseline": "passed",
           "tests.engine.test_store::test_a_hand_edit_is_saved_again_through_the_save_path": "passed",
@@ -7208,7 +7209,6 @@
           "tests.engine.test_work::test_source_add_empty_is_refused[answers1]": "passed",
           "tests.engine.test_work::test_source_add_follows_masking_off": "passed",
           "tests.engine.test_work::test_source_add_from_a_pipe_writes_nothing": "passed",
-          "tests.engine.test_work::test_source_add_keeps_text_without_markers_byte_for_byte": "passed",
           "tests.engine.test_work::test_source_add_keeps_the_rest_of_the_draft": "passed",
           "tests.engine.test_work::test_source_add_masks_phone": "passed",
           "tests.engine.test_work::test_source_add_needs_terminal": "passed",
@@ -7311,7 +7311,7 @@
         }
       }
     ],
-    "commit": "5855b006dabf7450c21db5bf188fff46f7e5218a",
+    "commit": "8bcf39492e8c134c734957d57d4216301968828c",
     "problem": null,
     "tests": {
       "tests.engine.test_adapter_claude::test_a_crash_in_decide_is_a_denial": "passed",
@@ -9366,6 +9366,7 @@
       "tests.engine.test_signals::test_rejects_bad_reports[{\"format\": \"aw-signals/2\", \"signals\": [{\"id\": \"s1\", \"kind\": \"metric\", \"name\": \"login_failures\", \"at\": \"2026-12-10T08:00:00Z\", \"text\": \"t\\u0103ng g\\u1ea5p ba\"}]}]": "passed",
       "tests.engine.test_signals::test_rejects_more_than_max_signals": "passed",
       "tests.engine.test_source_paste::test_source_add_drops_bracketed_paste_markers": "passed",
+      "tests.engine.test_source_paste::test_source_add_keeps_text_without_markers_byte_for_byte": "passed",
       "tests.engine.test_store::test_a_confirmed_source_is_never_written_again": "passed",
       "tests.engine.test_store::test_a_deleted_saved_file_is_no_baseline": "passed",
       "tests.engine.test_store::test_a_hand_edit_is_saved_again_through_the_save_path": "passed",
@@ -9597,7 +9598,6 @@
       "tests.engine.test_work::test_source_add_empty_is_refused[answers1]": "passed",
       "tests.engine.test_work::test_source_add_follows_masking_off": "passed",
       "tests.engine.test_work::test_source_add_from_a_pipe_writes_nothing": "passed",
-      "tests.engine.test_work::test_source_add_keeps_text_without_markers_byte_for_byte": "passed",
       "tests.engine.test_work::test_source_add_keeps_the_rest_of_the_draft": "passed",
       "tests.engine.test_work::test_source_add_masks_phone": "passed",
       "tests.engine.test_work::test_source_add_needs_terminal": "passed",
