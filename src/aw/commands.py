@@ -497,15 +497,19 @@ def _confirm_rollback(console: Console, work: WorkDir) -> str:
         raise Refused("chưa có `delivery.md`; agent soạn rồi `aw save delivery.md`")
     word = deploy_checks.release_word(doc)
     if word == "none":
-        raise Refused("chưa đặt `Release`: `aw set head Release \"no: <lý do>\"`")
-    if word == "yes":
-        raise Refused("`Release: yes` chưa làm, thuộc SP6; đặt `Release` là `no: <lý do>` trước")
+        raise Refused("chưa đặt `Release`: `aw set head Release yes|\"no: <lý do>\"`")
     if deploy_checks.unwritten(deploy_checks.rollback_text(doc)):
         raise Refused("`## Rollback` của `delivery.md` chưa viết; agent viết rồi `aw save delivery.md`")
     if deploy_checks.confirmed(ctx) is not None:
         return "`Release` và `## Rollback` đã được xác nhận đúng như bây giờ; không có gì để xác nhận"
-    console.write("\n".join(["--- `delivery.md`", "- Release: %s" % shown(doc.head.get("Release", "")), "", packages.shown_text(deploy_checks.rollback_text(doc))]))
-    console.write("\nXác nhận “không phát hành” và `## Rollback` này, trước khi bạn merge")
+    head = ["--- `delivery.md`", "- Release: %s" % shown(doc.head.get("Release", ""))]
+    if word == "yes":
+        head.append("- Environment: %s" % shown(deploy_checks.environment(doc)))
+    console.write("\n".join(head + ["", packages.shown_text(deploy_checks.rollback_text(doc))]))
+    if word == "yes":
+        console.write("\nXác nhận đường lui của bản phát hành này, trước khi bạn merge")
+    else:
+        console.write("\nXác nhận “không phát hành” và `## Rollback` này, trước khi bạn merge")
     wanted = deploy_checks.rollback_digest(ctx)
     by = approvals.confirm(console, ctx.git)
     fresh = _build(work)

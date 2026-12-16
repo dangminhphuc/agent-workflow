@@ -46,12 +46,47 @@ def release_word(doc: Doc) -> str:
     return doc.head.get("Release", "none").split(":", 1)[0].strip()
 
 
+def environment(doc: Doc) -> str:
+    """Where the release goes; empty when `Environment` does not say."""
+    found = doc.head.get("Environment", "").strip()
+    return "" if found == "none" or unwritten(found) else found
+
+
 def rollback_digest(ctx: Context) -> Optional[str]:
-    """What the person confirms: `Release` and `## Rollback`, as they are now."""
+    """What the person confirms: `Release` and `## Rollback`, and for a release where it goes, as they are now."""
     doc = delivery(ctx)
     if doc is None:
         return None
-    return digest(json.dumps([doc.head.get("Release", ""), rollback_text(doc)], ensure_ascii=False))
+    said = [doc.head.get("Release", ""), rollback_text(doc)]
+    if release_word(doc) == "yes":  # not for `no`, so that a confirmation given before SP6a still holds
+        said.append(environment(doc))
+    return digest(json.dumps(said, ensure_ascii=False))
+
+
+def _missing_commands(ctx: Context) -> List[str]:
+    """The commands a release needs after the merge and the declaration of the work does not have. Asked before the
+    merge: the declaration is read at the starting point, so a work cannot gain one later."""
+    if ctx.declaration is None:
+        return []
+    declared = ctx.declaration.declaration
+    found = (("release", declared.release_command()), ("signals", declared.signals_command()))
+    return [name for name, command in found if command is None]
+
+
+def _release_holds(ctx: Context, doc: Doc) -> List[Hold]:
+    word = release_word(doc)
+    if word == "yes":
+        out: List[Hold] = []
+        if not environment(doc):
+            out.append(Hold("work", ["delivery"], "phát hành thì `delivery.md` ghi `Environment` (môi trường chạy): agent điền rồi `aw save delivery.md`"))
+        missing = _missing_commands(ctx)
+        if missing:
+            said = ", ".join("`%s`" % n for n in missing)
+            out.append(Hold("human", ["declaration"], "lời khai của việc này thiếu lệnh %s, cần cho `Release: yes`: khai trên nhánh đích, duyệt, rồi `aw sync` hay làm lại việc" % said))
+        return out
+    if word == "no" and ":" in doc.head.get("Release", "") and doc.head.get("Release", "").split(":", 1)[-1].strip():
+        return []
+    return [Hold("human", ["aw set head Release yes|\"no: <lý do>\""], "người quyết có phát hành không: chưa đặt `Release`")]
 
 
 def confirmed(ctx: Context) -> Optional[approvals.Record]:
@@ -85,10 +120,7 @@ def holds(ctx: Context) -> List[Hold]:
     if unwritten(rollback_text(doc)):
         out.append(Hold("work", ["delivery"], "`## Rollback` của `delivery.md` chưa viết: ghi “không phát hành” và lý do đề xuất"))
     word = release_word(doc)
-    if word == "yes":
-        out.append(Hold("human", ["Release"], "`Release: yes` chưa làm, thuộc SP6; đặt `Release` là `no: <lý do>` hay chờ SP6"))
-    elif word != "no" or not doc.head.get("Release", "").split(":", 1)[-1].strip() or ":" not in doc.head.get("Release", ""):
-        out.append(Hold("human", ["aw set head Release \"no: <lý do>\""], "người quyết có phát hành không: chưa đặt `Release`"))
+    out += _release_holds(ctx, doc)
     out += _report_holds(ctx)
     found = target.refresh(ctx, fetch=False)
     if target.behind(ctx, found):
@@ -100,8 +132,10 @@ def holds(ctx: Context) -> List[Hold]:
     if asked:
         items = ["aw set %s Decision fix|reply|\"skip: <lý do>\"" % c for c in comments.undecided(ctx)] + comments.open_fixes(ctx)
         out.append(Hold("human", items, "góp ý PR còn chờ người quyết, hay quyết `fix` mà chưa xong"))
-    if word == "no" and not unwritten(rollback_text(doc)) and confirmed(ctx) is None:
-        out.append(Hold("human", ["aw confirm rollback"], "người xác nhận “không phát hành” và `## Rollback` trước khi merge (`CAP-deploy-03`)"))
+    hopeless = word == "yes" and bool(_missing_commands(ctx))  # nothing to confirm while the release cannot be asked about
+    if word in ("yes", "no") and not hopeless and not unwritten(rollback_text(doc)) and confirmed(ctx) is None:
+        what = "đường lui của bản phát hành" if word == "yes" else "“không phát hành” và `## Rollback`"
+        out.append(Hold("human", ["aw confirm rollback"], "người xác nhận %s trước khi merge (`CAP-deploy-03`)" % what))
     return out
 
 

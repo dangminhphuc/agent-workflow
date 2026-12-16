@@ -11,7 +11,7 @@ import pytest
 from aw import commands, merged, records
 from aw.git import Git
 
-from .deploy_data import Deploy
+from .deploy_data import Deploy, declare_release
 from .checks_data import NAME
 from .verify_flow import VerifyFlow, adopt_verify
 
@@ -42,14 +42,43 @@ def test_waits_for_release_and_confirm(at_deploy: Deploy) -> None:
     assert step.kind == "human" and step.items == ["merge"], step
 
 
-def test_release_yes_stops_before_merge_says_sp6(at_deploy: Deploy) -> None:
-    at_deploy.step()
-    at_deploy.write_delivery()
-    at_deploy.release("yes")
+def _wants_release(d: Deploy, environment: str = "chính thức") -> None:
+    d.step()
+    d.write_delivery(environment=environment)
+    d.release("yes")
+
+
+def test_release_yes_needs_environment(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    declare_release(monkeypatch, tmp_path)
+    _wants_release(at_deploy, "none")
     step = at_deploy.step()
-    assert step.kind == "human" and "SP6" in step.text, step
-    code, out = at_deploy.flow.run("confirm", "rollback", answers=["yes"])
-    assert code == 1 and "SP6" in out
+    assert step.kind == "work" and "Environment" in step.text, step
+
+
+def test_release_yes_needs_both_commands(at_deploy: Deploy) -> None:
+    _wants_release(at_deploy)
+    step = at_deploy.step()
+    assert step.kind == "human" and step.items == ["declaration"], step
+    assert "`release`" in step.text and "`signals`" in step.text, step
+
+
+def test_release_yes_confirm_then_merge(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    declare_release(monkeypatch, tmp_path)
+    _wants_release(at_deploy)
+    step = at_deploy.step()
+    assert step.kind == "human" and step.items == ["aw confirm rollback"], step
+    at_deploy.confirm()
+    step = at_deploy.step()
+    assert step.kind == "human" and step.items == ["merge"], step
+
+
+def test_environment_changed_after_confirm_asks_again(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    declare_release(monkeypatch, tmp_path)
+    _wants_release(at_deploy)
+    at_deploy.confirm()
+    at_deploy.write_delivery(environment="thử nghiệm")
+    step = at_deploy.step()
+    assert step.kind == "human" and step.items == ["aw confirm rollback"], step
 
 
 def test_rollback_changed_after_confirm_asks_again(at_deploy: Deploy) -> None:
