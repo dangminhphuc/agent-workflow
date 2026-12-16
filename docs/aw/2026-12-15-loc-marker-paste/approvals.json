@@ -343,6 +343,19 @@
       "values": {
         "head.Release": "no: engine của lần thử, merge về nhánh đích là đủ; không phát hành"
       }
+    },
+    {
+      "at": "2026-12-16T05:13:58.318908Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:73b35fc1a689adf01f6e2c3e5b4540c7fb8a83f2ca4fd5e905b54e59720ad921",
+      "kind": "confirm",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:rollback"
     }
   ],
   "work": "2026-12-15-loc-marker-paste"
