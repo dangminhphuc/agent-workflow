@@ -104,7 +104,7 @@ Với `Release: yes`: `Environment` trống hay `none` → `Hold("work", ["deliv
 - Test: `tests/engine/test_release.py`, `tests/engine/test_formats_deploy.py`
 
 **Interfaces — Produces:**
-- `evidence.RELEASE_FILE = "evidence/release.json"`, khoá `"release"` trong `_FILES`; nội dung `{"reports": [{"at": <giờ lấy>, ...Report}]}`, chỉ thêm khi khác lượt cuối.
+- `evidence.RELEASE_FILE = "evidence/release.json"`, khoá `"release"` trong `_FILES`; nội dung `{"reports": [{"looked": <giờ lấy>, "status", "commit", "version", "at", "note"}]}` (`at` là của `Report`), chỉ thêm khi `Report` khác lượt cuối.
 - `release.look(ctx: Context) -> Tuple[Optional[Report], Optional[str]]` — (báo cáo, None) hay (None, vì sao).
 - `release.record(ctx: Context, report: Report) -> Optional[str]` — None là xong.
 - `release.reports(ctx) -> List[Dict[str, Any]]`
