@@ -123,9 +123,9 @@
   },
   "failures": {
     "CAP-implement-03": {
-      "count": 1,
+      "count": 2,
       "phase": "pre",
-      "seen": "sha256:6ae86661bd91e4ba9a415530ad7aa7d1157588bff4d6f9884f512eaa0ef52d18",
+      "seen": "sha256:4a09479e32d6dd58a218538f985564db27d86aa371f18bca4d64913d60de1c9c",
       "stage": "implement"
     }
   },
