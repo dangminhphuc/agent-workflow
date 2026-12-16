@@ -5,6 +5,7 @@
 | File | Task | Reason |
 |---|---|---|
 | tests/engine/test_source_paste.py | none | Test của REQ-1 (TSK-1). INV-008 chạy test tái hiện trên mã chưa sửa, nên test phải nằm trong file mới; file này được tách khỏi `tests/engine/test_work.py` sau khi TSK-1 đã xong. |
+| tests/engine/test_work.py | none | Đưa lại về đúng nội dung điểm xuất phát: hai test đã thêm trong TSK-1 được chuyển sang `tests/engine/test_source_paste.py`, và commit trước đó còn chứa chúng. |
 
 ## Modified tests
 
