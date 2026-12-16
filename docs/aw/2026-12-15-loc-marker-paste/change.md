@@ -36,5 +36,5 @@
 
 | Requirement | Test |
 |---|---|
-| REQ-1 | tests/engine/test_source_paste.py::test_source_add_drops_bracketed_paste_markers |
-| REQ-1 | tests/engine/test_source_paste.py::test_source_add_keeps_text_without_markers_byte_for_byte |
+| REQ-1 | test:tests/engine/test_source_paste.py::test_source_add_drops_bracketed_paste_markers |
+| REQ-1 | test:tests/engine/test_source_paste.py::test_source_add_keeps_text_without_markers_byte_for_byte |
