@@ -168,10 +168,16 @@
     }
   },
   "failures": {
-    "CAP-implement-03": {
+    "INV-006": {
       "count": 1,
       "phase": "pre",
-      "seen": "sha256:a8e3aecc58450448b1032ba32fb6cc8514978459f26eebfcc100c76a848adb3a",
+      "seen": "sha256:a371671bba99d5c8d217e8113e7f117ec3001e75765c14635a633938f073387c",
+      "stage": "implement"
+    },
+    "INV-008": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:a371671bba99d5c8d217e8113e7f117ec3001e75765c14635a633938f073387c",
       "stage": "implement"
     }
   },
