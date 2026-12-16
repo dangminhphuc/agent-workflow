@@ -185,7 +185,7 @@
         "FIND-6": "sha256:12f716681131e26f1b4451385361ab1b6da93690ca80bcdba1af2d84826ff2c2",
         "FIND-7": "sha256:a17a85d45eaddb6c53c1b0ad0fde1d1b4fcfa6d1399acf63c865f0fc84895eaa",
         "FIND-8": "sha256:ac6362cb77f111868aa6fa4c6c9cecad429112d6b6730e25da2be145750a2224",
-        "FIND-9": "sha256:c061b4ce63f60f7888aff5856abab8882cb335aeafbf480ca57703275588365b",
+        "FIND-9": "sha256:ff8d89403b7a15bf925fd349631ca2fd4300a63ab5b858a1a3301276e72c5b02",
         "Machine results": "sha256:0e6f479f5be362e41ecf84359056c0af210d0c3ec046da7459c89e0f8c8330eb",
         "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
         "Performance impact": "sha256:aa2e0f8731fda64295d533e22b99fcccfe2632f94b42dff5beee569ebdcc9593",
@@ -195,7 +195,7 @@
         "Verdicts": "sha256:51ca88eda80cba41c65e0f7b3f3c4eab6a5705cef57ad9a04399f66fa0c56577",
         "head": "sha256:d3ec577dbff0fb277552c97242e9adb3354dd585985a330e5afec46bfcfdeb40"
       },
-      "version": "sha256:5e2dfb1fa18c981e44d6dab32e15eb20d9013901bcf8a3d92718e48d60d4fdf1"
+      "version": "sha256:206255fdd5d1e877bbd6f761c09d0225a88bf4b6b33ebdf92d914fa80b946333"
     },
     "task-plan": {
       "built_from": {
@@ -263,7 +263,7 @@
     "judgements/verify-1.json": "sha256:ba56f17b0708540c7f4f878dceaa80b87e34897998ebb281431fa1bc5725e027",
     "open-questions.md": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
     "requirements.md": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
-    "review/1.md": "sha256:5e2dfb1fa18c981e44d6dab32e15eb20d9013901bcf8a3d92718e48d60d4fdf1",
+    "review/1.md": "sha256:206255fdd5d1e877bbd6f761c09d0225a88bf4b6b33ebdf92d914fa80b946333",
     "sources/1.md": "sha256:86969a807533de8d78a4f62c9c4036e9c71441334fd6bc7b4c0ae94c7ef0bea4",
     "task-plan.md": "sha256:d866ba86f8f27d4a9fdd8a7e40b671205534854c8ad99cec1c90f1e6b0f6371f",
     "work-item.md": "sha256:7d2e582d6671de773cca90e3165b1b7b2ed81568ac7e59c5adf8dca39457bb0c"
