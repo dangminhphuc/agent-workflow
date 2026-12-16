@@ -4,13 +4,15 @@
 
 ## Bước tiếp theo
 
-**Đang làm: SP5a** (adapter Claude Code) — **Task 9 đã chạy xong (D-163), SP5a chưa đóng.** Việc `2026-12-15-giu-nhap-ra-2` ở repo `aw-trail2` đi tới `done` (merge ff lên `trial-target`, đẩy origin) nhưng qua ủy quyền trọn vòng D-161 — tiêu chí “người gõ mọi lệnh ‘chỉ người’” (D-153 mục 5) chưa đạt. Kết quả, số đo `aw guard` (đường nhanh 0,76 s; **đường chậm 13,5 s** ở repo thật) và năm phát hiện: mục “Kết quả thử repo thật” của plan + D-163; log ở `/home/dangminhphuc/github/aw-trail2-logs/`. Việc 2–4 dưới đây đã xong hết; **engine `v2.0.0.dev4` đã phát hành (D-169)** — lần thử người-gõ-thật dùng bản này.
+**SP5a đã đóng (2026-12-16, D-175)** — người quyết tiêu chí mới (cộng dồn bằng chứng 4 lần thử người-gõ), thay D-153 mục 5. Lần thử 4 (`2026-12-15-loc-marker-paste`, engine `v2.0.0.dev5`) tới done, merge ff lên `trial-target`: thay đổi `_typed` lọc marker bracketed-paste (D-172 phát hiện 5). Việc để sau của SP5: D-172 phát hiện 6–7 (backlog nhỏ gắn SP6/SP9).
 
-**Việc kế của SP5a, theo thứ tự đề nghị:**
-1. **Lần thử người-gõ-thật** (điều kiện đóng SP5a, D-153 mục 5) — **lần thử 4 đã tới `done`, ủy quyền ở nửa sau (D-174), SP5a vẫn mở**. Việc `2026-12-15-loc-marker-paste` (sửa `_typed` lọc marker bracketed-paste — chính là D-172 phát hiện 5) merge ff lên `trial-target`. Người gõ thật được nửa đầu (declaration, source add, work-item, requirements ×2, `aw continue`, design). Bảng copy-paste cho nửa sau đã có ở `aw-trail2-logs/trial4-huong-dan-nguoi.md` — **lần thử 5: người chỉ cần gõ nốt nửa sau là đóng được SP5a**.
-2. **Sửa `/aw-approvals` in đủ trình tự nhập thật — đã làm (D-168, commit `03ade03` của phiên trước, ghi quyết định bây giờ)**: `aw accept` in lời tựa thật (dòng trống kết thúc); `aw approve design` in một lời hỏi cho từng DEC-… chưa giữ rồi một lời cho thiết kế.
-3. **Cache bước `aw guard` — đã làm (D-164, commit `5886fe7`)**: cache `.aw/guard-step.json` khoá bằng digest mọi file của thư mục việc + `aw/repo.md`; đo lại repo thật **13,33 s → 0,24 s**. Repo thật hưởng từ **`v2.0.0.dev4`** (D-169). Điểm chết INV-005 sau sync đã sửa (D-165); INV-017 đã nhận lệnh khớp lời khai ở base hay head và `aw repro` nói rõ bẫy (D-166); còn mở cho người quyết: đổi semantic đọc lời khai cho lượt tái hiện (chi tiết `aw-trail2-logs/trial2-old-work-2026-12-15.md`).
-4. **Port mã sửa D-151 #4 — đã làm (D-167, commit `947d589`)**: hoàn tất guard `if not draft_there:` của `open_round` (bản port đầu `7e4d301` thiếu guard và test quá yếu); thêm file test tái hiện `tests/engine/test_review_draft.py`; phần `invariants.py` của D-166 bị sót ở `50d15dd` đã commit riêng (`ef35b82`). Đã gắn thẻ **`v2.0.0.dev4`** (D-169, tại `5fc9cf5`) sau khi e2e 67 đạt trên `.pyz` — lưu ý `dev2`/`dev3` ghi "open_round giu nhap" nhưng thiếu guard, repo ghim hai thẻ đó cần đổi lên `dev4`.
+**Việc kế theo thứ tự dự án: SP6 — điểm nối deploy/operate** (chưa bắt đầu): brainstorm hợp đồng input/output với CI/CD và observability; sự cố thành việc mới. Chờ người mở phiên brainstorm.
+
+Còn mở chờ người quyết: đổi semantic đọc lời khai cho lượt tái hiện (D-166); template riêng cho `Operate`.
+
+Chi tiết các lần thử repo thật: `aw-trail2-logs/` (notes lần thử 3, 4 + hướng dẫn copy-paste cho người).
+
+**Việc trong SP5a — xong hết:** lần thử người-gõ-thật (D-174, D-175); `/aw-approvals` in trình tự nhập thật (D-168); cache `aw guard` 13,3 s → 0,24 s (D-164); port D-151 #4 + đủ phần D-166 (D-167); nhóm sửa trải nghiệm người + release `v2.0.0.dev5` (D-173).
 
 Test e2e `test_e2e_verify_5_scan_that_does_not_run` đã sửa theo đúng nghĩa D-154 (commit `dd4223c`); xung đột nghĩa còn lại (đường EXC cho `dast:not-run` không còn tới được sau D-154) là một phần phát hiện 3 của D-163.
 
@@ -38,7 +40,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP4c1 | ↳ `verify`, đo hiệu năng | xong (D-151) | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | xong (D-151; bài tập `sync`/`comment`/`import` trên repo thật để lần sau, D-148) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | xong (D-151; 4d1–4d4, thẻ `v2.0.0.dev0`) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
-| SP5 | Adapter                          | brainstorm xong (D-122…D-127, D-153); 4 POC + Task 1 (D-157) + Task 2–8 xong; Task 9 chạy xong **qua ủy quyền D-161** — việc tới `done`, 5 phát hiện (D-163); **chờ lần thử người-gõ-thật để đóng** | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
+| SP5 | Adapter                          | xong (2026-12-16, D-175: người đóng theo tiêu chí mới; 4 lần thử repo thật tới done; releases `dev1`…`dev5`) | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
 | SP6 | Điểm nối deploy/operate          | chưa bắt đầu | —    | —    |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
