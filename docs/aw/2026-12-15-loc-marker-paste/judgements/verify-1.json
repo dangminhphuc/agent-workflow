@@ -1,0 +1,67 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "REQ-1 đạt trong thay đổi: _typed bỏ hai chuỗi bracketed-paste trên từng dòng; hai test (có marker / không marker từng byte) đạt theo lượt máy, tái hiện đỏ ở base; phiên rà khác phiên làm.",
+      "pointers": [
+        "test:tests/engine/test_source_paste.py::test_source_add_drops_bracketed_paste_markers",
+        "code:src/aw/work.py#L401-L408"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "Hai câu hỏi mở non-blocking chưa có câu trả lời; không có chỗ đối chiếu nào.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Conventions và Knowledge của gói đều none; thay đổi không làm tài liệu hay quy ước nào sai đi, không có chỗ tắt tại chỗ.",
+      "pointers": [
+        "code:src/aw/work.py#L401-L408"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-11",
+      "kept_from": "none",
+      "note": "bugfix với đúng một thay đổi hành vi quan sát được (nguồn lưu không còn marker bracketed-paste), có con trỏ tới REQ-1 đã duyệt; không có thay đổi hành vi khác trong diff.",
+      "pointers": [
+        "REQ-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Đã đọc thay đổi theo góc bảo mật: không điểm vào mới, không luồng dữ liệu mới, không thêm ghi log; một điểm xem ghi ở Security points.",
+      "pointers": [
+        "code:src/aw/work.py#L401-L408"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:1dd2e035039e8eef41abc081a62b9a40fa1ec874f2a6b2a55d0092c63c13d2bd",
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "review",
+  "report": "sha256:9553e3b58e57c1006b7c70d959dd064b7b0f74d2139360acc00bbb5848b3498e",
+  "round": 1,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:6e172dae6a1b40bce2ec46bccc9d83a0b1e56e94b861e5e98766e397f0edf5ea",
+    "design": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
+    "open-questions": "sha256:ebf764db5a2d8993b89bd5afc406ba86ef6b409f27652def621b4a0505d5a21c",
+    "requirements": "sha256:0e8adcdd71590736df0899fa1c70dc7ea5c0e3e4d31ea5830939da604f2fab9e",
+    "task-plan": "sha256:d866ba86f8f27d4a9fdd8a7e40b671205534854c8ad99cec1c90f1e6b0f6371f",
+    "work-item": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
+  }
+}
