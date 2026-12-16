@@ -167,20 +167,7 @@
       "version": "sha256:d5d388a62899348be08ccf10f2a317105586fca2fd944e93458fd44a4ed9546b"
     }
   },
-  "failures": {
-    "INV-006": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:a371671bba99d5c8d217e8113e7f117ec3001e75765c14635a633938f073387c",
-      "stage": "implement"
-    },
-    "INV-008": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:a371671bba99d5c8d217e8113e7f117ec3001e75765c14635a633938f073387c",
-      "stage": "implement"
-    }
-  },
+  "failures": {},
   "files": {
     "change.md": "sha256:6e172dae6a1b40bce2ec46bccc9d83a0b1e56e94b861e5e98766e397f0edf5ea",
     "design.md": "sha256:27d60fd0f6c423f8189e122c59e38d395637369b89197e4854a2dbaca4803e2c",
