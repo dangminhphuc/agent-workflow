@@ -1,6 +1,6 @@
 # SP6a — Phát hành: kết quả từ hệ thống triển khai, hoàn tác
 
-Trạng thái: **chờ duyệt** (brainstorm 2026-12-16, D-176). Luật: `interface/stages/06-deploy.md` (`CAP-deploy-03`, `04`), `07-operate.md` (`CAP-operate-01`). Nền: D-003, D-025, D-026, D-135, D-175; SP4c2, SP4d3.
+Trạng thái: **đã duyệt** (D-177; brainstorm: D-176). Luật: `interface/stages/06-deploy.md` (`CAP-deploy-03`, `04`), `07-operate.md` (`CAP-operate-01`). Nền: D-003, D-025, D-026, D-135, D-175; SP4c2, SP4d3.
 
 ## 1. Mục tiêu và vì sao
 

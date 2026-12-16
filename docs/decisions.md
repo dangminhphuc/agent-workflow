@@ -1886,3 +1886,8 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   5. Bản phát hành phải **chứa** commit đã merge, không phải trùng. Không chọn “trùng”: chặn commit nâng phiên bản và việc gộp nhiều thay đổi. Cái giá: commit sau gỡ mất thay đổi thì máy không thấy. Chữ ở `06-deploy.md` sửa khi người duyệt spec SP6a.
 - Spec: `docs/specs/SP6a-release.md` (chờ duyệt).
 - Thay thế: không.
+
+### D-177 — Người duyệt spec SP6a (2026-12-16)
+- Duyệt `docs/specs/SP6a-release.md` cùng 5 điều ở §6 và câu sửa `CAP-deploy-04` ở §4.1.
+- Plan: `docs/plans/SP6a-release.md` (chờ duyệt).
+- Thay thế: không.
