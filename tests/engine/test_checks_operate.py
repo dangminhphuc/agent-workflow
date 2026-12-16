@@ -119,3 +119,17 @@ def test_a_decision_stops_counting_when_the_item_changes(tmp_path: Path) -> None
     changed.records.append(found)
     assert codes(operate.operate_03(changed)) == ["CAP-operate-03"]
     assert approvals is not None
+
+
+def test_01_rejects_a_rollback_time_no_report_gave(tmp_path: Path) -> None:
+    """`Rolled back at` is the machine's: the agent cannot write one."""
+    text = feedback(ops(1, rollback="yes", decision="new-work") + "")
+    text = text.replace("- Decision: new-work\n", "- Decision: new-work\n- Rolled back at: 2026-12-10T10:00:00Z\n")
+    assert "CAP-operate-01" in codes(operate.operate_01(ctx_of(tmp_path, text)))
+
+
+def test_01_a_rolled_back_item_of_a_signal_needs_no_second_item(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from aw import operate as watching
+
+    monkeypatch.setattr(watching, "rolled_back", lambda c: True)
+    assert operate.operate_01(ctx_of(tmp_path, feedback(ops(1, rollback="yes", decision="new-work")))) == []

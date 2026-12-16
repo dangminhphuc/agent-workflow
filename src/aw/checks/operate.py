@@ -33,9 +33,17 @@ def operate_01(ctx: Context) -> List[Finding]:
     out: List[Finding] = []
     from aw import operate as watching
 
-    if watching.rolled_back(ctx) and not any(rollback_caused(i) for i in items(ctx)):
+    # an item the person rolled back for is already the item of that rollback (SP6a §4.6)
+    covered = any(rollback_caused(i) or i.fields.get("Rollback", NONE).strip() == "yes" for i in items(ctx))
+    if watching.rolled_back(ctx) and not covered:
         out.append(Finding("CAP-operate-01", "bản phát hành đã bị hoàn tác ở `deploy`: ghi một mục `Source: %s`" % DELIVERY_RESULT_SOURCE, FILE))
+    from aw import release
+
+    reported = {r.get("at") for r in release.reports(ctx) if r.get("status") == "rolled-back"}
     for item in items(ctx):
+        at = item.fields.get("Rolled back at", NONE).strip()
+        if at not in ("", NONE) and at not in reported:
+            out.append(Finding("CAP-operate-01", "%s: `Rolled back at` chỉ máy ghi từ báo cáo phát hành; để `none`" % item.id, FILE, item.line))
         source = item.fields.get("Source", "").strip()
         if source == DELIVERY_RESULT_SOURCE:
             if not watching.rolled_back(ctx):

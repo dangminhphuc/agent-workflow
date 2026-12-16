@@ -13,12 +13,13 @@ from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from aw import evidence, records, signals
+from aw import approvals, evidence, records, signals
 from aw.checks import Context
 from aw.checks.deploy import RESULT_FILE
 from aw.formats import DELIVERY_RESULT
-from aw.formats.read import Doc, Item, parse
+from aw.formats.read import Doc, Item, parse, render
 from aw.git import GitError
+from aw.store import save_files
 from aw.text import digest
 
 FEEDBACK_FILE = "operational-feedback.md"
@@ -83,8 +84,8 @@ def closed(ctx: Context) -> bool:
 
 
 def content_digest(item: Item) -> str:
-    """What the person's word on an item covers: the item without the fields only the person writes."""
-    fields = {k: v for k, v in item.fields.items() if k not in ("Rollback", "Decision")}
+    """What the person's word on an item covers: the item without the fields the person or the machine writes."""
+    fields = {k: v for k, v in item.fields.items() if k not in ("Rollback", "Decision", "Rolled back at")}
     return digest(json.dumps([item.id, fields, item.body.strip()], sort_keys=True, ensure_ascii=True))
 
 
@@ -147,3 +148,25 @@ def observe(ctx: Context) -> Tuple[Optional[int], Optional[str]]:
     entry = {"n": n, "at": now().strftime(_AT), "signals": fresh}
     evidence.save(ctx, "signals", {**stored, "rounds": before + [entry]}, "aw: ghi lượt tín hiệu %d" % n)
     return n, None
+
+
+def note_rollback(ctx: Context) -> Optional[str]:
+    """Write `Rolled back at` on every item the person rolled back for, from the report that told it; None when
+    done or when there is nothing to write. A save by the agent that drops the field gets it written again."""
+    from aw import release
+
+    times = [str(r.get("at")) for r in release.reports(ctx) if r.get("status") == "rolled-back"]
+    parsed = ctx.parsed(FEEDBACK_FILE)
+    if not times or parsed.doc is None or parsed.error is not None:
+        return None
+    wanted = [
+        i for i in parsed.doc.items
+        if i.fields.get("Rollback", NONE).strip() == "yes" and i.fields.get("Rolled back at", NONE).strip() != times[-1]
+    ]
+    if not wanted:
+        return None
+    for item in wanted:
+        item.fields["Rolled back at"] = times[-1]
+    human = approvals.human_values(ctx.records, parsed.doc)
+    saved = save_files(ctx.work, {FEEDBACK_FILE: render(parsed.doc)}, "aw: ghi giờ hoàn tác", human, engine=True)
+    return None if saved.ok else "; ".join(saved.messages())

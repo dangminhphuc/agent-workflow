@@ -906,8 +906,11 @@ def _operate_before(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     if operate.window(ctx) is None and not operate.rolled_back(ctx):
         return Step(stage, "human", ["aw set head Window <n>d"], "người đặt độ dài khoảng theo dõi (`7d`, `12h`) rồi nhắn “tiếp”"), ctx
     if not operate.rolled_back(ctx) and operate.released_at(ctx) is None:
-        text = "`delivery-result.md` chưa có `Released at`: hệ thống triển khai chưa báo giờ phát hành (thuộc SP6)"
+        text = "`delivery-result.md` chưa có `Released at`: chưa có kết quả phát hành đạt"
         return Step(stage, "human", [deploy_checks.RESULT_FILE], text), ctx
+    early, ctx = _watch_release(run, ctx)
+    if early is not None:
+        return early, ctx
     if run.act and _needs_look(ctx):
         final = not operate.in_window(ctx)
         _, why = operate.observe(ctx)
@@ -920,10 +923,40 @@ def _operate_before(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     return None, ctx
 
 
+def _watch_release(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
+    """While a release is watched, or waits for a rollback the person decided on, ask `release` whether it was
+    rolled back (spec SP6a §4.6); then note the time of the rollback on the items the person rolled back for."""
+    stage = STAGE_OPERATE
+    if not run.act:
+        return None, ctx
+    declared = ctx.declaration.declaration.release_command() if ctx.declaration is not None else None
+    if declared is not None and not operate.rolled_back(ctx) and (_needs_look(ctx) or operate.decided_rollback(ctx)):
+        report, why = release.look(ctx)
+        cause = why
+        if report is not None and report.status == "failed":
+            cause = "bản phát hành %s nay được báo là không đạt: người hoàn tác hoặc phát hành lại" % report.version
+        elif report is not None and report.status == "rolled-back":
+            cause = release.record(ctx, report)
+        if cause is not None:
+            return Step(stage, "human", [cause], "kết quả phát hành: %s; làm theo lời này rồi nhắn “tiếp”" % cause), ctx
+        ctx = run.factory()
+    if operate.rolled_back(ctx):
+        said = operate.note_rollback(ctx)
+        if said is not None:
+            return Step(stage, "human", [said], "không ghi được giờ hoàn tác vào `operational-feedback.md`; xem lời trên"), ctx
+        ctx = run.factory()
+    return None, ctx
+
+
 def _operate_after(ctx: Context) -> Optional[Step]:
     """When the usual checks pass: still watching, or nothing was ever reported, is not done."""
     stage = STAGE_OPERATE
-    if not _released(ctx) or operate.closed(ctx):
+    if not _released(ctx):
+        return None
+    if operate.decided_rollback(ctx) and not operate.rolled_back(ctx):
+        text = "người đã quyết hoàn tác: người (hay hệ thống triển khai) hoàn tác theo đường lui, rồi nhắn “tiếp”; chờ lệnh `release` báo `rolled-back`"
+        return Step(stage, "human", ["hoàn tác"], text)
+    if operate.closed(ctx):
         return None
     end = operate.ends_at(ctx)
     if end is not None and operate.in_window(ctx):

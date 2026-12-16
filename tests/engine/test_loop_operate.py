@@ -9,13 +9,14 @@ from typing import Any, Dict
 import pytest
 
 from aw import judge, operate, records
+from aw.checks import operate as operate_checks
 from aw.declaration import Command, Declaration
 from aw.formats import OPERATIONAL_FEEDBACK
 from aw.formats.read import parse
 from aw.git import Git
 
 from .checks_data import NAME
-from .deploy_data import Deploy
+from .deploy_data import Deploy, declare_release
 from .implement_data import CMD_PY
 from .operate_data import OK_SIGNAL, RELEASED, SCRIPT, clock, report
 from .verify_flow import VerifyFlow, adopt_verify
@@ -39,6 +40,8 @@ class Operate:
         script.write_text(SCRIPT.replace('pathlib.Path("signals.out")', "pathlib.Path(%r)" % str(self.out)), encoding="utf-8")
         command = Command("operate", "signals", "%s %s" % (CMD_PY, script), ".aw/signals.json")
         monkeypatch.setattr(Declaration, "signals_command", lambda self: command)
+        self.signals_command = command
+        self.tmp_path = tmp_path
         self.monkeypatch = monkeypatch
 
     def merged(self) -> None:
@@ -54,6 +57,13 @@ class Operate:
         text = records.read(self.d.repo, NAME, "delivery-result.md") or ""
         text = text.replace("- Released version: none", "- Released version: 1.2.0") + "- Released at: %s\n- Rolled back: none\n" % at
         assert records.write(self.d.repo, NAME, {"delivery-result.md": text}, "aw: kết quả phát hành") is None
+
+    def with_release(self) -> Path:
+        """Declare a `release` command too; the file returned holds what it prints next."""
+        control = declare_release(self.monkeypatch, self.tmp_path)
+        command = self.signals_command
+        self.monkeypatch.setattr(Declaration, "signals_command", lambda self: command)
+        return control
 
     def begin(self) -> None:
         """Released, and the agent has been handed `operational-feedback` and saved an empty one."""
@@ -196,14 +206,57 @@ def test_a_rolled_back_release_needs_an_item_from_the_result(at_operate: Operate
     assert at_operate.step().kind == "done"
 
 
-def test_a_person_decided_rollback_ends_the_window(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
-    at_operate.begin()
-    at_operate.flow.ok("set", "head", "Window", "7d", answers=["yes"])
+ROLLED = '{"format": "aw-release/1", "status": "rolled-back", "at": "2026-12-10T10:00:00Z", "note": "lỗi đăng nhập"}'
+FAILED = '{"format": "aw-release/1", "status": "failed", "commit": "@SHA@", "version": "v1", "at": "2026-12-10T10:00:00Z"}'
+
+
+def _watching(o: Operate, monkeypatch: pytest.MonkeyPatch, window: str = "7d") -> Path:
+    """Released and watching, one signal written up as `OPS-1`, and a `release` command that says `pending`."""
+    control = o.with_release()
+    o.begin()
+    o.flow.ok("set", "head", "Window", window, answers=["yes"])
     clock(monkeypatch, "2026-12-10T09:00:00Z")
-    at_operate.say(OK_SIGNAL)
-    at_operate.step()
-    at_operate.save_feedback(fb("7d", ITEM))
+    o.say(OK_SIGNAL)
+    o.step()
+    o.save_feedback(fb(window, ITEM))
+    return control
+
+
+def test_a_person_decided_rollback_waits_until_it_is_reported(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _watching(at_operate, monkeypatch)
     at_operate.flow.ok("set", "OPS-1", "Decision", "new-work", answers=["yes"])
     at_operate.flow.ok("set", "OPS-1", "Rollback", "yes", answers=["yes"])
-    step = at_operate.step()  # the window is open for six more days, but the person rolled back
+    step = at_operate.step()
+    assert (step.kind, step.items) == ("human", ["hoàn tác"]), step
+    control.write_text(ROLLED, encoding="utf-8")
+    step = at_operate.step()
     assert (step.stage, step.kind) == ("operate", "done"), step
+    assert "- Rolled back at: 2026-12-10T10:00:00Z" in at_operate.feedback()
+    assert operate_checks.undecided(at_operate.d.ctx()) == []  # the person's words still hold
+    assert "- Rolled back: lỗi đăng nhập" in (records.read(at_operate.d.repo, NAME, "delivery-result.md") or "")
+
+
+def test_a_rollback_reported_in_the_window_needs_an_item_from_the_result(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _watching(at_operate, monkeypatch)
+    control.write_text(ROLLED, encoding="utf-8")
+    step = at_operate.step()
+    assert step.kind == "fix" and any("delivery-result" in i for i in step.items), step
+
+
+def test_a_rollback_is_seen_on_the_last_look(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _watching(at_operate, monkeypatch, "2d")
+    at_operate.flow.ok("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+    clock(monkeypatch, "2026-12-20T00:00:00Z")
+    control.write_text(ROLLED, encoding="utf-8")
+    at_operate.step()
+    assert operate.rolled_back(at_operate.d.ctx())
+
+
+def test_failed_after_success_keeps_the_result_and_stops(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _watching(at_operate, monkeypatch)
+    control.write_text(FAILED, encoding="utf-8")
+    step = at_operate.step()
+    assert step.kind == "human" and "v1" in step.text, step
+    assert operate.released_at(at_operate.d.ctx()) is not None and not operate.rolled_back(at_operate.d.ctx())
+
+
