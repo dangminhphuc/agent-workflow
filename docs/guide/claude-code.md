@@ -24,6 +24,29 @@ bước kiểm của engine quyết (D-004: không có Claude Code thì engine v
 `aw/aw.py` thì không sinh `.claude/`; có rồi thì chạy `aw adapter claude`. File bị xoá hay sửa thì `aw next` cảnh báo
 (không chặn); `aw adapter claude` ghi lại.
 
+## Phát hành (`Release: yes`)
+
+`aw` không phát hành và không hoàn tác; nó chỉ hỏi kết quả. Trước khi bắt đầu việc, `aw/repo.md` (đã duyệt, trên
+nhánh đích) phải khai hai lệnh trong `## Commands`; thiếu một lệnh thì cổng trước merge không mở:
+
+| Stage | Kind | Lệnh làm gì | `Report` |
+|---|---|---|---|
+| deploy | release | nhận thêm một đối số cuối là sha của commit merge, ghi `aw-release/1` | đuôi `.json`, tối đa một dòng |
+| operate | signals | ghi `aw-signals/1` | đuôi `.json` |
+
+```json
+{"format": "aw-release/1", "status": "pending", "commit": "<sha đầy đủ>", "version": "v1.2.0",
+ "at": "2026-12-16T08:00:00Z", "note": "..."}
+```
+
+- `status`: `pending`, `success`, `failed`, `rolled-back`. `pending` không cần trường nào khác; `success`, `failed`
+  cần `commit`, `version`, `at`; `rolled-back` cần `at`, `note`.
+- Bản được phát hành phải chứa commit đã merge (được thêm commit nâng phiên bản, hay gộp nhiều thay đổi).
+- Lệnh không biết kết quả (mất mạng, chưa đăng nhập) thì thoát khác 0, đừng ghi `pending` hay `failed`.
+- Trong vòng: ghi `Environment` và `## Rollback` → người `aw set head Release yes`, `aw confirm rollback`, merge →
+  phát hành ở ngoài → `aw next` hỏi kết quả → `operate`. Người quyết hoàn tác (`aw set OPS-n Rollback yes`) thì
+  việc chỉ xong khi lệnh `release` báo `rolled-back`.
+
 ## Hook chặn gì
 
 `aw guard` chạy trước mọi lệnh gọi tool trong worktree của một việc.

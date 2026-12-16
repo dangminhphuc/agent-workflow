@@ -225,3 +225,8 @@ def test_init_on_unborn_repo_says_what_happened_to_the_wrapper(tmp_path: Path) -
     said = [line for line in lines if "aw/aw.py" in line and ("đã commit" in line or "chưa commit" in line)]
     assert len(said) == 1 and "chưa commit" in said[0]  # init does not make the first commit
     assert git.head("HEAD") is None
+
+
+def test_init_says_what_a_release_needs(repo: Git) -> None:
+    said = [line for line in init.run(repo) if "Release: yes" in line]
+    assert len(said) == 1 and "`release`" in said[0] and "`signals`" in said[0], said

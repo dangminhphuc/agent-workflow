@@ -237,6 +237,7 @@ def run(git: Git) -> List[str]:
         "chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)",
         "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
         *hints(git.root),
+        "muốn `Release: yes`: khai thêm lệnh `release` (stage `deploy`) và `signals` (stage `operate`) trong `## Commands`, `Report` đuôi `.json`",
         "kiểm: `aw declaration check` (thêm `--run` để chạy thử lệnh test, e2e)",
         "người duyệt: `aw approve declaration` trong terminal của mình",
         "đẩy nhánh `%s`, mở PR, merge" % BRANCH,

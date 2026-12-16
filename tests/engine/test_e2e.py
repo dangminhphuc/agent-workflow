@@ -998,6 +998,13 @@ CONTROL = {
         "import pathlib, sys\nhere = pathlib.Path(__file__).parent\nout = pathlib.Path(sys.argv[1])\n"
         "out.parent.mkdir(parents=True, exist_ok=True)\nout.write_bytes((here / 'perf.json').read_bytes())\n"
     ),
+    "release.py": (
+        "import datetime, json, pathlib, sys\nhere = pathlib.Path(__file__).parent\nsaid = here / 'release.status'\n"
+        "status = said.read_text(encoding='utf-8') if said.exists() else 'pending'\n"
+        "now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')\n"
+        "found = {'format': 'aw-release/1', 'status': status, 'commit': sys.argv[-1], 'version': 'v1', 'at': now, 'note': 'login fails'}\n"
+        "out = pathlib.Path(sys.argv[1])\nout.parent.mkdir(parents=True, exist_ok=True)\nout.write_text(json.dumps(found), encoding='utf-8')\n"
+    ),
     "signals.py": (
         "import pathlib, sys\nhere = pathlib.Path(__file__).parent\nout = pathlib.Path(sys.argv[1])\n"
         "out.parent.mkdir(parents=True, exist_ok=True)\nsource = here / 'signals.out'\n"
@@ -1054,6 +1061,7 @@ class Verifying(World):
             line("implement", "performance", "perf.py", ".aw/perf.json"),
             line("verify", "performance", "perf.py", ".aw/perf.json"),
             line("verify", "dast", "dast.py", ".aw/dast.sarif"),
+            line("deploy", "release", "release.py", ".aw/release.json"),
             line("operate", "signals", "signals.py", ".aw/signals.json"),
         ]
         rows.append(line("verify", "e2e", "e2e.py") if e2e else "| verify | e2e | `make e2e *` | none |")
@@ -1455,14 +1463,15 @@ def at_deploy(world: Verifying, tmp_path: Path) -> Path:
     return tmp_path / "origin.git"
 
 
-def confirm_delivery(world: Verifying) -> None:
+def confirm_delivery(world: Verifying, release: str = "no: không cần phát hành", environment: str = "none") -> None:
     step = world.next()
     assert (step["stage"], step["step"]) == ("deploy", "work"), step
     frame = world.read_draft("delivery.md")
     head = frame.partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    head = head.replace("- Environment: none", "- Environment: " + environment)
     world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
     world.ok("save", "delivery.md")
-    world.okp("set", "head", "Release", "no: không cần phát hành", answers=["yes"])
+    world.okp("set", "head", "Release", release, answers=["yes"])
     world.okp("confirm", "rollback", answers=["yes"])
     step = world.next()
     assert (step["stage"], step["step"], step["items"]) == ("deploy", "human", ["merge"]), step
@@ -1482,31 +1491,40 @@ def test_e2e_deploy_1_no_release_fast_forward(verifying: Callable[..., Verifying
     assert "- Detected: fast-forward" in result and "- Released version: none" in result and "- Merged by:" in result
 
 
-def test_e2e_operate_1_release_yes_window_signals_and_a_new_work(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
-    """`operate` through the `.pyz`: the person sets the window, the command lists signals, the agent writes an item,
-    the person decides, and `aw start --ops` opens the new work. The release is made `yes` by hand: SP6 will write it."""
-    from datetime import datetime, timezone
-
-    from aw import records
-
-    world = verifying()
-    at_deploy(world, tmp_path)
-    confirm_delivery(world)
+def merged_release(world: Verifying, tmp_path: Path) -> Path:
+    """Merged with `Release: yes`; the bare repo of `origin`."""
+    bare = at_deploy(world, tmp_path)
+    confirm_delivery(world, release="yes", environment="chính thức")
     world.git.run("merge", "-q", "--ff-only", "aw/" + NAME)
     assert world.git.push("refs/heads/main", "refs/heads/main") is None
-    world.ok("next")
-    world.okp("set", "head", "Release", "yes", answers=["yes"])
-    result = records.read(world.git, NAME, "delivery-result.md") or ""
-    released = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    result = result.replace("- Released version: none", "- Released version: 1.2.0") + "- Released at: %s\n- Rolled back: none\n" % released
-    assert records.write(world.git, NAME, {"delivery-result.md": result}, "aw: kết quả phát hành") is None
+    return bare
+
+
+def released_result(bare: Path) -> str:
+    found = Git(bare).run("ls-tree", "-r", "--name-only", "aw-records")
+    return Git(bare).run("show", "aw-records:%s" % [p for p in found.split() if p.endswith("delivery-result.md")][0])
+
+
+def test_e2e_deploy_7_release_yes_pending_success_operate(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    """A release through the `.pyz`: the merge, the wait for the deployment system, its success; then `operate`:
+    the person sets the window, the machine takes a signal, the agent writes an item, the person decides, and
+    `aw start --ops` opens the new work."""
+    from datetime import datetime, timezone
+
+    world = verifying()
+    bare = merged_release(world, tmp_path)
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("deploy", "human", ["phát hành"]), step
+    (world.ctl / "release.status").write_text("success", encoding="utf-8")
     step = world.next()
     assert (step["stage"], step["step"]) == ("operate", "work"), step
+    assert "- Released version: v1" in released_result(bare)
     world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: none\n")
     world.ok("save", "operational-feedback.md")
     step = world.next()
     assert (step["stage"], step["step"]) == ("operate", "human") and any("Window" in i for i in step["items"]), step
     world.okp("set", "head", "Window", "2d", answers=["yes"])
+    released = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     signal = {"id": "s1", "kind": "metric", "name": "login_failures", "at": released, "text": "tăng gấp ba", "value": 3.0}
     (world.ctl / "signals.out").write_text(json.dumps({"format": "aw-signals/1", "signals": [signal]}), encoding="utf-8")
     step = world.next()  # the machine takes the signal; the agent is asked to read it
@@ -1524,6 +1542,27 @@ def test_e2e_operate_1_release_yes_window_signals_and_a_new_work(verifying: Call
     new = "2026-12-11-sua-dang-nhap"
     drafted = world.tree.parent / new / ".aw" / "draft" / new / "work-item.md"
     assert "| 1 | operate | %s:OPS-1 | untrusted | none |" % NAME in drafted.read_text(encoding="utf-8")
+
+
+def test_e2e_deploy_8_release_rolled_back(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    world = verifying()
+    bare = merged_release(world, tmp_path)
+    (world.ctl / "release.status").write_text("rolled-back", encoding="utf-8")
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("operate", "work"), step
+    assert "- Rolled back: login fails" in released_result(bare)
+    world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: none\n")
+    world.ok("save", "operational-feedback.md")
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("operate", "fix") and any("delivery-result" in i for i in step["items"]), step
+    item = "\n## OPS-1\n- Source: delivery-result\n- Requirement: none\n- Rollback: none\n- Decision: none\n\nPhát hành bị hoàn tác.\n"
+    world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: none\n" + item)
+    world.ok("save", "operational-feedback.md")
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("operate", "human") and any("OPS-1" in i for i in step["items"]), step
+    world.okp("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+    found = world.ok("next")
+    assert "mọi stage đã xong" in found.out, found
 
 
 def test_e2e_deploy_4_comment_secret_refused_and_later_comment_blocks(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
