@@ -1,6 +1,6 @@
 # Repository declaration
 - Format: 1
-- Engine: 2.0.0.dev0 sha256:b4a8296e78506bbdb16c4739879ede9ce27db1b2c8bdf8fd256abd92590d4ec6
+- Engine: 2.0.0.dev6 sha256:dca983080ce1b1fe8f5ca512bdaad90c1992d654048f4d0f76e5e456e7e690fb
 
 ## Production code
 - `src/**`
@@ -24,6 +24,8 @@ none
 | verify | e2e | `python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k "verify_1 or verify_2 or verify_3 or verify_4_target" --junitxml=.aw/e2e-3.xml` | `.aw/e2e-3.xml` |
 | verify | e2e | `python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k "verify_4_no_target or verify_4_perf or verify_5 or verify_6 or verify_7" --junitxml=.aw/e2e-4.xml` | `.aw/e2e-4.xml` |
 | verify | e2e | `python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k "verify_8 or verify_9 or deploy_ or scan_and_reputation" --junitxml=.aw/e2e-5.xml` | `.aw/e2e-5.xml` |
+| deploy | release | `python3 tools/release_status.py .aw/release.json` | `.aw/release.json` |
+| operate | signals | `python3 tools/release_signals.py .aw/signals.json` | `.aw/signals.json` |
 
 ## Agent commands
 - Judge: none
