@@ -2,7 +2,7 @@
 
 ## DEC-1 — Chỗ đặt chữ trình tự task trong gói `implement`
 - Serves: REQ-1, REQ-2
-- Chosen: Option A
+- Chosen: A
 - Durable: no
 
 ### Problem
