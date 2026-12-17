@@ -31,6 +31,7 @@ from .checks_data import DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN
 from .conftest import copy_repo_from, declaration_text, judge_command, write_declaration
 from .implement_data import SCANS_OFF, SCANS_ON
 from .flow_data import SOURCE_TEXT, fill_item
+from .signals_server import FakeServer
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -1042,7 +1043,7 @@ class Verifying(World):
 
     def __init__(
         self, pyz: Path, template: Path, tmp: Path, review: bool = True, e2e: bool = True,
-        files: Optional[Dict[str, str]] = None, **sections: str,
+        files: Optional[Dict[str, str]] = None, signals_command: Optional[str] = None, **sections: str,
     ) -> None:
         self.ctl = tmp / "ctl dir"
         self.ctl.mkdir()
@@ -1064,6 +1065,8 @@ class Verifying(World):
             line("deploy", "release", "release.py", ".aw/release.json"),
             line("operate", "signals", "signals.py", ".aw/signals.json"),
         ]
+        if signals_command is not None:  # a real sample command in place of the script that copies a file (SP6b)
+            rows[-1] = "| operate | signals | `%s .aw/signals.json` | `.aw/signals.json` |" % signals_command
         rows.append(line("verify", "e2e", "e2e.py") if e2e else "| verify | e2e | `make e2e *` | none |")
         reviewer = "`%s %s`" % (PY, shlex.quote(str(self.ctl / "fake_reviewer.py"))) if review else "none"
         super().__init__(pyz, template, tmp, review=reviewer, commands="\n".join(rows), sections=sections)
@@ -1542,6 +1545,38 @@ def test_e2e_deploy_7_release_yes_pending_success_operate(verifying: Callable[..
     new = "2026-12-11-sua-dang-nhap"
     drafted = world.tree.parent / new / ".aw" / "draft" / new / "work-item.md"
     assert "| 1 | operate | %s:OPS-1 | untrusted | none |" % NAME in drafted.read_text(encoding="utf-8")
+
+
+def test_e2e_deploy_9_operate_with_prometheus_signals(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    """`operate` with the sample `prometheus.py` against a local fake server (SP6b): nothing firing is no round;
+    an alert that fires becomes one round the agent reads; the same alert on the next look adds nothing."""
+    from .test_signals_tools import DAY, RANGE, T_0800, T_0930, firing, load, matrix
+
+    tool = Path(__file__).resolve().parents[2] / "tools" / "signals" / "prometheus.py"
+    with FakeServer() as server:
+        server.routes[RANGE] = (200, matrix())
+        world = verifying(signals_command="%s %s --url %s" % (PY, shlex.quote(str(tool)), server.url))
+        merged_release(world, tmp_path)
+        (world.ctl / "release.status").write_text("success", encoding="utf-8")
+        assert world.next()["stage"] == "operate"
+        world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: none\n")
+        world.ok("save", "operational-feedback.md")
+        world.okp("set", "head", "Window", "2d", answers=["yes"])
+        step = world.next()  # nothing firing: no round, the agent has nothing to read
+        assert (step["stage"], step["step"], step["items"]) == ("operate", "human", ["theo dõi"]), step
+        server.routes[RANGE] = (200, matrix(firing(T_0800, T_0930, alertname="HighErrors")))
+        step = world.next()
+        assert (step["stage"], step["step"]) == ("operate", "work"), step
+        signal = load("common").stable_id("alert-HighErrors", "alertname=HighErrors", DAY)
+        item = "\n## OPS-1\n- Source: sig:1.%s\n- Requirement: none\n- Rollback: none\n- Decision: none\n\nHighErrors đang bật.\n" % signal
+        world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: 2d\n" + item)
+        world.ok("save", "operational-feedback.md")
+        step = world.next()
+        assert (step["stage"], step["step"]) == ("operate", "human") and any("OPS-1" in i for i in step["items"]), step
+        world.okp("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+        for _ in range(2):  # the alert still firing: the same signal, so no new round and nothing new to read
+            step = world.next()
+            assert (step["stage"], step["step"], step["items"]) == ("operate", "human", ["theo dõi"]), step
 
 
 def test_e2e_deploy_8_release_rolled_back(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
