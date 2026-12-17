@@ -1899,3 +1899,9 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Còn lại (Minor, để sau): `at` của `failed`/`rolled-back` là giờ chạy script nên mỗi `aw next` thêm một mục bằng chứng; note `none` không nhận ra hoàn tác; câu `CAP-operate-01` nói "ở deploy"; xác nhận khi `Environment` trống; chú thích cũ; luật "tối đa một `release`"; câu bước `operate` lặp.
 - Chưa làm: task 8 (phát hành `dev6`, ghim engine, khai hai lệnh vào `aw/repo.md`, thử thật) — cần người vì tạo GitHub Release thật.
 - Thay thế: không.
+
+### D-179 — Người duyệt spec SP6b (2026-12-17)
+- Brainstorm: người chọn đích thử **(b)** mẫu lệnh `signals` + server giả (không dựng dịch vụ thật; không đòi Prometheus thật), giữ mô hình kéo, quy ước lookback/id ổn định, và gộp việc nhỏ của `operate` (template `Operate`, mục bằng chứng `release.json` thêm mỗi `aw next`, chữ "ở deploy" ở `CAP-operate-01`, câu bước `operate` lặp). Minor khác của D-178 giữ ở backlog.
+- Duyệt `docs/specs/SP6b-monitoring.md` cùng 5 điều ở §5 và câu sửa `CAP-operate-01` (người duyệt chữ cụ thể lúc sửa).
+- Plan: `docs/plans/SP6b-monitoring.md` (chưa viết).
+- Thay thế: không.
