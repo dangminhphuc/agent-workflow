@@ -243,14 +243,7 @@
       "version": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
     }
   },
-  "failures": {
-    "CAP-verify-05": {
-      "count": 1,
-      "phase": "judge",
-      "seen": "sha256:f944294587c1c352eac224be3949e06c25883b74d1cc62faaa5002566991e935",
-      "stage": "verify"
-    }
-  },
+  "failures": {},
   "files": {
     "change.md": "sha256:8d15262a45205260ffe9faa2f99381783638c56bd4aad39ee210c4d8fb89f9b7",
     "design.md": "sha256:013228d7eba9703601f1e7be1652dafc9b37aabc70efc9c6dec91caa748b5427",
