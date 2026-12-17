@@ -1,0 +1,22 @@
+{
+  "by": "machine",
+  "capabilities": [
+    {
+      "id": "CAP-require-09",
+      "kept_from": "none",
+      "note": "việc không có nguồn `untrusted`",
+      "pointers": [
+        "artifact:work-item"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "isolated",
+  "stage": "require",
+  "versions": {
+    "work-item": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
+  }
+}
