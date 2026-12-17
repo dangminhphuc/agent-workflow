@@ -8,7 +8,7 @@
 
 **SP6a xong (2026-12-17, D-181)** — task 8 bước 4 ghi xong: việc `2026-12-17-goi-implement-task-tu` đi trọn 8 stage với `Release: yes`, máy lấy kết quả phát hành `success` (thẻ `v2.0.0.dev7`), sự cố thật `release.yml` failure thành OPS-1 và người quyết `new-work`. Chi tiết: mục "Kết quả thử repo thật" của `docs/plans/SP6a-release.md`.
 
-**Việc kế (cần người trước khi mở việc mới):** (1) nâng pin `aw/repo.md` dòng `Engine:` lên `2.0.0.dev7` + sha256 của `.pyz` dựng từ `v2` hiện tại, rồi `aw approve declaration` trên nhánh đích — một dòng, người tự sửa và gõ duyệt; (2) mở việc mới sửa `.github/workflows/release.yml` theo OPS-1 (job release không được vỡ khi Release đã tồn tại — đổi sang `gh release upload`/tạo-nếu-chưa-có).
+**Việc kế (cần người trước khi mở việc mới):** (1) nâng pin `aw/repo.md` dòng `Engine:` thành `- Engine: 2.0.0.dev7 sha256:e12160f6c9ae9e3cb7a0e9dbafdd82e2b4c4a512015d9043c2fba86e0f4f1a20` (sha từ hai lần dựng `.pyz` cùng giá trị trên `v2` `654fbab`, chạy độc lập báo `2.0.0.dev7`), commit, rồi `aw approve declaration` trên nhánh đích — người tự sửa và gõ duyệt; (2) mở việc mới sửa `.github/workflows/release.yml` theo OPS-1 (job release không được vỡ khi Release đã tồn tại — đổi sang `gh release upload`/tạo-nếu-chưa-có).
 
 **SP6b xong (D-180):** chữ mới của `CAP-operate-01` (commit `feab17d`) đã ở `origin/v2`. Còn mở chờ người quyết: đổi semantic đọc lời khai cho lượt tái hiện (D-166). (Template riêng cho `Operate` đã làm: fixture test, D-180.)
 
