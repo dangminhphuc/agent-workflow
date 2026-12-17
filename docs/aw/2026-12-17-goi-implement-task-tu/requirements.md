@@ -25,6 +25,8 @@ Gói ở stage `implement` phải nói rõ rằng bỏ bước `aw task start` t
 
 | Paragraph | Reason |
 |---|---|
+| src:1.1 | dòng tiêu đề khuôn của bản chữ nguồn ("# Source 1"), không phải nội dung của D-172 phát hiện 7. |
+| src:1.2 | dòng nhãn đoạn khuôn của bản chữ nguồn ("## P1"), không phải nội dung của D-172 phát hiện 7; nội dung thật nằm ở src:1.3. |
 
 ## No abuse cases
 
