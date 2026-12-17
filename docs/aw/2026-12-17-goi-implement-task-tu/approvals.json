@@ -359,6 +359,19 @@
       "values": {
         "head.Release": "yes"
       }
+    },
+    {
+      "at": "2026-12-17T18:20:39.673502Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:1943fc1ccbd98536fafde58e9207f93daa349a9c1856325c80c29c08bb799e4c",
+      "kind": "confirm",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:rollback"
     }
   ],
   "work": "2026-12-17-goi-implement-task-tu"
