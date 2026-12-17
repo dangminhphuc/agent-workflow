@@ -242,7 +242,26 @@
       "version": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
     }
   },
-  "failures": {},
+  "failures": {
+    "CAP-verify-02": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:c69b3216962e99f893d5157486803028a3c64e2a35a310174d03f92aa81147a9",
+      "stage": "verify"
+    },
+    "CAP-verify-12": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:c69b3216962e99f893d5157486803028a3c64e2a35a310174d03f92aa81147a9",
+      "stage": "verify"
+    },
+    "INV-007": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:c69b3216962e99f893d5157486803028a3c64e2a35a310174d03f92aa81147a9",
+      "stage": "verify"
+    }
+  },
   "files": {
     "change.md": "sha256:8d15262a45205260ffe9faa2f99381783638c56bd4aad39ee210c4d8fb89f9b7",
     "design.md": "sha256:013228d7eba9703601f1e7be1652dafc9b37aabc70efc9c6dec91caa748b5427",
