@@ -1,0 +1,49 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "Lựa chọn duy nhất đáng thành quyết định — chỗ đặt chữ trình tự trong gói `implement`, đụng giao diện agent đọc ở mọi lượt `aw next` — đã được ghi thành DEC-1 với đủ hai phương án cùng đánh đổi; các chi tiết còn lại (vị trí mục trong gói, file test, không tách hậu quả thành mục riêng) đổi sau chỉ tốn một lần sửa nhỏ, không có phụ thuộc trực tiếp mới, và DES-1, DES-2 lẫn `## Existing code` đều nhất quán với Option A.",
+      "pointers": [
+        "artifact:design",
+        "REQ-1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "DES-1 phục vụ REQ-1 bằng mục cố định bốn bước đúng thứ tự nguồn và DES-2 phục vụ REQ-2 bằng câu chứa đúng mã CAP-implement-03, với cơ chế in qua work() gọi _implement_lines (có thật ở a31ef0b: L259-L260 và L512) nên REQ-1 kiểm được ở cả lúc chưa mở task lẫn lúc đang mở task; thiết kế không thêm hành vi quan sát được nào ngoài hai yêu cầu.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "artifact:design",
+        "code:src/aw/packages.py#L259-L260",
+        "test:tests/engine/test_loop_implement.py::test_package_names_the_open_task_and_the_commands"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Lời khai repo ở a31ef0b khai `## Knowledge documents: none` (cả Stage documents, Conventions, Repository rules đều none) nên không có tri thức bền vững nào về packages.py/loop.py, và mục Knowledge của thiết kế ghi đúng điều đó mà không dựa vào hay đi ngược tri thức nào.",
+      "pointers": [
+        "code:aw/repo.md#L71-L72",
+        "artifact:design"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:013228d7eba9703601f1e7be1652dafc9b37aabc70efc9c6dec91caa748b5427",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:ec91321de80beaaa387707d6548746a1080c91a145bc9da74528b28b238b2e82",
+    "work-item": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
+  }
+}
