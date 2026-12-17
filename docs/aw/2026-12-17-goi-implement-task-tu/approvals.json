@@ -292,6 +292,20 @@
       "values": {
         "FIND-12.Choice": "skip"
       }
+    },
+    {
+      "at": "2026-12-17T18:09:16.901226Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:4f76f62f81b3a03fd2ab1e7d57147575c55b359f2e0558da957ead453f522dd4",
+      "kind": "set",
+      "name": "phuc",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "acceptance:1"
     }
   ],
   "work": "2026-12-17-goi-implement-task-tu"
