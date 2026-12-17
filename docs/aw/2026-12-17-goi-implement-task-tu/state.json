@@ -49,7 +49,14 @@
       "version": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
     }
   },
-  "failures": {},
+  "failures": {
+    "CAP-require-06": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:26160d05e7612fbf95f9647429baa4fb9989ee973aa394fe7b3659103aef0578",
+      "stage": "require"
+    }
+  },
   "files": {
     "judgements/plan-1.json": "sha256:364c9cdb2768b95a012fe541627026c080f99310990ed83264b370cff83e42f7",
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
