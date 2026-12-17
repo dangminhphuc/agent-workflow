@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "records": [
+    {
+      "at": "2026-12-17T15:27:38.459626Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Sources": "sha256:afa926fa93bde33d3709548bacd6bcbd943ca9b5b8ef28b59ad9f4316bd4762e",
+        "head": "sha256:20676c95060409f22ec6e357eb2a7c3dbf172e7d482a124bede06bad897738db",
+        "sources/1.md": "sha256:7acfe505904a82f8280af2eb5829ac0d04ce0d0a1dbcc7771141141960d10549"
+      },
+      "signature": null,
+      "target": "work-item"
+    }
+  ],
+  "work": "2026-12-17-goi-implement-task-tu"
+}
