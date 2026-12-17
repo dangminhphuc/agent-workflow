@@ -161,5 +161,12 @@
   "proposed_base": "a31ef0b9070e1da6b1cb0c06ec7e99ed57f446de",
   "redo": [],
   "reopen": [],
-  "target": "v2"
+  "target": "v2",
+  "tasks": {},
+  "tasks_seen": {
+    "items": {
+      "TSK-1": "sha256:0ff0bc97307ff70c24b931e9089b1c910b1aa149fdf4a9017c2190c3a4b05277"
+    },
+    "plan": "sha256:0f4f9371b7d29a80e5ee0af14ca89fe3c28644efb6ab66e0994881a9e171b90f"
+  }
 }
