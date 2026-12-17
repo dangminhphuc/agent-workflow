@@ -20,7 +20,10 @@
   "format": 1,
   "ids": {},
   "pending": {
-    "plan": {}
+    "plan": {},
+    "require": {
+      "work-item": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
+    }
   },
   "person_sources": {},
   "proposed_base": "a31ef0b9070e1da6b1cb0c06ec7e99ed57f446de",
