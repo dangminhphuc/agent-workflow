@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import io
 import json
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any, Dict
 
@@ -16,6 +18,7 @@ from aw.formats.read import parse
 from aw.git import Git
 
 from .checks_data import NAME
+from .conftest import Quiet, no_git_config
 from .deploy_data import Deploy, declare_release
 from .test_loop_deploy import _network
 from .implement_data import CMD_PY
@@ -34,7 +37,8 @@ ITEM = "\n## OPS-1\n- Source: sig:1.s1\n- Requirement: none\n- Rollback: none\n-
 
 
 class Operate:
-    def __init__(self, d: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def __init__(self, d: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, preloaded: bool = False) -> None:
+        self.preloaded = preloaded  # a copy of `operate_template`: `released()` already happened (at RELEASED)
         self.d = d
         self.flow = d.flow
         self.out = tmp_path / "signals.out"
@@ -47,6 +51,8 @@ class Operate:
         monkeypatch.setattr(Declaration, "signals_command", lambda self: command)
         self.tmp_path = tmp_path
         self.monkeypatch = monkeypatch
+        if preloaded:
+            self.control.write_text(SUCCESS % RELEASED, encoding="utf-8")  # what the deployment system still says
 
     def merged(self) -> None:
         """The work is merged with `Release: no`: what `deploy` leaves."""
@@ -56,6 +62,9 @@ class Operate:
 
     def released(self, at: str = RELEASED) -> None:
         """The work is merged with `Release: yes` and the deployment system reports a success at `at`."""
+        if self.preloaded and at == RELEASED:
+            return
+        assert not self.preloaded, "a copy of `operate_template` is released at RELEASED"
         self.control.write_text(SUCCESS % at, encoding="utf-8")
         self.d.step()
         self.d.write_delivery(environment="chính thức")
@@ -89,13 +98,41 @@ class Operate:
         return self.flow.work.read("operational-feedback.md") or ""
 
 
+@pytest.fixture(scope="session")
+def operate_template(deploy_template: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """What `at_operate` copies: a work merged with `Release: yes` whose release was reported a success at
+    RELEASED (`Operate.released()` done once per test session; D-160 for the way). No test works in it."""
+    home = tmp_path_factory.mktemp("operate-home")
+    root = tmp_path_factory.mktemp("operate-template")
+    with no_git_config(home), pytest.MonkeyPatch.context() as monkeypatch, redirect_stdout(io.StringIO()):
+        deploy = Deploy.adopt(adopt_verify(deploy_template, root, monkeypatch, Quiet()), Git(root / "origin.git"))
+        Operate(deploy, root, monkeypatch).released()
+    return root
+
+
 @pytest.fixture
 def at_operate(
+    operate_template: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> Operate:
+    return Operate(
+        Deploy.adopt(adopt_verify(operate_template, tmp_path, monkeypatch, capsys), Git(tmp_path / "origin.git")),
+        tmp_path,
+        monkeypatch,
+        preloaded=True,
+    )
+
+
+@pytest.fixture
+def at_gate(
     deploy_template: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> Operate:
+    """The gate of `deploy`, for the tests that merge with `Release: no`."""
     return Operate(
         Deploy.adopt(adopt_verify(deploy_template, tmp_path, monkeypatch, capsys), Git(tmp_path / "origin.git")),
         tmp_path,
@@ -103,11 +140,11 @@ def at_operate(
     )
 
 
-def test_release_no_is_done_at_once(at_operate: Operate) -> None:
-    at_operate.merged()
-    step = at_operate.step()
+def test_release_no_is_done_at_once(at_gate: Operate) -> None:
+    at_gate.merged()
+    step = at_gate.step()
     assert (step.stage, step.kind) == ("operate", "done"), step
-    assert at_operate.feedback() == ""
+    assert at_gate.feedback() == ""
 
 
 def test_the_agent_writes_the_file_then_the_person_sets_the_window(at_operate: Operate) -> None:
