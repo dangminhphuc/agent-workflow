@@ -1,0 +1,40 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Kế hoạch chỉ có đúng một task TSK-1, gói trọn một lượt làm (viết test đỏ trước rồi thêm mục trình tự vào `_implement_lines` có thật ở a31ef0b, L512–L530) và Proof chạy kèm ba bộ test đang có (`test_target`, `test_loop_design`, `test_repro` — đều tồn tại ở a31ef0b) nên kiểm được cả 'task làm trọn' lẫn 'test cũ vẫn đạt'; chỉ có một task nên không có task nào đứng trước kết quả của task khác.",
+      "pointers": [
+        "artifact:task-plan",
+        "code:src/aw/packages.py#L512-L530",
+        "test:tests/engine/test_loop_implement.py::test_package_names_the_open_task_and_the_commands",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Lựa chọn duy nhất đáng thành quyết định trong kế hoạch — đặt chữ trình tự vào `_implement_lines` của `packages.py` và không đụng `loop.py` — chính là Option A của DEC-1 mà TSK-1 trỏ thẳng tới ('Based on: DEC-1'), còn phần còn lại (nội dung bốn bước theo DES-1, câu hậu quả chứa mã CAP-implement-03 theo DES-2, chỗ test trong `tests/engine/test_loop_implement.py`) đều lấy từ thiết kế; việc chọn thêm các bộ test có sẵn vào Proof chỉ là chọn regression kiểm lại, không phải lựa chọn kỹ thuật mới ngoài thiết kế.",
+      "pointers": [
+        "artifact:task-plan",
+        "artifact:design",
+        "code:src/aw/packages.py#L512-L530"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:013228d7eba9703601f1e7be1652dafc9b37aabc70efc9c6dec91caa748b5427",
+    "requirements": "sha256:ec91321de80beaaa387707d6548746a1080c91a145bc9da74528b28b238b2e82",
+    "task-plan": "sha256:0f4f9371b7d29a80e5ee0af14ca89fe3c28644efb6ab66e0994881a9e171b90f",
+    "work-item": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
+  }
+}
