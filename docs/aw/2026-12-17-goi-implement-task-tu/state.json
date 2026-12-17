@@ -172,7 +172,7 @@
       },
       "parts": {
         "Acceptance": "sha256:e4f08f701fc45a976708adf4ed10292ea70a43aea33a66dc255152ec24e92486",
-        "Behaviour changes": "sha256:28cf63e7d44c4518cb4fc72ca45c9c7eadeb8bf461c10484dc597186af6858af",
+        "Behaviour changes": "sha256:6864e391b696a1aec701ddc4aa64a6af16a11e4d9a378ea2d5509ab87f436c34",
         "FIND-1": "sha256:181a645ffd54856940f3f749437cbcd1124de7dc03c25aac92a36379092ed1ed",
         "FIND-10": "sha256:bf9b9a18f5bce01476e2529506c345308cf8d4982ee9fee0a406671317da2caa",
         "FIND-11": "sha256:ca65759be99b8e08707ab20acfbf72fe7628b18330c401bfa7986043ae9fa34e",
@@ -188,12 +188,12 @@
         "Machine results": "sha256:381deabb4e2e61440a109f9292a28bb775a121fa0d8672c3de7dfa279a2da7ae",
         "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
         "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
-        "Security points": "sha256:82c9cc9fc6a5c826f1ad04a4a6b95589d4b4b5967735127d2a028243f02409ad",
+        "Security points": "sha256:3d73d8f808893d2935ea84f88b9708cc62e7c2c20516a2e840fe0970d1f3bf66",
         "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
-        "Verdicts": "sha256:6fa9884e49584fbb3e3e3a656f74bd41834eae6b6584e28f2884b056565832fe",
-        "head": "sha256:c81a73e1281fa878a66693dc328897c012aa7e88ccbe2c8fc077052fcb717074"
+        "Verdicts": "sha256:3a4562a6fac5dea2cbd0ae4a0fa19c8dad7793122878649b3d3c376da407424b",
+        "head": "sha256:89de359869cacd3357969f72eaac4cb168e2346675ab1ea13a350a8dcff1ace7"
       },
-      "version": "sha256:ca128cc1acb2850da114ce0ad073801e18c8890e3a3a6ce523e063bbea75044f"
+      "version": "sha256:0f8393c20ef331d2f80f250889a0e615555364a62a62bdda18146a14a59a612a"
     },
     "task-plan": {
       "built_from": {
@@ -258,7 +258,7 @@
     "judgements/require-2.json": "sha256:064de484063249fb4c863b92ebe47cb6292f40ea31a5d37a37011d0d312d8c90",
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:ec91321de80beaaa387707d6548746a1080c91a145bc9da74528b28b238b2e82",
-    "review/1.md": "sha256:ca128cc1acb2850da114ce0ad073801e18c8890e3a3a6ce523e063bbea75044f",
+    "review/1.md": "sha256:0f8393c20ef331d2f80f250889a0e615555364a62a62bdda18146a14a59a612a",
     "sources/1.md": "sha256:7acfe505904a82f8280af2eb5829ac0d04ce0d0a1dbcc7771141141960d10549",
     "task-plan.md": "sha256:0f4f9371b7d29a80e5ee0af14ca89fe3c28644efb6ab66e0994881a9e171b90f",
     "work-item.md": "sha256:cd44c33d4aa835d0d236b90325bf8e89a26d727ede559ce0fbdc294ebd5190b8"
