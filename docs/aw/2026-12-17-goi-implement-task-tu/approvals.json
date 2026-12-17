@@ -51,6 +51,26 @@
       "parts": null,
       "signature": null,
       "target": "DEC-1"
+    },
+    {
+      "at": "2026-12-17T15:37:38.604338Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:013228d7eba9703601f1e7be1652dafc9b37aabc70efc9c6dec91caa748b5427",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "DEC-1": "sha256:afa66b7e407fef0ac842bf1bf72665ddb257e35dcda1c220af6f0ad522d65400",
+        "DES-1": "sha256:acbb7ada8d013f09128522addf04945c310199c6d5d32cc3fe00f96e45635bee",
+        "DES-2": "sha256:a33c58e0dac51ed43ddac8690d83c8d5ee72fb1f6c31da09cef832d76160301d",
+        "Existing code": "sha256:2d8a73f0f971f683fcd8e865ae14ff820a4308b810beaf7f75893d3fd3a8f252",
+        "Knowledge": "sha256:2aaef440f32958ea8a74918f4877f4f5aeb2d783d20352db509cff6223ab333e",
+        "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+      },
+      "signature": null,
+      "target": "design"
     }
   ],
   "work": "2026-12-17-goi-implement-task-tu"
