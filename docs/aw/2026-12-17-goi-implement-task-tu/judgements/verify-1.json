@@ -1,0 +1,68 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "Rà ở phiên riêng, phán mới cho cả hai yêu cầu (lượt 1, không có kết luận nào để giữ). REQ-1 đạt: `_implement_lines` thêm mục `## Trình tự một task` in vô điều kiện ở đầu gói nên thấy ở cả hai trạng thái chưa mở task và đang mở task, với đủ bốn bước đúng thứ tự nguồn ghi (aw task start TSK-n; sửa phần `Code`; khai file ngoài `Code` ở bảng `## Outside plan` của change.md; `aw task done` — engine tự commit rồi chạy `Proof`). REQ-2 đạt: ngay bước 1 nêu hậu quả bỏ bước với đúng mã `CAP-implement-03` kèm chữ `bộ đếm lỗi`. Cả hai do test mới `test_package_states_the_task_sequence` kiểm trọn tiêu chí (hai trạng thái, thứ tự bốn marker, chuỗi `Proof`/`CAP-implement-03`/`bộ đếm lỗi`), và bằng chứng máy (evidence/test.json) ghi test này passed ở commit được rà với 2873 passed, 6 skipped, broken false — còn ở base thì chưa tồn tại. Tôi còn đối chiếu chữ trong gói với thực tế máy: CAP-implement-03 là capability do máy chấm (interface/stages/04-implement.md L37-L41) và cơ chế trừ bộ đếm là thật (`_fix` tăng `failures[code].count` và dừng khi chạm trần, loop.py).",
+      "pointers": [
+        "artifact:requirements",
+        "code:src/aw/packages.py#L512-L522",
+        "test:tests/engine/test_loop_implement.py::test_package_states_the_task_sequence",
+        "src:1.3"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "open-questions ở bản ghim (sha256 dd3f8207) chỉ có dòng tiêu đề, không có câu hỏi nào nên không có câu trả lời để đối chiếu; không có yêu cầu nào trỏ tới câu hỏi mở. REQ-1 và REQ-2 chỉ trỏ nguồn src:1.3 và chữ bốn bước cùng câu hậu quả khớp nội dung nguồn đó (D-172 phát hiện 7).",
+      "pointers": [
+        "artifact:open-questions",
+        "src:1.3"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Tri thức bền vững, quy ước và chỗ tắt đã đọc: lời khai repo khai `Knowledge documents: none` và `Conventions: none`, bảng `Suppressions` của change.md rỗng nên không có tri thức tài liệu, quy ước hay lý do tắt tại chỗ nào để đối chiếu. Nguồn thật của việc là D-172 phát hiện 7 (docs/decisions.md L1850) và chữ bốn bước trong packages.py khớp nội dung đó. Không tài liệu nào trở nên sai sau thay đổi: spec SP4b2 §5.3 mô tả gói theo tình huống (phi toàn diện) vẫn đúng; docs/plans/SP6a-release.md L192 là bước checklist tiến độ mà chính việc này đang chạy, không phải mô tả mã; các mục D-172/D-173/D-175 là bản ghi quyết định append-only theo quy ước repo nên không sửa. Không phát hiện nào viết được thành luật máy nên không gợi luật.",
+      "pointers": [
+        "code:docs/decisions.md#L1850",
+        "code:src/aw/packages.py#L512-L522",
+        "doc:aw/repo.md#Knowledge documents",
+        "doc:aw/repo.md#Conventions",
+        "doc:docs/aw/2026-12-17-goi-implement-task-tu/change.md#Suppressions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Thay đổi đụng mã production (src/**) nên đã đọc theo góc bảo mật tại commit được rà: điểm vào mới — không có, diff chỉ thêm chuỗi chữ tĩnh vào gói agent; chỗ đọc dữ liệu vào — phần động của `_implement_lines` sau mục mới giữ nguyên và vẫn qua `shown`/`shown_text` che secret; chỗ ghi log — chữ mới cố định, không nội suy giá trị nào; chỗ kiểm quyền — không đổi, chữ chỉ nhắc lệnh engine đã có còn danh sách lệnh của lời khai (aw/repo.md) không bị đụng. Mức rủi ro của việc là `none` (không phải `high`) nên không đi qua danh mục bảo mật. Không thấy lỗi bảo mật nào nên không có phát hiện mức chặn.",
+      "pointers": [
+        "code:src/aw/packages.py#L515-L522",
+        "code:src/aw/packages.py#L523-L531",
+        "code:src/aw/packages.py#L518-L521",
+        "code:aw/repo.md#L14-L23"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:1137acda62f40eff4b0bcc8075d4ac5273a9e5b870bd79ebd5bf7a88b9e866c7",
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "review",
+  "report": "sha256:69057eefdf232c60b77c2c00a358463c32f7a7449548170a76cbbb258ac79231",
+  "round": 1,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:8d15262a45205260ffe9faa2f99381783638c56bd4aad39ee210c4d8fb89f9b7",
+    "design": "sha256:013228d7eba9703601f1e7be1652dafc9b37aabc70efc9c6dec91caa748b5427",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:ec91321de80beaaa387707d6548746a1080c91a145bc9da74528b28b238b2e82",
+    "task-plan": "sha256:0f4f9371b7d29a80e5ee0af14ca89fe3c28644efb6ab66e0994881a9e171b90f",
+    "work-item": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
+  }
+}
