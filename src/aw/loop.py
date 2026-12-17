@@ -923,12 +923,27 @@ def _operate_before(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     return None, ctx
 
 
+def _result_pushed(ctx: Context) -> Optional[str]:
+    """A newer `delivery-result.md` that is only on the local records branch (its push failed) is pushed again;
+    None when it is on `origin` or has been pushed now, else why not."""
+    name = ctx.work.name
+    if records.pushed(ctx.git, name, deploy_checks.RESULT_FILE, fetch=True):
+        return None
+    text = records.read(ctx.git, name, deploy_checks.RESULT_FILE)
+    if text is None:
+        return None
+    return records.write(ctx.git, name, {deploy_checks.RESULT_FILE: text}, "aw: kết quả phát hành của %s" % name)
+
+
 def _watch_release(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     """While a release is watched, or waits for a rollback the person decided on, ask `release` whether it was
     rolled back (spec SP6a §4.6); then note the time of the rollback on the items the person rolled back for."""
     stage = STAGE_OPERATE
     if not run.act:
         return None, ctx
+    kept = _result_pushed(ctx)
+    if kept is not None:
+        return Step(stage, "human", [kept], "kết quả phát hành chưa đẩy được lên `%s`; xem lời trên rồi nhắn “tiếp”" % records.RECORDS_BRANCH), ctx
     declared = ctx.declaration.declaration.release_command() if ctx.declaration is not None else None
     if declared is not None and not operate.rolled_back(ctx) and (_needs_look(ctx) or operate.decided_rollback(ctx)):
         report, why = release.look(ctx)

@@ -17,10 +17,12 @@ from aw.git import Git
 
 from .checks_data import NAME
 from .deploy_data import Deploy, declare_release
+from .test_loop_deploy import _network
 from .implement_data import CMD_PY
 from .operate_data import OK_SIGNAL, RELEASED, SCRIPT, clock, report
 from .verify_flow import VerifyFlow, adopt_verify
 
+SUCCESS = '{"format": "aw-release/1", "status": "success", "commit": "@SHA@", "version": "1.2.0", "at": "%s"}'
 EMPTY = "# Operational feedback\n\n- Window: none\n"
 
 
@@ -41,6 +43,8 @@ class Operate:
         command = Command("operate", "signals", "%s %s" % (CMD_PY, script), ".aw/signals.json")
         monkeypatch.setattr(Declaration, "signals_command", lambda self: command)
         self.signals_command = command
+        self.control = declare_release(monkeypatch, tmp_path)
+        monkeypatch.setattr(Declaration, "signals_command", lambda self: command)
         self.tmp_path = tmp_path
         self.monkeypatch = monkeypatch
 
@@ -51,19 +55,19 @@ class Operate:
         self.d.step()
 
     def released(self, at: str = RELEASED) -> None:
-        """The same, then the release is `yes` and the result says when it was released (what SP6 will write)."""
-        self.merged()
-        self.flow.ok("set", "head", "Release", "yes", answers=["yes"])
-        text = records.read(self.d.repo, NAME, "delivery-result.md") or ""
-        text = text.replace("- Released version: none", "- Released version: 1.2.0") + "- Released at: %s\n- Rolled back: none\n" % at
-        assert records.write(self.d.repo, NAME, {"delivery-result.md": text}, "aw: kết quả phát hành") is None
+        """The work is merged with `Release: yes` and the deployment system reports a success at `at`."""
+        self.control.write_text(SUCCESS % at, encoding="utf-8")
+        self.d.step()
+        self.d.write_delivery(environment="chính thức")
+        self.d.release("yes")
+        self.d.confirm()
+        self.d.step()
+        self.d.merge_ff()
+        self.d.step()  # the merge is written, `release` is asked, the success is written
 
     def with_release(self) -> Path:
-        """Declare a `release` command too; the file returned holds what it prints next."""
-        control = declare_release(self.monkeypatch, self.tmp_path)
-        command = self.signals_command
-        self.monkeypatch.setattr(Declaration, "signals_command", lambda self: command)
-        return control
+        """The file the `release` command prints from (it says a success until a test writes another)."""
+        return self.control
 
     def begin(self) -> None:
         """Released, and the agent has been handed `operational-feedback` and saved an empty one."""
@@ -193,7 +197,8 @@ def test_the_window_over_with_no_signal_at_all_is_not_done(at_operate: Operate, 
 def test_a_rolled_back_release_needs_an_item_from_the_result(at_operate: Operate) -> None:
     at_operate.released()
     text = records.read(at_operate.d.repo, NAME, "delivery-result.md") or ""
-    assert records.write(at_operate.d.repo, NAME, {"delivery-result.md": text.replace("- Rolled back: none", "- Rolled back: yes: lỗi đăng nhập")}, "aw: hoàn tác") is None
+    text = text.replace("- Rolled back: none\n", "") + "- Rolled back: yes: lỗi đăng nhập\n"
+    assert records.write(at_operate.d.repo, NAME, {"delivery-result.md": text}, "aw: hoàn tác") is None
     at_operate.step()
     at_operate.save_feedback(EMPTY)
     step = at_operate.step()  # a rolled back release has no window to set
@@ -250,6 +255,20 @@ def test_a_rollback_is_seen_on_the_last_look(at_operate: Operate, monkeypatch: p
     control.write_text(ROLLED, encoding="utf-8")
     at_operate.step()
     assert operate.rolled_back(at_operate.d.ctx())
+
+
+def test_a_rollback_record_that_did_not_get_pushed_is_pushed_next_time(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _watching(at_operate, monkeypatch)
+    at_operate.flow.ok("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+    at_operate.flow.ok("set", "OPS-1", "Rollback", "yes", answers=["yes"])
+    control.write_text(ROLLED, encoding="utf-8")
+    net = _network(monkeypatch)
+    step = at_operate.step()
+    assert step.kind == "human" and "mạng đứt" in step.items[0], step
+    net["down"] = False
+    assert at_operate.step().kind == "done"
+    remote = Git(at_operate.tmp_path / "origin.git").show("refs/heads/aw-records", "docs/aw/%s/delivery-result.md" % NAME) or b""
+    assert "- Rolled back: lỗi đăng nhập".encode() in remote
 
 
 def test_failed_after_success_keeps_the_result_and_stops(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:

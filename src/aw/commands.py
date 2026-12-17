@@ -485,6 +485,16 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
     )
 
 
+def _refuse_once_merged(ctx: Context) -> None:
+    """`Release` and what was confirmed with it are fixed by the merge: a release may already be on its way, and a
+    work that turned out not to release (or the reverse) would end with no result and nothing watched (spec SP6a §2)."""
+    from aw import records
+    from aw.checks import deploy as deploy_checks
+
+    if records.read(ctx.git, ctx.work.name, deploy_checks.RESULT_FILE) is not None:
+        raise Refused("việc này đã merge (kết quả ở `%s`): `Release` và xác nhận không đổi được nữa; phát hành lại hay hoàn tác làm ở hệ thống triển khai" % records.RECORDS_BRANCH)
+
+
 def _confirm_rollback(console: Console, work: WorkDir) -> str:
     """The person agrees to `Release` and `## Rollback` of `delivery.md` as they are, before they merge (CAP-deploy-03)."""
     from aw.checks import deploy as deploy_checks
@@ -492,6 +502,7 @@ def _confirm_rollback(console: Console, work: WorkDir) -> str:
     ctx = _build(work)
     if "approvals" in ctx.problems:
         raise Refused(ctx.problems["approvals"])
+    _refuse_once_merged(ctx)
     doc = deploy_checks.delivery(ctx)
     if doc is None:
         raise Refused("chưa có `delivery.md`; agent soạn rồi `aw save delivery.md`")
@@ -799,6 +810,8 @@ def set_field(console: Console, work: WorkDir, owner: str, name: str, value: str
     ctx = _build(work)
     if "approvals" in ctx.problems:
         raise Refused(ctx.problems["approvals"])
+    if name == "Release":
+        _refuse_once_merged(ctx)
     problems = [] if artifact in _NO_STAGE_CHECK else loop.not_ready(ctx, loop.stage_of(ctx, artifact) or "")
     if problems:
         raise Refused(

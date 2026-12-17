@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict
 
 import pytest
 
@@ -323,3 +323,41 @@ def test_cap_deploy_04_wants_a_result_for_a_release(at_deploy: Deploy, tmp_path:
     control.write_text(_report("success"), encoding="utf-8")
     at_deploy.step()
     assert deploy_checks.deploy_04(at_deploy.ctx()) == []
+
+
+def _network(monkeypatch: pytest.MonkeyPatch) -> Dict[str, bool]:
+    """Pushes of the records branch fail while `net["down"]` is set."""
+    real = Git.push
+    net = {"down": True}
+
+    def push(self: Git, local: str, remote: str, timeout: int = 120) -> Any:
+        if local == "refs/heads/aw-records" and net["down"]:
+            return "mạng đứt"
+        return real(self, local, remote, timeout)
+
+    monkeypatch.setattr(Git, "push", push)
+    return net
+
+
+def test_a_release_result_that_did_not_get_pushed_is_pushed_next_time(at_deploy: Deploy, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    control.write_text(_report("success"), encoding="utf-8")
+    net = _network(monkeypatch)
+    step = at_deploy.step()
+    assert step.kind == "human" and "mạng đứt" in step.items[0], step
+    net["down"] = False
+    step = at_deploy.step()
+    assert step.stage == "operate", step
+    remote = Git(tmp_path / "origin.git").show("refs/heads/aw-records", "docs/aw/%s/delivery-result.md" % NAME) or b""
+    assert b"- Released at: 2026-12-16T08:00:00Z" in remote
+
+
+@pytest.mark.parametrize("value", ["no: thôi", "yes"])
+def test_release_cannot_be_changed_once_merged(at_deploy: Deploy, value: str) -> None:
+    at_deploy.to_gate()
+    at_deploy.merge_ff()
+    at_deploy.step()
+    code, out = at_deploy.flow.run("set", "head", "Release", value, answers=["yes"])
+    assert code == 1 and "đã merge" in out, out
+    code, out = at_deploy.flow.run("confirm", "rollback", answers=["yes"])
+    assert code == 1 and "đã merge" in out, out

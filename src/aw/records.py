@@ -91,13 +91,18 @@ def write(git: Git, work_name: str, files: Mapping[str, str], message: str) -> O
 
 
 def pushed(git: Git, work_name: str, rel: str, fetch: bool = True) -> bool:
-    """The file is on `origin`'s records branch. `fetch=False`: as of the last fetch (a check never uses the network)."""
+    """The file is on `origin`'s records branch as it is on the local one (a newer version that was not pushed is
+    not pushed). `fetch=False`: as of the last fetch (a check never uses the network)."""
     if not git.has_origin():
         return False
     if fetch:
         git.fetch(RECORDS_BRANCH)
     head = git.head(_REMOTE)
-    return head is not None and git.blob(head, path_of(work_name, rel)) is not None
+    if head is None:
+        return False
+    there = git.blob(head, path_of(work_name, rel))
+    here = git.blob(_LOCAL, path_of(work_name, rel)) if git.head(_LOCAL) is not None else None
+    return there is not None and (here is None or there == here)
 
 
 def read(git: Git, work_name: str, rel: str) -> Optional[str]:

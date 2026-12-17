@@ -108,3 +108,14 @@ def test_same_files_again_after_failed_push_makes_no_empty_commit(origin: Git) -
     first = origin.head(LOCAL)
     assert records.write(origin, WORK, {FILE: "một\n"}, "aw: xong") is not None
     assert origin.head(LOCAL) == first
+
+
+def test_a_newer_version_that_did_not_get_to_origin_is_not_pushed(origin: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fix pass: `pushed` meant "a file of that name is on origin", so a second write that failed to push counted."""
+    assert records.write(origin, WORK, {FILE: "a\n"}, "một") is None
+    monkeypatch.setattr(Git, "push", lambda self, local, remote, timeout=120: "mạng đứt")
+    assert records.write(origin, WORK, {FILE: "b\n"}, "hai") == "mạng đứt"
+    assert records.pushed(origin, WORK, FILE, fetch=False) is False
+    monkeypatch.undo()
+    assert records.write(origin, WORK, {FILE: "b\n"}, "hai") is None
+    assert records.pushed(origin, WORK, FILE) is True
