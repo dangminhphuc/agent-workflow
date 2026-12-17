@@ -312,7 +312,16 @@ def test_failed_after_success_keeps_the_result_and_stops(at_operate: Operate, mo
     control = _watching(at_operate, monkeypatch)
     control.write_text(FAILED, encoding="utf-8")
     step = at_operate.step()
-    assert step.kind == "human" and "v1" in step.text, step
+    assert step.kind == "human" and any("v1" in i for i in step.items), step
     assert operate.released_at(at_operate.d.ctx()) is not None and not operate.rolled_back(at_operate.d.ctx())
 
 
+
+
+def test_a_release_problem_is_said_once_in_the_step(at_operate: Operate, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The step names the problem in `items`; its text does not say it again (SP6b §4.4)."""
+    control = _watching(at_operate, monkeypatch)
+    control.write_text(FAILED, encoding="utf-8")
+    step = at_operate.step()
+    assert step.kind == "human" and step.items, step
+    assert all(item not in step.text for item in step.items), step

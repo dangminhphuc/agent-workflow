@@ -953,7 +953,7 @@ def _watch_release(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
         elif report is not None and report.status == "rolled-back":
             cause = release.record(ctx, report)
         if cause is not None:
-            return Step(stage, "human", [cause], "kết quả phát hành: %s; làm theo lời này rồi nhắn “tiếp”" % cause), ctx
+            return Step(stage, "human", [cause], "kết quả phát hành: làm theo lời trên rồi nhắn “tiếp”"), ctx
         ctx = run.factory()
     if operate.rolled_back(ctx):
         said = operate.note_rollback(ctx)
