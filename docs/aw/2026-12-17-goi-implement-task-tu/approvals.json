@@ -342,6 +342,23 @@
       },
       "signature": null,
       "target": "review-report"
+    },
+    {
+      "artifact": "delivery",
+      "at": "2026-12-17T18:14:16.877683Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:bfbc07f7f518e8014f814d8f84ecccaa906330b89e58d34571b3e90d58d60d20",
+      "kind": "set",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:head",
+      "values": {
+        "head.Release": "yes"
+      }
     }
   ],
   "work": "2026-12-17-goi-implement-task-tu"

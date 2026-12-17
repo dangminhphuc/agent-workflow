@@ -1,5 +1,5 @@
 # Delivery
-- Release: none
+- Release: yes
 - Environment: GitHub Release của repo `agent-workflow-v2` gắn với thẻ `v2.0.0.dev7` (người gắn thẻ và tạo Release sau khi merge vào `v2`; máy lấy kết quả qua lệnh `release` đã khai)
 
 ## Rollback
