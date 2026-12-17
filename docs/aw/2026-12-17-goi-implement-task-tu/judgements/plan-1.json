@@ -1,0 +1,32 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Nguồn 1 là tham chiếu có định danh tới docs/decisions.md, mục D-172, phát hiện 7 (repo agent-workflow-v2, nhánh v2, commit a31ef0b ghim ở bảng Sources của work-item), và chữ kèm theo là chữ của chính tài liệu đó tại commit ấy, nên không có nguồn nào là bản tóm tắt hay điều agent tự suy ra.",
+      "pointers": [
+        "src:1.3",
+        "artifact:work-item"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Đoạn P3 khớp nguyên văn phát hiện 7 của D-172 tại a31ef0b (so từng ký tự, 260/260, chỉ khác chữ hoa đầu câu 'Trình tự'→'trình tự' vì ghép sau nhãn 'Nội dung:', còn số thứ tự 7 do nhãn 'phát hiện 7' mang), còn P1–P2 chỉ là hai dòng khuôn dán thừa không có trong tài liệu — lần sau chạm lại bản chữ nên bỏ hai dòng đó và giữ đúng viết hoa của nguồn.",
+      "pointers": [
+        "src:1.3"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
+  }
+}
