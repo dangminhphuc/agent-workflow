@@ -123,7 +123,7 @@
   "failures": {},
   "files": {
     "design.md": "sha256:013228d7eba9703601f1e7be1652dafc9b37aabc70efc9c6dec91caa748b5427",
-    "evidence/commands.json": "sha256:2face4587a8bc0589937295359ab39d3cbd51bd90a2b24addb6491eba945f29f",
+    "evidence/commands.json": "sha256:aa1014df385521387c5b48cbfe28d8984fbb7e03423e87c2bd599c3f00667b75",
     "evidence/test.json": "sha256:cc4af067e210d23804ce04540fbcc28a401fb112af4bf272fa50545c89187763",
     "judgements/breakdown-1.json": "sha256:1c339bbe0896d8e1362f57b2d24ed610213176aa4c650b0a5ca775e8e3ab07f4",
     "judgements/design-1.json": "sha256:88aa82e31493fbe55ddee96bebd22a3bd598adb09d391bb0d1938f56cffdae59",
