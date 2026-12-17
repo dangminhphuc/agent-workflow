@@ -1905,3 +1905,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Duyệt `docs/specs/SP6b-monitoring.md` cùng 5 điều ở §5 và câu sửa `CAP-operate-01` (người duyệt chữ cụ thể lúc sửa).
 - Plan: `docs/plans/SP6b-monitoring.md` (chưa viết).
 - Thay thế: không.
+
+### D-180 — SP6b: mẫu lệnh `signals`, tài liệu, dọn `operate` (2026-12-17)
+- Làm xong 7 task của `docs/plans/SP6b-monitoring.md` (commit `571865b`…`289a36c`). Kiểm: unit 2873 đạt (2 bỏ qua, 4 xfailed) trước lượt sửa sau rà; tools 22 đạt sau lượt sửa; mypy sạch; `aw_compiler check` sạch; hai lần dựng `.pyz` cùng sha256; e2e trên `.pyz` 69 đạt (thêm `test_e2e_deploy_9_operate_with_prometheus_signals`).
+- Có: `tools/signals/{common,health,prometheus}.py` (chỉ stdlib, chạy được khi chép ra repo khác), `docs/guide/signals.md`, gợi ý của `aw init`; `release.same_report` (báo cáo `failed`/`rolled-back` chỉ khác `at` không thành mục bằng chứng mới); `operate_template` ở `tests/engine/test_loop_operate.py` (434,8 s → 272,8 s, −37%); câu bước `operate` bỏ chỗ nói hai lần.
+- Sửa interface: `CAP-operate-01` nói hoàn tác là điều **kết quả phát hành** báo, dù `deploy` ghi lúc merge hay `operate` thấy sau. **Người cần đọc chữ này** (commit `feab17d`, tách riêng để hoàn lại được).
+- Rà bằng reviewer mới: 0 Critical, 3 Important đã sửa một lượt (mẫu không chạy khi chép ra ngoài checkout; lookback dài bị Prometheus từ chối; `health.py` quá hạn/từ chối kết nối phải là `alert`).
+- Điều agent tự quyết: (1) lookback cố định ở dòng lệnh vì engine không truyền đối số cho `signals`; (2) tín hiệu chỉ số ổn định: `at` về 00:00 UTC, `id` theo ngày, giá trị làm tròn 3 chữ số, `health.py` không có độ trễ; (3) "template `Operate`" là fixture test, không phải khung artifact; (4) DNS/không có đường mạng ở `health.py` vẫn thoát mã 1; (5) `same_report` bỏ `at` với mọi `failed`/`rolled-back`; (6) cảnh báo bật lâu hơn lookback có `id` đổi mỗi ngày.
+- Còn lại (Minor, để sau): id trùng khi `--query` lặp hay bỏ `__name__`; tên cảnh báo giống secret làm engine từ chối cả báo cáo; marker `(đã tắt)` có thể bị cắt; `--timeout` tính theo thao tác; `checks/operate.py` còn chữ "ở `deploy`"; một test trùng ý.
+- Chưa làm: thử `prometheus.py` trên Prometheus thật; task 8 của SP6a (cần người).
+- Thay thế: không.
