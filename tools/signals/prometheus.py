@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import Opener, Unknown, clean, day_start, get_json, stable_id, utcnow, write_report  # noqa: E402
 
 STEP = 60
+MAX_POINTS = 10000  # Prometheus refuses a range query of more than 11,000 points per series
 ALERTS = 'ALERTS{alertstate="firing"}'
 _LOOKBACK = re.compile(r"([1-9][0-9]{0,3})([dh])")
 
@@ -55,16 +56,17 @@ def _at(stamp: float) -> datetime:
 
 def alerts(url: str, token_env: Optional[str], timeout: float, lookback: timedelta, now: datetime, opener: Opener) -> List[Dict[str, Any]]:
     end = int(now.timestamp())
-    query = urlencode({"query": ALERTS, "start": end - int(lookback.total_seconds()), "end": end, "step": STEP})
+    step = max(STEP, math.ceil(lookback.total_seconds() / MAX_POINTS))
+    query = urlencode({"query": ALERTS, "start": end - int(lookback.total_seconds()), "end": end, "step": step})
     found: List[Dict[str, Any]] = []
     try:
         for series in _result(get_json("%s/api/v1/query_range?%s" % (url.rstrip("/"), query), token_env, timeout, opener), "matrix"):
             metric, values = series["metric"], series["values"]
             name = str(metric.get("alertname", "alert"))
             first, last = float(values[0][0]), float(values[-1][0])
-            day = day_start(_at(first))  # one day's granularity: an alert that began before the window keeps its id
+            day = day_start(_at(first))  # one day's granularity; an alert older than the lookback is clamped to the window start, so its id changes once a day
             labels = _labels({k: v for k, v in metric.items() if k != "alertstate"})
-            out = " (đã tắt)" if end - last > 2 * STEP else ""
+            out = " (đã tắt)" if end - last > 2 * step else ""
             found.append(
                 {"id": stable_id("alert-" + name, labels, day), "kind": "alert", "name": clean(name, 80), "at": day, "text": clean(labels + out)}
             )

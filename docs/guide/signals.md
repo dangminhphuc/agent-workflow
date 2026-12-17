@@ -19,12 +19,16 @@ Chỉ khai **một** lệnh `signals`. `Report` đuôi `.json` là file lệnh g
 
 ## Hai mẫu có sẵn (`tools/signals/`)
 
-Chỉ dùng thư viện chuẩn của Python; chép vào repo của bạn hay trỏ tới bản trong repo engine.
+Chỉ dùng thư viện chuẩn của Python; chép cả thư mục `tools/signals/` vào repo của bạn (chạy được không cần gói `aw`) hay trỏ tới bản trong repo engine.
 
 - `health.py <out.json> --url U [--max-ms N] [--timeout S=10] [--token-env NAME]`: một lần GET. Bình thường: một `metric`
-  mỗi ngày. Không phải 2xx hay chậm hơn `--max-ms`: một `alert`.
+  mỗi ngày. Không phải 2xx, chậm hơn `--max-ms`, quá hạn `--timeout` hay bị từ chối kết nối: một `alert` (dịch vụ không
+  trả lời chính là điều cần báo). Lỗi khác khi hỏi (DNS không phân giải, không có đường mạng) có thể là mạng của máy chạy,
+  không phải của dịch vụ: thoát mã 1, không báo cáo.
 - `prometheus.py <out.json> --url U [--lookback 24h] [--query Q]... [--timeout S=10] [--token-env NAME]`: cảnh báo
   `ALERTS{alertstate="firing"}` trong khoảng lookback (kể cả cái đã tắt), và mỗi `--query` một `metric` mỗi chuỗi mỗi ngày.
+  Lookback dài tự nới bước lấy mẫu (Prometheus từ chối truy vấn quá 11.000 điểm). Một cảnh báo bật lâu hơn lookback có
+  `id` đổi mỗi ngày, nên mỗi ngày thành một lượt mới; đặt lookback dài hơn thời gian cảnh báo thường bật để bớt.
 
 **`prometheus.py` chưa được thử trên một Prometheus thật** (D-179). Nó đúng với API theo tài liệu và với server giả trong
 test (`tests/engine/test_signals_tools.py`, e2e `test_e2e_deploy_9_…`). Lần dùng thật đầu tiên có thể lộ chỗ lệch;

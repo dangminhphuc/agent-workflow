@@ -20,7 +20,16 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from aw.secrets import scan_secrets  # noqa: E402
+_SECRET = re.compile(  # a blunt scan for a copy outside the engine checkout; the engine still scans what it reads
+    r"-{4,5} ?BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY|(?:AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
+    r"|xox[abprs]-[A-Za-z0-9-]{10,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|(?i:password|passwd|secret|token|api[_-]?key)\s*[=:]\s*\S{6,}"
+    r"|[A-Za-z0-9+/_-]{40,}"
+)
+_engine_scan: Optional[Callable[[str], Any]]
+try:  # in a checkout of the engine: its own secret scan
+    from aw.secrets import scan_secrets as _engine_scan
+except ImportError:  # copied into another repo: standard library only
+    _engine_scan = None
 
 Opener = Callable[..., Any]
 MAX_TEXT = 300
@@ -35,10 +44,14 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def looks_secret(text: str) -> bool:
+    return bool(_engine_scan(text)) if _engine_scan is not None else _SECRET.search(text) is not None
+
+
 def clean(text: str, limit: int = MAX_TEXT) -> str:
     """One printable line the engine accepts; text that looks like a secret is hidden, not the whole report."""
     line = "".join(c if c.isprintable() else " " for c in text).strip()[:limit].strip()
-    if scan_secrets(line):
+    if looks_secret(line):
         return "(giống secret, đã ẩn)"
     return line or "(trống)"
 

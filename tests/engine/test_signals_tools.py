@@ -75,21 +75,19 @@ def test_health_slow_is_alert(tmp_path: Path) -> None:
     assert [s["kind"] for s in found] == ["alert"] and "chậm" in found[0]["text"]
 
 
-def test_health_unreachable_exit_1_no_report(tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
-    with FakeServer() as server:
-        url = server.url + "/health"
+def test_health_unresolvable_exit_1_no_report_and_no_token_in_stderr(tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+    from urllib.error import URLError
+
+    def opener(*args: Any, **kwargs: Any) -> Any:
+        raise URLError(socket.gaierror(-2, "Name or service not known"))
+
     monkeypatch.setenv("SIGNALS_TOKEN", "tok-verysecretvalue")
-    assert run_health(tmp_path / "o.json", "--url", url, "--token-env", "SIGNALS_TOKEN") == 1
+    health = load("health")
+    args = [str(tmp_path / "o.json"), "--url", "http://x.example/h", "--token-env", "SIGNALS_TOKEN"]
+    assert health.main(args, now=lambda: NOW, opener=opener) == 1
     assert not (tmp_path / "o.json").exists()
     assert "tok-verysecretvalue" not in capsys.readouterr().err
-
-
-def test_health_timeout_exit_1(tmp_path: Path) -> None:
-    with FakeServer() as server:
-        server.routes["/health"] = (200, b"ok")
-        server.delay = 0.5
-        assert run_health(tmp_path / "o.json", "--url", server.url + "/health", "--timeout", "0.1") == 1
-    assert not (tmp_path / "o.json").exists()
 
 
 def test_clean_hides_secret_and_newlines() -> None:
@@ -197,3 +195,68 @@ def test_parse_lookback() -> None:
     for bad in ("0h", "x", "-1d", "5m"):
         with pytest.raises(ValueError):
             prometheus.parse_lookback(bad)
+
+
+# --- the findings of the whole-branch review ---
+
+
+def test_samples_run_when_copied_away_from_the_engine_checkout(tmp_path: Path) -> None:
+    """A repo copies `tools/signals/` and has only the pinned `aw/aw.py`: no `aw` package to import."""
+    import shutil
+    import subprocess
+
+    copy = tmp_path / "tools" / "signals"
+    shutil.copytree(TOOLS, copy, ignore=shutil.ignore_patterns("__pycache__"))
+    with FakeServer() as server:
+        server.routes["/health"] = (200, b"ok")
+        out = tmp_path / "o.json"
+        done = subprocess.run([sys.executable, "-I", "-S", str(copy / "health.py"), str(out), "--url", server.url + "/health"], capture_output=True, text=True, cwd=str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    assert len(report(out)) == 1
+
+
+def test_standalone_clean_hides_secrets_too() -> None:
+    import subprocess
+
+    code = "import sys; sys.modules['aw'] = None; sys.path.insert(0, %r); import common; print(common.clean('x ghp_' + 'A' * 36))" % str(TOOLS)
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert "ghp_" not in done.stdout
+
+
+def test_prom_long_lookback_widens_the_step(tmp_path: Path) -> None:
+    """Prometheus refuses a range query of more than 11,000 points: 14d at 60 s is 20,160."""
+    with FakeServer() as server:
+        server.routes[RANGE] = (200, matrix())
+        assert run_prom(tmp_path / "o.json", "--url", server.url, "--lookback", "14d") == 0
+        step = int(server.hits[0][0].split("step=")[1].split("&")[0])
+    assert 14 * 86400 / step <= 11000 and step >= 60
+
+
+def test_health_timeout_is_an_alert(tmp_path: Path) -> None:
+    with FakeServer() as server:
+        server.routes["/health"] = (200, b"ok")
+        server.delay = 0.5
+        assert run_health(tmp_path / "o.json", "--url", server.url + "/health", "--timeout", "0.1") == 0
+    found = report(tmp_path / "o.json")
+    assert [s["kind"] for s in found] == ["alert"] and "quá hạn" in found[0]["text"]
+
+
+def test_health_connection_refused_is_an_alert(tmp_path: Path) -> None:
+    with FakeServer() as server:
+        url = server.url + "/health"
+    assert run_health(tmp_path / "o.json", "--url", url) == 0
+    assert [s["kind"] for s in report(tmp_path / "o.json")] == ["alert"]
+
+
+def test_health_dns_failure_is_not_an_alert(tmp_path: Path) -> None:
+    """The name does not resolve: that may be this machine's network, not the service, so no report."""
+    import socket
+    from urllib.error import URLError
+
+    def opener(*args: Any, **kwargs: Any) -> Any:
+        raise URLError(socket.gaierror(-2, "Name or service not known"))
+
+    health = load("health")
+    assert health.main([str(tmp_path / "o.json"), "--url", "http://x.example/h"], now=lambda: NOW, opener=opener) == 1
+    assert not (tmp_path / "o.json").exists()
