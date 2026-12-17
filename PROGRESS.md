@@ -6,7 +6,7 @@
 
 **SP5a đã đóng (2026-12-16, D-175)** — người quyết tiêu chí mới (cộng dồn bằng chứng 4 lần thử người-gõ), thay D-153 mục 5. Lần thử 4 (`2026-12-15-loc-marker-paste`, engine `v2.0.0.dev5`) tới done, merge ff lên `trial-target`: thay đổi `_typed` lọc marker bracketed-paste (D-172 phát hiện 5). Việc để sau của SP5: D-172 phát hiện 6–7 (backlog nhỏ gắn SP6/SP9).
 
-**Việc kế: người duyệt `docs/plans/SP6a-release.md` và chọn cách làm** (spec đã duyệt, D-177; 8 task, task 8 cần người).
+**Việc kế: task 8 của `docs/plans/SP6a-release.md`** (D-178: task 1–7 xong và đã rà). Cần người: duyệt bump `2.0.0.dev6` và đẩy thẻ `v2.0.0.dev6` (tạo GitHub Release thật), duyệt lời khai ở nhánh đích, rồi thử một việc thật với `Release: yes`.
 
 Còn mở chờ người quyết: đổi semantic đọc lời khai cho lượt tái hiện (D-166); template riêng cho `Operate`.
 
@@ -41,7 +41,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | xong (D-151; bài tập `sync`/`comment`/`import` trên repo thật để lần sau, D-148) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | xong (D-151; 4d1–4d4, thẻ `v2.0.0.dev0`) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
 | SP5 | Adapter                          | xong (2026-12-16, D-175: người đóng theo tiêu chí mới; 4 lần thử repo thật tới done; releases `dev1`…`dev5`) | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
-| SP6 | Điểm nối deploy/operate          | plan chờ duyệt (6a; 6b giám sát thật chưa bắt đầu, D-176) | `docs/specs/SP6a-release.md` | `docs/plans/SP6a-release.md` |
+| SP6 | Điểm nối deploy/operate          | đang làm (6a: task 1–7 xong, còn task 8 thử thật; 6b giám sát thật chưa bắt đầu, D-176, D-178) | `docs/specs/SP6a-release.md` | `docs/plans/SP6a-release.md` |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
 

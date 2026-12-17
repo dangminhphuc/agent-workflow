@@ -1891,3 +1891,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Duyệt `docs/specs/SP6a-release.md` cùng 5 điều ở §6 và câu sửa `CAP-deploy-04` ở §4.1.
 - Plan: `docs/plans/SP6a-release.md` (chờ duyệt).
 - Thay thế: không.
+
+### D-178 — SP6a: task 1–7 xong, rà cả nhánh, sửa một lượt (2026-12-17)
+- Làm xong task 1–7 của `docs/plans/SP6a-release.md` (commit `fdb588f`…`2695dc3`). Kiểm: unit 2851 đạt, e2e trên `.pyz` 68 đạt, hai lần dựng `.pyz` cùng sha256; hai script chạy thử chỉ-đọc trên GitHub thật.
+- Rà bằng reviewer mới: 0 Critical, 2 Important đã sửa (kèm test): (1) `records.pushed` chỉ kiểm file tồn tại nên kết quả phát hành ghi lại mà push hỏng không bao giờ được đẩy lại — nay so nội dung với bản cục bộ, và `operate` tự đẩy lại; (2) đổi `Release` hay `confirm rollback` sau merge làm `deploy`/`operate` xong mà không có kết quả — nay bị từ chối khi đã có kết quả merge.
+- Điều agent tự quyết: thẻ "cũ nhất chứa commit **có Release đã công bố**" (không phải thẻ cũ nhất) để phát hành lại sau thẻ hỏng đi được; `runner` đọc báo cáo thô của lệnh `release`; không thẻ nào có Release thì thẻ mới nhất quyết `failed`/`pending`.
+- Còn lại (Minor, để sau): `at` của `failed`/`rolled-back` là giờ chạy script nên mỗi `aw next` thêm một mục bằng chứng; note `none` không nhận ra hoàn tác; câu `CAP-operate-01` nói "ở deploy"; xác nhận khi `Environment` trống; chú thích cũ; luật "tối đa một `release`"; câu bước `operate` lặp.
+- Chưa làm: task 8 (phát hành `dev6`, ghim engine, khai hai lệnh vào `aw/repo.md`, thử thật) — cần người vì tạo GitHub Release thật.
+- Thay thế: không.
