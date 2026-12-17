@@ -238,6 +238,7 @@ def run(git: Git) -> List[str]:
         "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
         *hints(git.root),
         "muốn `Release: yes`: khai thêm lệnh `release` (stage `deploy`) và `signals` (stage `operate`) trong `## Commands`, `Report` đuôi `.json`",
+        "mẫu lệnh `signals` (health check, Prometheus) ở `tools/signals/` của repo engine; cách khai và quy ước ở `docs/guide/signals.md`",
         "kiểm: `aw declaration check` (thêm `--run` để chạy thử lệnh test, e2e)",
         "người duyệt: `aw approve declaration` trong terminal của mình",
         "đẩy nhánh `%s`, mở PR, merge" % BRANCH,

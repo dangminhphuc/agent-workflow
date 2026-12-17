@@ -50,6 +50,7 @@ def test_init_detects_pytest_and_never_overwrites(repo: Git) -> None:
     assert all("## %s\n" % name in text for name in SECTIONS)
     assert ".aw/" in (repo.root / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()
     assert any("aw approve declaration" in line for line in todo)
+    assert any("docs/guide/signals.md" in line and "tools/signals/" in line for line in todo)  # SP6b: sample `signals` commands
     put(repo, "aw/repo.md", "của người\n")
     assert any("giữ nguyên" in line for line in init.run(repo))
     assert read(repo) == "của người\n" and branch(repo) == "refs/heads/aw/setup"
