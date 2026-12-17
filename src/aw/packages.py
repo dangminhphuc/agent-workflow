@@ -510,8 +510,16 @@ def _high_decisions(ctx: Context) -> Optional[List[str]]:
 
 
 def _implement_lines(ctx: Context) -> List[str]:
-    """What the agent needs at `implement`: the open task, the commands it may run, the files changed outside its `Code`."""
-    out: List[str] = []
+    """What the agent needs at `implement`: the ritual of a task (D-172 finding 7), the open task, the commands
+    it may run, the files changed outside its `Code`."""
+    out: List[str] = [
+        "",
+        "## Trình tự một task",
+        "1. `aw task start TSK-n` mở task trước khi sửa; bỏ bước này thì `CAP-implement-03` chặn và trừ bộ đếm lỗi.",
+        "2. sửa đúng phần `Code` của task.",
+        "3. file đổi ngoài phần `Code`: khai vào bảng `## Outside plan` của `change.md` (cột `Task` là mã task).",
+        "4. `aw task done` — engine tự commit rồi chạy `Proof`.",
+    ]
     open_id = tasks.current(ctx)
     item = next((i for i in tasks.items(ctx) if i.id == open_id), None)
     if item is not None:

@@ -144,6 +144,22 @@ def test_package_names_the_open_task_and_the_commands(at_implement: Flow) -> Non
     assert "src/elsewhere.py" in out
 
 
+def sequence_section(out: str) -> str:
+    return out.split("## Trình tự một task", 1)[1].split("\n## ", 1)[0]
+
+
+def test_package_states_the_task_sequence(at_implement: Flow) -> None:
+    code, out = at_implement.run("next")  # chưa mở task nào
+    assert code == 0 and "## Trình tự một task" in out
+    first = sequence_section(out)
+    at_implement.ok("task", "start")
+    code, out = at_implement.run("next")  # task đang mở: cùng mục, cùng chữ
+    assert code == 0 and "## Trình tự một task" in out and sequence_section(out) == first
+    marks = [first.find(m) for m in ("aw task start", "`Code`", "## Outside plan", "aw task done")]
+    assert -1 not in marks and marks == sorted(marks)  # đúng bốn bước, đúng thứ tự nguồn ghi
+    assert "`Proof`" in first and "CAP-implement-03" in first and "bộ đếm lỗi" in first
+
+
 def test_show_names_the_manual_record(
     judged_template: Any, tmp_path: Any, monkeypatch: Any, capsys: Any
 ) -> None:
