@@ -13,6 +13,39 @@
         "work-item": "sha256:598e62dc750a4431d05d4d0af9db18c0c59c4f7cb00486af7bcd21d0d4d1961b"
       },
       "kept": [],
+      "machine": {
+        "blocking": {},
+        "findings": {},
+        "key": "sha256:8fe301ecd80c06583cfb6ce3e678df5d0a6fb5afcd34980d9d7d6acc78c8e0a8",
+        "nothing": [],
+        "rows": [
+          [
+            "e2e",
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"not verify_ and not deploy_ and not scan_and_reputation and not (two_tasks or proof_fails or file_outside or manual_task or new_secret or sast_not or dependency_with or bugfix_repro or reopen_task or chore_touches)\" --junitxml=.aw/e2e-"
+          ],
+          [
+            "e2e",
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"two_tasks or proof_fails or file_outside or manual_task or new_secret or sast_not or dependency_with or bugfix_repro or reopen_task or chore_touches\" --junitxml=.aw/e2e-2.xml: đạt, 11 test"
+          ],
+          [
+            "e2e",
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_1 or verify_2 or verify_3 or verify_4_target\" --junitxml=.aw/e2e-3.xml: đạt, 9 test"
+          ],
+          [
+            "e2e",
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_4_no_target or verify_4_perf or verify_5 or verify_6 or verify_7\" --junitxml=.aw/e2e-4.xml: đạt, 9 test"
+          ],
+          [
+            "e2e",
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_8 or verify_9 or deploy_ or scan_and_reputation\" --junitxml=.aw/e2e-5.xml: đạt, 14 test"
+          ]
+        ]
+      },
       "parts": {
         "change": {
           "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
