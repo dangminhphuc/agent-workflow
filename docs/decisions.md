@@ -1915,3 +1915,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Còn lại (Minor, để sau): id trùng khi `--query` lặp hay bỏ `__name__`; tên cảnh báo giống secret làm engine từ chối cả báo cáo; marker `(đã tắt)` có thể bị cắt; `--timeout` tính theo thao tác; `checks/operate.py` còn chữ "ở `deploy`"; một test trùng ý.
 - Chưa làm: thử `prometheus.py` trên Prometheus thật; task 8 của SP6a (cần người).
 - Thay thế: không.
+
+### D-181 — SP6a: task 8 xong — thử thật `Release: yes` trọn vòng (2026-12-17)
+- Việc `2026-12-17-goi-implement-task-tu` (D-172 phát hiện 7) đi đủ 8 stage với `Release: yes`; máy lấy kết quả phát hành `success` qua `tools/release_status.py` (thẻ `v2.0.0.dev7` + GitHub Release thật; người merge ff `478c701` lên `v2` và bump dev7 `57db43e`). SP6a xong.
+- Thay đổi mã: `_implement_lines` (`src/aw/packages.py`) thêm mục `## Trình tự một task` — bốn bước `aw task start TSK-n` → sửa `Code` → khai ngoài `Code` ở `## Outside plan` của `change.md` → `aw task done` (engine tự commit rồi chạy `Proof`), kèm câu hậu quả bỏ `task start` (`CAP-implement-03` chặn và trừ bộ đếm lỗi); test mới `test_package_states_the_task_sequence` khẳng định ở cả hai trạng thái chưa mở/đang mở task.
+- Người trong vòng: duyệt work-item/requirements/DEC-1+design/task-plan; quyết FIND-1…12 (`skip`), `accept`, duyệt review-report; `set head Release yes`; `confirm rollback`; merge, thẻ + GitHub Release; `set head Window 1h`; quyết OPS-1 (`new-work`). Agent không gõ thay lệnh người nào dù được ủy quyền giữa chừng (tinh thần D-171/D-175 giữ nguyên).
+- Vòng bắt được sự cố thật: workflow `release.yml` của thẻ dev7 `failure` (nghi job `gh release create` đụng độ Release người tạo tay) → mục OPS-1 (`sig:2.run-50126556734`) → người quyết thành việc mới; `release_status` vẫn `success` đúng luật — hai đường phát hành/tín hiệu tách bạch đúng thiết kế.
+- Lời từ chối của máy (nguyên văn) và quan sát quy trình: mục "Kết quả thử repo thật" của `docs/plans/SP6a-release.md`. Ghi nhớ để sau: sửa thông điệp commit của `aw confirm rollback` cho đúng khi `Release: yes`; cân nhắc nhắc phiên chấm dùng `sig:` cho evidence và `doc:` chỉ cho tài liệu có ở base.
+- Còn mở: pin `aw/repo.md` nâng lên `dev7` (một dòng + `aw approve declaration` của người, làm trước việc kế); việc mới sửa `release.yml` từ OPS-1; thử `prometheus.py` trên dịch vụ thật (SP6b).
+- Thay thế: không.

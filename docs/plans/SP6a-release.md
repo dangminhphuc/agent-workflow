@@ -187,7 +187,29 @@ Luật:
 
 Engine ghim ở `aw/repo.md` phải có SP6a **trước** khi việc thử bắt đầu, nên cần hai bản.
 
-- [ ] **Step 1:** Bump `2.0.0.dev6`, unit + e2e + hai lần dựng cùng sha256. **Hỏi người** trước khi gắn và đẩy thẻ `v2.0.0.dev6` (tạo GitHub Release thật).
-- [ ] **Step 2:** Sửa `aw/repo.md`: `- Engine:` dev6 + sha256; thêm dòng `| deploy | release | \`python3 tools/release_status.py .aw/release.json *\` | \`.aw/release.json\` |` và `| operate | signals | \`python3 tools/release_signals.py .aw/signals.json\` | \`.aw/signals.json\` |`. Người chạy `aw approve declaration` trên nhánh đích.
-- [ ] **Step 3:** Một việc nhỏ có thật (backlog D-172 phát hiện 7: gói `implement` nêu trình tự `aw task start`/`done`) đi trọn vòng với `Release: yes`; người merge, nâng `dev7`, đẩy thẻ.
-- [ ] **Step 4:** Ghi kết quả vào mục "Kết quả thử repo thật" của plan này, `D-NNN`, và `PROGRESS.md`.
+- [x] **Step 1:** Bump `2.0.0.dev6`, unit + e2e + hai lần dựng cùng sha256. **Hỏi người** trước khi gắn và đẩy thẻ `v2.0.0.dev6` (tạo GitHub Release thật).
+- [x] **Step 2:** Sửa `aw/repo.md`: `- Engine:` dev6 + sha256; thêm dòng `| deploy | release | \`python3 tools/release_status.py .aw/release.json *\` | \`.aw/release.json\` |` và `| operate | signals | \`python3 tools/release_signals.py .aw/signals.json\` | \`.aw/signals.json\` |`. Người chạy `aw approve declaration` trên nhánh đích.
+- [x] **Step 3:** Một việc nhỏ có thật (backlog D-172 phát hiện 7: gói `implement` nêu trình tự `aw task start`/`done`) đi trọn vòng với `Release: yes`; người merge, nâng `dev7`, đẩy thẻ.
+- [x] **Step 4:** Ghi kết quả vào mục "Kết quả thử repo thật" của plan này, `D-NNN`, và `PROGRESS.md`.
+
+## Kết quả thử repo thật
+
+### Lần thử 2026-12-17 (`2026-12-17-goi-implement-task-tu`, engine ghim `dev6`, phát hành `v2.0.0.dev7`; D-181)
+
+Việc D-172 phát hiện 7 (gói `implement` nêu trình tự `aw task start`/`done`) đi trọn 8 stage với `Release: yes`: plan → require → design → breakdown → implement (TDD: test đỏ rồi thêm mục `## Trình tự một task` vào `_implement_lines`, commit `38b77cba`, proof junit-4 đạt) → verify (rà ở phiên khác phán `merge`; máy chạy 5/5 bộ e2e đạt; 12 FIND secret có từ base, người chọn `skip`) → deploy (`Release: yes`; người merge ff `478c701`, bump `57db43e`, thẻ `v2.0.0.dev7` + GitHub Release thật; máy lấy `success` qua `release_status.py`) → operate (`Window 1h`; lượt tín hiệu sau cửa sổ bắt sự cố thật: workflow `release.yml` của dev7 `failure` — nghi job `gh release create` đụng độ Release người tạo tay; ghi OPS-1, người quyết `new-work`) → done. 99 commit từ base.
+
+Máy chặn đúng, lời nguyên văn:
+
+- `aw: không lưu \`requirements.md\`, chưa ghi gì:` / `requirements.md:1: thiếu trường \`Risk\` ở đầu file` — agent tự bỏ dòng `Risk: none` của khung.
+- `CAP-require-06`: hai đoạn khuôn của bản chữ nguồn (`src:1.1` "# Source 1", `src:1.2` "## P1") phải có REQ trỏ tới hay `Out of scope` kèm lý do.
+- `aw: lệnh ngoài danh sách của stage \`implement\` trong lời khai; chỉ chạy được lệnh đã khai` — `aw run` đòi argv khớp lệnh khai từng đầu; ` *` chỉ nối thêm đối số ở **cuối**, không bỏ được đối số ở giữa.
+- Base run đầu hỏng: `lượt chạy test ở điểm xuất phát hỏng: mã thoát 1, không ghi báo cáo nào ở \`Report\`; /usr/bin/python3: No module named pytest` — lệnh khai `python3 -m pytest` phụ thuộc PATH của phiên gọi `aw`; giải bằng chạy engine với bin venv đứng trước PATH (đúng gợi ý "thiếu venv?" của `runner`).
+- `CAP-design-01`: `` `Chosen` của `DEC-1` phải là chữ của một phương án của nó `` — ghi `Option A` thì bị chặn, phải ghi `A`.
+- `CAP-implement-04` ×12: file test có sẵn bị sửa (nối thêm test) thì mọi test có sẵn của file phải được `Modified tests` phủ — một dòng tên file là đủ (`covers` nhận tên file/classname).
+- Máy chấm báo cáo rà: `CAP-verify-02` + `INV-007` (phán `merge` đòi bảng `Verdicts` có dòng REQ-n với `met/partial/not-met/pending` — phiên rà đầu ghi `pass`); `CAP-verify-12` ×4 (mỗi điểm `## Security points` đòi con trỏ `code:` giải được, con trỏ trần không backtick); `CAP-verify-05` (`## Performance impact` phải `none` + lý do + con trỏ `code:` khi không REQ nào có `Target`).
+- `aw: không đọc được file kết quả rà: No such file or directory` — đường lưu xoá file kết quả chấm sau khi lưu thành công; lưu lại phải ghi lại file trước.
+- Phiên chấm bị từ chối con trỏ: `artifact:signals` không giải được (evidence phải dùng `sig:<lượt>.<id>`); con trỏ `doc:` giải theo **commit xuất phát** nên không trỏ được tới artifact sinh sau base.
+- Từ phía người: `aw: lời chấp nhận rỗng; chưa ghi gì` (phải gõ `yes`, Enter trống là từ chối); `aw: còn việc của bạn trước khi duyệt: \`aw accept\`` (thứ tự set FIND → `accept` → `approve review-report`).
+- Trước merge, bước merge kèm ghi chú `file chưa khớp bản đã rà: …` — chỉ là so sánh với đầu nhánh đích chưa merge, tự hết sau merge.
+
+Quan sát quy trình: (1) **lượt chấm stage mở lại mỗi khi artifact đổi phiên bản** — `operate-stage` chạy 3 lượt (signals đổi → feedback đổi → quyết của người đổi); đúng thiết kế nhưng mỗi lượt cần một phiên mới; (2) thông điệp commit của `aw confirm rollback` khi `Release: yes` vẫn là khuôn "aw: người xác nhận **không phát hành** và đường lui" — chữ dễ hiểu nhầm, đáng sửa (để sau); (3) mỗi lần máy từ chối ở verify ghi một commit riêng `aw: bộ đếm lỗi verify`; (4) vòng xử lý sự cố chạy trọn end-to-end: tín hiệu bất thường → mục OPS trỏ `sig:` → người quyết → done; `release_status` vẫn `success` đúng luật (Release published, thẻ chứa commit đã merge) dù workflow release hỏng — hai đường tín hiệu này tách bạch đúng ý SP6a/SP6b.
