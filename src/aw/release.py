@@ -114,6 +114,13 @@ def _not_of_this_work(ctx: Context, merge: str, commit: str) -> Optional[str]:
     return None
 
 
+def same_report(before: Dict[str, Any], now: Dict[str, Any]) -> bool:
+    """Whether `now` says what `before` said. `at` of a `failed` or `rolled-back` report is when the command ran, not
+    a time the world fixed, so it does not make a report new (a success keeps it: it is the release time)."""
+    ignored = ("at",) if now.get("status") in ("failed", "rolled-back") else ()
+    return all(before.get(k) == v for k, v in now.items() if k not in ignored)
+
+
 def look(ctx: Context) -> Tuple[Optional[Report], Optional[str]]:
     """Run the `release` command of the declaration on the merge commit: (its report, None), or (None, why not).
     A report that cannot be read, or is about another commit, is never kept and never taken for a result."""
@@ -143,7 +150,7 @@ def look(ctx: Context) -> Tuple[Optional[Report], Optional[str]]:
             return None, "lệnh `release`: %s" % why
     before = reports(ctx)
     now = asdict(report)
-    if not before or {k: before[-1].get(k) for k in now} != now:
+    if not before or not same_report(before[-1], now):
         entry = {"looked": datetime.now(timezone.utc).strftime(_AT), **now}
         stored = evidence.load(ctx, "release") or {}
         evidence.save(ctx, "release", {**stored, "reports": before + [entry]}, "aw: ghi báo cáo phát hành")

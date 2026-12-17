@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 import pytest
 
@@ -128,6 +128,44 @@ def test_a_repeated_report_is_kept_once(world: World) -> None:
     release.look(world.ctx())
     release.look(world.ctx())
     assert [r["status"] for r in release.reports(world.ctx())] == ["pending"]
+
+
+def _statuses(world: World) -> List[str]:
+    return [r["status"] for r in release.reports(world.ctx())]
+
+
+def test_failed_report_that_only_changes_at_is_kept_once(world: World) -> None:
+    world.say(**_success(status="failed", at="2026-12-16T08:00:00Z"))
+    release.look(world.ctx())
+    world.say(**_success(status="failed", at="2026-12-16T08:05:00Z"))
+    release.look(world.ctx())
+    assert _statuses(world) == ["failed"]
+
+
+def test_success_that_changes_at_is_kept_again(world: World) -> None:
+    world.say(**_success(at="2026-12-16T08:00:00Z"))
+    release.look(world.ctx())
+    world.say(**_success(at="2026-12-16T09:00:00Z"))
+    release.look(world.ctx())
+    assert _statuses(world) == ["success", "success"]
+
+
+def test_failed_then_success_is_two_reports(world: World) -> None:
+    world.say(**_success(status="failed"))
+    release.look(world.ctx())
+    world.say(**_success())
+    release.look(world.ctx())
+    assert _statuses(world) == ["failed", "success"]
+
+
+def test_rolled_back_that_only_changes_at_is_kept_once_and_written_once(world: World) -> None:
+    world.say(status="rolled-back", at="2026-12-16T08:00:00Z", note="login fails")
+    found, _ = release.look(world.ctx())
+    assert found is not None and release.record(world.ctx(), found) is None
+    written = world.result()
+    world.say(status="rolled-back", at="2026-12-16T08:07:00Z", note="login fails")
+    release.look(world.ctx())
+    assert _statuses(world) == ["rolled-back"] and world.result() == written
 
 
 def test_record_success_writes_three_fields_and_keeps_the_rest(world: World) -> None:
