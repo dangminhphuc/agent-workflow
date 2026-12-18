@@ -1,19 +1,24 @@
 {
   "artifacts": {
     "work-item": {
+      "built_from": {},
+      "built_parts": {},
       "parts": {
+        "Sources": "sha256:19911d8f7a4c616d1526da64b4b4d3872f8fbf2c08f6edcdb6ef991962174cc4",
+        "head": "sha256:ba3027d4cfe59ab60f4f0df47d9f9202468ff936bcd231da2e8b9478829d9c3f",
         "sources/1.md": "sha256:f0c15d9ef743671d6feffcea6a732f4684c43a3781278905fee8181f6439c335",
         "sources/2.md": "sha256:7c3a3c8ce6d0f7f4e3f9f26ba3d5d11f569478388e6b6921a950275321dcdbec",
         "sources/3.md": "sha256:73fcceffd8390d45e2cf77444bc8531fbf1a753a0905b496eb628fb83a9a5e39"
       },
-      "version": null
+      "version": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
     }
   },
   "failures": {},
   "files": {
     "sources/1.md": "sha256:f0c15d9ef743671d6feffcea6a732f4684c43a3781278905fee8181f6439c335",
     "sources/2.md": "sha256:7c3a3c8ce6d0f7f4e3f9f26ba3d5d11f569478388e6b6921a950275321dcdbec",
-    "sources/3.md": "sha256:73fcceffd8390d45e2cf77444bc8531fbf1a753a0905b496eb628fb83a9a5e39"
+    "sources/3.md": "sha256:73fcceffd8390d45e2cf77444bc8531fbf1a753a0905b496eb628fb83a9a5e39",
+    "work-item.md": "sha256:a6af62d85ca3823ebc44a2a60fcb83e1203fc319676a2bae4c733266a9c477cf"
   },
   "format": 1,
   "ids": {},
