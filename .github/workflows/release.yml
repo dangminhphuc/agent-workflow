@@ -43,7 +43,13 @@ jobs:
       - run: python -I -S dist/aw.pyz --version
       - name: write aw.pyz.sha256
         run: python -c "import hashlib, pathlib; pathlib.Path('dist/aw.pyz.sha256').write_text(hashlib.sha256(pathlib.Path('dist/aw.pyz').read_bytes()).hexdigest() + '  aw.pyz\n')"
-      - name: create the release
-        run: gh release create "$GITHUB_REF_NAME" dist/aw.pyz dist/aw.pyz.sha256 --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+      # a Release the person made by hand before this job (OPS-1, dev7) is not a failure: attach the build to it
+      - name: create the release, or attach to the existing one
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/aw.pyz dist/aw.pyz.sha256 --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/aw.pyz dist/aw.pyz.sha256 --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+          fi
         env:
           GH_TOKEN: ${{ github.token }}

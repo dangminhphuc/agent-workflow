@@ -1924,3 +1924,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Lời từ chối của máy (nguyên văn) và quan sát quy trình: mục "Kết quả thử repo thật" của `docs/plans/SP6a-release.md`. Ghi nhớ để sau: sửa thông điệp commit của `aw confirm rollback` cho đúng khi `Release: yes`; cân nhắc nhắc phiên chấm dùng `sig:` cho evidence và `doc:` chỉ cho tài liệu có ở base.
 - Còn mở: pin `aw/repo.md` nâng lên `dev7` (một dòng + `aw approve declaration` của người, làm trước việc kế); việc mới sửa `release.yml` từ OPS-1; thử `prometheus.py` trên dịch vụ thật (SP6b).
 - Thay thế: không.
+
+### D-182 — `release.yml`: gắn asset vào Release đã có thay vì tạo lại (2026-12-18)
+
+- Bối cảnh: lần chạy `50126556734` của thẻ `v2.0.0.dev7` `failure` ở bước `gh release create`: log ghi "a release with the same tag name already exists: v2.0.0.dev7" — Release do người tạo tay trước khi job chạy. Đây là nguyên nhân của OPS-1 (đã xác nhận từ log, không còn là "nghi").
+- Quyết định: bước publish kiểm tra `gh release view <tag>`; có rồi thì `gh release upload <tag> dist/aw.pyz dist/aw.pyz.sha256 --clobber`, chưa có thì `gh release create` như cũ. Asset từ build tái lập của đúng thẻ được ưu tiên hơn asset người tự tải lên.
+- Không đổi: luật `release_status.py` (vẫn đọc sự tồn tại và trạng thái Release, không đọc asset), các bước dựng và kiểm tra.
+- Chưa kiểm chứng trên thẻ thật: cần thẻ thử kế tiếp để thấy bước này chạy đúng khi Release đã có.
+- Thay thế: không (làm tiếp OPS-1 `sig:2.run-50126556734`).
