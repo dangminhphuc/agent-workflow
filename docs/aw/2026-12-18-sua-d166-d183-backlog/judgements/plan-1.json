@@ -1,0 +1,35 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Cả ba nguồn đều là lời người duyệt engine ghi nguyên văn lúc `aw source add` (kind `person`, digest `person_sources` trong state.json khớp hash file hiện hành) và đều mở đầu bằng địa chỉ tài liệu có định danh `docs/decisions.md` mục D-184/D-183/D-151 (mục thật ở dòng 1946/1936/1667); không nguồn nào là tóm tắt hay điều agent tự suy ra.",
+      "pointers": [
+        "src:1.1",
+        "src:2.1",
+        "src:3.1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Bản chữ ngoài khung `# Source n`/`## P1` là nguyên văn lời người gõ: sha256 từng file khớp digest engine ghi lúc nhập (state.json `person_sources`), câu đầu và câu cuối đủ vẹn, không chữ khung nháp lọt vào như lần chạy trước, và không có dấu che nào nên không có chỗ đổi ngoài dấu che.",
+      "pointers": [
+        "src:1.1",
+        "src:2.1",
+        "src:3.1"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+  }
+}
