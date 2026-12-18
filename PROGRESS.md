@@ -8,7 +8,7 @@
 
 **SP6a xong (2026-12-17, D-181)** — task 8 bước 4 ghi xong: việc `2026-12-17-goi-implement-task-tu` đi trọn 8 stage với `Release: yes`, máy lấy kết quả phát hành `success` (thẻ `v2.0.0.dev7`), sự cố thật `release.yml` failure thành OPS-1 và người quyết `new-work`. Chi tiết: mục "Kết quả thử repo thật" của `docs/plans/SP6a-release.md`.
 
-**Việc kế:** (1) **xong** — pin `Engine: 2.0.0.dev7` đã ghim (`0f7efc4`) và người đã `aw approve declaration` ở đích (dấu `686dcf5`), có trên `origin/v2`; (2) **xong phần mã** — `release.yml` gắn asset vào Release đã có (D-182, `e9fb3d7`): OPS-1 `sig:2.run-50126556734` đóng khi thẻ thử kế tiếp chạy xanh; (3) **chờ người quyết** thân thế việc cũ `2026-12-17-goi-implement-task-tu`: mở lại `plan` qua `aw sync` không thể đạt lần nữa (D-183 — nguồn đã xác nhận bị đóng băng mà lượt chấm vẫn fail; mọi cửa trong luật đã rà và đóng) — khuyến nghị lưu trữ: giữ nhánh hồ sơ, xoá worktree.
+**Việc kế:** (1) **xong** — pin `Engine: 2.0.0.dev7` đã ghim (`0f7efc4`) và người đã `aw approve declaration` ở đích (dấu `686dcf5`), có trên `origin/v2`; (2) **xong phần mã** — `release.yml` gắn asset vào Release đã có (D-182, `e9fb3d7`): OPS-1 `sig:2.run-50126556734` đóng khi thẻ thử kế tiếp chạy xanh; (3) **đã quyết (D-183)** — việc cũ `2026-12-17-goi-implement-task-tu` lưu trữ: giữ nhánh hồ sơ, đã gỡ worktree; `aw status` còn một dòng gạch ngang là bình thường.
 
 **SP6b xong (D-180):** chữ mới của `CAP-operate-01` (commit `feab17d`) đã ở `origin/v2`. Còn mở chờ người quyết: đổi semantic đọc lời khai cho lượt tái hiện (D-166). (Template riêng cho `Operate` đã làm: fixture test, D-180.)
 
