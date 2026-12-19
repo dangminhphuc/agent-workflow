@@ -90,6 +90,34 @@
       "parts": null,
       "signature": null,
       "target": "DEC-2"
+    },
+    {
+      "at": "2026-12-19T03:53:29.426477Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "DEC-1": "sha256:56be9e60638490f4589642a5e63e2e0191611277a8c01f37343a72353a7cf9da",
+        "DEC-2": "sha256:0fad1125cd9449c099485d7dddb08278cab58da454c146c1924960da10f49d9b",
+        "DES-1": "sha256:50e5ac5d42f80a6a90365c3ca2416de53fe50f0b1aa84fadca43ee81e69df83f",
+        "DES-2": "sha256:fd6800314bf1d9e92866d5492ad63eac0ebeec134a9f37d087bb4ec46f0a0903",
+        "DES-3": "sha256:3f37c23cc74fd30aa6f366dfd62d7c867b084c18ceaa9d34f454fbecc100663c",
+        "DES-4": "sha256:b42b011b2eb7408971d7029adafec6362e351a590db44d93b48f64e139e6476c",
+        "DES-5": "sha256:478ef21a4b2ff36c07929b848dec39b72530427b321af8886a351a43ae1f5989",
+        "DES-6": "sha256:cda15f061b0ed493d3707879004b62a0c3ba7f552bc9eaa309b3390ead3a4a44",
+        "DES-7": "sha256:d8ceb1777e10a72f11e6e1f283ea6d3731568ee908c12b4176fe288f32aef80c",
+        "DES-8": "sha256:39bd618d22446f54a25134a136ba6f1e7bd6fa7844cc7112f0cff3ebb0b1acd9",
+        "DES-9": "sha256:4a0304d862446b7d26e8268032f10c1d8ab6bc482f939610326dc7aade622fa5",
+        "Existing code": "sha256:5bcce4186e84579795043e5894ec834f3c4584ceaad4fd2c19b1b03803aa0516",
+        "Knowledge": "sha256:2aaef440f32958ea8a74918f4877f4f5aeb2d783d20352db509cff6223ab333e",
+        "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+      },
+      "signature": null,
+      "target": "design"
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
