@@ -10,7 +10,7 @@ from typing import Any, Dict
 
 import pytest
 
-from aw import judge, operate, records
+from aw import declaration, judge, operate, records, runner
 from aw.checks import operate as operate_checks
 from aw.declaration import Command, Declaration
 from aw.formats import OPERATIONAL_FEEDBACK
@@ -145,6 +145,48 @@ def test_release_no_is_done_at_once(at_gate: Operate) -> None:
     step = at_gate.step()
     assert (step.stage, step.kind) == ("operate", "done"), step
     assert at_gate.feedback() == ""
+
+
+def test_a_released_work_is_watched_though_the_target_moved_the_engine_on(
+    at_gate: Operate, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D-185: after the merge the target bumped the engine; `release` is still asked and `operate` still watches."""
+    at_gate.control.write_text(SUCCESS % RELEASED, encoding="utf-8")
+    at_gate.d.step()
+    at_gate.d.write_delivery(environment="chính thức")
+    at_gate.d.release("yes")
+    at_gate.d.confirm()
+    at_gate.d.step()
+    at_gate.d.merge_ff()
+    monkeypatch.setattr(declaration, "__version__", "9.0.0")
+    ran: Dict[str, int] = {}
+    real = runner.execute
+
+    def spy(root: Path, command: Command, *args: Any, **kwargs: Any) -> Any:
+        ran[command.kind] = ran.get(command.kind, 0) + 1
+        return real(root, command, *args, **kwargs)
+
+    monkeypatch.setattr(runner, "execute", spy)
+    step = at_gate.step()  # the merge is written, `release` is asked, the success is written
+    assert (step.stage, step.kind) == ("operate", "work"), step
+    assert any("operational-feedback" in i for i in step.items), step
+    assert any("9.0.0" in w for w in step.warnings), step
+    text = records.read(at_gate.d.repo, NAME, "delivery-result.md") or ""
+    assert "- Released version: 1.2.0" in text
+    at_gate.save_feedback(EMPTY)
+    at_gate.flow.ok("set", "head", "Window", "2d", answers=["yes"])
+    clock(monkeypatch, "2026-12-10T09:00:00Z")
+    at_gate.say(OK_SIGNAL)
+    at_gate.step()
+    at_gate.save_feedback(fb("2d", ITEM))
+    at_gate.step()
+    at_gate.flow.ok("set", "OPS-1", "Decision", "new-work", answers=["yes"])
+    step = at_gate.step()  # decided, but the window is still open
+    assert step.kind == "human" and step.items == ["theo dõi"], step
+    clock(monkeypatch, "2026-12-12T08:00:01Z")
+    step = at_gate.step()  # the last look, then done
+    assert (step.stage, step.kind) == ("operate", "done"), step
+    assert ran and set(ran) <= {"release", "signals"}, ran  # no `test`, `e2e` or scan was run
 
 
 def test_the_agent_writes_the_file_then_the_person_sets_the_window(at_operate: Operate) -> None:
