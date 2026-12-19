@@ -1,0 +1,66 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "Phán riêng 9/9 REQ trên diff 981205bd..HEAD, mỗi phán có con trỏ mã + test; chạy unit suite tại HEAD (2889 passed, 2 skipped, 4 xfailed) và tại base 981205b (đúng 13 test mới/sửa đỏ — chứng cứ revert thì đỏ). REQ-1 partial (mệnh đề không mở cửa lệnh chưa duyệt chưa được cổng máy bảo đảm — FIND-13 block), REQ-2…REQ-9 met.",
+      "pointers": [
+        "artifact:review-report",
+        "code:src/aw/evidence.py#L82-L144",
+        "code:tests/engine/test_repro.py#L165-L197"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "open-questions.md không có câu hỏi_open nào nên không có REQ nào trỏ tới câu trả lời cần đối chiếu; không phát hiện lệch.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Knowledge của repo là none (không có tài liệu tri thức bền vững khai trong lời khai). Đã đọc spec SP4b2 §5.4/§5.7, docstring mô-đun, chữ rule interface so với mã; quy ước repo không có mục nào bị trái. FIND-14 (should-fix): dòng spec §5.4 về khóa dùng lại lượt base còn thiếu thành phần mới (digest lời khai HEAD) sau thay đổi.",
+      "pointers": [
+        "doc:docs/specs/SP4b2-implement.md#5.4 Test và lượt trên điểm xuất phát",
+        "code:src/aw/evidence.py#L69-L79",
+        "code:interface/stages/00-plan.md#L68",
+        "FIND-14"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Đã đi điểm vào mới (đường chạy lệnh từ lời khai HEAD ở cây base), chỗ đọc dữ liệu, chỗ ghi log/thông báo (không nội suy giá trị secret), chỗ kiểm quyền (các đường khác vẫn qua approved_or_raise). Risk của việc không phải high nên không đi danh mục. FIND-13 (block, theo CAP-verify-12): ensure_base/repro chạy lệnh test của lời khai ở HEAD chưa kèm dấu duyệt của người tại lúc chạy — cổng INV-018 chỉ chặn ở verify, sau khi đã chạy; mâu thuẫn mệnh đề REQ-1. Merge verdict: do-not-merge.",
+      "pointers": [
+        "code:src/aw/evidence.py#L82-L99",
+        "code:src/aw/evidence.py#L140",
+        "code:src/aw/checks/implement.py#L744-L757",
+        "code:src/aw/checks/invariants.py#L71-L78",
+        "artifact:review-report"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:5458c62d6ab1315cc9dace153a538057be2b94b35e9959cfe13cfc1e18d90dc6",
+  "findings": [],
+  "format": 1,
+  "number": 3,
+  "pass": "review",
+  "report": "sha256:af2446b9feb1dfc45a74dd1da54a4fa561f1bb7f3ebe7a0d946da09fecda4865",
+  "round": 1,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:d8fd73936d911445037442ad0d9515fe6f081391becbcd9fd626b41c1f1c49f6",
+    "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+    "task-plan": "sha256:57cd1651c7606e24755c1297e4326832c168453df8484f0617fc2a7582d328bd",
+    "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+  }
+}
