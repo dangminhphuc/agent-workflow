@@ -15,9 +15,9 @@ import aw
 from aw import basetree, deps, groupscan, measure, reputation, runner, sarif, scan
 from aw.checks import Context
 from aw.console import Refused
-from aw.declaration import Command, Declaration, PATH, parse_declaration, split_command
+from aw.declaration import Command, Declaration, PATH, load_at, split_command
 from aw.formats.read import render
-from aw.git import Git
+from aw.git import Git, GitError
 from aw.store import save_json
 from aw.text import digest
 
@@ -80,23 +80,23 @@ def base_key(ctx: Context) -> str:
 
 
 def _head_declaration(ctx: Context) -> Optional[Declaration]:
-    """The declaration parsed at the head of the work branch; None when it cannot be read (D-184, Option A).
+    """The declaration at the head of the work branch, approved; None when it cannot be read (D-184, Option A).
 
     The runs at the starting commit use its `test` commands, so a test that is new in the change and named by
-    the declaration at HEAD runs at the starting commit too (D-166). Approval is not checked here: the two
-    lists this sits between are both declarations the work already had approved (INV-017 accepts either).
+    the declaration at HEAD runs at the starting commit too (D-166). Only an approved declaration counts
+    (FIND-13): a part without the person's stamp makes the whole head declaration unused, and the run falls
+    back to the one at the starting commit — no command of unapproved text is ever executed.
     """
     head = ctx.git.head("HEAD")
     if head is None:
         return None
-    raw = ctx.git.show(head, PATH)
-    if raw is None:
-        return None
     try:
-        found, _problems = parse_declaration(raw.decode("utf-8"))
-    except Refused:
+        loaded = load_at(ctx.git, head, ["refs/heads/aw/" + ctx.work.name])
+    except (Refused, GitError):
         return None
-    return found
+    if loaded is None or loaded.unapproved_parts:
+        return None
+    return loaded.declaration
 
 
 def run_tests(ctx: Context, root: Path, decl: Optional[Declaration] = None) -> Dict[str, Any]:

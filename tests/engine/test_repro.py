@@ -11,7 +11,10 @@ from aw.checks import implement
 from aw.declaration import PATH
 from aw.git import Git
 
-from .checks_data import CHANGE_ROWS
+import hashlib
+import json
+
+from .checks_data import CHANGE_ROWS, record
 from .flow_data import Flow
 from .conftest import declaration_text
 from .implement_data import COMMANDS, CMD_PY, RUN_TESTS, at_implement, commit_tests, implement_context  # noqa: F401
@@ -162,12 +165,43 @@ def _add_head_test_command(repo: Git, command: str, report: str) -> None:
     repo.commit([PATH], "thêm lệnh test ở HEAD")
 
 
+def _approve_head_declaration(repo: Git) -> None:
+    """Dấu duyệt từng phần của `aw/repo.md` ở HEAD — như `aw approve declaration` ghi."""
+    from aw.declaration import part_digests
+    from aw.formats.declaration import DECLARATION
+    from aw.formats.read import parse
+
+    text = (repo.root / PATH).read_text(encoding="utf-8")
+    doc, problems = parse(DECLARATION, text, PATH)
+    assert doc is not None and not problems, problems
+    for part, dg in part_digests(doc).items():
+        rec = record("approve", "declaration:" + part, dg)
+        raw = json.dumps(rec.to_dict(), ensure_ascii=False, sort_keys=True) + "\n"
+        name = hashlib.sha256(raw.encode("utf-8")).hexdigest() + ".json"
+        rel = "docs/aw/repo/approvals/" + name
+        path = repo.root.joinpath(*rel.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(raw, encoding="utf-8")
+        repo.commit([rel], "duyet phan " + part)
+
+
+def test_base_run_ignores_an_unapproved_head_declaration(repo: Git, calls: List[Any]) -> None:
+    """TSK-8 (FIND-13): bản `aw/repo.md` ở HEAD chưa có dấu duyệt → lượt base không chạy lệnh của nó."""
+    base = commit_tests(repo, {"t::a": "passed"}, files={"run_tests2.py": RUN_TESTS, PATH: declaration_text(Commands=COMMANDS)}, message="điểm xuất phát")
+    commit_tests(repo, {"t::a": "passed", "t::b": "failure"}, message="thay đổi")
+    _add_head_test_command(repo, "%s run_tests2.py .aw/junit-b.xml" % CMD_PY, ".aw/junit-b.xml")
+    ctx = implement_context(repo, base)
+    assert evidence.ensure_base(ctx) is None
+    assert len(calls) == 1 and not any("run_tests2.py" in " ".join(argv) for argv in calls)
+
+
 def test_base_run_uses_the_head_declaration_commands(repo: Git, calls: List[Any]) -> None:
     """TSK-2 (D-166 phương án A): lượt chạy trong cây base dùng lệnh `test` của lời khai ở HEAD."""
     base_decl = declaration_text(Commands=COMMANDS)
     base = commit_tests(repo, {"t::a": "passed"}, files={"run_tests2.py": RUN_TESTS, PATH: base_decl}, message="điểm xuất phát")
     commit_tests(repo, {"t::a": "passed", "t::b": "failure"}, message="thay đổi")
     _add_head_test_command(repo, "%s run_tests2.py .aw/junit-b.xml" % CMD_PY, ".aw/junit-b.xml")
+    _approve_head_declaration(repo)
     ctx = implement_context(repo, base)
     assert evidence.ensure_base(ctx) is None
     assert len(calls) == 2 and any("run_tests2.py" in " ".join(argv) for argv in calls)
@@ -187,6 +221,7 @@ def test_base_run_is_redone_when_the_head_declaration_changes(repo: Git, calls: 
     assert "Failure limit: default (3)" in text
     path.write_text(text.replace("Failure limit: default (3)", "Failure limit: 4"), encoding="utf-8")
     repo.commit([PATH], "sửa lời khai ở HEAD")
+    _approve_head_declaration(repo)
     assert evidence.ensure_base(implement_context(repo, base)) is None
     assert len(calls) == 2
 
