@@ -25,6 +25,7 @@
 
 | Location | Reason |
 |---|---|
+| `code:tests/engine/test_repro.py#L17` | `noqa: F401` cho `at_implement` — fixture pytest dùng qua tên tham số, không phải import thừa |
 
 ## New dependencies
 
