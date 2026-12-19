@@ -1,0 +1,74 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "Điều kiện mới của DES-2 (phiên bản thay đổi ở đầu nhánh việc còn là bản đã rà) không lệch DEC-1: đó là một điều kiện `deploy` vốn có — cùng một so sánh như `_report_holds`, mà `_deploy_gate` vẫn giữ lại ngay cả khi đã nhận ra merge (chỉ bỏ chốt `aw sync`) — nên nó chỉ thu hẹp đường đi tiếp về đúng những trường hợp `deploy` tự chạy tiếp được; câu mới ở phương án A nói đúng giới hạn theo D-186 (không xử lý `aw sync` trên việc đã merge), hệ quả `aw sync` rồi `aw next` nêu ở lượt trước được đóng, và mọi lựa chọn đáng kể vẫn nằm trong DEC-1, phần còn lại là cơ chế bên trong đảo ngược được bằng một sửa nhỏ, không đụng dữ liệu đã lưu hay giao diện ngoài.",
+      "pointers": [
+        "DEC-1",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "REQ-4",
+        "code:src/aw/checks/__init__.py#L178-L208",
+        "code:src/aw/checks/deploy.py#L102-L111",
+        "code:src/aw/loop.py#L853-L865",
+        "code:src/aw/declaration.py#L708-L718",
+        "code:src/aw/loop.py#L1155-L1188",
+        "code:src/aw/sync.py#L149-L177"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "Điều kiện mới không mâu thuẫn với REQ-1: cách nhận ra merge không đổi (`merged.find` cùng tham số như `_deploy_gate`, đủ ff, merge commit, khớp nội dung), còn điều kiện đó chính là vế \"mọi điều kiện khác của `deploy` đã đạt\" của REQ-1, và trong tình huống D-185 nó đúng (đầu nhánh việc là commit đã rà; `change_version` bỏ `docs/aw/` nên các commit của máy không làm đổi phiên bản) nên REQ-1 và REQ-2 vẫn đạt như DES-1, DES-2 nói; không thêm hành vi ngoài yêu cầu vì việc đã `aw sync` sau merge rơi về đúng cổng `declaration` cũ (giữ hành vi cũ) thay vì chốt `change` không lối ra như bản trước, và DES-3 không đổi; hai lưu ý nhỏ không đổi phán: nên có một test giữ điều kiện mới (chưa tiêu chí REQ nào chiếu tới nó), và chi phí `merged.find` chạy trong mọi lần dựng ngữ cảnh của việc chưa merge mà kẹt cổng vì khác engine (nêu ở lượt trước) vẫn còn.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "code:src/aw/loop.py#L1016-L1026",
+        "code:src/aw/loop.py#L853-L865",
+        "code:src/aw/loop.py#L883-L883",
+        "code:src/aw/loop.py#L942-L953",
+        "code:src/aw/cli.py#L223-L232",
+        "code:src/aw/merged.py#L44-L72",
+        "code:src/aw/git.py#L289-L293",
+        "code:src/aw/review.py#L285-L285",
+        "code:src/aw/evidence.py#L69-L79",
+        "code:src/aw/enginepin.py#L25-L29"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Lời khai ở điểm xuất phát vẫn khai `Knowledge documents: none` nên không có tài liệu tri thức bền vững nào để đối chiếu, và bản sửa chỉ thêm một điều kiện so phiên bản thay đổi và một câu giới hạn ở DEC-1 nên thiết kế vẫn không đi ngược điều gì mã đã ghi: vẫn đọc lời khai ở điểm xuất phát với mọi phần đã duyệt (INV-014 theo docstring `declaration.py`), không lưu trạng thái mới, và mô tả lượt chạy trong cây base ở DES-3 khớp `_head_declaration` và `base_key`.",
+      "pointers": [
+        "doc:aw/repo.md#Knowledge documents",
+        "code:src/aw/declaration.py#L1-L11",
+        "code:src/aw/evidence.py#L82-L99",
+        "DES-3"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 3,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+  }
+}
