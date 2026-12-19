@@ -116,9 +116,9 @@
   },
   "failures": {
     "CAP-design-01": {
-      "count": 1,
+      "count": 2,
       "phase": "pre",
-      "seen": "sha256:e7e3a63ba99d5adf10190bfd6bf8ac8b459b4a4a7b3dd676d8ceb68ff04ee1ce",
+      "seen": "sha256:3aaf31c834e375888bd2d8657f9fcd569ade119bac0f4dfbafaeb9aeea53a341",
       "stage": "design"
     }
   },
