@@ -701,6 +701,19 @@
       "values": {
         "head.Release": "no: mã của việc đã phát hành v2.0.0.dev8 ở chuỗi 1; lượt này chỉ mang hồ sơ sau sync"
       }
+    },
+    {
+      "at": "2026-12-19T14:48:41.461663Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:e876c7952bbb200625e41653e23fc71e0b9e835e65534ee062a021078ee9cb1a",
+      "kind": "confirm",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:rollback"
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
