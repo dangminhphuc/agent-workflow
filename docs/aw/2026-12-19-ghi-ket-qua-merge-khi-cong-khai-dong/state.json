@@ -183,5 +183,15 @@
   "proposed_base": "13743824fa276fe05150eb48ff0ad3bdce84d334",
   "redo": [],
   "reopen": [],
-  "target": "v2"
+  "target": "v2",
+  "tasks": {},
+  "tasks_seen": {
+    "items": {
+      "TSK-1": "sha256:dd7ffcd839744eac77d78a1aca532ad83960d4c4801b7a3b61f9a9676c500aec",
+      "TSK-2": "sha256:c572877768dc1288b83084611bf10a9561a7e0e629fca276b91859f68cfbc07b",
+      "TSK-3": "sha256:f84e855a45a26a63c995c2e4bc5a883d934eac60efbb504855009436c29f4f3c",
+      "TSK-4": "sha256:54fc873b4bb43bf15eb3eca5fb0d3e314bbb927bd40a939359d249a2e85816c0"
+    },
+    "plan": "sha256:46771f7aebc23213517ce98b9662fbede64f2f467850ffc8a682d700d94f0937"
+  }
 }
