@@ -18,6 +18,8 @@
 | `tests/engine/test_checks_change.py` | modified | thêm test gợi ý khai theo file và ví dụ INV-006 (TSK-4) |
 | `tests/engine/test_review_fixes.py` | modified | stub `run_tests` nhận thêm tham số `decl` (TSK-4) |
 | `tests/engine/test_keep.py` | modified | thêm test thông báo kept rỗng (TSK-5) |
+| `tests/engine/test_checks_breakdown.py` | modified | thêm test INV-013 chỉ dẫn bảng rỗng (TSK-6) |
+| `tests/engine/test_loop_verify.py` | modified | thêm test gói nêu artifact hết hiệu lực (TSK-7) |
 
 ## Suppressions
 
@@ -50,3 +52,6 @@
 | REQ-4 | `test:tests/engine/test_checks_change.py::test_04_edited_file_message_suggests_declaring_by_file` |
 | REQ-5 | `test:tests/engine/test_checks_change.py::test_inv_006_message_shows_an_example_from_the_last_report` |
 | REQ-9 | `test:tests/engine/test_repro.py::test_repro_says_the_base_run_takes_long` |
+| REQ-6 | `test:tests/engine/test_keep.py::test_check_says_when_the_kept_list_is_empty` |
+| REQ-7 | `test:tests/engine/test_checks_breakdown.py::test_inv013_the_none_sentinel_is_said_as_an_empty_table` |
+| REQ-8 | `test:tests/engine/test_loop_verify.py::test_next_says_what_made_the_round_stale` |
