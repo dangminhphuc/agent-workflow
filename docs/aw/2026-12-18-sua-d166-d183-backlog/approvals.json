@@ -457,6 +457,19 @@
       "parts": null,
       "signature": null,
       "target": "delivery:rollback"
+    },
+    {
+      "at": "2026-12-19T10:21:38.906091Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678",
+      "kind": "reject",
+      "note": "sync keo v2: doi Base sang 5ff81eb theo CAP-plan-01, se luu lai va trinh duyet",
+      "parts": null,
+      "signature": null,
+      "target": "work-item"
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
