@@ -13,19 +13,12 @@
   },
   "failures": {},
   "files": {
+    "judgements/plan-1.json": "sha256:e217420855748ca31e94026223a7d90cfd24cff9b101c625e99657859106de4f",
     "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4",
     "work-item.md": "sha256:43799647a6f815646cadd815faa2e36354cd3dbc626bed519433db6e47bb84a4"
   },
   "format": 1,
   "ids": {},
-  "judge_sessions": {
-    "plan-stage": {
-      "package": "sha256:a7599907298f1cadf7b92738f8e88cf5b88d0f63f1954b77128d0aae1fab9cd9",
-      "versions": {
-        "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
-      }
-    }
-  },
   "pending": {
     "plan": {}
   },

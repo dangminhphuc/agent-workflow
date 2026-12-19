@@ -1,0 +1,43 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Nguồn 1 là tham chiếu tới tài liệu có định danh (`Kind: document`, `Ref: docs/decisions.md#D-186` ở `## Sources` của work-item), bản chữ là chép nguyên văn mục D-186 chứ không phải bản tóm tắt hay điều agent tự suy ra, và không có chỗ nào bị thay bằng dấu che.",
+      "pointers": [
+        "artifact:work-item",
+        "src:1.1",
+        "src:1.2",
+        "src:1.3",
+        "src:1.4",
+        "src:1.5",
+        "src:1.6"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Nguồn 1 (Replaces: none, nên là bản hiện hành) chép đủ 6 đoạn của mục D-186 tại điểm xuất phát — tiêu đề và 5 gạch đầu dòng, tới hết mục — trùng từng ký tự với `docs/decisions.md`, không thiếu, không thừa, không có dấu che.",
+      "pointers": [
+        "src:1.1",
+        "src:1.2",
+        "src:1.3",
+        "src:1.4",
+        "src:1.5",
+        "src:1.6",
+        "doc:docs/decisions.md#D-186 — Việc kế sau D-185: việc đã merge đi tới `done` dù cổng lời khai đóng; các việc đi kèm (2026-12-19)"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+  }
+}
