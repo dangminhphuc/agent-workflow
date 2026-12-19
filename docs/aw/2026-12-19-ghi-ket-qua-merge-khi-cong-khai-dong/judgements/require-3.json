@@ -1,0 +1,51 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "Mọi tiêu chí của REQ-1 đến REQ-6 đều nêu hành vi hay chuỗi cụ thể để bất kỳ ai cũng kết luận được đạt hay không; REQ-4 đã bỏ câu `đỏ khi revert sửa đổi` cho hai test giữ hành vi cũ (một test ghi rõ đạt cả ở điểm xuất phát, test kia nêu đúng điều kiện bỏ kiểm thì đỏ) nên không còn mâu thuẫn, và hai tiêu chí mới của REQ-2 (tới `step: done` sau khoảng theo dõi; chỉ thấy `release` và `signals`) khớp vòng chạy `operate` có sẵn ở điểm xuất phát.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "test:tests/engine/test_loop_operate.py::test_the_whole_run_to_the_end_of_the_window",
+        "test:tests/engine/test_declaration.py::test_other_engine_version_is_refused"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "`open-questions.md` vẫn chỉ có dòng tiêu đề (bản không đổi so với lượt chấm trước), không có câu hỏi mở hay giả định tạm nào, nên không có câu trả lời khác giả định để yêu cầu phải sửa theo; luật thỏa rỗng.",
+      "pointers": [
+        "artifact:open-questions",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "Lời khai repo ở điểm xuất phát vẫn ghi `Sensitive code` là `none` nên không có mã nhạy cảm nào đã khai để việc đụng; đề xuất `normal` kèm lý do nêu đúng điều đó.",
+      "pointers": [
+        "doc:aw/repo.md#Sensitive code",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 3,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+  }
+}
