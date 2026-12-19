@@ -326,6 +326,10 @@
       "last": null,
       "status": "done",
       "tries": 1
+    },
+    "TSK-5": {
+      "last": null,
+      "status": "open"
     }
   },
   "tasks_seen": {
