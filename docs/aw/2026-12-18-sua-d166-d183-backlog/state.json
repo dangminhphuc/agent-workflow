@@ -4,7 +4,7 @@
       "built_from": {
         "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
         "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
-        "task-plan": "sha256:57cd1651c7606e24755c1297e4326832c168453df8484f0617fc2a7582d328bd",
+        "task-plan": "sha256:be2201d2dd1858dcda2f7a6f871285d430b832cf7649cbc79719ee42e06e88cb",
         "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
       },
       "built_parts": {
@@ -48,6 +48,7 @@
           "TSK-5": "sha256:3bfebfd006f033364579806b458e5a01efc438f762e335317c1be557f951df0d",
           "TSK-6": "sha256:8a304aa2bb20c745dd310aef7e0a405ab97d94ceb0d5fa439a0e2aa51b3d18d7",
           "TSK-7": "sha256:d4576b658e0c2b3085858792816e8986e29b0d9a5c980ec56edbbb820ef6b22c",
+          "TSK-8": "sha256:3ee947328633fd093f119b24c649cc1265fb9a9c8fe4ebb40c53c47066b2a1ca",
           "head": "sha256:277147bfceabd313316725a3e1081a9e696a6528ab82fee990a6894f88b9f5e1"
         },
         "work-item": {
