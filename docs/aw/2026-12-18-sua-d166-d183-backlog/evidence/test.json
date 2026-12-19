@@ -5862,7 +5862,7 @@
   },
   "change": {
     "broken": false,
-    "change_version": "sha256:5458c62d6ab1315cc9dace153a538057be2b94b35e9959cfe13cfc1e18d90dc6",
+    "change_version": "sha256:71c63b12ef39c587a44e0bacee1570e4702758254dce28fd35abf3eb47c9b1c8",
     "commands": [
       {
         "argv": [
@@ -5874,10 +5874,10 @@
           "tests/engine/test_loop_deploy.py",
           "--junitxml=.aw/junit-1.xml"
         ],
-        "at": "2026-12-19T06:15:26Z",
+        "at": "2026-12-19T08:06:47Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 32 items\n\ntests/engine/test_loop_deploy.py ................................        [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-1.xml -\n======================== 32 passed in 376.83s (0:06:16) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 32 items\n\ntests/engine/test_loop_deploy.py ................................        [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-1.xml -\n======================== 32 passed in 439.81s (0:07:19) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_deploy::test_a_release_result_that_did_not_get_pushed_is_pushed_next_time": "passed",
@@ -5924,10 +5924,10 @@
           "tests/engine/test_loop_verify.py",
           "--junitxml=.aw/junit-2.xml"
         ],
-        "at": "2026-12-19T06:18:45Z",
+        "at": "2026-12-19T08:10:39Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 21 items\n\ntests/engine/test_loop_verify.py .....................                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-2.xml -\n======================== 21 passed in 186.73s (0:03:06) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 21 items\n\ntests/engine/test_loop_verify.py .....................                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-2.xml -\n======================== 21 passed in 217.14s (0:03:37) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_verify::test_bad_report_goes_back_to_reviewer": "passed",
@@ -5965,10 +5965,10 @@
           "tests/engine/test_exceptions.py",
           "--junitxml=.aw/junit-3.xml"
         ],
-        "at": "2026-12-19T06:21:42Z",
+        "at": "2026-12-19T08:14:07Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 37 items\n\ntests/engine/test_sync.py ..............                                 [ 37%]\ntests/engine/test_tasks.py ...............                               [ 78%]\ntests/engine/test_exceptions.py ........                                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-3.xml -\n======================== 37 passed in 167.58s (0:02:47) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 37 items\n\ntests/engine/test_sync.py ..............                                 [ 37%]\ntests/engine/test_tasks.py ...............                               [ 78%]\ntests/engine/test_exceptions.py ........                                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-3.xml -\n======================== 37 passed in 195.15s (0:03:15) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_exceptions::test_add_only_blocking_item": "passed",
@@ -6023,10 +6023,10 @@
           "tests/engine/test_repro.py",
           "--junitxml=.aw/junit-4.xml"
         ],
-        "at": "2026-12-19T06:25:03Z",
+        "at": "2026-12-19T08:18:04Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 54 items\n\ntests/engine/test_loop_implement.py .............                        [ 24%]\ntests/engine/test_target.py .........                                    [ 40%]\ntests/engine/test_loop_design.py ......................                  [ 81%]\ntests/engine/test_repro.py ..........                                    [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-4.xml -\n======================== 54 passed in 189.11s (0:03:09) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 55 items\n\ntests/engine/test_loop_implement.py .............                        [ 23%]\ntests/engine/test_target.py .........                                    [ 40%]\ntests/engine/test_loop_design.py ......................                  [ 80%]\ntests/engine/test_repro.py ...........                                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-4.xml -\n======================== 55 passed in 222.31s (0:03:42) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_design::test_a_high_decision_the_person_cannot_act_on_goes_back_to_the_agent[- Serves: REQ-1\\n- Chosen-- Serves: REQ-9\\n- Chosen]": "passed",
@@ -6065,6 +6065,7 @@
           "tests.engine.test_loop_implement::test_show_names_the_manual_record": "passed",
           "tests.engine.test_loop_implement::test_stuck_after_three_failed_proofs": "passed",
           "tests.engine.test_repro::test_approve_touched_one_mark_per_part": "passed",
+          "tests.engine.test_repro::test_base_run_ignores_an_unapproved_head_declaration": "passed",
           "tests.engine.test_repro::test_base_run_is_redone_when_the_head_declaration_changes": "passed",
           "tests.engine.test_repro::test_base_run_uses_the_head_declaration_commands": "passed",
           "tests.engine.test_repro::test_inv_008_needs_green_on_change": "passed",
@@ -6105,10 +6106,10 @@
           "--ignore=tests/engine/test_repro.py",
           "--junitxml=.aw/junit-5.xml"
         ],
-        "at": "2026-12-19T06:35:42Z",
+        "at": "2026-12-19T08:30:31Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "........                          [ 55%]\ntests/engine/test_loop_breakdown.py ..............                       [ 56%]\ntests/engine/test_loop_kept.py ......                                    [ 56%]\ntests/engine/test_loop_operate.py ...............                        [ 56%]\ntests/engine/test_machine_runs.py .................                      [ 57%]\ntests/engine/test_markdown.py .......                                    [ 57%]\ntests/engine/test_measure.py ................................            [ 58%]\ntests/engine/test_merged.py ..............                               [ 59%]\ntests/engine/test_minors.py ........                                     [ 59%]\ntests/engine/test_operate.py ........................                    [ 60%]\ntests/engine/test_operate_people.py ................                     [ 61%]\ntests/engine/test_packages.py ........                                   [ 61%]\ntests/engine/test_people.py .............                                [ 61%]\ntests/engine/test_pointers.py ..............                             [ 62%]\ntests/engine/test_prompts.py ........                                    [ 62%]\ntests/engine/test_pydeps.py .......                                      [ 62%]\ntests/engine/test_records.py ..........                                  [ 63%]\ntests/engine/test_redo.py .........                                      [ 63%]\ntests/engine/test_registry.py ........................                   [ 64%]\ntests/engine/test_release.py ..........................                  [ 65%]\ntests/engine/test_release_check.py ....                                  [ 65%]\ntests/engine/test_release_scripts.py ....................                [ 66%]\ntests/engine/test_reputation.py .................................        [ 67%]\ntests/engine/test_review.py ...............                              [ 68%]\ntests/engine/test_review_draft.py .                                      [ 68%]\ntests/engine/test_review_fixes.py ............                           [ 68%]\ntests/engine/test_reviewer.py .............                              [ 69%]\ntests/engine/test_runner.py .......................                      [ 69%]\ntests/engine/test_sarif.py .................                             [ 70%]\ntests/engine/test_scan.py ..............                                 [ 71%]\ntests/engine/test_scan_groups.py ..............                          [ 71%]\ntests/engine/test_secrets.py ........................................... [ 73%]\n........................................................................ [ 75%]\n........................................................................ [ 78%]\n........................................................................ [ 81%]\n........................................................................ [ 83%]\n........................................................................ [ 86%]\n......                                                                   [ 86%]\ntests/engine/test_signals.py ..................                          [ 87%]\ntests/engine/test_signals_tools.py ......................                [ 87%]\ntests/engine/test_store.py ............................................. [ 89%]\n...................................................................      [ 92%]\ntests/engine/test_streams.py ..................                          [ 92%]\ntests/engine/test_text.py ......                                         [ 92%]\ntests/engine/test_work.py .............................................. [ 94%]\n........................................................................ [ 97%]\n.................................................                        [ 99%]\ntests/engine/test_wrapper.py ...........................                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-5.xml -\n==== 2733 passed, 2 skipped, 12 deselected, 4 xfailed in 605.34s (0:10:05) =====\n",
+        "output": "........                          [ 55%]\ntests/engine/test_loop_breakdown.py ..............                       [ 56%]\ntests/engine/test_loop_kept.py ......                                    [ 56%]\ntests/engine/test_loop_operate.py ...............                        [ 56%]\ntests/engine/test_machine_runs.py .................                      [ 57%]\ntests/engine/test_markdown.py .......                                    [ 57%]\ntests/engine/test_measure.py ................................            [ 58%]\ntests/engine/test_merged.py ..............                               [ 59%]\ntests/engine/test_minors.py ........                                     [ 59%]\ntests/engine/test_operate.py ........................                    [ 60%]\ntests/engine/test_operate_people.py ................                     [ 61%]\ntests/engine/test_packages.py ........                                   [ 61%]\ntests/engine/test_people.py .............                                [ 61%]\ntests/engine/test_pointers.py ..............                             [ 62%]\ntests/engine/test_prompts.py ........                                    [ 62%]\ntests/engine/test_pydeps.py .......                                      [ 62%]\ntests/engine/test_records.py ..........                                  [ 63%]\ntests/engine/test_redo.py .........                                      [ 63%]\ntests/engine/test_registry.py ........................                   [ 64%]\ntests/engine/test_release.py ..........................                  [ 65%]\ntests/engine/test_release_check.py ....                                  [ 65%]\ntests/engine/test_release_scripts.py ....................                [ 66%]\ntests/engine/test_reputation.py .................................        [ 67%]\ntests/engine/test_review.py ...............                              [ 68%]\ntests/engine/test_review_draft.py .                                      [ 68%]\ntests/engine/test_review_fixes.py ............                           [ 68%]\ntests/engine/test_reviewer.py .............                              [ 69%]\ntests/engine/test_runner.py .......................                      [ 69%]\ntests/engine/test_sarif.py .................                             [ 70%]\ntests/engine/test_scan.py ..............                                 [ 71%]\ntests/engine/test_scan_groups.py ..............                          [ 71%]\ntests/engine/test_secrets.py ........................................... [ 73%]\n........................................................................ [ 75%]\n........................................................................ [ 78%]\n........................................................................ [ 81%]\n........................................................................ [ 83%]\n........................................................................ [ 86%]\n......                                                                   [ 86%]\ntests/engine/test_signals.py ..................                          [ 87%]\ntests/engine/test_signals_tools.py ......................                [ 87%]\ntests/engine/test_store.py ............................................. [ 89%]\n...................................................................      [ 92%]\ntests/engine/test_streams.py ..................                          [ 92%]\ntests/engine/test_text.py ......                                         [ 92%]\ntests/engine/test_work.py .............................................. [ 94%]\n........................................................................ [ 97%]\n.................................................                        [ 99%]\ntests/engine/test_wrapper.py ...........................                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-5.xml -\n==== 2733 passed, 2 skipped, 12 deselected, 4 xfailed in 705.13s (0:11:45) =====\n",
         "problem": null,
         "tests": {
           "tests.compiler.test_checks_flow::test_added_consumed_input_required_yes": "passed",
@@ -8853,7 +8854,7 @@
         }
       }
     ],
-    "commit": "a5c905f4995d46b7b1b2759c2dbfeaf55412bce0",
+    "commit": "d7806ca90fbb51083a3fc812e602e81337738815",
     "problem": null,
     "tests": {
       "tests.compiler.test_checks_flow::test_added_consumed_input_required_yes": "passed",
@@ -10771,6 +10772,7 @@
       "tests.engine.test_release_scripts::test_without_a_release_the_workflow_decides[timed_out-failed]": "passed",
       "tests.engine.test_release_scripts::test_wrong_arguments": "passed",
       "tests.engine.test_repro::test_approve_touched_one_mark_per_part": "passed",
+      "tests.engine.test_repro::test_base_run_ignores_an_unapproved_head_declaration": "passed",
       "tests.engine.test_repro::test_base_run_is_redone_when_the_head_declaration_changes": "passed",
       "tests.engine.test_repro::test_base_run_uses_the_head_declaration_commands": "passed",
       "tests.engine.test_repro::test_inv_008_needs_green_on_change": "passed",
