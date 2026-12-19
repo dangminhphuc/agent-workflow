@@ -1964,3 +1964,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   4. Phiên rà 3 không giữ lời chấp nhận của lượt rà 2 (CAP-verify-19): hai dòng khác biệt — chuỗi phiên bản in bởi `aw --version` và dòng ghim engine — là điều quan sát được từ ngoài; máy bỏ dòng giữ, phán `fail` đó phải được chấm lại thành `pass` trên báo cáo không còn dòng giữ (một lượt chấm thêm), rồi người vẫn `aw accept` như thường. Hợp chữ rule. Câu hỏi mở: bump phiên bản do phát hành có nên tính là "đổi hành vi của thay đổi"?
 - Đề xuất (chưa quyết, chờ người chọn thứ tự): (a) ghi kết quả merge ngay khi máy thấy merge, không để cổng của stage trước che `deploy`; (b) `aw sync` của một việc mà đích đã chứa thay đổi của nó thì nói rõ "mã đã ở đích, lượt này chỉ còn hồ sơ" và gợi ý `Release: no`; (c) làm rõ CAP-verify-19 cho bump phiên bản; (d) cảnh báo "khai phần mã rộng" không sinh ra khi diff của việc rỗng.
 - Thay thế: không.
+
+### D-186 — Việc kế sau D-185: việc đã merge đi tới `done` dù cổng lời khai đóng; các việc đi kèm (2026-12-19)
+
+- Người chọn: agent tự đi danh mục dưới đây tới khi xong; người chỉ gõ ở các cổng "(chỉ người)" của engine (nguồn, duyệt, chấp nhận, đặt trường, xác nhận, merge).
+- Gói **một việc engine** (job type `feature`): khi thay đổi của việc — lượt rà đã duyệt — đã nằm trên nhánh đích, `deploy` ghi được kết quả merge và `operate` chạy được dù cổng lời khai đóng vì đích vừa bump phiên bản engine (D-185 phát hiện 1, 3, đề xuất (a)). Mục tiêu: việc `Release: yes` đi tới `done` sau khi phát hành, không bị kéo về `plan`, không cần `aw sync`. Đi kèm trong cùng việc, vì nhỏ: FIND-14 (spec `SP4b2` §5.4, một dòng) và câu docstring cũ của `tools/signals/prometheus.py`.
+- Không làm trong việc này: đề xuất (b)–(d) của D-185 (để backlog; (b) hết cần nếu (a) đạt), luật `release_status.py`, quy trình phát hành tay, luật duyệt lời khai.
+- Sau việc engine, thứ tự: tài liệu `docs/guide/` "sau khi merge" (SP9; gồm D-172 #6–7, D-163 #4); rồi adapter cho Claude Code khai lệnh `Judge`/`Review` (SP5) — mỗi cái một spec/plan riêng như thường.
+- Thay thế: không.
