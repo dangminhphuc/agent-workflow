@@ -682,11 +682,13 @@ def _unseen(text: str) -> List[Problem]:
     return problems
 
 
-def parse_declaration(text: str) -> Tuple[Optional[Declaration], List[Problem]]:
+def parse_declaration(text: str, check_engine: bool = True) -> Tuple[Optional[Declaration], List[Problem]]:
     """The declaration in `text`, or None and every problem of it.
 
     A text holding a secret gets only that said, so that no message quotes it. Raises Refused for an
-    engine version other than this one and for a required signature.
+    engine version other than this one and for a required signature. With `check_engine` False the engine
+    is not compared at all (D-185: the declaration of the starting commit, read for a work whose change is
+    already on the target); every other check stands.
     """
     text = normalise_str(text)
     secrets = [Problem(PATH, h.line, "có secret (%s); bỏ nó ra" % h.kind) for h in scan_secrets(text)]
@@ -709,12 +711,12 @@ def parse_declaration(text: str) -> Tuple[Optional[Declaration], List[Problem]]:
         m = _ENGINE.fullmatch(engine)
         if m is None:
             checker.problem(doc.head_lines["Engine"], "`Engine` phải là `<phiên bản> sha256:<64 chữ số hex>`")
-        elif m.group(1) != __version__:
+        elif check_engine and m.group(1) != __version__:
             raise Refused(
                 "%s khai engine phiên bản khác phiên bản đang chạy (%s); chạy đúng bản đã khai hoặc sửa mục `Engine`"
                 % (PATH, __version__)
             )
-        else:
+        elif check_engine:
             enginepin.check_pin(m.group(2))
     if checker.signature_required:
         raise Refused(SIGNATURE_REFUSAL)
@@ -966,8 +968,8 @@ def _decoded(raw: bytes, commit: str) -> str:
         raise Refused("%s ở %s không phải UTF-8" % (PATH, commit[:12])) from None
 
 
-def _checked(text: str, commit: str) -> Declaration:
-    declaration, problems = parse_declaration(text)
+def _checked(text: str, commit: str, check_engine: bool = True) -> Declaration:
+    declaration, problems = parse_declaration(text, check_engine)
     if declaration is None:
         raise Refused(
             "%s ở %s không dùng được:\n%s" % (PATH, commit[:12], "\n".join(str(p) for p in problems))
@@ -975,13 +977,14 @@ def _checked(text: str, commit: str) -> Declaration:
     return declaration
 
 
-def load_at(git: Git, base: Optional[str], refs: Sequence[str]) -> Loaded:
+def load_at(git: Git, base: Optional[str], refs: Sequence[str], check_engine: bool = True) -> Loaded:
     """The declaration the rules read (spec SP3c §5.5).
 
     The one at `base`, with the parts not approved. If `base` has none (or there is no base), the
     newest fully approved one in the history of `refs`. Records are those committed in the tree of the
     commit judged; for a part it has none for, those committed at `base` or `refs`. Nothing of the
-    worktree or the index counts. Raises Refused when there is no usable declaration.
+    worktree or the index counts. Raises Refused when there is no usable declaration. With `check_engine`
+    False the engine is not compared (D-185); the parts not approved are still listed.
     """
     commit: Optional[str] = None
     if base is not None:
@@ -996,7 +999,7 @@ def load_at(git: Git, base: Optional[str], refs: Sequence[str]) -> Loaded:
     if commit is not None:
         raw = git.show(commit, PATH)
         if raw is not None:
-            declaration = _checked(_decoded(raw, commit), commit)
+            declaration = _checked(_decoded(raw, commit), commit, check_engine)
             current = current_records(_records_at(git, commit), elsewhere)
             return Loaded(declaration, unapproved(declaration.job, current), True, commit)
     if tips:
@@ -1015,7 +1018,7 @@ def load_at(git: Git, base: Optional[str], refs: Sequence[str]) -> Loaded:
             if unapproved(parse(fmt.DECLARATION, text, PATH)[0], current):
                 continue
             # the newest approved one is the one: if it cannot be used, no older one takes its place
-            return Loaded(_checked(text, older), [], False, older)
+            return Loaded(_checked(text, older, check_engine), [], False, older)
     raise Refused(
         "không có lời khai ở điểm xuất phát và không có bản nào đã duyệt trong lịch sử; "
         "cài bằng `aw init`, rồi người chạy `aw approve declaration` và merge"

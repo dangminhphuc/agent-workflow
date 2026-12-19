@@ -206,6 +206,29 @@ def test_other_engine_version_is_refused() -> None:
         parse_declaration(declaration_text().replace("Engine: ", "Engine: 9."))
 
 
+def test_other_engine_version_is_read_when_the_engine_is_not_checked() -> None:
+    """D-185: the one way that reads the declaration of a work whose change is already on the target."""
+    other = declaration_text().replace("Engine: ", "Engine: 9.")
+    found, problems = parse_declaration(other, check_engine=False)
+    assert found is not None and problems == []
+    assert found.doc.head["Engine"].startswith("9.")  # read as written: only the engine is not compared
+
+
+def test_engine_not_checked_leaves_the_pin_alone_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("aw.enginepin.running_sha256", lambda archive=None: "1" * 64)
+    found, problems = parse_declaration(declaration_text(), check_engine=False)
+    assert found is not None and problems == []
+
+
+def test_engine_not_checked_keeps_every_other_check_on() -> None:
+    other = declaration_text().replace("Engine: ", "Engine: 9.")
+    found, problems = parse_declaration(declaration_text(Production_code="TODO").replace("Engine: ", "Engine: 9."), check_engine=False)
+    assert found is None and problems, problems
+    found, problems = parse_declaration(declaration_text(Conventions=fake_secret()).replace("Engine: ", "Engine: 9."), check_engine=False)
+    assert found is None and problems
+    assert all(fake_secret() not in str(p) for p in problems) and "secret" in str(problems[0])
+
+
 def test_parse_refuses_a_pin_with_other_sha_when_run_from_archive(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("aw.enginepin.running_sha256", lambda archive=None: "1" * 64)
     with pytest.raises(Refused, match="chạy đúng bản đã khai"):
@@ -726,6 +749,17 @@ def test_newest_approved_version_unusable_is_not_replaced_by_an_older_one(repo: 
     repo.commit([plant(repo, "head", digest_of(other, "head"))], "dấu")
     with pytest.raises(Refused, match="phiên bản"):
         load_at(repo, base, ["main"])
+
+
+def test_engine_not_checked_still_lists_the_parts_not_approved(repo: Git) -> None:
+    write_declaration(repo, limits("5"))
+    approve(FakeConsole(["yes"]), repo)
+    commit_declaration(repo, limits("7").replace("Engine: ", "Engine: 9."))  # the head and `Limits` moved on
+    with pytest.raises(Refused, match="phiên bản"):
+        load_at(repo, "HEAD", ["main"])
+    loaded = load_at(repo, "HEAD", ["main"], check_engine=False)
+    assert loaded.declaration.limit("Max files per task") == "7"
+    assert set(loaded.unapproved_parts) == {"head", "Limits"}
 
 
 def test_no_approved_declaration_anywhere_is_refused(repo: Git) -> None:
