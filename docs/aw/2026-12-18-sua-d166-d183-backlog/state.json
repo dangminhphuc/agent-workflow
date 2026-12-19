@@ -114,7 +114,14 @@
       "version": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
     }
   },
-  "failures": {},
+  "failures": {
+    "CAP-design-01": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:e7e3a63ba99d5adf10190bfd6bf8ac8b459b4a4a7b3dd676d8ceb68ff04ee1ce",
+      "stage": "design"
+    }
+  },
   "files": {
     "design.md": "sha256:98b08457bc30d9344dd6da3e263e32577d991d4a8c0c72c69a320fc550a88097",
     "judgements/plan-1.json": "sha256:f025919af61dd07accd6bf5d9f6f3979adec5f232ccd2034e9408664461cce60",
