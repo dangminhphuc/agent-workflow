@@ -50,3 +50,10 @@ Viết test trước (đỏ) trong `tests/engine/test_checks_breakdown.py`: `## 
 - Proof: `python3 -m pytest -o pythonpath=src tests/engine/test_loop_verify.py --junitxml=.aw/junit-2.xml`
 
 Viết test trước (đỏ) trong `tests/engine/test_loop_verify.py`: đổi `change.md` sau khi có lượt rà → gói bước kế nêu tên artifact vừa đổi và lượt rà/stage vừa hết hiệu lực (dữ liệu đã có trong `state.reopen`/`pending`, chỉ cách đọc ra in); rồi sửa `src/aw/loop.py`/`src/aw/packages.py` tới xanh. Không đổi cách lưu trạng thái.
+
+## TSK-8 — Lệnh test của lời khai HEAD chỉ chạy khi bản đó đã có dấu duyệt (FIND-13)
+- Fixes: FIND-13
+- Code: `src/aw/evidence.py`, `tests/engine/test_repro.py`
+- Proof: `python3 -m pytest -o pythonpath=src tests/engine/test_loop_implement.py tests/engine/test_target.py tests/engine/test_loop_design.py tests/engine/test_repro.py --junitxml=.aw/junit-4.xml`
+
+Viết test trước (đỏ) trong `tests/engine/test_repro.py`: sửa `aw/repo.md` ở HEAD **chưa có dấu duyệt** (không commit bản duyệt) → `_head_declaration` trả None, lượt chạy trong cây base quay về dùng lệnh của lời khai base (không thực thi lệnh của bản chưa duyệt); khi bản ở HEAD đã được duyệt (dấu duyệt commit trên nhánh việc) thì lệnh mới chạy. Rồi sửa `_head_declaration` trong `src/aw/evidence.py`: đọc bằng `declaration.load_at` với ref nhánh việc, chỉ dùng khi `unapproved_parts` rỗng; không thì None. Test hiện có của REQ-1 phải vẫn xanh (bản HEAD trong test đó có dấu qua `approve` của fixture).
