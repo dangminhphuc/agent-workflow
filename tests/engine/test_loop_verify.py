@@ -10,6 +10,7 @@ import pytest
 
 from aw import commands, evidence, loop, review
 
+from .checks_data import CHANGE_ROWS
 from .verify_flow import BLOCK, IMPACT, MET, SHOULD, STRIP, VerifyFlow, adopt_verify
 
 
@@ -260,3 +261,25 @@ def test_e2e_with_no_result_waits_on_person_then_runs_again(at_verify: VerifyFlo
     found = at_verify.next()
     assert (found["stage"], found["step"]) == ("verify", "human") and "aw accept" in found["items"], found
     assert machine(at_verify)["blocking"] == {}
+
+
+def test_next_says_what_made_the_round_stale(at_verify: VerifyFlow) -> None:
+    """TSK-7 (D-151 phát hiện 8): đổi `change.md` sau lượt rà → gói nêu artifact và lượt rà hết hiệu lực."""
+    flow = at_verify
+    found = flow.next()
+    assert (found["stage"], found["step"]) == ("verify", "human"), found
+    flow.flow.draft(
+        "change.md",
+        CHANGE_ROWS(Tests=[["REQ-1", "test:status.txt::a"]], Library_versions=[["pytest", "8.0", "8.1"]]),
+    )
+    flow.flow.ok("save", "change.md")
+    seen: list[str] = []
+    said = ""
+    for _ in range(12):
+        code, said = flow.flow.run("next")
+        seen.append(said)
+        assert code == 0, said
+        if "hết hiệu lực" in said:
+            break
+    assert "change.md" in said and "hết hiệu lực" in said, "\n=====\n".join(seen)
+    assert "change.md" in said and "hết hiệu lực" in said, said

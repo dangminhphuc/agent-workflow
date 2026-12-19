@@ -706,9 +706,11 @@ def _verify_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     if unfixed:
         found = [Finding("verify:unfixed", "phát hiện chưa được sửa: `%s` đã có task mà mã không đổi" % f) for f in unfixed]
         return _fix(run, ctx, stage, PRE, found, [], how="sửa mã qua một task (`aw reopen breakdown`), rồi gọi `aw next`"), ctx
+    stale_said = ""
     if review.needed(ctx):
+        stale_said = _review_stale_said(ctx)
         if not run.act:
-            return Step(stage, "work", [], "chờ mở lượt rà: agent gọi `aw next`"), ctx
+            return Step(stage, "work", [], "chờ mở lượt rà: agent gọi `aw next`", [stale_said]), ctx
         fetched = target.refresh(ctx)  # D-080: rà xong rồi mới phải kéo nhánh đích về là rà hai lần
         if target.behind(ctx, fetched):
             text = "nhánh đích `%s` đã đi tiếp: chạy `aw sync` rồi `aw next`, chưa mở lượt rà" % target.name(ctx)
@@ -728,9 +730,16 @@ def _verify_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     assert number is not None
 
     held, ctx = _review(run, ctx, number)
-    if held is not None:
-        return held, ctx
+    if held is None:
+        held, ctx = _verify_tail(run, ctx, number)
+    if held is not None and stale_said:
+        held.warnings.append(stale_said)
+    return held, ctx
 
+
+def _verify_tail(run: "_Run", ctx: Context, number: int) -> Tuple[Optional[Step], Context]:
+    """The steps of the gate after the reviewer: the machine's runs, the questions, the person's marks."""
+    stage = STAGE_VERIFY
     if _says_merge(ctx, number) and not machine_runs.ready(ctx, number):
         if not run.act:
             return Step(stage, "work", [], "chờ máy chạy e2e, đo và quét động: agent gọi `aw next`"), ctx
@@ -769,6 +778,28 @@ def _verify_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     if left:  # `breakdown` comes first and asks for a task for each; only a job that skips it gets here
         return Step(stage, "human", left, "còn phát hiện cần sửa mà việc này không chạy `breakdown`; người quyết định"), ctx
     return None, ctx
+
+
+def _review_stale_said(ctx: Context) -> str:
+    """Why the current round no longer matches (D-151 phát hiện 8): name the artifacts that changed, so the
+    cascade cost — a re-run of the review — is said, not discovered."""
+    number = review.current(ctx)
+    if number is None:
+        return "chưa có lượt rà nào: mở lượt rà đầu tiên"
+    entry = review.rounds(ctx).get(str(number))
+    changed: List[str] = []
+    files = {spec.kind: name for name, spec in ARTIFACT_FILES.items()}
+    if isinstance(entry, dict):
+        old = entry.get("inputs")
+        old = old if isinstance(old, dict) else {}
+        for artifact, version in review.inputs(ctx).items():
+            if old.get(artifact) != version:
+                changed.append(files.get(artifact, artifact))
+        if entry.get("change_version") != evidence.current_version(ctx) and "change.md" not in changed:
+            changed.append("một commit mới của thay đổi")
+    if not changed:
+        changed = ["thay đổi chưa rõ"]
+    return "%s đã đổi sau lượt rà %d: lượt rà đó hết hiệu lực, cần mở lượt rà mới" % (", ".join(changed), number)
 
 
 def _result_text(found: merged.Merge, by: str) -> str:
