@@ -1985,3 +1985,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   - (ii) Có test tự động đọc và chạy các lệnh trong guide không? Đề xuất: chưa, kiểm tay ở đợt đầu.
 - Chưa kiểm trong lần quyết này: thẻ Release có đính `aw.pyz.sha256` thật (workflow `release.yml` có bước tạo và đăng); wrapper chạy từ đầu đến cuối trên repo thử. Trang cài đặt phải được kiểm các điểm này trước khi merge.
 - Thay thế: không.
+
+### D-188 — SP9: hai câu hỏi mở của D-187 (2026-12-19)
+
+- Người chọn:
+  1. **Trang xử lý lỗi riêng:** `docs/guide/cai-dat-va-loi.md`, tách khỏi `claude-code.md` (lỗi cài đặt không gắn với Claude Code).
+  2. **Test tự động:** có test đọc các lệnh trong trang `docs/guide/` và chạy chúng trên `.pyz` đã build, thay vì kiểm tay. Chi tiết (lệnh nào được chạy, cách lấy `.pyz`, cách đặt `AW_RELEASE_BASE` tới `file://` trong test như SP4d4 §7) để plan SP9 quyết.
+- Hệ quả: spec `docs/specs/SP9-tai-lieu.md` mục 6 được coi là đã quyết; bước kế tiếp là plan SP9 (writing-plans) trước khi viết trang và test.
+- Vẫn mở từ D-187: thẻ Release có `aw.pyz.sha256` thật; wrapper chạy từ đầu đến cuối trên repo thử. Test tự động ở đây sẽ kiểm hai điểm này, và kết quả phải được ghi lại trước khi merge trang.
+- Thay thế: không.

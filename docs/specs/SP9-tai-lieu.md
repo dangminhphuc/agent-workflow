@@ -1,6 +1,6 @@
 # SP9 — Tài liệu người dùng
 
-Trạng thái: **đã duyệt** (D-187). Mục 1, 2, 3, 4 đã duyệt; mục 6 (hai câu hỏi mở) còn chờ người chọn. Nền: D-186 (tài liệu `docs/guide/` xếp sau việc engine), `docs/guide/claude-code.md`, SP6a–SP6b, D-141 (wrapper, SP4d4).
+Trạng thái: **đã duyệt** (D-187, D-188). Mục 1–4 duyệt ở D-187; mục 6 quyết ở D-188. Nền: D-186 (tài liệu `docs/guide/` xếp sau việc engine), `docs/guide/claude-code.md`, SP6a–SP6b, D-141 (wrapper, SP4d4).
 
 ## 1. Mục tiêu và vì sao
 
@@ -31,7 +31,7 @@ Dev dùng `aw` trong repo của họ, đọc trực tiếp các lệnh CLI. Tran
 - Trang viết bằng tiếng Việt, đặt trong `docs/guide/`.
 - Phiên bản đang ghi trong trang: `v2.0.0.dev8`. Khi phát hành bản mới, rà lại các lệnh và thông báo lỗi.
 
-## 6. Chưa quyết
+## 6. Đã quyết (D-188)
 
-- Có cần thêm trang "Xử lý lỗi" riêng, hay gộp vào `claude-code.md`? Đề xuất: trang riêng `docs/guide/cai-dat-va-loi.md`, vì lỗi cài đặt không gắn với Claude Code.
-- Kiểm chứng tự động (một test đọc các lệnh trong guide và chạy chúng) có làm trong SP9 không, hay chỉ kiểm bằng tay? Đề xuất: kiểm bằng tay ở đợt đầu.
+- Trang xử lý lỗi riêng: `docs/guide/cai-dat-va-loi.md`.
+- Test tự động đọc và chạy các lệnh trong `docs/guide/` trên `.pyz` đã build. Chi tiết để plan quyết.
