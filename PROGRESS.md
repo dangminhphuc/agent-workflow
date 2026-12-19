@@ -8,9 +8,11 @@
 
 **SP6a xong (2026-12-17, D-181)** — task 8 bước 4 ghi xong: việc `2026-12-17-goi-implement-task-tu` đi trọn 8 stage với `Release: yes`, máy lấy kết quả phát hành `success` (thẻ `v2.0.0.dev7`), sự cố thật `release.yml` failure thành OPS-1 và người quyết `new-work`. Chi tiết: mục "Kết quả thử repo thật" của `docs/plans/SP6a-release.md`.
 
-**Việc kế:** (1) **xong** — pin `Engine: 2.0.0.dev7` đã ghim (`0f7efc4`) và người đã `aw approve declaration` ở đích (dấu `686dcf5`), có trên `origin/v2`; (2) **xong phần mã** — `release.yml` gắn asset vào Release đã có (D-182, `e9fb3d7`): OPS-1 `sig:2.run-50126556734` đóng khi thẻ thử kế tiếp chạy xanh; (3) **đã quyết (D-183)** — việc cũ `2026-12-17-goi-implement-task-tu` lưu trữ: giữ nhánh hồ sơ, đã gỡ worktree; `aw status` còn một dòng gạch ngang là bình thường.
+**Bốn mục "việc kế" đã xong (2026-12-19, D-185):** (1) pin `Engine: 2.0.0.dev8` đã ghim (`febbb90`) và người đã `aw approve declaration` ở đích (`5ff81eb`), có trên `origin/v2`; (2) **OPS-1 đóng** — thẻ `v2.0.0.dev8`, run `50473270648` success với GitHub Release tạo tay trước bước publish (D-182 kiểm chứng trên thẻ thật); (3) **D-183 đã làm** — rule `CAP-plan-09` chỉ chấm bản chép hiện hành, lời nhắc `aw sync` nói đủ trình tự; việc cũ `2026-12-17-goi-implement-task-tu` lưu trữ (giữ nhánh, đã gỡ worktree); (4) **D-166 đã làm theo phương án A** (D-184) cùng D-151 #2, #3, #5, #7–9 — tất cả trong `v2.0.0.dev8`; `tools/signals/prometheus.py` đã chạy trên Prometheus thật (D-185).
 
-**SP6b xong (D-180):** chữ mới của `CAP-operate-01` (commit `feab17d`) đã ở `origin/v2`. Còn mở chờ người quyết: đổi semantic đọc lời khai cho lượt tái hiện (D-166). (Template riêng cho `Operate` đã làm: fixture test, D-180.)
+**Việc `2026-12-18-sua-d166-d183-backlog`: xong (`done`).** Mã đã merge và phát hành `dev8` (chuỗi 1); chuỗi 2 sau `aw sync` chỉ còn hồ sơ, đóng bằng `Release: no`, merge ff `5ff81eb..c0ab4f6`, kết quả merge ở `aw-records` (`e0faf58`). Hiện không có việc engine nào đang mở. Nhánh `aw/2026-12-18-sua-d166-d183-backlog` và worktree `/home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog` còn giữ; gỡ worktree khi muốn (giữ nhánh như D-183). `aw status` hiện một dòng gạch ngang (`step: -`) cho việc đã lưu trữ — bình thường.
+
+**SP6b xong (D-180):** chữ mới của `CAP-operate-01` (commit `feab17d`) đã ở `origin/v2`. Mục "còn mở" của D-166 (semantic đọc lời khai cho lượt tái hiện) đã đóng theo phương án A (D-184, phát hành `v2.0.0.dev8`; D-185). (Template riêng cho `Operate` đã làm: fixture test, D-180.)
 
 Chi tiết các lần thử repo thật: `aw-trail2-logs/` (notes lần thử 3, 4 + hướng dẫn copy-paste cho người).
 
@@ -20,7 +22,7 @@ Test e2e `test_e2e_verify_5_scan_that_does_not_run` đã sửa theo đúng nghĩ
 
 Đã rà bằng reviewer mới (D-158): sửa C1, C2, I1, I3. Người đã quyết I2 và I4, sửa xong (D-159). Ba việc CI đã xử lý ngày 2026-12-14 (D-160, D-162); còn lại nếu người muốn: `Operate` chưa có template riêng.
 
-Backlog nhỏ: phát hiện 2–9 của D-151 (làm rải theo SP5/SP6 hay thành việc riêng khi người muốn). Phát hiện 4 của D-163 (hai phiên agent cùng ghi một repo) nhớ thêm vào tài liệu dùng với Claude Code khi viết SP9.
+Backlog nhỏ (thành việc riêng khi người muốn): FIND-14 — spec `SP4b2` §5.4 không còn đúng mã (người chọn `skip`, D-185); câu docstring đã cũ của `tools/signals/prometheus.py`; bốn phát hiện "chuỗi sync sau bump" với đề xuất (a)–(d) của D-185; D-172 #6–7 (khuôn dễ dính lần đầu, trình tự implement nên in trong gói). Phát hiện 4 của D-163 (hai phiên agent cùng ghi một repo) nhớ thêm vào tài liệu dùng với Claude Code khi viết SP9.
 
 Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm ở `docs/decisions.md` (D-086…D-152) và mục “Kết quả thử repo thật” của từng plan SP4; chi tiết SP5 đến nay ở D-153…D-156 và `docs/specs/SP5a-poc.md`.
 
@@ -43,7 +45,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | xong (D-151; bài tập `sync`/`comment`/`import` trên repo thật để lần sau, D-148) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | xong (D-151; 4d1–4d4, thẻ `v2.0.0.dev0`) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
 | SP5 | Adapter                          | xong (2026-12-16, D-175: người đóng theo tiêu chí mới; 4 lần thử repo thật tới done; releases `dev1`…`dev5`) | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
-| SP6 | Điểm nối deploy/operate          | xong (2026-12-17, D-181: 6a thử thật `Release: yes` trọn vòng — thẻ `v2.0.0.dev7`; 6b mẫu lệnh `signals` + dọn `operate` xong, D-180; để sau: `prometheus.py` trên dịch vụ thật, việc mới cho OPS-1) | `docs/specs/SP6a-release.md` | `docs/plans/SP6a-release.md` |
+| SP6 | Điểm nối deploy/operate          | xong (2026-12-17, D-181: 6a thử thật `Release: yes` trọn vòng — thẻ `v2.0.0.dev7`; 6b mẫu lệnh `signals` + dọn `operate` xong, D-180; 2026-12-19, D-185: `prometheus.py` trên Prometheus thật, OPS-1 đóng ở thẻ `v2.0.0.dev8`) | `docs/specs/SP6a-release.md` | `docs/plans/SP6a-release.md` |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
 
