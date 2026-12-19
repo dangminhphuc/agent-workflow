@@ -322,6 +322,23 @@
       "values": {
         "FIND-12.Choice": "skip"
       }
+    },
+    {
+      "artifact": "review-report",
+      "at": "2026-12-19T07:45:55.097000Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:34a367bd8f59d1558114f2ca6a0fc576707a6bd0faa0e2a006bf4d823cf9e48d",
+      "kind": "set",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "review-report:FIND-14",
+      "values": {
+        "FIND-14.Choice": "skip"
+      }
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
