@@ -1,0 +1,65 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "Mọi lựa chọn đáng kể đã nằm trong DEC-1 (thêm một đường đọc lời khai không kiểm engine, dùng ở đúng một chỗ, vòng chạy chỉ còn `deploy` và `operate`); các chi tiết còn lại của DES-1 và DES-2 (tham số `check_engine` mặc định `True`, móc ở `_stepped`, tách hàm dựng `refs` của `build`) là cơ chế bên trong, đảo ngược được bằng một lần sửa nhỏ, không đụng dữ liệu đã lưu hay giao diện ngoài, không thêm phụ thuộc nào; DES-1 và DES-2 không nới gì ngoài DEC-1 vì mọi kiểm khác của `parse_declaration` và điều kiện `unapproved_parts` rỗng được giữ đúng như REQ-4 đòi, và không có quyết định nào khác để lệch.",
+      "pointers": [
+        "DEC-1",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "REQ-4",
+        "code:src/aw/declaration.py#L708-L718",
+        "code:src/aw/checks/__init__.py#L201-L207",
+        "code:src/aw/loop.py#L1155-L1188"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "DES-1 nói cách `deploy` qua được cổng đang chặn ở `_stage` (đọc lại bản lời khai ở điểm xuất phát, bỏ đúng hai kiểm engine), DES-2 nói cách nhận merge bằng `merged.find` với cùng tham số như `_deploy_gate` rồi gắn cảnh báo theo REQ-3 cho mọi bước kể cả `done`, DES-3 nói đúng hai mục spec, dòng khóa và câu docstring theo REQ-5 và REQ-6 (khớp `base_key` và `check_pin` ở điểm xuất phát), không phần nào thêm hành vi quan sát được ngoài yêu cầu; lưu ý khi triển khai DES-2: các ngữ cảnh dựng lại bằng `run.factory()` trong `_deploy_gate` và `_operate_before` sẽ mất `ctx.declaration` nếu đường đọc lại không phủ cả factory.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "code:src/aw/loop.py#L1016-L1026",
+        "code:src/aw/loop.py#L853-L861",
+        "code:src/aw/evidence.py#L69-L79",
+        "code:src/aw/enginepin.py#L25-L29"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Lời khai ở điểm xuất phát khai `Knowledge documents: none` nên không có tài liệu tri thức bền vững nào để đối chiếu, và thiết kế không đi ngược điều gì mã đã ghi: vẫn đọc lời khai ở điểm xuất phát với mọi phần đã duyệt (INV-014 theo docstring của `declaration.py`), không lưu trạng thái mới, và mô tả lượt chạy trong cây base ở DES-3 khớp `_head_declaration` và `base_key`.",
+      "pointers": [
+        "doc:aw/repo.md#Knowledge documents",
+        "code:src/aw/declaration.py#L1-L11",
+        "code:src/aw/evidence.py#L82-L99",
+        "DES-3"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:aa6340f95c17abb40500f83860e132b621884139ac086a15517efc853a525822",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+  }
+}
