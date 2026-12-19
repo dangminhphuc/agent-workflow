@@ -489,12 +489,12 @@
         "suppressed_by": null
       }
     ],
-    "key": "sha256:842ada6a97a654c3c1d11b57dbbd90591db52b4d4d7cfc9a07da70a1b83a0351",
+    "key": "sha256:eb714b9e5f30627dcb7670d0de734aaa081820a2fa1cec4494cd10ba11175b11",
     "ran": [],
     "signature": {},
     "tools": {}
   },
-  "change_version": "sha256:71c63b12ef39c587a44e0bacee1570e4702758254dce28fd35abf3eb47c9b1c8",
+  "change_version": "sha256:6ec1608ad71c1697fe6fd4156828072e0fdbd2442ac5ebbe4c05c81e0a78db81",
   "dependencies": {},
   "disabled": {
     "sast": "engine chưa chạy nhóm này tới lát SP4d (D-097)",
@@ -758,7 +758,7 @@
     "ran": []
   },
   "scan_format": 2,
-  "scanner": "2.0.0.dev7",
+  "scanner": "2.0.0.dev8",
   "tools": {},
   "work": "2026-12-18-sua-d166-d183-backlog"
 }
