@@ -231,3 +231,27 @@ def test_sensitive_reader_dropped_when_file_changes(repo: Git) -> None:
     approved_round(ctx)
     write(repo, "src/auth/s.py", CODE + "z = 3\n")
     assert "Sensitive code readers" not in kept(ctx)
+
+
+def test_check_says_when_the_kept_list_is_empty(repo: Git) -> None:
+    """TSK-5 (D-151 phát hiện 5): báo cáo bị từ chối → danh sách được giữ rỗng, thông báo nói rõ lý do."""
+    from aw.text import digest
+
+    from .checks_data import record
+
+    ctx = started(repo)
+    approved_round(ctx)
+    write(repo, "one.txt", "1\n")
+    review.open_round(ctx)
+    refresh(ctx)
+    text = ctx.work.read(review.path(1))
+    assert text is not None
+    ctx.records.append(record("reject", "review-report", digest(text), "2026-11-30T11:00:00Z"))
+    refresh(ctx)
+    assert keep.candidates(ctx) == []
+    doc = review.doc(ctx, 2)
+    assert doc is not None
+    doc.tables["Verdicts"][0]["Kept from"] = "1"
+    problems = keep.check(doc, [], review.path(2))
+    assert problems
+    assert any("rỗng" in str(p) and "từ chối" in str(p) for p in problems)
