@@ -462,6 +462,14 @@
     "REQ": 9,
     "TSK": 8
   },
+  "judge_sessions": {
+    "plan-stage": {
+      "package": "sha256:218ca78858a59f076d96c02ad206a64112930e14e2d9a5f88c211d8ce5387771",
+      "versions": {
+        "work-item": "sha256:ffff1a5ac73380842c2becfe883e803522e917585ddaac8c7d9ff46d5d585bd6"
+      }
+    }
+  },
   "pending": {
     "breakdown": {
       "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
