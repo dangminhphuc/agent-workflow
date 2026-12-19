@@ -248,6 +248,10 @@
       "commit": "bdb7e0578286bb8b227d64764a60652e88230c5f",
       "last": null,
       "status": "done"
+    },
+    "TSK-4": {
+      "last": null,
+      "status": "open"
     }
   },
   "tasks_seen": {
