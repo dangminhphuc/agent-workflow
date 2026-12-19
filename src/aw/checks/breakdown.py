@@ -323,6 +323,15 @@ def inv_013(ctx: Context) -> List[Finding]:
     recorded = set()
     for row in requirements.tables.get("Skipped stages", []):
         stage, reason = row.get("Stage", "").strip().strip("`"), row.get("Reason", "")
+        if stage == NONE:
+            findings.append(
+                Finding(
+                    code,
+                    "`## Skipped stages` phải là bảng rỗng (giữ dòng header, không có dòng nào) — không nhận `none`",
+                    REQUIREMENTS_FILE,
+                )
+            )
+            continue
         recorded.add(stage)
         if stage in must_run:
             findings.append(Finding(code, "việc `%s` mức `high` không được bỏ `%s`" % (ctx.job_type(), stage), REQUIREMENTS_FILE))

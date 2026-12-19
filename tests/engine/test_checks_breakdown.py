@@ -302,3 +302,11 @@ def test_a_pattern_naming_a_folder_is_warned(tmp_path: Path, wide_base: Tuple[Gi
 @pytest.mark.parametrize("pattern", ["`src/**`", "`src/app/new.py`", "`new/**`", "`docs/a.md`"])
 def test_a_pattern_for_files_or_new_code_is_not_warned(tmp_path: Path, wide_base: Tuple[Git, str], pattern: str) -> None:
     assert breakdown.warn_04(based(tmp_path, wide_base, edit("`src/app/**`", pattern))) == []
+
+
+def test_inv013_the_none_sentinel_is_said_as_an_empty_table(tmp_path: Path) -> None:
+    """TSK-6 (D-151 phát hiện 7): `none` thay cho bảng rỗng → từ chối kèm chỉ dẫn khuôn đúng."""
+    found = inv013(tmp_path, "feature", skipping(stage="none", reason="không bỏ stage nào"))
+    assert codes(found) == ["INV-013"]
+    assert "bảng rỗng" in said(found)
+    assert "không được bỏ" not in said(found)
