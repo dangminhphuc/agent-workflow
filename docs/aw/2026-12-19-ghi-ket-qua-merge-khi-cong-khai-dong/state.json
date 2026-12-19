@@ -1,5 +1,31 @@
 {
   "artifacts": {
+    "requirements": {
+      "built_from": {
+        "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+      },
+      "built_parts": {
+        "work-item": {
+          "Sources": "sha256:203d51514eec5fad6fc0742b3711b1003705a9d7603e3305262f0eeb3e91a17e",
+          "head": "sha256:d647462a16dab0c8568286bd32b0047415b5ef2b26f7ef6e41f91f19d3c119b6",
+          "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4"
+        }
+      },
+      "parts": {
+        "Escaped defect": "sha256:a6ce4fe0b6a38214fe3c37b0b0b5930c9c002ccd2679e1c63a138178ca52767f",
+        "No abuse cases": "sha256:3e9591982ae9aea8d511082f55727b2d027a6be0b7399efd4a0ec117dc0be30a",
+        "Out of scope": "sha256:c2efca0085dd6fd12436bd50eb2d90862126b8573b125e34eb086eb09b6b6d2a",
+        "REQ-1": "sha256:39a9b5a247410801733729d2bda1ba667fb09e3a718f7de195f52f175570f919",
+        "REQ-2": "sha256:412ad4891de94ac24f9e0f9fca87b5b4c5e3f1503d87c892fa0db07ca96d95a8",
+        "REQ-3": "sha256:f85b4649817214e195ebd4b0d4497d13e1917fe5080be29f4d1eac66dca8f956",
+        "REQ-4": "sha256:901343a63c7897fc54b4426831dc3381ee69b2e86981f6719eba13cccca0504f",
+        "REQ-5": "sha256:e7cacca3b6f2878170b8d7ee62b12610f2e440358f2b99f6918e88149f1ec882",
+        "REQ-6": "sha256:83967737c8812cee4b3796827c34a6bf3849a1d886ff4b57ab58cd82296f6fb0",
+        "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
+        "head": "sha256:ed2923e61c3b9abb760bdd7e57eca98175ba6b6bd140f07943eba525d9c925b9"
+      },
+      "version": "sha256:641663db5af9b66337825f26d506b3c1df4d68e93a19e6e0e4b7888b92ce126e"
+    },
     "work-item": {
       "built_from": {},
       "built_parts": {},
@@ -14,11 +40,14 @@
   "failures": {},
   "files": {
     "judgements/plan-1.json": "sha256:e217420855748ca31e94026223a7d90cfd24cff9b101c625e99657859106de4f",
+    "requirements.md": "sha256:641663db5af9b66337825f26d506b3c1df4d68e93a19e6e0e4b7888b92ce126e",
     "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4",
     "work-item.md": "sha256:43799647a6f815646cadd815faa2e36354cd3dbc626bed519433db6e47bb84a4"
   },
   "format": 1,
-  "ids": {},
+  "ids": {
+    "REQ": 6
+  },
   "pending": {
     "plan": {},
     "require": {
