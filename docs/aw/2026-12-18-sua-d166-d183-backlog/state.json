@@ -463,6 +463,16 @@
     "REQ": 9,
     "TSK": 8
   },
+  "judge_sessions": {
+    "require-stage": {
+      "package": "sha256:6860edcc306833c417c83b16291ef7709d3dc76e2fae7ee57c4c12760558175e",
+      "versions": {
+        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+        "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+        "work-item": "sha256:ffff1a5ac73380842c2becfe883e803522e917585ddaac8c7d9ff46d5d585bd6"
+      }
+    }
+  },
   "pending": {
     "breakdown": {
       "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
