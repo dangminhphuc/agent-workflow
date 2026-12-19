@@ -150,7 +150,7 @@
   "files": {
     "design.md": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
     "evidence/commands.json": "sha256:97aaf325fb0a98d3e03f928516672f49eccda4d157a7246b6bc60bcea07408b3",
-    "evidence/task.json": "sha256:c1ec1fec6d0b743e9a6d8d50b14c2366a5cae8512e2994fa0f453714c20f59e0",
+    "evidence/task.json": "sha256:b09e255a83d95d3c01f8002ede1ad3640a50f6d73551816bc589e33dca023d71",
     "evidence/test.json": "sha256:b52503f36797cccbe1f41588ed350147c0072f4701ea36462ff42454d3c80c1e",
     "judgements/breakdown-1.json": "sha256:e0c8085d82ec75d73e2c8be8e6042244becb1e854e9f7b8be18faaac1c31a2ea",
     "judgements/design-1.json": "sha256:28f81587cdac283f24dd540fe96242c86145d3bb8fc0c8069b867b8da8e63b03",
@@ -209,8 +209,10 @@
       "tries": 1
     },
     "TSK-2": {
+      "change_version": "sha256:6e179a50b63851c935ae42b93fd0dbd0195b04046f9c1f9df6257b2e656f3c01",
+      "commit": "fb35a335e651804896826bef8312ee4e4467d4ff",
       "last": null,
-      "status": "open"
+      "status": "done"
     }
   },
   "tasks_seen": {
