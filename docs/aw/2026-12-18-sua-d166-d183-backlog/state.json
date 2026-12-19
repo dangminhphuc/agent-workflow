@@ -344,16 +344,10 @@
     }
   },
   "failures": {
-    "CAP-verify-01": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:46d475114f139eab8d73edfb75404c96045e1bf3dd1569e4c4f21a7b7aa773f8",
-      "stage": "verify"
-    },
     "CAP-verify-12": {
-      "count": 1,
+      "count": 2,
       "phase": "pre",
-      "seen": "sha256:46d475114f139eab8d73edfb75404c96045e1bf3dd1569e4c4f21a7b7aa773f8",
+      "seen": "sha256:addec225fa3847af0a94a67ca5ce1e46c12acb2e8f95174c832b45e68cbebfb4",
       "stage": "verify"
     }
   },
