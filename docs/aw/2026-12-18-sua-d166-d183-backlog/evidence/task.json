@@ -11217,6 +11217,49 @@
           "tests.engine.test_wrapper::test_url_credentials_are_never_printed": "passed"
         }
       }
+    },
+    "TSK-7": {
+      "change_version": "sha256:5458c62d6ab1315cc9dace153a538057be2b94b35e9959cfe13cfc1e18d90dc6",
+      "commit": "1f6d7b3f72c38455322626f7aed07419bf66494a",
+      "proof": {
+        "argv": [
+          "python3",
+          "-m",
+          "pytest",
+          "-o",
+          "pythonpath=src",
+          "tests/engine/test_loop_verify.py",
+          "--junitxml=.aw/junit-2.xml"
+        ],
+        "at": "2026-12-19T06:08:38Z",
+        "exit_code": 0,
+        "kind": "test",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 21 items\n\ntests/engine/test_loop_verify.py .....................                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-18-sua-d166-d183-backlog/.aw/junit-2.xml -\n======================== 21 passed in 187.03s (0:03:07) ========================\n",
+        "problem": null,
+        "tests": {
+          "tests.engine.test_loop_verify::test_bad_report_goes_back_to_reviewer": "passed",
+          "tests.engine.test_loop_verify::test_choice_fix_on_merge_goes_to_breakdown": "passed",
+          "tests.engine.test_loop_verify::test_do_not_merge_goes_to_breakdown": "passed",
+          "tests.engine.test_loop_verify::test_e2e_with_no_result_waits_on_person_then_runs_again": "passed",
+          "tests.engine.test_loop_verify::test_failed_e2e_back_to_reviewer": "passed",
+          "tests.engine.test_loop_verify::test_fix_at_verify_does_not_ask_the_worker_to_write": "passed",
+          "tests.engine.test_loop_verify::test_fix_task_without_code_change": "passed",
+          "tests.engine.test_loop_verify::test_machine_runs_only_for_merge": "passed",
+          "tests.engine.test_loop_verify::test_merge_approved_then_deploy": "passed",
+          "tests.engine.test_loop_verify::test_next_opens_round_and_reviews": "passed",
+          "tests.engine.test_loop_verify::test_next_says_what_made_the_round_stale": "passed",
+          "tests.engine.test_loop_verify::test_peek_runs_and_writes_nothing": "passed",
+          "tests.engine.test_loop_verify::test_pending_question_asks_person": "passed",
+          "tests.engine.test_loop_verify::test_rejected_report_back_to_reviewer": "passed",
+          "tests.engine.test_loop_verify::test_rejected_round_two_back_to_reviewer": "passed",
+          "tests.engine.test_loop_verify::test_rejection_that_is_not_answered_gets_stuck": "passed",
+          "tests.engine.test_loop_verify::test_reviewer_that_changes_code_stays_stopped[False]": "passed",
+          "tests.engine.test_loop_verify::test_reviewer_that_changes_code_stays_stopped[True]": "passed",
+          "tests.engine.test_loop_verify::test_round_two_after_fix": "passed",
+          "tests.engine.test_loop_verify::test_round_two_approved_goes_to_deploy_and_stays": "passed",
+          "tests.engine.test_loop_verify::test_stuck_after_three_bad_reports": "passed"
+        }
+      }
     }
   },
   "work": "2026-12-18-sua-d166-d183-backlog"
