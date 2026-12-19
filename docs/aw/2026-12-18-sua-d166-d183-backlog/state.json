@@ -497,18 +497,7 @@
   },
   "proposed_base": "5ff81eb3b5ed4125d8e82cd3aadba0781c0570bc",
   "redo": [],
-  "reopen": [
-    {
-      "at": "2026-12-19T10:12:23.157251Z",
-      "because": "SYNC",
-      "by": "machine",
-      "reason": "nhánh đích đi tiếp tới 5ff81eb3b5ed: người chạy `aw reject work-item` trước (cổng lời khai của việc còn đọc ở base cũ đang có dấu), rồi agent đặt `Base` của work-item.md là 5ff81eb3b5ed4125d8e82cd3aadba0781c0570bc, lưu lại và xin người duyệt phần đổi",
-      "stage": "plan",
-      "versions": {
-        "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
-      }
-    }
-  ],
+  "reopen": [],
   "sync": {
     "merge": "9da378e7f2e05d887bf328ff9dfdff29a9b77866",
     "target_head": "5ff81eb3b5ed4125d8e82cd3aadba0781c0570bc"
