@@ -1,0 +1,35 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Cả ba nguồn đều là tham chiếu tới tài liệu có định danh (docs/decisions.md, mục D-184/D-183/D-151 kèm số phát hiện) và chữ ngoài khung là chép nguyên văn từng chữ (đối máy khớp với mục được trích ở 5ff81eb), không có nguồn nào là tóm tắt hay điều agent tự suy ra.",
+      "pointers": [
+        "src:1.1",
+        "src:2.1",
+        "src:3.1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Cả ba nguồn đều Replaces: none nên bản chép trong file là bản hiện hành, không có chỗ nào đã thay bằng dấu che, và khớp từng chữ với mục được trích trong docs/decisions.md (khuyết chữ khung nháp như phát hiện 1 của D-183 không còn trong chữ nguồn); thiếu mục D-151 #4 và #6 là do nguồn chỉ trích các phát hiện còn hở, đúng phạm vi trích dẫn, không phải bản chép sai.",
+      "pointers": [
+        "src:1.1",
+        "src:2.1",
+        "src:3.1"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:ffff1a5ac73380842c2becfe883e803522e917585ddaac8c7d9ff46d5d585bd6"
+  }
+}
