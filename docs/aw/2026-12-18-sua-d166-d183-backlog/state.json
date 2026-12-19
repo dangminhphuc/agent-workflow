@@ -140,6 +140,17 @@
     "DES": 9,
     "REQ": 9
   },
+  "judge_sessions": {
+    "design-stage": {
+      "package": "sha256:1a358631cf8bd4f537482302ffbb935003cf21e3f3f9ce4660ae5baa91a975ad",
+      "versions": {
+        "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+        "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+        "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+      }
+    }
+  },
   "pending": {
     "design": {
       "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
