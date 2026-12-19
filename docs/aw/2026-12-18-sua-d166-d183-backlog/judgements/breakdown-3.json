@@ -1,0 +1,37 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Cả 8 task đều gọn và kiểm được: mỗi task một REQ/FIND, test đỏ–xanh với Proof khớp đúng một lệnh `test` đã khai (aw/repo.md#L17-L21 ở base 5ff81eb), TSK-8 phụ thuộc việc đọc lời khai HEAD của TSK-2 trên cùng hai file nên đứng sau TSK-2 là đúng thứ tự, các task còn lại rời nhau về file, và TSK-8 nêu rõ test REQ-1 hiện có phải vẫn xanh — sau sync lần 2 chỉ dòng `Base` của work-item đổi nên không task nào mất tính làm trọn hay đảo thứ tự.",
+      "pointers": [
+        "artifact:task-plan",
+        "code:aw/repo.md#L17-L21"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "TSK-1–TSK-7 map 1:1 vào DES-1–DES-9 (kể cả các mệnh đề \"không đổi\" khớp thiết kế), còn TSK-8 không mở lựa chọn mới: nó thực hiện đúng cổng mà REQ-1 tự đòi (\"không mở cửa cho lệnh chưa duyệt bao giờ\") theo FIND-13 đã ghi trong judgements/verify-2 của việc, dùng cơ chế sẵn có `declaration.load_at`/`unapproved_parts` và fallback về lời khai base như Option A của DEC-1 đã chọn — không phải lựa chọn đáng thành quyết định theo ngưỡng trang design.",
+      "pointers": [
+        "artifact:task-plan",
+        "artifact:design",
+        "REQ-1"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 3,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+    "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+    "task-plan": "sha256:be2201d2dd1858dcda2f7a6f871285d430b832cf7649cbc79719ee42e06e88cb",
+    "work-item": "sha256:ffff1a5ac73380842c2becfe883e803522e917585ddaac8c7d9ff46d5d585bd6"
+  }
+}
