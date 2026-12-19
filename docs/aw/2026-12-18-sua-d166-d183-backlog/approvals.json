@@ -376,6 +376,20 @@
       },
       "signature": null,
       "target": "review-report"
+    },
+    {
+      "at": "2026-12-19T09:52:33.783296Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:cf2671dced214ff75d1b6cf806f3ceec3bf82c60f05cef5cd4250888bd566a15",
+      "kind": "set",
+      "name": "yes",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "acceptance:2"
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
