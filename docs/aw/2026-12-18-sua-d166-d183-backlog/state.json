@@ -250,7 +250,7 @@
       "status": "done"
     },
     "TSK-4": {
-      "last": null,
+      "last": "undeclared",
       "status": "open"
     }
   },
