@@ -1,0 +1,53 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Thứ tự làm được, không task nào cần kết quả của task đứng sau nó: TSK-1 chỉ thêm tham số `check_engine` (mặc định giữ hành vi cũ) nên không cần ai; TSK-2 đọc lại lời khai bằng `check_engine=False` của TSK-1 nên đứng sau TSK-1; TSK-3 ghi rõ test đỏ khi bỏ phần sửa của TSK-2 nên đứng sau TSK-2; TSK-4 chỉ sửa tài liệu. Mỗi Proof là đúng một lệnh `test` đã khai ở `aw/repo.md` ở điểm xuất phát (lần lượt junit-5, junit-1, junit-5, junit-5) và phủ file test của task: `tests/engine/test_declaration.py` (TSK-1), `tests/engine/test_loop_operate.py` (TSK-3) và `tests/engine/test_docs.py` mới (TSK-4) không nằm trong danh sách bỏ ra của junit-5; `tests/engine/test_loop_deploy.py` (TSK-2) chính là junit-1. Hai test hiện có mà TSK-1 đòi giữ nguyên có thật ở điểm xuất phát; chỗ TSK-2 vá (so phiên bản ở `declaration.py`, `_stepped` ở `loop.py`) và test mà TSK-3 đi theo đều có ở điểm xuất phát.",
+      "pointers": [
+        "artifact:task-plan",
+        "TSK-1",
+        "TSK-2",
+        "TSK-3",
+        "TSK-4",
+        "code:aw/repo.md#L17-L21",
+        "code:src/aw/declaration.py#L712-L718",
+        "code:src/aw/loop.py#L1155-L1188",
+        "test:tests/engine/test_loop_operate.py::test_the_whole_run_to_the_end_of_the_window",
+        "test:tests/engine/test_declaration.py::test_other_engine_version_is_refused",
+        "test:tests/engine/test_declaration.py::test_newest_approved_version_unusable_is_not_replaced_by_an_older_one"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Không task nào đưa vào lựa chọn đáng thành quyết định mà thiết kế không có: TSK-1 làm đúng DES-1 (tham số `check_engine` ở ba hàm, bỏ so phiên bản và `check_pin`, giữ mọi kiểm khác); TSK-2 làm đúng DES-2 (hàm dựng `refs` dùng chung, trường `past_gate`, bốn điều kiện đi tiếp, `_stepped` refresh rồi dựng lại ngữ cảnh, vòng stage chỉ còn `deploy` và `operate`, cảnh báo gắn mọi bước); TSK-3 là test của REQ-2 theo DES-2; TSK-4 sửa đúng bốn file của DES-3, ba mục spec đó có thật ở điểm xuất phát. Chi tiết TSK-2 thêm ngoài DES-2 (kiểm rẻ bằng quan hệ tổ tiên và tập đường dẫn trước `merged.find`, nhớ kết quả theo điểm xuất phát, hai đầu nhánh và các bản ghi duyệt) và cách giả khác phiên bản bằng `monkeypatch` là cơ chế bên trong và kỹ thuật test: đổi về sau chỉ là một lần sửa nhỏ trong một hàm, không đụng dữ liệu đã lưu hay giao diện ngoài, không thêm phụ thuộc, nên dưới ngưỡng của CAP-design-02.",
+      "pointers": [
+        "artifact:task-plan",
+        "DEC-1",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "code:src/aw/checks/__init__.py#L178-L208",
+        "code:src/aw/merged.py#L44-L72",
+        "code:src/aw/target.py#L51-L68",
+        "doc:docs/specs/SP3c-repo.md#55-duyệt-lời-khai",
+        "doc:docs/specs/SP4b2-implement.md#54-test-và-lượt-trên-điểm-xuất-phát"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "task-plan": "sha256:46771f7aebc23213517ce98b9662fbede64f2f467850ffc8a682d700d94f0937",
+    "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+  }
+}
