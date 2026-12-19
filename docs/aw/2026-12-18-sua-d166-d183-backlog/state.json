@@ -391,6 +391,12 @@
     "REQ": 9,
     "TSK": 7
   },
+  "judge_sessions": {
+    "verify-review": {
+      "change_version": "sha256:5458c62d6ab1315cc9dace153a538057be2b94b35e9959cfe13cfc1e18d90dc6",
+      "round": 1
+    }
+  },
   "pending": {
     "breakdown": {
       "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
