@@ -148,3 +148,14 @@ def test_judged_by_hand_while_a_command_is_declared_is_warned(flow: Flow) -> Non
     assert "by: manual" in shown and "CẢNH BÁO" in shown
     out = flow.ok("approve", "work-item", answers=["yes"])
     assert "CẢNH BÁO" in out and "by: manual" in out
+
+
+def test_plan_judge_package_says_only_the_current_transcript_is_judged(flow: Flow) -> None:
+    """TSK-1 (D-183 phát hiện 1): `CAP-plan-09` chấm bản chép hiện hành — bản theo `Replaces` thay bản cũ."""
+    flow.judge.broken = True
+    flow.to_plan_saved()
+    assert flow.next()["step"] == "session"
+    folder = flow.tree / ".aw" / "judge" / flow.work.name
+    package = (folder / "plan-stage.md").read_text(encoding="utf-8")
+    assert "bản chép hiện hành" in package
+    assert "thay bản cũ" in package

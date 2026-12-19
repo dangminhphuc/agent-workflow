@@ -66,7 +66,7 @@ Thiếu stage này thì mọi yêu cầu về sau không có chung một gốc, 
 - Fail example: đoạn chứa khoá bí mật dán trong ticket được thay bằng dấu che, nhưng không có lời báo nào, nên khoá đã lộ vẫn được dùng tiếp.
 
 ### CAP-plan-09 — Bản chữ nguồn đúng và đủ như nguồn
-- Rule: bản chữ ghi cho mỗi nguồn là chữ của chính nguồn đó lúc ghi, đúng và đủ, không đổi gì ngoài các chỗ thay bằng dấu che (`CAP-plan-06`).
+- Rule: mỗi nguồn được chấm ở bản chép hiện hành — bản mới khai Replaces thay bản cũ, bản cũ chỉ còn là lịch sử; bản hiện hành là chữ của chính nguồn đó lúc ghi, đúng và đủ, không đổi gì ngoài các chỗ thay bằng dấu che (`CAP-plan-06`).
 - Judged by: agent
 - Artifact: work-item
 - Fail example: bản chữ của ticket PROJ-42 thiếu câu cuối "tài khoản quản trị không bị khoá", và không có dấu che nào ở chỗ đó.
