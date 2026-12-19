@@ -19,6 +19,34 @@
       },
       "signature": null,
       "target": "work-item"
+    },
+    {
+      "at": "2026-12-19T03:00:46.601494Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Escaped defect": "sha256:a6ce4fe0b6a38214fe3c37b0b0b5930c9c002ccd2679e1c63a138178ca52767f",
+        "No abuse cases": "sha256:e3ea2591c020d19a3e552ba6c98f6f7f9fac475437f725611cf3de93d4422200",
+        "Out of scope": "sha256:9ffac9263d0bebb23beebac5880a567a978cf65394fb4206f3497a54715dc40d",
+        "REQ-1": "sha256:7e963c2f71599033becbcb1dc93a6a95aaac4c740da8b571d5ddede56855bc09",
+        "REQ-2": "sha256:d15cfeebd97bc30118d46e7c679a32d9bddd044e4076f54b84dbca0b66cf7d89",
+        "REQ-3": "sha256:f83fe2ec468441f3493b4a8e90e90e8ba343470ddc47f10050dcbb507ae58a01",
+        "REQ-4": "sha256:c89468f7746af03dbe8aa0edc8f8fc292e4b1b28d936821881d9a89e42a44908",
+        "REQ-5": "sha256:4e2aa1039f8c71886bed1b075ae82d01e2db5400741430104833ca457c393c13",
+        "REQ-6": "sha256:969d7af103b811a2a8c291ea886839bc972b0083f734d4f934650d0d30cd5d72",
+        "REQ-7": "sha256:dfcb8cb671c005d84bb48dcbdb516711b9adaea1906a52b186af5eed95721164",
+        "REQ-8": "sha256:2d23d17a7d8abd72f69b7f54ffd055d77eaa9c50519eec3c82630340371d8931",
+        "REQ-9": "sha256:cb2a4ef5b63d6a4a3c41ef5732dfd8e69733b9fafac5418a81cded08a6ac5092",
+        "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
+        "head": "sha256:79df4208e19e72eab86cee625201394c7ebc491cc6a6ed42a0513550a198df74"
+      },
+      "signature": null,
+      "target": "requirements"
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
