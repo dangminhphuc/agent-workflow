@@ -494,9 +494,24 @@
     "2": "sha256:7c3a3c8ce6d0f7f4e3f9f26ba3d5d11f569478388e6b6921a950275321dcdbec",
     "3": "sha256:73fcceffd8390d45e2cf77444bc8531fbf1a753a0905b496eb628fb83a9a5e39"
   },
-  "proposed_base": "981205bd93ecab51f44d5919a33dc220d2ee53be",
+  "proposed_base": "5ff81eb3b5ed4125d8e82cd3aadba0781c0570bc",
   "redo": [],
-  "reopen": [],
+  "reopen": [
+    {
+      "at": "2026-12-19T10:12:23.157251Z",
+      "because": "SYNC",
+      "by": "machine",
+      "reason": "nhánh đích đi tiếp tới 5ff81eb3b5ed: người chạy `aw reject work-item` trước (cổng lời khai của việc còn đọc ở base cũ đang có dấu), rồi agent đặt `Base` của work-item.md là 5ff81eb3b5ed4125d8e82cd3aadba0781c0570bc, lưu lại và xin người duyệt phần đổi",
+      "stage": "plan",
+      "versions": {
+        "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+      }
+    }
+  ],
+  "sync": {
+    "merge": "9da378e7f2e05d887bf328ff9dfdff29a9b77866",
+    "target_head": "5ff81eb3b5ed4125d8e82cd3aadba0781c0570bc"
+  },
   "target": "v2",
   "tasks": {
     "TSK-1": {
