@@ -457,6 +457,7 @@
     "judgements/verify-6.json": "sha256:aab7e012d5ddc13fdc76a5948d68a731b00a8274a95bbb616e226be712865dc8",
     "judgements/verify-7.json": "sha256:9d57727c7d67d05fde8ca967fd3d548d3ef22ee4c089808715adbf85d6a1a69d",
     "judgements/verify-8.json": "sha256:b0514748f20dbdf09594ddc96ff1f627663bf7d2eba766d38203420604b07983",
+    "judgements/verify-9.json": "sha256:49697866fb3b1c322eecc26b7870ad68da344dc50a16fc13d478036e13328885",
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
     "review/1.md": "sha256:c64715dcd57b8125faa2fab846bc2aeae099e3bcb27903f4a102cf4695f52c10",
@@ -475,12 +476,6 @@
     "FIND": 22,
     "REQ": 9,
     "TSK": 8
-  },
-  "judge_sessions": {
-    "verify-review": {
-      "change_version": "sha256:6ec1608ad71c1697fe6fd4156828072e0fdbd2442ac5ebbe4c05c81e0a78db81",
-      "round": 3
-    }
   },
   "pending": {
     "breakdown": {

@@ -1,0 +1,79 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "Chín yêu cầu đều `met`: giữ nguyên 9 dòng phán từ lượt 1–2 theo CAP-verify-18 — requirements.md, design.md, task-plan.md và mọi file con trỏ không đổi giữa bản được giữ (báo cáo lượt 2 tại c7cab4e) và bản đang rà (a2b1f66); đã đọc lại mã ở đúng các dải dòng con trỏ và chạy lại 11 test của các dòng phán ở HEAD (cùng mã với a2b1f66): đều passed, khớp bằng chứng test tại a2b1f66. Phần khác so với lượt 2 chỉ hai dòng ngoài chín yêu cầu (chuỗi phiên bản, dòng ghim engine). FIND-15…FIND-22 là của máy (CAP-verify-13): tám task khớp file ở điểm xuất phát mà đổi 0 file — đúng từng chữ, vì mã của việc đã nằm ở điểm xuất phát; để nguyên mức nên sửa và Choice none, người chọn fix hay skip. Không có phát hiện mới của agent; merge verdict `merge`.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "artifact:review-report",
+        "code:src/aw/__init__.py#L3-L3",
+        "code:aw/repo.md#L3-L3"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "open-questions.md chỉ có tiêu đề, không có mục Q-n nào, nên không yêu cầu nào trỏ tới câu hỏi mở đã có câu trả lời; artifact này không đổi từ lượt 2. Không có chỗ khác nhau để ghi.",
+      "pointers": [
+        "artifact:open-questions",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Lời khai không có quy ước (aw/repo.md, mục Conventions: none) và không khai tài liệu tri thức nào (Knowledge documents: none), nên phần Knowledge của gói rỗng. Phần khác so với lượt 2 (chuỗi phiên bản src/aw/__init__.py#L3, dòng ghim engine aw/repo.md#L3) không có tài liệu tri thức nào phủ, không trái quy ước, không thêm chỗ tắt tại chỗ; chỗ tắt có sẵn tests/engine/test_repro.py#L20 (noqa F401 cho fixture pytest dùng qua tên tham số) đọc lại vẫn đứng. FIND-14 (spec SP4b2 §5.4 chưa nêu thành phần lời khai HEAD trong khóa dùng lại) vẫn đúng vì tài liệu đó không đổi; người đã chọn skip ở lượt 2, giữ nguyên.",
+      "pointers": [
+        "doc:aw/repo.md#conventions",
+        "doc:aw/repo.md#knowledge-documents",
+        "code:src/aw/__init__.py#L3-L3",
+        "code:aw/repo.md#L3-L3",
+        "code:tests/engine/test_repro.py#L20-L20",
+        "FIND-14"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-19",
+      "kept_from": "none",
+      "note": "Không giữ lời chấp nhận của lượt 2: phần khác giữa bản được giữ (báo cáo lượt 2 tại c7cab4e) và bản đang rà (a2b1f66) gồm hai dòng, đều là hành vi người dùng hay hệ thống bên ngoài quan sát được đã đổi — chuỗi phiên bản in bởi aw --version (src/aw/__init__.py#L3, src/aw/cli.py#L403; cũng vào khóa lượt chạy ở điểm xuất phát, bằng chứng quét, khóa kết quả máy) và dòng ghim engine (aw/repo.md#L3) quyết định bản aw.pyz được nhận (src/aw/declaration.py#L712-716, src/aw/enginepin.py#L25-29) và bản wrapper tải về. Thấy đổi, ít nhất là không chắc, thì theo rule không giữ; engine bỏ dòng Acceptance; người cần chạy lại aw accept cho bản này.",
+      "pointers": [
+        "code:src/aw/__init__.py#L3-L3",
+        "code:src/aw/cli.py#L403-L403",
+        "code:aw/repo.md#L3-L3",
+        "code:src/aw/declaration.py#L712-L716",
+        "code:src/aw/enginepin.py#L25-L29",
+        "code:src/aw/assets/aw_wrapper.py#L32-L40"
+      ],
+      "verdict": "fail"
+    }
+  ],
+  "change_version": "sha256:6ec1608ad71c1697fe6fd4156828072e0fdbd2442ac5ebbe4c05c81e0a78db81",
+  "findings": [],
+  "format": 1,
+  "number": 9,
+  "pass": "review",
+  "report": "sha256:10d696b10651bbc2b84c2caa90a2b9dcefc8555c6da94ac77ae94f4a741403b3",
+  "round": 3,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:3b0d9ba7900b218987f46273018cdcc74756ce46c0f860ab0b279be168341827",
+    "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+    "task-plan": "sha256:be2201d2dd1858dcda2f7a6f871285d430b832cf7649cbc79719ee42e06e88cb",
+    "work-item": "sha256:ffff1a5ac73380842c2becfe883e803522e917585ddaac8c7d9ff46d5d585bd6"
+  }
+}
