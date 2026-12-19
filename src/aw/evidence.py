@@ -15,7 +15,7 @@ import aw
 from aw import basetree, deps, groupscan, measure, reputation, runner, sarif, scan
 from aw.checks import Context
 from aw.console import Refused
-from aw.declaration import Command, split_command
+from aw.declaration import Command, Declaration, PATH, parse_declaration, split_command
 from aw.formats.read import render
 from aw.git import Git
 from aw.store import save_json
@@ -67,28 +67,49 @@ def note_adapter_gap(ctx: Context, stage: str, reason: str, at: str) -> None:
 
 
 def base_key(ctx: Context) -> str:
-    """What the run at the starting commit depends on: that commit, the declaration read there, the engine."""
+    """What the run at the starting commit depends on: that commit, the declarations at base and at the work
+    branch head, the engine (D-184: the base run runs the `test` commands of the declaration at HEAD)."""
     declared = ""
     if ctx.declaration is not None:
         declared = digest(render(ctx.declaration.declaration.job))
-    return digest("%s\n%s\n%s\n" % (ctx.base or "none", declared, aw.__version__))
+    head_declared = ""
+    head = _head_declaration(ctx)
+    if head is not None:
+        head_declared = digest(render(head.job))
+    return digest("%s\n%s\n%s\n%s\n" % (ctx.base or "none", declared, aw.__version__, head_declared))
 
 
-def _test_commands(ctx: Context) -> List[Command]:
-    if ctx.declaration is None:
-        return []
-    return [c for c in ctx.declaration.declaration.commands("implement") if c.kind == "test"]
+def _head_declaration(ctx: Context) -> Optional[Declaration]:
+    """The declaration parsed at the head of the work branch; None when it cannot be read (D-184, Option A).
+
+    The runs at the starting commit use its `test` commands, so a test that is new in the change and named by
+    the declaration at HEAD runs at the starting commit too (D-166). Approval is not checked here: the two
+    lists this sits between are both declarations the work already had approved (INV-017 accepts either).
+    """
+    head = ctx.git.head("HEAD")
+    if head is None:
+        return None
+    raw = ctx.git.show(head, PATH)
+    if raw is None:
+        return None
+    try:
+        found, _problems = parse_declaration(raw.decode("utf-8"))
+    except Refused:
+        return None
+    return found
 
 
-def run_tests(ctx: Context, root: Path) -> Dict[str, Any]:
+def run_tests(ctx: Context, root: Path, decl: Optional[Declaration] = None) -> Dict[str, Any]:
     """Every `test` command of `implement` run at `root`: the runs, the statuses merged, and whether the
-    run is broken (a command that gave no result, as against tests that failed)."""
-    assert ctx.declaration is not None
-    masking = ctx.declaration.declaration.masking()
+    run is broken (a command that gave no result, as against tests that failed). `decl` overrides where the
+    commands and the masking come from — the runs at the starting commit use the declaration at HEAD."""
+    loaded = decl if decl is not None else (ctx.declaration.declaration if ctx.declaration is not None else None)
+    assert loaded is not None
+    masking = loaded.masking()
     runs: List[Dict[str, Any]] = []
     merged: Dict[str, str] = {}
     broken: Optional[str] = None
-    for command in _test_commands(ctx):
+    for command in [c for c in loaded.commands("implement") if c.kind == "test"]:
         ran = runner.execute(root, command, split_command(command.argv_text), masking, git=ctx.git if root == ctx.git.root else None)
         runs.append(ran.to_dict())
         for name, status in (ran.tests or {}).items():
@@ -116,7 +137,7 @@ def ensure_base(ctx: Context) -> Optional[str]:
             current = {"key": key, "commit": None, "status": "none", "tests": {}, "broken": False, "problem": None}
         else:
             with basetree.checkout(ctx.git, ctx.base) as tree:
-                current = {"key": key, "commit": ctx.base, **run_tests(ctx, tree)}
+                current = {"key": key, "commit": ctx.base, **run_tests(ctx, tree, decl=_head_declaration(ctx) or (ctx.declaration.declaration if ctx.declaration is not None else None))}
         save(ctx, "test", {**found, "base": current}, "aw: ghi lượt chạy test ở điểm xuất phát")
     if current.get("broken"):
         return "lượt chạy test ở điểm xuất phát hỏng: %s" % current.get("problem")
@@ -411,7 +432,7 @@ def repro(work: Any, pointer: str) -> str:
     if content is None or not name:
         raise Refused("không đọc được `%s` ở commit hiện tại" % path)
     with basetree.checkout(ctx.git, ctx.base, {path: content}) as tree:
-        run = run_tests(ctx, tree)
+        run = run_tests(ctx, tree, decl=_head_declaration(ctx) or ctx.declaration.declaration)
     status = _status_of(dict(run["tests"]), name)
     if run["broken"] and status is None:
         raise Refused("lượt chạy ở điểm xuất phát hỏng: %s" % run["problem"])
@@ -423,7 +444,10 @@ def repro(work: Any, pointer: str) -> str:
         )
     save(ctx, "reproduction", {"test": pointer, "base": {"status": status, "commit": ctx.base}, "change": None}, "aw: ghi tái hiện lỗi")
     fill_repro(build(work))
-    return "đã ghi tái hiện lỗi: `%s` hỏng ở điểm xuất phát; lượt cuối phải cho nó `passed`" % pointer
+    return (
+        "đã ghi tái hiện lỗi: `%s` hỏng ở điểm xuất phát; lượt cuối phải cho nó `passed`. Lưu ý: lượt tái hiện "
+        "chạy cả bộ lệnh `test` đã khai ở điểm xuất phát, có thể mất hàng chục phút" % pointer
+    )
 
 
 def fill_repro(ctx: Context) -> None:

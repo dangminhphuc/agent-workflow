@@ -2,20 +2,36 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, List
 
 import pytest
 
-from aw import approvals, commands, evidence
+from aw import approvals, commands, evidence, runner
 from aw.checks import implement
 from aw.declaration import PATH
+from aw.git import Git
 
 from .checks_data import CHANGE_ROWS
 from .flow_data import Flow
-from .implement_data import at_implement  # noqa: F401
+from .conftest import declaration_text
+from .implement_data import COMMANDS, CMD_PY, RUN_TESTS, at_implement, commit_tests, implement_context  # noqa: F401
 
 POINTER = "test:tests/repro.status::test_bug"
 STATUS = "tests.repro::test_bug fixable\n"
+
+
+@pytest.fixture
+def calls(monkeypatch: pytest.MonkeyPatch) -> List[Any]:
+    """Every run of a command of the project (the real one still runs)."""
+    seen: List[Any] = []
+    real = runner.execute
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        seen.append(args[2])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(runner, "execute", counting)
+    return seen
 
 
 @pytest.fixture
@@ -134,3 +150,51 @@ def test_approve_touched_one_mark_per_part(at_implement: Flow) -> None:
     records = [r for r in approvals.load(flow.work.path / "approvals.json") if r.target in before]
     assert sorted(r.target for r in records) == sorted(before) and all(r.kind == "confirm" for r in records)
     assert implement.unmarked(ctx_of(flow)) == []
+
+
+def _add_head_test_command(repo: Git, command: str, report: str) -> None:
+    """One more `implement` test command in the declaration at HEAD (the base keeps the old one)."""
+    path = repo.root.joinpath(*PATH.split("/"))
+    text = path.read_text(encoding="utf-8")
+    row = "| implement | test | `%s *` | `%s` |\n" % (command, report)
+    assert "| implement | other |" in text
+    path.write_text(text.replace("| implement | other |", row + "| implement | other |"), encoding="utf-8")
+    repo.commit([PATH], "thêm lệnh test ở HEAD")
+
+
+def test_base_run_uses_the_head_declaration_commands(repo: Git, calls: List[Any]) -> None:
+    """TSK-2 (D-166 phương án A): lượt chạy trong cây base dùng lệnh `test` của lời khai ở HEAD."""
+    base_decl = declaration_text(Commands=COMMANDS)
+    base = commit_tests(repo, {"t::a": "passed"}, files={"run_tests2.py": RUN_TESTS, PATH: base_decl}, message="điểm xuất phát")
+    commit_tests(repo, {"t::a": "passed", "t::b": "failure"}, message="thay đổi")
+    _add_head_test_command(repo, "%s run_tests2.py .aw/junit-b.xml" % CMD_PY, ".aw/junit-b.xml")
+    ctx = implement_context(repo, base)
+    assert evidence.ensure_base(ctx) is None
+    assert len(calls) == 2 and any("run_tests2.py" in " ".join(argv) for argv in calls)
+    found = evidence.load(ctx, "test")
+    assert found is not None
+    assert found["base"]["tests"] == {"t::a": "passed"} and found["base"]["broken"] is False
+
+
+def test_base_run_is_redone_when_the_head_declaration_changes(repo: Git, calls: List[Any]) -> None:
+    """TSK-2: khóa lượt base gồm cả lời khai ở HEAD — đổi nó thì lượt chạy lại."""
+    base = commit_tests(repo, {"t::a": "passed"}, files={"run_tests2.py": RUN_TESTS, PATH: declaration_text(Commands=COMMANDS)}, message="điểm xuất phát")
+    commit_tests(repo, {"t::a": "passed", "t::b": "failure"}, message="thay đổi")
+    assert evidence.ensure_base(implement_context(repo, base)) is None
+    assert len(calls) == 1
+    path = repo.root.joinpath(*PATH.split("/"))
+    text = path.read_text(encoding="utf-8")
+    assert "Failure limit: default (3)" in text
+    path.write_text(text.replace("Failure limit: default (3)", "Failure limit: 4"), encoding="utf-8")
+    repo.commit([PATH], "sửa lời khai ở HEAD")
+    assert evidence.ensure_base(implement_context(repo, base)) is None
+    assert len(calls) == 2
+
+
+def test_repro_says_the_base_run_takes_long(bugfix: Flow) -> None:
+    """TSK-2 (D-151 phát hiện 9): `aw repro` báo trước lượt base chạy cả bộ lệnh test đã khai."""
+    flow = bugfix
+    flow.next()
+    with_new_test(flow)
+    said = flow.ok("repro", POINTER)
+    assert "hàng chục phút" in said
