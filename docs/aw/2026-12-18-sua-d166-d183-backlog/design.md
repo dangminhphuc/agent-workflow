@@ -80,8 +80,10 @@ Sửa rule của `CAP-plan-09` trong `interface/stages/00-plan.md` theo DEC-2 Op
 - `src/aw/checks/implement.py` — Finding của `Modified tests` và `Tests`: chỗ sửa cho DES-4, DES-5.
 - `src/aw/keep.py` — dựng thông báo dòng được giữ: chỗ sửa cho DES-6.
 - `src/aw/checks/breakdown.py` — `inv_013`/`skip_warnings`: chỗ sửa cho DES-7.
-- `src/aw/loop.py`, `src/aw/packages.py` — gói bước kế và trạng thái reopen: chỗ đọc để in cho DES-8.
-- `interface/stages/00-plan.md`, `interface/generated/overview.md` — chữ rule `CAP-plan-09` và bản sinh: chỗ sửa cho DES-2.
+- `src/aw/loop.py` — gói bước kế và trạng thái reopen: chỗ đọc để in cho DES-8.
+- `src/aw/packages.py` — gói bước kế: chỗ đọc để in cho DES-8.
+- `interface/stages/00-plan.md` — chữ rule `CAP-plan-09`: chỗ sửa cho DES-2.
+- `interface/generated/overview.md` — bản sinh từ interface: sinh lại cho DES-2.
 - `tests/engine/test_repro.py` — test cho DES-1 và DES-9.
 - `tests/engine/test_sync.py` — test cho DES-3.
 - `tests/engine/test_review.py` — test cho DES-6.
