@@ -337,7 +337,14 @@ def implement_04(ctx: Context) -> List[Finding]:
                 continue
             raw = ctx.git.show(ctx.base, path)
             if raw is not None and fn and fn in raw.decode("utf-8", "replace") and not any(covers(t, name) for t, _ in modified):
-                out.append(Finding(code, "file `%s` chứa test `%s` và bị sửa: khai ở `Modified tests`" % (path, name), CHANGE_FILE))
+                out.append(
+                    Finding(
+                        code,
+                        "file `%s` chứa test `%s` và bị sửa: khai ở `Modified tests` — có thể khai theo file: một dòng "
+                        "`Test` ghi đúng đường dẫn file là phủ mọi test trong nó" % (path, name),
+                        CHANGE_FILE,
+                    )
+                )
     return out
 
 
@@ -562,8 +569,26 @@ def inv_006(ctx: Context) -> List[Finding]:
             ):
                 good = True
         if not good:
-            out.append(Finding(code, "`%s` chưa có test `passed` ở lượt cuối ghi ở `Tests` (`test:<file>::<tên>`), cũng chưa có task kiểm tay phục vụ nó" % req.id, CHANGE_FILE))
+            out.append(Finding(code, _inv_006_said(req.id, after), CHANGE_FILE))
     return out
+
+
+def _inv_006_said(req_id: str, after: Dict[str, str]) -> str:
+    """The INV-006 finding: with an example pointer built from the last report's passed tests, when there is one."""
+    example = ""
+    for name in sorted(after):
+        if after[name] != "passed":
+            continue
+        dotted, _, fn = name.rpartition("::")
+        if dotted and fn:
+            example = "test:%s::%s" % (dotted.replace(".", "/") + ".py", fn)
+            break
+    if not example:
+        return "`%s` chưa có test `passed` ở lượt cuối ghi ở `Tests` (`test:<file>::<tên>`), cũng chưa có task kiểm tay phục vụ nó" % req_id
+    return (
+        "`%s` chưa có test `passed` ở lượt cuối ghi ở `Tests` (`test:<file>::<tên>`, ví dụ từ báo cáo cuối: `%s`), "
+        "cũng chưa có task kiểm tay phục vụ nó" % (req_id, example)
+    )
 
 
 def _manual_served(ctx: Context) -> Set[str]:

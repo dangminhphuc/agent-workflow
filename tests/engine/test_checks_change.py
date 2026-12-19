@@ -211,3 +211,22 @@ def test_inv_012_library_version_needs_row(repo: Git) -> None:
     assert implement.inv_012(implement_context(repo, base, change=CHANGE_ROWS(Library_versions=row))) == []
     wrong = [["requests", "==1.0", "==9.9"]]
     assert implement.inv_012(implement_context(repo, base, change=CHANGE_ROWS(Library_versions=wrong))) != []
+
+
+def test_04_edited_file_message_suggests_declaring_by_file(repo: Git) -> None:
+    """TSK-4 (D-151 phát hiện 2): thông báo gợi ý khai theo file thay vì đòi từng test."""
+    base = commit_tests(repo, {LOCK: "passed"}, {FILE: TESTS})
+    commit_tests(repo, {LOCK: "passed"}, {FILE: TESTS + "# thêm\n"}, message="sửa file test")
+    said_ = said(implement.implement_04(ran(repo, base, change=CHANGE_ROWS())))
+    assert "theo file" in said_
+
+
+def test_inv_006_message_shows_an_example_from_the_last_report(repo: Git) -> None:
+    """TSK-4 (D-151 phát hiện 3): thông báo in ví dụ con trỏ đúng lấy từ báo cáo cuối."""
+    base = commit_tests(repo, {"t::a": "passed", LOCK: "failure"})
+    commit_tests(repo, {"t::a": "passed", LOCK: "passed"}, {FILE: TESTS}, message="test mới")
+    said_ = said(implement.inv_006(ran(repo, base, change=CHANGE_ROWS())))
+    assert "REQ-1" in said_
+    # ví dụ dựng từ một test `passed` của báo cáo cuối (tên dotted đổi thành đường dẫn)
+    candidates = ("test:t.py::a", "test:tests/test_login.py::test_lock")
+    assert any(c in said_ for c in candidates)
