@@ -55,11 +55,11 @@ def test_a_broken_base_run_is_tried_again(repo: Git, monkeypatch: pytest.MonkeyP
     real = evidence.run_tests
     calls: List[int] = []
 
-    def flaky(c: Any, root: Path) -> Dict[str, Any]:
+    def flaky(c: Any, root: Path, decl: Any = None) -> Dict[str, Any]:
         calls.append(1)
         if len(calls) == 1:
             return {"commands": [], "tests": {}, "broken": True, "problem": "chạy quá 1 giây"}
-        return real(c, root)
+        return real(c, root, decl=decl)
 
     monkeypatch.setattr(evidence, "run_tests", flaky)
     assert "hỏng" in str(evidence.ensure_base(ctx))
