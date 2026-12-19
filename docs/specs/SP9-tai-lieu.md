@@ -1,6 +1,6 @@
 # SP9 — Tài liệu người dùng
 
-Trạng thái: **spec chờ duyệt**. Mục 3 đã được người duyệt (cài bằng `aw init` + `python3 aw/aw.py`). Mục 1, 2, 4 là đề xuất của agent, chờ người chọn. Nền: D-186 (tài liệu `docs/guide/` xếp sau việc engine), `docs/guide/claude-code.md`, SP6a–SP6b, D-141 (wrapper, SP4d4).
+Trạng thái: **đã duyệt** (D-187). Mục 1, 2, 3, 4 đã duyệt; mục 6 (hai câu hỏi mở) còn chờ người chọn. Nền: D-186 (tài liệu `docs/guide/` xếp sau việc engine), `docs/guide/claude-code.md`, SP6a–SP6b, D-141 (wrapper, SP4d4).
 
 ## 1. Mục tiêu và vì sao
 

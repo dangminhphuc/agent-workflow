@@ -47,7 +47,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP5 | Adapter                          | xong (2026-12-16, D-175: người đóng theo tiêu chí mới; 4 lần thử repo thật tới done; releases `dev1`…`dev5`) | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
 | SP6 | Điểm nối deploy/operate          | xong (2026-12-17, D-181: 6a thử thật `Release: yes` trọn vòng — thẻ `v2.0.0.dev7`; 6b mẫu lệnh `signals` + dọn `operate` xong, D-180; 2026-12-19, D-185: `prometheus.py` trên Prometheus thật, OPS-1 đóng ở thẻ `v2.0.0.dev8`) | `docs/specs/SP6a-release.md` | `docs/plans/SP6a-release.md` |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
-| SP9 | Tài liệu người dùng              | spec chờ duyệt (mục 3 đã duyệt; mục 1, 2, 4 chờ người chọn) | `docs/specs/SP9-tai-lieu.md` | — |
+| SP9 | Tài liệu người dùng              | spec đã duyệt (D-187); còn 2 câu hỏi mở ở spec mục 6 | `docs/specs/SP9-tai-lieu.md` | — |
 
 Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 

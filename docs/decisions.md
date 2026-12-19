@@ -1972,3 +1972,16 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Không làm trong việc này: đề xuất (b)–(d) của D-185 (để backlog; (b) hết cần nếu (a) đạt), luật `release_status.py`, quy trình phát hành tay, luật duyệt lời khai.
 - Sau việc engine, thứ tự: tài liệu `docs/guide/` "sau khi merge" (SP9; gồm D-172 #6–7, D-163 #4); rồi adapter cho Claude Code khai lệnh `Judge`/`Review` (SP5) — mỗi cái một spec/plan riêng như thường.
 - Thay thế: không.
+
+### D-187 — SP9 (tài liệu người dùng): phạm vi đợt đầu, cách cài, đối tượng, cách kiểm (2026-12-19)
+
+- Người chọn: đồng ý cả bốn đề xuất trong `docs/specs/SP9-tai-lieu.md` (brainstorm trong phiên, các phương án và lý do ở đó).
+  1. **Phạm vi (1a), cắt lát:** đợt đầu gồm trang cài đặt (yêu cầu, `aw init`, `python3 aw/aw.py --version`), bảng lỗi thường gặp (lệch sha256, thiếu mạng khi chưa có bản đệm, `Engine` là `TODO`, lời khai chưa duyệt ở nhánh đích) và cách tải tay dự phòng. Ví dụ trọn luồng để đợt sau, mở rộng `docs/guide/claude-code.md` thay vì tạo file mới.
+  2. **Cài đặt (đã duyệt riêng, mục 3 của spec):** cách chính là `aw init` ghi `aw/aw.py`, người dùng chạy `python3 aw/aw.py <lệnh>`; wrapper kiểm sha256 theo dòng `Engine` (D-141, SP4d4). Không hướng dẫn `pip install` cho người dùng repo.
+  3. **Đối tượng (2a):** dev dùng `aw` trong repo của họ. Trang người dùng không dẫn D-xxx và không mô tả CI, quy trình phát hành.
+  4. **Cách làm (4a):** mỗi trang có lệnh và thông báo lỗi được chạy lại trên `.pyz` đã build trước khi merge; viết tiếng Việt trong `docs/guide/`; ghi phiên bản đang đối chiếu (hiện `v2.0.0.dev8`) và rà lại khi phát hành bản mới.
+- **Câu hỏi còn mở** (mục 6 của spec; chưa quyết, đề xuất của agent để người chọn sau):
+  - (i) Trang "xử lý lỗi" riêng `docs/guide/cai-dat-va-loi.md` hay gộp vào `claude-code.md`? Đề xuất: riêng, vì lỗi cài đặt không gắn với Claude Code.
+  - (ii) Có test tự động đọc và chạy các lệnh trong guide không? Đề xuất: chưa, kiểm tay ở đợt đầu.
+- Chưa kiểm trong lần quyết này: thẻ Release có đính `aw.pyz.sha256` thật (workflow `release.yml` có bước tạo và đăng); wrapper chạy từ đầu đến cuối trên repo thử. Trang cài đặt phải được kiểm các điểm này trước khi merge.
+- Thay thế: không.
