@@ -383,6 +383,7 @@
     "breakdown": {
       "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
       "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+      "review-report": "sha256:c64715dcd57b8125faa2fab846bc2aeae099e3bcb27903f4a102cf4695f52c10",
       "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
     },
     "design": {
