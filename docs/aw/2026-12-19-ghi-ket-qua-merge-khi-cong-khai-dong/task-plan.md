@@ -1,0 +1,33 @@
+# Task plan
+
+## TSK-1 — Đọc lời khai ở điểm xuất phát không kiểm phiên bản engine
+- Serves: REQ-1, REQ-4
+- Based on: DEC-1
+- Code: `src/aw/declaration.py`, `tests/engine/test_declaration.py`
+- Proof: `python3 -m pytest -o pythonpath=src --ignore=tests/engine/test_e2e.py --deselect=tests/engine/test_console.py --ignore=tests/engine/test_loop_deploy.py --ignore=tests/engine/test_loop_verify.py --ignore=tests/engine/test_sync.py --ignore=tests/engine/test_tasks.py --ignore=tests/engine/test_exceptions.py --ignore=tests/engine/test_loop_implement.py --ignore=tests/engine/test_target.py --ignore=tests/engine/test_loop_design.py --ignore=tests/engine/test_repro.py --junitxml=.aw/junit-5.xml`
+
+Viết test trước (đỏ) trong `tests/engine/test_declaration.py`: (1) bản khai phiên bản engine khác đọc được khi `check_engine=False` (không `Refused`, không problem) và vẫn `Refused` khi gọi mặc định; (2) với `check_engine=False`, bản sai khuôn và bản có secret vẫn bị từ chối như cũ; (3) `load_at(..., check_engine=False)` trả `Loaded` và vẫn liệt kê phần chưa duyệt ở `unapproved_parts`. Rồi thêm tham số `check_engine: bool = True` vào `parse_declaration`, `_checked`, `load_at` trong `src/aw/declaration.py`: khi `False` thì không so `Engine` với phiên bản đang chạy và không gọi `enginepin.check_pin`; mọi kiểm khác giữ nguyên theo DES-1. Hai test hiện có `test_other_engine_version_is_refused` và `test_newest_approved_version_unusable_is_not_replaced_by_an_older_one` phải vẫn đạt mà không sửa.
+
+## TSK-2 — Vòng chạy đi tiếp ở `deploy` và `operate` khi việc đã nằm trên đích
+- Serves: REQ-1, REQ-3, REQ-4
+- Based on: DEC-1
+- Code: `src/aw/checks/__init__.py`, `src/aw/loop.py`, `tests/engine/test_loop_deploy.py`
+- Proof: `python3 -m pytest -o pythonpath=src tests/engine/test_loop_deploy.py --junitxml=.aw/junit-1.xml`
+
+Viết test trước (đỏ) trong `tests/engine/test_loop_deploy.py`, giả engine khác phiên bản bằng `monkeypatch` đổi `declaration.__version__` sau khi merge: (1) REQ-1 — ở cổng merge với `Release: no`, merge ff đã lên đích, `aw next` trả `operate`/`done` và `aw-records` có `delivery-result.md` ghi `- Detected: fast-forward`; (2) REQ-3 — cảnh báo của bước chứa cả hai chuỗi phiên bản, mã commit merge, chữ `deploy` và chữ `operate`; (3) REQ-4 — chưa merge thì bước `human` với mục `declaration` ở `plan` (đạt cả ở điểm xuất phát); (4) REQ-4 — lời khai ở điểm xuất phát có phần chưa duyệt (đã merge) thì như (3), và test đỏ khi máy bỏ kiểm `unapproved_parts` ở đường đọc mới; (5) giữ điều kiện của DES-2 — đã merge rồi `aw sync` thì cổng `declaration` như cũ. Rồi sửa mã theo DES-2: `src/aw/checks/__init__.py` — hàm dựng `refs` dùng chung, trường `past_gate` của ngữ cảnh, và phép đọc lại không kiểm engine khi `load_at` từ chối: chỉ nhận khi `unapproved_parts` rỗng, có lượt rà đã duyệt, phiên bản thay đổi ở đầu nhánh việc còn là bản đã rà, và `merged.find` nhận ra merge; trước khi gọi `merged.find` máy kiểm rẻ bằng quan hệ tổ tiên và tập đường dẫn để việc chưa merge không phải đi đường đầy đủ, và nhớ kết quả theo điểm xuất phát, hai đầu nhánh và các bản ghi duyệt. `src/aw/loop.py` `_stepped` — khi cổng đóng thì `target.refresh(ctx, fetch=act)` rồi dựng lại ngữ cảnh; ngữ cảnh có `past_gate` thì vòng stage chỉ còn `deploy` và `operate`, và cảnh báo là lý do đó, gắn vào mọi bước kể cả `done`.
+
+## TSK-3 — `operate` chạy tiếp với `Release: yes` khi việc đã nằm trên đích
+- Serves: REQ-2
+- Based on: DEC-1
+- Code: `tests/engine/test_loop_operate.py`
+- Proof: `python3 -m pytest -o pythonpath=src --ignore=tests/engine/test_e2e.py --deselect=tests/engine/test_console.py --ignore=tests/engine/test_loop_deploy.py --ignore=tests/engine/test_loop_verify.py --ignore=tests/engine/test_sync.py --ignore=tests/engine/test_tasks.py --ignore=tests/engine/test_exceptions.py --ignore=tests/engine/test_loop_implement.py --ignore=tests/engine/test_target.py --ignore=tests/engine/test_loop_design.py --ignore=tests/engine/test_repro.py --junitxml=.aw/junit-5.xml`
+
+Viết test trong `tests/engine/test_loop_operate.py` theo `test_the_whole_run_to_the_end_of_the_window`: việc có `Release: yes`, merge ff đã lên đích, engine khác phiên bản. Sau `aw next`: `delivery-result.md` có dòng `- Released version: 1.2.0` và bước kế thuộc `operate` (chờ `operational-feedback`), không phải cổng `declaration`. Rồi người đặt `Window`, hệ thống giám sát báo một tín hiệu, agent lưu mục, người quyết mục, đồng hồ qua hết khoảng theo dõi: `aw next` trả `done`. Test bọc `runner.execute` để ghi lại mọi lệnh máy chạy và khẳng định chỉ có `release` và `signals`. Test đỏ khi bỏ phần sửa của TSK-2, nên đứng sau TSK-2.
+
+## TSK-4 — Tài liệu nói đúng hành vi mới và hiện trạng
+- Serves: REQ-5, REQ-6
+- Based on: DEC-1
+- Code: `docs/specs/SP3c-repo.md`, `docs/specs/SP4d4-release.md`, `docs/specs/SP4b2-implement.md`, `tools/signals/prometheus.py`, `tests/engine/test_docs.py`
+- Proof: `python3 -m pytest -o pythonpath=src --ignore=tests/engine/test_e2e.py --deselect=tests/engine/test_console.py --ignore=tests/engine/test_loop_deploy.py --ignore=tests/engine/test_loop_verify.py --ignore=tests/engine/test_sync.py --ignore=tests/engine/test_tasks.py --ignore=tests/engine/test_exceptions.py --ignore=tests/engine/test_loop_implement.py --ignore=tests/engine/test_target.py --ignore=tests/engine/test_loop_design.py --ignore=tests/engine/test_repro.py --junitxml=.aw/junit-5.xml`
+
+Viết test trước (đỏ) trong `tests/engine/test_docs.py` (file mới, đọc file của repo theo đường dẫn tương đối so với file test): (1) mục §5.5 của `SP3c-repo.md` và mục §5 của `SP4d4-release.md` mỗi mục có một câu chứa cùng lúc cụm "đã nằm trên nhánh đích", chữ `deploy` và chữ `operate`; (2) mục §5.4 của `SP4b2-implement.md` có một câu chứa cùng lúc cụm "đầu nhánh việc" và chữ "khóa"; (3) docstring của `tools/signals/prometheus.py` (nạp mô-đun như `test_signals_tools.load`) không còn chứa "Not run against a real Prometheus" và chứa "D-185". Rồi sửa bốn file theo DES-3: thêm gạch ngoại lệ ở §5.5 và một câu ở §5, sửa dòng khóa dùng lại ở §5.4, thay câu docstring cũ.
