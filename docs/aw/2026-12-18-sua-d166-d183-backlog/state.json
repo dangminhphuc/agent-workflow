@@ -428,14 +428,7 @@
       "version": "sha256:ffff1a5ac73380842c2becfe883e803522e917585ddaac8c7d9ff46d5d585bd6"
     }
   },
-  "failures": {
-    "CAP-verify-19": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:c3748f132bfe25295490f5035924753a79b34eaf725ef3af369a8268f69dfd07",
-      "stage": "verify"
-    }
-  },
+  "failures": {},
   "files": {
     "change.md": "sha256:3b0d9ba7900b218987f46273018cdcc74756ce46c0f860ab0b279be168341827",
     "delivery.md": "sha256:a88c1d6d2fa0dc8ad5631db84b9ab82dee7be9c7811c12a358ed0f93fe6c8a1b",
