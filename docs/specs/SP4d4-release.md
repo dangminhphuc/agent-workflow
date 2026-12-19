@@ -50,6 +50,10 @@ Phản mục tiêu:
 
 Khi chạy từ `.pyz`, `declaration.py` so cả **sha256** của chính `.pyz` đang chạy với `Engine` (hôm nay chỉ so phiên bản). Lệch thì từ chối với cùng lời khuyên (“chạy đúng bản đã khai hoặc sửa mục `Engine`”). Chạy từ mã nguồn (không có `.pyz`) giữ như cũ. Đây là lớp thứ hai khi ai đó chạy `.pyz` mà không qua wrapper.
 
+Ngoại lệ (D-185): khi thay đổi của việc đã nằm trên nhánh đích, mọi phần của lời khai ở điểm xuất phát đã duyệt,
+và cổng chỉ đóng vì khác phiên bản hay sha256 của engine, `deploy` và `operate` vẫn chạy bằng bản lời khai đã duyệt
+ở điểm xuất phát đó.
+
 ## 6. Kiểm chứng
 
 - Wrapper: test chạy với `file://` làm `AW_RELEASE_BASE` và `AW_CACHE` tạm: khớp thì chạy và trả đúng mã thoát; sha256 lệch (khi tải và khi đệm bị sửa) thì dừng và không để lại tệp; thiếu bản; `Engine` là `TODO`; ghi nguyên tử (cắt ngang không để tệp dở).

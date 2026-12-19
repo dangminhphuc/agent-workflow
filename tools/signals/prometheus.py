@@ -4,7 +4,8 @@
 
 Alerts come from `query_range` of `ALERTS{alertstate="firing"}` over the lookback, so an alert that fired and went
 out between two runs is still reported (`đã tắt`). Each `--query` gives one `metric` a day per series. A server that
-answers anything but a successful result: exit 1 and no report. Not run against a real Prometheus yet (D-179).
+answers anything but a successful result: exit 1 and no report. Run against a real Prometheus v3.17.0 on
+2026-12-19 (D-185): one `metric` signal, `aw-signals/1` as declared.
 """
 
 from __future__ import annotations

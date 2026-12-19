@@ -113,7 +113,9 @@ Lệnh của người đòi terminal thật (F5). `show` nêu lệnh cho từng 
   secret.
 - Điểm xuất phát: `git worktree add --detach` vào thư mục tạm ngoài repo, chạy, xoá. Điểm xuất phát “chưa có mã” thì
   ghi vậy, không chạy.
-- Dùng lại lượt trên điểm xuất phát khi trùng: commit xuất phát, digest lời khai đang đọc, phiên bản engine (D-103.5).
+- Dùng lại lượt trên điểm xuất phát khi trùng — khóa gồm: commit xuất phát, digest lời khai đang đọc, digest bản lời
+  khai ở đầu nhánh việc, phiên bản engine (D-103.5, D-184). Lượt chạy trong cây base dùng lệnh `test` của bản lời
+  khai ở đầu nhánh việc (D-184).
 - `CAP-implement-02`: test đạt ở điểm xuất phát mà trên thay đổi là `failure`/`error`/vắng không có khai ở
   `Modified tests` thì không đạt; test hỏng ở điểm xuất phát được phép vẫn hỏng. Lệnh hỏng (không báo cáo) thì không đạt.
 - Lượt agent tự chạy qua `aw run` được ghi ở `commands.json`, không bao giờ vào `test.json`.

@@ -175,6 +175,10 @@ số thẻ 13–19 chữ số qua kiểm Luhn. Che thừa thì người sửa m�
   Quay về nội dung cũ đã duyệt phải đóng dấu lại (D-093).
 - Đổi `Signature` được kiểm bằng khoá của bản lời khai đã duyệt trước đó.
 - Máy đọc lời khai ở điểm xuất phát. Bản đó có phần chưa duyệt thì `aw next` trả `human`: duyệt, rồi mới chạy tiếp.
+- Ngoại lệ sau merge (D-185): khi cổng chỉ đóng vì `Engine` ở điểm xuất phát khai phiên bản hay sha256 khác
+  bản engine đang chạy, mọi phần của bản đó đã duyệt, thay đổi của lượt rà đã duyệt đã nằm trên nhánh đích và
+  nhánh việc còn giữ đúng phiên bản đã rà, thì `aw next` không dừng ở cổng: máy chỉ chạy `deploy` và `operate`
+  bằng lời khai đã duyệt ở điểm xuất phát, không chạy lại stage nào trước đó, và báo rõ lý do trong bước trả ra.
 - Điểm xuất phát không có lời khai: đọc bản đã duyệt mới nhất trong lịch sử của nhánh việc hay nhánh đích; toàn bộ lời
   khai tính là phần bị đụng (`INV-014`). Không có bản nào thì không chạy stage nào.
 - Sửa trong một việc: task có phần mã gồm `aw/repo.md`; duyệt riêng ở `verify`; luật của việc đó vẫn đọc bản cũ.
