@@ -74,7 +74,7 @@
     "delivery": {
       "built_from": {
         "change": "sha256:3b0d9ba7900b218987f46273018cdcc74756ce46c0f860ab0b279be168341827",
-        "review-report": "sha256:0560c3c6e56cb772fa7ecc35dbf608c9a2f983388395469bf7ed870b5f2826c8"
+        "review-report": "sha256:8e1fbc1531bff830ab2b558e84dcf5e3e4b33b0ac913607082029a4901e23296"
       },
       "built_parts": {
         "change": {
@@ -88,14 +88,22 @@
           "head": "sha256:4caabe2c271995444e8f36395e0cc0b3b30c52548005a2bf148e799dd890ee00"
         },
         "review-report": {
-          "Acceptance": "sha256:8b7b314c184ce94866147f535066e5a993760fa729acababb290155aab523eb7",
-          "Behaviour changes": "sha256:5233e428512d7c03cf38097e9d4be700cd397bfa42d3882407da9a66d424366c",
+          "Acceptance": "sha256:400fc8bc18ab96ed9f0705d94d9ab8376ff896cf724a627ccf0cd34f19d1b253",
+          "Behaviour changes": "sha256:41998251fc1214f90c8edbcc11eb64ff7c6cd173ce317b2fc3e91dae89192aab",
           "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
           "FIND-10": "sha256:3370714369c55b7ca74be4392fef309440e4dbd06584db64457933351d031051",
           "FIND-11": "sha256:23ddcf4ac781efe6da9dc8285e468c54be9cc5ccc5781d6493693f660b2418ab",
           "FIND-12": "sha256:6f10de9b2cd54f2cd1596ca46434f044099880912cfaee2743eff464aa8c9028",
           "FIND-14": "sha256:664fd5a52685b6f09a0b3f6b6292df2b5a720fd391dca06093638c49a1a999a7",
+          "FIND-15": "sha256:42e7faca0c9a5cb4db9cb6695dcc5d1a55a0dffe75db39aa30d60a17e777c8f2",
+          "FIND-16": "sha256:becd037de1feca728e79e794342f9ec99ada088cd97f09cd558f2079843f24c6",
+          "FIND-17": "sha256:5f7e98b99616f7fab373ad76d2100618f18962fa6f0154dbe660db6502f0a830",
+          "FIND-18": "sha256:0a88bd33f27c7a9497007f9b054cc1dcd7b0b4535f3dec3322198b89a45f0bce",
+          "FIND-19": "sha256:e6b671e3dd634519d5f046f16b44d1d4c892aa620f5f7892f68c592c3167dd71",
           "FIND-2": "sha256:2acd7b280ef56784a1888b2b7b390b0b62ab2819c5ab0bc19a7e974bacae7f62",
+          "FIND-20": "sha256:f621c190e884724649fb787a9239734abbcef462b032702ab7ad4fbccc6d68a3",
+          "FIND-21": "sha256:25facef65713e1c8ca31678ef9f3a58467b086a38f2475c651245c7023d0617f",
+          "FIND-22": "sha256:de2857f9ab43f2231b249dc4ed37a16c7228c33fb324207335f3a0a6d1fbb4cb",
           "FIND-3": "sha256:bf4d32410d35a132bfde75edfff3f4736abdf3e6969e5c0751eff1ebb23ed24d",
           "FIND-4": "sha256:94692d03bec6d3670661af887fad76660f501f5e7996c2e52958a3ade2a79bc2",
           "FIND-5": "sha256:229386e2011e86b9519322ca827402c8b3db91178a7474564ec2a1d55aac3e55",
@@ -104,13 +112,13 @@
           "FIND-8": "sha256:e6ec4477d354b1f5c34fa0cde08859d57b63f5bc969ead5f0c3ecf31f6357ac1",
           "FIND-9": "sha256:42e7bc0d5c216e15f97747bfd6bea9117753bc37aaddbc6c3da021e3be3adcb9",
           "Machine results": "sha256:67866fbb9c4f8fffe38f515126cf6b18e907d2964e4e90af51f4e801eb002515",
-          "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
-          "Performance impact": "sha256:a9fb60bab1aecb571ec7a7878def6a7240c3ec3bb179b05851591c3c30e42196",
-          "Security catalogue": "sha256:c391bc8a559df80bb7ed83bb4de907a2a22af691f80c5715a2dd5bfac871a938",
-          "Security points": "sha256:3d252d5f25d607a63717c3a914f143f9be30292e8ed70649f906aaa1f9fcdb9c",
+          "Not kept": "sha256:43dcbbd8ab6ddf4245cdd7c6b9701c21e6829d6f0b2227579d18cbb0bbb2ad6d",
+          "Performance impact": "sha256:25637d3dce085ef70e881462aa9cfb7655999ce4c22f349919bb1654cf00105b",
+          "Security catalogue": "sha256:4154c3278241ae3765725f186b276f953cd6902f6a83722c6aa02dec4e3d8711",
+          "Security points": "sha256:c15f427feff130edd9c08ccdd9c66ff24536e38c1803314fffad708e441b27bc",
           "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
-          "Verdicts": "sha256:ed21aa2d0587c6eca0d5b29398788b0cbf1bf93be1d0538599422d40afa95e6e",
-          "head": "sha256:0e3c8b5c37604b3d1c0352a2021ba625a9b37816909b712d005db2383eb40458"
+          "Verdicts": "sha256:22a7275d55eac20c2397c0ab5213c5352b4d85fb7f04a79aa76b1b4ba2246c0b",
+          "head": "sha256:90e5fb362330412339844527be850709dfe53db89cab58c128b1d9d7090c5447"
         }
       },
       "parts": {
