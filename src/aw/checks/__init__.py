@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Tuple
 
-from aw import approvals
+from aw import approvals, merged
 from aw.console import Refused
 from aw.contract import Contract, load_contract
 from aw.declaration import Loaded, load_at
@@ -69,6 +69,7 @@ class Context:
     _base_files: Dict[str, Optional[str]] = field(default_factory=dict, repr=False)
     _deps: Dict[Tuple[str, str], Any] = field(default_factory=dict, repr=False)  # (commit, command) -> `deps.listing`
     view: Optional[str] = None  # when set, pointers read the files of this commit instead of the base
+    past_gate: Optional[str] = None  # why the closed declaration gate is passed (D-185); None while it stands
 
     # --- the work --------------------------------------------------------------------------------
 
@@ -181,6 +182,9 @@ def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
     The base is the `Base` of the saved work item once its approval is in force, else the one
     proposed in `state.json`. The
     declaration is the one at that base (spec SP3c §5.5); what cannot be read is in `problems`.
+
+    When it cannot be read only because the target moved the engine on, and the change of the approved round is
+    already on the target, the declaration is read without the engine check and `past_gate` says why (D-185).
     """
     state = work.state()
     ctx = Context(contract or load_contract(), work.git, work, None, state, [], None)
@@ -198,14 +202,87 @@ def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
     if problem is not None:
         ctx.problems["base"] = problem
         return ctx  # no base, no declaration read at it
-    target = state.other.get("target")
     try:
-        refs = target_refs(work.git, target) if isinstance(target, str) else []
-        refs.append("refs/heads/" + BRANCH_PREFIX + work.name)
-        ctx.declaration = load_at(work.git, ctx.base, refs)
+        ctx.declaration = load_at(work.git, ctx.base, declaration_refs(work, state))
     except (Refused, GitError) as e:
         ctx.problems["declaration"] = str(e)
+        ctx.declaration, ctx.past_gate = _past_gate(ctx)
     return ctx
+
+
+def declaration_refs(work: WorkDir, state: State) -> List[str]:
+    """The refs whose stamps count next to the base's: the target's, then the work branch's."""
+    target = state.other.get("target")
+    refs = target_refs(work.git, target) if isinstance(target, str) else []
+    refs.append("refs/heads/" + BRANCH_PREFIX + work.name)
+    return refs
+
+
+# what `_merge_on_target` found, by what it was found from: the target is walked once per process
+_MERGED: Dict[Tuple[str, ...], Any] = {}
+
+
+def _merge_on_target(git: Git, base: str, tip: str, reviewed: str, version: str, head: str) -> Any:
+    """`merged.find` with the arguments `_deploy_gate` gives it, remembered for the same commits (D-185).
+
+    A change that is neither held by an ancestor of the tip nor covered, path for path, by what the target
+    changed since the base is not on the target by any of the three ways, so the target is not walked: a work
+    that is not merged pays nothing for this.
+    """
+    key = (str(git.root), base, tip, reviewed, version, head)
+    if key in _MERGED:
+        return _MERGED[key]
+    found = None
+    here = {path for _, path in git.changed(base, tip)}
+    there = {path for _, path in git.changed(base, reviewed)}
+    if git.is_ancestor(reviewed, tip) or here >= there:
+        found = merged.find(git, tip, base, reviewed, version, head)
+    _MERGED[key] = found
+    return found
+
+
+def _past_gate(ctx: Context) -> Tuple[Optional[Loaded], Optional[str]]:
+    """(D-185) The declaration of the starting commit read without the engine check, and why the closed gate is
+    passed: only when the engine alone closes the gate, every part of that declaration is approved, and the
+    change of the approved round is already on the target with the work branch still holding it. `(None, None)`
+    in every other case: the gate stands as before.
+
+    Nothing is fetched here; `loop` fetches first and builds again. `review` and `target` import this module,
+    so they are imported where they are used.
+    """
+    from aw import declaration, review, target
+
+    if "approvals" in ctx.problems or ctx.base is None:
+        return None, None
+    number = review.approved(ctx)
+    entry = review.rounds(ctx).get(str(number)) if number is not None else None
+    commit = entry.get("commit") if isinstance(entry, dict) else None
+    version = entry.get("change_version") if isinstance(entry, dict) else None
+    if not isinstance(commit, str) or not isinstance(version, str):
+        return None, None
+    try:
+        loaded = load_at(ctx.git, ctx.base, declaration_refs(ctx.work, ctx.state), check_engine=False)
+    except (Refused, GitError):
+        return None, None  # not the engine: the text itself is not to be used
+    if loaded.unapproved_parts:
+        return None, None
+    head = ctx.git.head("HEAD")
+    if head is None or ctx.git.change_version(head) != version:
+        return None, None  # the branch went on after the review (an `aw sync`, D-186): not this way
+    try:
+        tip = target.refresh(ctx, fetch=False).head
+        found = _merge_on_target(ctx.git, ctx.base, tip, commit, version, head) if tip is not None else None
+    except GitError:
+        return None, None
+    if found is None or found.mismatch is not None:
+        return None, None
+    declared = (loaded.declaration.job.head.get("Engine") or "").split(" ")[0]
+    why = (
+        "cổng lời khai đóng vì `aw/repo.md` ở điểm xuất phát khai engine %s, khác bản đang chạy %s; thay đổi của "
+        "việc đã nằm trên nhánh đích (merge %s, nhận ra bằng `%s`), nên máy chỉ chạy `deploy` và `operate` bằng "
+        "lời khai đã duyệt ở điểm xuất phát, không chạy lại stage nào trước đó"
+    ) % (declared, declaration.__version__, found.commit[:12], found.detected)
+    return loaded, why
 
 
 ARTIFACT_KINDS = ("approve", "reject")  # the records about a whole artifact (spec SP3a §5.7)

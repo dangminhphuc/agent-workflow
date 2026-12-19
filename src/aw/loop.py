@@ -1158,8 +1158,15 @@ def _stepped(factory: ContextFactory, act: bool) -> Step:
     tampered = _tampered(ctx)
     if tampered is not None:
         return tampered
+    if "declaration" in ctx.problems and ctx.past_gate is None:
+        # the gate is closed: the merge may be newer than the last fetch (D-185), so look once more
+        target.refresh(ctx, fetch=act)
+        ctx = factory()
+    stages = ctx.contract.stage_ids()
+    if ctx.past_gate is not None:  # the change is on the target and the engine moved on: what follows the merge is left
+        stages = [stage for stage in stages if stage in (STAGE_DEPLOY, STAGE_OPERATE)]
     # which stages are skipped is read again each round: the person's approval may come in between
-    for stage in ctx.contract.stage_ids():
+    for stage in stages:
         if stage not in order(ctx):
             continue
         if stage not in registry.IMPLEMENTED:
@@ -1167,7 +1174,7 @@ def _stepped(factory: ContextFactory, act: bool) -> Step:
         step, ctx = _stage(run, ctx, stage)
         asked = [r for r in ctx.state.reopen if r.stage == stage]
         if step is not None:
-            return step
+            return _past_gate_said(step, ctx)
         if not asked:
             if act and redo.entries(ctx, stage):
                 _change(ctx, lambda s: _clear_redo(s, stage), "aw: %s xong, đóng danh sách làm lại" % stage)
@@ -1176,7 +1183,7 @@ def _stepped(factory: ContextFactory, act: bool) -> Step:
         entry = asked[0]
         if not _closable(ctx, entry):
             reason = "mở lại `%s` vì `%s` (%s xin): %s" % (stage, entry.because, entry.by, entry.reason)
-            return _work(run, ctx, stage, [reason])
+            return _past_gate_said(_work(run, ctx, stage, [reason]), ctx)
         if not act:
             continue
         def close(s: State) -> None:
@@ -1185,7 +1192,13 @@ def _stepped(factory: ContextFactory, act: bool) -> Step:
 
         _change(ctx, close, "aw: đóng yêu cầu mở lại %s" % stage)
         ctx = factory()
-    return Step(order(ctx)[-1], "done", [], "mọi stage đã xong")
+    return _past_gate_said(Step(order(ctx)[-1], "done", [], "mọi stage đã xong"), ctx)
+
+
+def _past_gate_said(step: Step, ctx: Context) -> Step:
+    """The step with why the closed declaration gate was passed, when it was (D-185)."""
+    said = ctx.past_gate
+    return replace(step, warnings=[*step.warnings, said]) if said is not None else step
 
 
 def _close(state: State, entry: Reopen) -> None:

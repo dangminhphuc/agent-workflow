@@ -8,7 +8,8 @@ from typing import Any, Dict
 
 import pytest
 
-from aw import commands, loop, merged, records, release
+import aw
+from aw import commands, declaration, loop, merged, records, release, sync
 from aw.checks import deploy as deploy_checks
 from aw.git import Git
 
@@ -226,6 +227,66 @@ def test_target_moved_after_the_merge_still_finishes(at_deploy: Deploy) -> None:
     at_deploy.merge_ff()
     at_deploy.advance_target()
     _finished(at_deploy)
+
+
+def _engine_moved_on(monkeypatch: pytest.MonkeyPatch) -> str:
+    """The target bumped the engine after the merge (D-185): the engine running is no longer the declared one."""
+    other = "9.0.0"
+    monkeypatch.setattr(declaration, "__version__", other)
+    return other
+
+
+def test_merged_work_finishes_though_the_target_moved_the_engine_on(
+    at_deploy: Deploy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    at_deploy.to_gate()
+    at_deploy.merge_ff()
+    other = _engine_moved_on(monkeypatch)
+    step = at_deploy.step()
+    assert (step.stage, step.kind) == ("operate", "done"), step
+    text = records.read(at_deploy.repo, NAME, "delivery-result.md") or ""
+    assert "- Detected: fast-forward" in text and "- Released version: none" in text
+    assert records.pushed(at_deploy.repo, NAME, "delivery-result.md")
+    said = " ".join(step.warnings)
+    merge = at_deploy.flow.git.head("HEAD") or ""
+    assert other in said and aw.__version__ in said and merge[:12] in said, said
+    assert "`deploy`" in said and "`operate`" in said and "điểm xuất phát" in said
+    assert at_deploy.step().kind == "done"
+
+
+def test_the_gate_stands_until_the_change_is_on_the_target(
+    at_deploy: Deploy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The behaviour from before D-185: green at the starting commit too."""
+    at_deploy.to_gate()
+    _engine_moved_on(monkeypatch)
+    step = at_deploy.step()
+    assert (step.stage, step.kind, step.items) == ("plan", "human", ["declaration"]), step
+    assert step.warnings == []
+
+
+def test_the_gate_stands_when_the_declaration_at_base_has_a_part_not_approved(
+    at_deploy: Deploy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    at_deploy.to_gate()
+    at_deploy.merge_ff()
+    _engine_moved_on(monkeypatch)
+    monkeypatch.setattr(declaration, "unapproved", lambda job, current: ["Limits"])
+    step = at_deploy.step()
+    assert (step.stage, step.kind, step.items) == ("plan", "human", ["declaration"]), step
+
+
+def test_the_gate_stands_again_after_a_sync_of_a_merged_work(
+    at_deploy: Deploy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The branch went on after the review: `aw sync` on a merged work is left to D-186, not this way."""
+    at_deploy.to_gate()
+    at_deploy.merge_ff()
+    at_deploy.advance_target()
+    sync.start(at_deploy.flow.work)
+    _engine_moved_on(monkeypatch)
+    step = at_deploy.step()
+    assert (step.stage, step.kind, step.items) == ("plan", "human", ["declaration"]), step
 
 
 def test_show_offers_both_release_words(at_deploy: Deploy) -> None:
