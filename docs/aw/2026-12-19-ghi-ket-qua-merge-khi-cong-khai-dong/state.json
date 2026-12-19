@@ -32,15 +32,15 @@
         "No abuse cases": "sha256:3e9591982ae9aea8d511082f55727b2d027a6be0b7399efd4a0ec117dc0be30a",
         "Out of scope": "sha256:c2efca0085dd6fd12436bd50eb2d90862126b8573b125e34eb086eb09b6b6d2a",
         "REQ-1": "sha256:39a9b5a247410801733729d2bda1ba667fb09e3a718f7de195f52f175570f919",
-        "REQ-2": "sha256:412ad4891de94ac24f9e0f9fca87b5b4c5e3f1503d87c892fa0db07ca96d95a8",
+        "REQ-2": "sha256:91bb07fc53d93f7b31d5878d7348de52a33447fe343556c87aa7def364d7322f",
         "REQ-3": "sha256:f85b4649817214e195ebd4b0d4497d13e1917fe5080be29f4d1eac66dca8f956",
-        "REQ-4": "sha256:901343a63c7897fc54b4426831dc3381ee69b2e86981f6719eba13cccca0504f",
+        "REQ-4": "sha256:6a09c4df153b1d5cc41b06bb966bfd3ccd73c3dde84a812e0acd04be44ff90d4",
         "REQ-5": "sha256:e7cacca3b6f2878170b8d7ee62b12610f2e440358f2b99f6918e88149f1ec882",
         "REQ-6": "sha256:83967737c8812cee4b3796827c34a6bf3849a1d886ff4b57ab58cd82296f6fb0",
         "Skipped stages": "sha256:1205fd1fcbe7f9c5417ba229b5e5ce2bfc403b9ef3ff25ff47e7a6fab954c59e",
         "head": "sha256:ed2923e61c3b9abb760bdd7e57eca98175ba6b6bd140f07943eba525d9c925b9"
       },
-      "version": "sha256:641663db5af9b66337825f26d506b3c1df4d68e93a19e6e0e4b7888b92ce126e"
+      "version": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d"
     },
     "work-item": {
       "built_from": {},
@@ -66,7 +66,7 @@
     "judgements/require-1.json": "sha256:7703b22ce7cb4b1762f007b6684df98c3407798b9b1f8b04ee72ea98c2a195b2",
     "judgements/require-2.json": "sha256:d9ffbfaaf3694c4ad723d77dd0a19bcab88d7e5f0cc62caa6820b01995510010",
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
-    "requirements.md": "sha256:641663db5af9b66337825f26d506b3c1df4d68e93a19e6e0e4b7888b92ce126e",
+    "requirements.md": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
     "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4",
     "work-item.md": "sha256:43799647a6f815646cadd815faa2e36354cd3dbc626bed519433db6e47bb84a4"
   },

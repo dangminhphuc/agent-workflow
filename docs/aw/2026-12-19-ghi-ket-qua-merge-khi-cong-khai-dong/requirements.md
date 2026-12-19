@@ -21,7 +21,8 @@ Trong tình huống của REQ-1 với `Release: yes`, sau khi merge máy hỏi l
 
 ### Criteria
 - Có unit test: cùng tình huống với `Release: yes`, lệnh `release` khai báo trả `success` → sau `aw next`, `delivery-result.md` có dòng `- Released version:` khác `none`, và bước kế thuộc stage `operate` (chờ `operational-feedback` hoặc `Window`), không phải cổng `declaration`.
-- Trong test đó, lệnh `test` và `e2e` đã khai (viết dấu vào file khi được chạy) không để lại dấu nào sau lượt.
+- Trong test đó: người đặt `Window`, hệ thống giám sát báo một tín hiệu, agent lưu mục và người quyết mục đó, đồng hồ đã qua hết khoảng theo dõi → `aw next` trả `step: done`.
+- Trong lượt đó, máy không chạy lệnh `test` hay `e2e` nào đã khai: test ghi lại mọi lệnh máy chạy và chỉ thấy `release` và `signals`.
 - Test đó đỏ khi revert sửa đổi.
 
 ## REQ-3 — Bước máy trả ra nói rõ vì sao đi tiếp qua cổng
@@ -41,9 +42,9 @@ Mỗi bước `aw next` trả ra trong lượt đi tiếp theo REQ-1 và REQ-2 c
 Máy chỉ đi tiếp theo REQ-1 khi nhận ra merge của lượt rà đã duyệt trên đích, và lời khai ở điểm xuất phát đọc được với mọi phần đã được người duyệt. Nếu không nhận ra merge, hoặc lời khai ở điểm xuất phát sai khuôn, có secret, còn phần chưa duyệt, hay không đọc được vì lý do khác ngoài phiên bản engine, thì `aw next` giữ hành vi cũ: bước `human` với mục `declaration` ở stage đầu chưa xong. Luật `release_status.py` và luật duyệt lời khai không đổi.
 
 ### Criteria
-- Có unit test: cùng tình huống REQ-1 nhưng đích chưa chứa thay đổi → bước `human`, mục `declaration`, stage `plan`.
-- Có unit test: lời khai ở điểm xuất phát còn phần chưa duyệt (đã merge) → như trên.
-- Test hiện có `test_other_engine_version_is_refused` của `tests/engine/test_declaration.py` vẫn đạt mà không sửa; hai test mới đỏ khi revert sửa đổi.
+- Có unit test: cùng tình huống REQ-1 nhưng đích chưa chứa thay đổi → bước `human`, mục `declaration`, stage `plan`. Test này giữ hành vi cũ nên đạt cả ở điểm xuất phát.
+- Có unit test: lời khai ở điểm xuất phát còn phần chưa duyệt (đã merge) → như trên. Test này đỏ khi máy bỏ kiểm "mọi phần đã được duyệt" ở đường đọc lời khai mới của REQ-1.
+- Test hiện có `test_other_engine_version_is_refused` của `tests/engine/test_declaration.py` vẫn đạt mà không sửa.
 
 ## REQ-5 — Tài liệu mô tả cổng nói đúng hành vi mới
 - Sources: src:1.3
