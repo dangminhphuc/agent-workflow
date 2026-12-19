@@ -211,7 +211,7 @@ def test_other_engine_version_is_read_when_the_engine_is_not_checked() -> None:
     other = declaration_text().replace("Engine: ", "Engine: 9.")
     found, problems = parse_declaration(other, check_engine=False)
     assert found is not None and problems == []
-    assert found.doc.head["Engine"].startswith("9.")  # read as written: only the engine is not compared
+    assert found.job.head["Engine"].startswith("9.")  # read as written: only the engine is not compared
 
 
 def test_engine_not_checked_leaves_the_pin_alone_too(monkeypatch: pytest.MonkeyPatch) -> None:
