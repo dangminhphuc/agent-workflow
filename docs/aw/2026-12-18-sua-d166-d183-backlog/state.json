@@ -295,7 +295,7 @@
         }
       },
       "parts": {
-        "Acceptance": "sha256:e4f08f701fc45a976708adf4ed10292ea70a43aea33a66dc255152ec24e92486",
+        "Acceptance": "sha256:400fc8bc18ab96ed9f0705d94d9ab8376ff896cf724a627ccf0cd34f19d1b253",
         "Behaviour changes": "sha256:41998251fc1214f90c8edbcc11eb64ff7c6cd173ce317b2fc3e91dae89192aab",
         "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
         "FIND-10": "sha256:3370714369c55b7ca74be4392fef309440e4dbd06584db64457933351d031051",
@@ -327,7 +327,7 @@
         "Verdicts": "sha256:22a7275d55eac20c2397c0ab5213c5352b4d85fb7f04a79aa76b1b4ba2246c0b",
         "head": "sha256:90e5fb362330412339844527be850709dfe53db89cab58c128b1d9d7090c5447"
       },
-      "version": "sha256:d44163f36227b440d57fd7959c47781b75941d6220466c13b0c9ada645d6d06c"
+      "version": "sha256:8e1fbc1531bff830ab2b558e84dcf5e3e4b33b0ac913607082029a4901e23296"
     },
     "task-plan": {
       "built_from": {
@@ -463,7 +463,7 @@
     "requirements.md": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
     "review/1.md": "sha256:c64715dcd57b8125faa2fab846bc2aeae099e3bcb27903f4a102cf4695f52c10",
     "review/2.md": "sha256:0560c3c6e56cb772fa7ecc35dbf608c9a2f983388395469bf7ed870b5f2826c8",
-    "review/3.md": "sha256:d44163f36227b440d57fd7959c47781b75941d6220466c13b0c9ada645d6d06c",
+    "review/3.md": "sha256:8e1fbc1531bff830ab2b558e84dcf5e3e4b33b0ac913607082029a4901e23296",
     "sources/1.md": "sha256:f0c15d9ef743671d6feffcea6a732f4684c43a3781278905fee8181f6439c335",
     "sources/2.md": "sha256:7c3a3c8ce6d0f7f4e3f9f26ba3d5d11f569478388e6b6921a950275321dcdbec",
     "sources/3.md": "sha256:73fcceffd8390d45e2cf77444bc8531fbf1a753a0905b496eb628fb83a9a5e39",

@@ -625,6 +625,20 @@
       "values": {
         "FIND-22.Choice": "skip"
       }
+    },
+    {
+      "at": "2026-12-19T14:39:02.714649Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:93cd366d4303ac9c0136c9fe5f194e1fb1b1d64843de858240ad88c8978f6903",
+      "kind": "set",
+      "name": "Phuc",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "acceptance:3"
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
