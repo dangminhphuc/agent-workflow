@@ -1,0 +1,46 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "REQ-4 tiêu chí 3 (`hai test mới đỏ khi revert sửa đổi`) không thể đạt cùng hai tiêu chí trước: hai test đó xác nhận đúng bước `human`/`declaration`/`plan` mà mã ở điểm xuất phát đã trả ở cả hai tình huống (cổng lời khai đứng trước mọi kiểm khác), nên revert sửa đổi thì chúng xanh, không đỏ; cần viết rõ test đỏ khi bỏ điều kiện nào (bỏ nhánh nhận ra merge đã lên đích, hay bỏ kiểm phần chưa duyệt); ngoài ra nên thêm tiêu chí cho REQ-2 tới `step: done` sau khoảng theo dõi, vì mục tiêu đó của src:1.3 chưa có tiêu chí nào kiểm.",
+      "pointers": [
+        "REQ-4",
+        "code:src/aw/loop.py#L1018-L1026",
+        "code:src/aw/declaration.py#L712-L716"
+      ],
+      "verdict": "fail"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "`open-questions.md` chỉ có dòng tiêu đề, không có câu hỏi mở hay giả định tạm nào, nên không có câu trả lời khác giả định để yêu cầu phải sửa theo; luật thỏa rỗng.",
+      "pointers": [
+        "artifact:open-questions",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "Lời khai repo ở điểm xuất phát ghi `Sensitive code` là `none` nên không có mã nhạy cảm nào đã khai để việc đụng; đề xuất `normal` kèm lý do nêu đúng điều đó.",
+      "pointers": [
+        "doc:aw/repo.md#Sensitive code",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:641663db5af9b66337825f26d506b3c1df4d68e93a19e6e0e4b7888b92ce126e",
+    "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+  }
+}
