@@ -122,10 +122,10 @@
         }
       },
       "parts": {
-        "Rollback": "sha256:c8f68e46ee0806abc08a66e3975509f0cc601bfcf182693eafb089f3323612df",
-        "head": "sha256:c5ffe73916a62dff0864972d1eb669de561d0d6f00923dcad699d2010ff2c448"
+        "Rollback": "sha256:efbb9bad29740f9be8637dca81df70b930e1ab85ba565308b7ee7530d9764e18",
+        "head": "sha256:dcb826c7150e07bb6138eb0b87810f82b2bb2dc9f45172ba4904db8e74a9c4f2"
       },
-      "version": "sha256:d9bf87b93121e72958e09699c9b6ee068c0d7227cb9c4a19fc85d85605ff2782"
+      "version": "sha256:eaba166512f71052d90a49074ef54065534b6ebb1503e276b7589d2a2dc1d2ba"
     },
     "design": {
       "built_from": {
@@ -439,7 +439,7 @@
   "failures": {},
   "files": {
     "change.md": "sha256:3b0d9ba7900b218987f46273018cdcc74756ce46c0f860ab0b279be168341827",
-    "delivery.md": "sha256:d9bf87b93121e72958e09699c9b6ee068c0d7227cb9c4a19fc85d85605ff2782",
+    "delivery.md": "sha256:eaba166512f71052d90a49074ef54065534b6ebb1503e276b7589d2a2dc1d2ba",
     "design.md": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
     "evidence/commands.json": "sha256:0bd79cde868bbcbe1ea41ce44bfd191dee305474f4b3cb80c0e041255b378019",
     "evidence/review.json": "sha256:8a468b75a574d3e52abc6ec47ed97383f6262e560c0eead0d314bf580e524c04",
