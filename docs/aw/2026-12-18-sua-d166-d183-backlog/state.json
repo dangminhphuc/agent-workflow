@@ -338,6 +338,10 @@
       "commit": "f8221a0e861cc56082ba268c643550784a92f8ad",
       "last": null,
       "status": "done"
+    },
+    "TSK-7": {
+      "last": null,
+      "status": "open"
     }
   },
   "tasks_seen": {
