@@ -82,7 +82,12 @@ Sửa rule của `CAP-plan-09` trong `interface/stages/00-plan.md` theo DEC-2 Op
 - `src/aw/checks/breakdown.py` — `inv_013`/`skip_warnings`: chỗ sửa cho DES-7.
 - `src/aw/loop.py`, `src/aw/packages.py` — gói bước kế và trạng thái reopen: chỗ đọc để in cho DES-8.
 - `interface/stages/00-plan.md`, `interface/generated/overview.md` — chữ rule `CAP-plan-09` và bản sinh: chỗ sửa cho DES-2.
-- `tests/engine/test_repro.py`, `tests/engine/test_sync.py`, `tests/engine/test_review.py`, `tests/engine/test_breakdown.py`, `tests/engine/test_loop_verify.py`, test gói chấm — chỗ thêm test từng DES.
+- `tests/engine/test_repro.py` — test cho DES-1 và DES-9.
+- `tests/engine/test_sync.py` — test cho DES-3.
+- `tests/engine/test_review.py` — test cho DES-6.
+- `tests/engine/test_breakdown.py` — test cho DES-7.
+- `tests/engine/test_loop_verify.py` — test cho DES-8.
+- `tests/engine/test_packages.py` — test gói chấm chứa chữ rule mới cho DES-2.
 
 ## Knowledge
 
