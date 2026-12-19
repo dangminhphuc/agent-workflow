@@ -1,0 +1,55 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "DEC-1 và DEC-2 nêu tường minh hai lựa chọn khó đổi duy nhất của thiết kế (nguồn lệnh test của lượt base theo phương án A mà D-184 chốt, cách làm CAP-plan-09 chỉ chấm bản hiện hành) kèm lựa chọn thay thế và đánh đổi; mọi chi tiết còn lại trong DES-1..DES-9 là cơ chế nhỏ phục vụ yêu cầu (fallback, cache key, chữ thông báo), không thêm phụ thuộc trực tiếp mới, và không phần nào trái với quyết định nó dựa vào (D-166, D-183, D-151, D-184 đều có tại base 5ff81eb và được phản ánh đúng chiều).",
+      "pointers": [
+        "artifact:design",
+        "src:1.1",
+        "src:2.1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "DES-1..DES-9 ánh xạ từng một với REQ-1..REQ-9 và mỗi mục nói rõ cách đạt (gồm cả ví dụ con trỏ dựng từ báo cáo JUnit cuối, chữ chỉ dẫn khuôn bảng rỗng, chữ báo trước thời gian chạy); phần bổ sung nhỏ (log ghi phiên bản lời khai ở lượt base, bước 3 của trình tự SYNC) phục vụ trực tiếp REQ-1/REQ-3 chứ không thêm hành vi nào mà người dùng hay hệ thống ngoài quan sát được ngoài yêu cầu.",
+      "pointers": [
+        "artifact:design",
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Lời khai repo tại base 5ff81eb khai 'Knowledge documents: none' nên không có tri thức bền vững nào về mã bị đụng, mục Knowledge của design ghi 'none' khớp với đó, và các quyết định bền được dẫn chính xác (DEC-1 chọn đúng phương án A của D-184, INV-017 từ D-166 được ghi là không cần đổi).",
+      "pointers": [
+        "artifact:design",
+        "code:aw/repo.md#L71-L72"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+    "work-item": "sha256:ffff1a5ac73380842c2becfe883e803522e917585ddaac8c7d9ff46d5d585bd6"
+  }
+}
