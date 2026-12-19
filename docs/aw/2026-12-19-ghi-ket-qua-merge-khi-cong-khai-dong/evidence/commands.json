@@ -47,6 +47,20 @@
       "at": "2026-12-19T18:55:32Z",
       "exit_code": 0,
       "stage": "implement"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "pytest",
+        "-o",
+        "pythonpath=src",
+        "tests/engine/test_loop_deploy.py",
+        "--junitxml=.aw/junit-1.xml"
+      ],
+      "at": "2026-12-19T19:04:19Z",
+      "exit_code": 0,
+      "stage": "implement"
     }
   ],
   "format": 1,
