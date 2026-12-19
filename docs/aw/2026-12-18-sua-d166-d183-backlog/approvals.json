@@ -444,6 +444,19 @@
       "values": {
         "head.Release": "yes"
       }
+    },
+    {
+      "at": "2026-12-19T09:54:25.556896Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:427a57a52a0a6b43ab4cd48f60430e54e8a75a812f23e2ead0db5faedbcc716e",
+      "kind": "confirm",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:rollback"
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
