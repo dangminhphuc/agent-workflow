@@ -83,6 +83,18 @@ def test_sync_clean_merge_reopens_plan_with_new_base(synced: VerifyFlow) -> None
     assert step.stage == "plan", step
 
 
+def test_sync_reason_says_the_person_rejects_the_work_item_first(synced: VerifyFlow) -> None:
+    """TSK-3 (D-183 phát hiện 3): lời nhắc sync nêu đủ trình tự — người `aw reject work-item` trước."""
+    move_target(synced, {"mới.txt": b"x\n"})
+    said = sync.start(synced.flow.work)
+    assert "aw reject work-item" in said
+    state = ctx(synced).state
+    assert [(r.stage, r.because) for r in state.reopen] == [("plan", "SYNC")]
+    reason = state.reopen[0].reason
+    assert "aw reject work-item" in reason
+    assert reason.index("reject work-item") < reason.index("Base")
+
+
 def test_sync_conflict_lists_files(synced: VerifyFlow) -> None:
     move_target(synced, {CONFLICT: b"x = 2\n"})
     said = sync.start(synced.flow.work)
