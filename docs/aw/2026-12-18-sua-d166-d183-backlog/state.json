@@ -247,7 +247,7 @@
   "files": {
     "change.md": "sha256:858fa3d310ec4ac797ef44c076716c5140cefe2de0d05663d9aa743c699986d3",
     "design.md": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
-    "evidence/commands.json": "sha256:75da02e33feebe0a543fa75b639de5d90a817189eabde653df597af76c9ea10f",
+    "evidence/commands.json": "sha256:7a1a20f0cd921e49722edf4e604a0932c54ecf5345b21c9c36ae7e171bed62a6",
     "evidence/task.json": "sha256:431e545f52123ceae13309e4a63870d8cc8665c574bbc56834062c14e07d614d",
     "evidence/test.json": "sha256:2bb42af632ecb4bd849d1639ff4d72602193b4163be365220f674b61e737de23",
     "judgements/breakdown-1.json": "sha256:189c793998d501b01a6918a033637dd70d7b58310d88d86745bd22dd4c6c0910",

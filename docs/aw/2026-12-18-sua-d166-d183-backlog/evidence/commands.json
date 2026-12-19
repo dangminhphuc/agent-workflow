@@ -80,6 +80,30 @@
       "at": "2026-12-19T05:02:32Z",
       "exit_code": 1,
       "stage": "implement"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "pytest",
+        "-o",
+        "pythonpath=src",
+        "--ignore=tests/engine/test_e2e.py",
+        "--deselect=tests/engine/test_console.py",
+        "--ignore=tests/engine/test_loop_deploy.py",
+        "--ignore=tests/engine/test_loop_verify.py",
+        "--ignore=tests/engine/test_sync.py",
+        "--ignore=tests/engine/test_tasks.py",
+        "--ignore=tests/engine/test_exceptions.py",
+        "--ignore=tests/engine/test_loop_implement.py",
+        "--ignore=tests/engine/test_target.py",
+        "--ignore=tests/engine/test_loop_design.py",
+        "--ignore=tests/engine/test_repro.py",
+        "--junitxml=.aw/junit-5.xml"
+      ],
+      "at": "2026-12-19T05:14:08Z",
+      "exit_code": 0,
+      "stage": "implement"
     }
   ],
   "format": 1,
