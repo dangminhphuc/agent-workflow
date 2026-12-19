@@ -1,5 +1,5 @@
 # Delivery
-- Release: none
+- Release: yes
 - Environment: GitHub Release của repo `agent-workflow-v2` gắn với thẻ `v2.0.0.dev8` (người gắn thẻ và tạo Release sau khi merge vào `v2`; máy lấy kết quả qua lệnh `release` đã khai). Thí nghiệm cho OPS-1/D-182: người tạo GitHub Release bằng tay NGAY SAU khi đẩy thẻ, trước khi workflow chạy tới bước publish — workflow phải nhận Release đã có và `gh release upload --clobber` thay vì vỡ.
 
 ## Rollback
