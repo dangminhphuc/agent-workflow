@@ -149,7 +149,7 @@
   },
   "files": {
     "design.md": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
-    "evidence/commands.json": "sha256:06f5b5f97a09b086b8c1cb784be58bdb81cc28345deffbfd2ab64262c5887521",
+    "evidence/commands.json": "sha256:2b5f169f16191ba4ce6361e8557f45abec093f9ab715cbfe70f4a5a73c6b1764",
     "evidence/task.json": "sha256:4c3eec6ae85cc75ccdee01b26babe03b38d8da63f8b468c8d63a42699202105d",
     "evidence/test.json": "sha256:b52503f36797cccbe1f41588ed350147c0072f4701ea36462ff42454d3c80c1e",
     "judgements/breakdown-1.json": "sha256:e0c8085d82ec75d73e2c8be8e6042244becb1e854e9f7b8be18faaac1c31a2ea",
