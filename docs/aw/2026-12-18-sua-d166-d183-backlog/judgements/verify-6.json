@@ -1,0 +1,71 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "REQ-1 và REQ-9 chấm mới ở lượt này: REQ-1 giờ met — cổng máy tại lúc chạy (evidence.py#L82-99 chỉ dùng lời khai HEAD khi unapproved_parts rỗng, fallback là bản đã duyệt qua approved_or_raise ở work.py#L326) đã che mệnh đề 'không mở cửa cho lệnh chưa duyệt' của lượt 1 (FIND-13); test mới test_base_run_ignores_an_unapproved_head_declaration đạt ở HEAD và đã xác nhận đỏ khi thử trên mã trước sửa (lệnh run_tests2.py của bản chưa duyệt bị thực thi). REQ-9 met (test đạt ở lượt chạy này). REQ-2…REQ-8 giữ met từ lượt 1 theo CAP-verify-18: đã đọc toàn bộ phần khác giữa phiên bản lượt 1 (ff2df6a) và hiện tại — phần mã chỉ evidence.py + test_repro.py, mã của các REQ giữ không đụng tới, 7 test của chúng chạy lại đều passed.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "REQ-7",
+        "REQ-8",
+        "REQ-9",
+        "FIND-14"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "open-questions.md rỗng — không có câu hỏi mở nào đã trả lời để đối chiếu với yêu cầu.",
+      "pointers": [
+        "artifact:docs/aw/2026-12-18-sua-d166-d183-backlog/open-questions.md"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Conventions và Knowledge của gói đều rỗng. Tài liệu còn lệch mã sau thay đổi: spec SP4b2 §5.4 chưa nêu thành phần lời khai HEAD trong khóa dùng lại và nguồn lệnh cho cây base — đã ghi FIND-14 (should-fix, giữ từ lượt 1, kiểm còn đúng: dòng spec chưa sửa).",
+      "pointers": [
+        "FIND-14",
+        "code:docs/specs/SP4b2-implement.md#L116",
+        "code:src/aw/evidence.py#L69-L99"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Đọc góc bảo mật phần mới (TSK-8): đường chạy lệnh test từ lời khai HEAD trong cây base nay có cổng duyệt tại lúc chạy (chỉ bản đủ dấu, hỏng đọc về bản base đã duyệt); masking lấy từ bản lời khai đã duyệt được chọn; thông báo mới chỉ nội suy đường dẫn/tên test/digest/chữ tĩnh, không giá trị secret; các đường chạy khác vẫn qua approved_or_raise. Mức rủi ro việc là none nên không đi danh mục bảo mật. Không phát hiện bảo mật mới.",
+      "pointers": [
+        "code:src/aw/evidence.py#L82-L99",
+        "code:src/aw/evidence.py#L140",
+        "code:src/aw/evidence.py#L435",
+        "code:src/aw/evidence.py#L102-L108"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:71c63b12ef39c587a44e0bacee1570e4702758254dce28fd35abf3eb47c9b1c8",
+  "findings": [],
+  "format": 1,
+  "number": 6,
+  "pass": "review",
+  "report": "sha256:8158993e8487a0b5c2f8f2a76703fccfdc7ed31620b3a1b7698b0cba7c7ee188",
+  "round": 2,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:3b0d9ba7900b218987f46273018cdcc74756ce46c0f860ab0b279be168341827",
+    "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+    "task-plan": "sha256:be2201d2dd1858dcda2f7a6f871285d430b832cf7649cbc79719ee42e06e88cb",
+    "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+  }
+}
