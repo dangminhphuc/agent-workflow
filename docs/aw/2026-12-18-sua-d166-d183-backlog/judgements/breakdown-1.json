@@ -1,0 +1,36 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Bảy task mỗi cái tự trọn một vòng test viết đỏ trước rồi sửa tới xanh với lệnh `Proof` riêng đều khớp lệnh `implement` đã khai trong `aw/repo.md` ở commit 981205bd (khớp phần đầu của lệnh có hậu tố ` *`), và các file/test các task đụng không chồng nhau (interface+test_packages, evidence+test_repro, sync+test_sync, implement+test_checks_implement, keep+test_review, breakdown+test_checks_breakdown, loop+packages+test_loop_verify) nên không task nào cần kết quả của task trước.",
+      "pointers": [
+        "artifact:task-plan",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Mỗi task làm đúng phần thiết kế đã chốt (TSK-1 theo DEC-2 Option A/DES-2, TSK-2 theo DEC-1 Option A/DES-1 kể cả fallback về lời khai base khi parse hỏng và `base_key` cộng digest, TSK-3 tới TSK-7 theo DES-3 tới DES-8 cùng các ghi chú giữ nguyên cơ chế), không task nào đưa vào lựa chọn đáng thành quyết định mà thiết kế không có.",
+      "pointers": [
+        "artifact:task-plan",
+        "artifact:design"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+    "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+    "task-plan": "sha256:57cd1651c7606e24755c1297e4326832c168453df8484f0617fc2a7582d328bd",
+    "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+  }
+}
