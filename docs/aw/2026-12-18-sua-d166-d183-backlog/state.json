@@ -487,7 +487,7 @@
       "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
       "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
       "task-plan": "sha256:be2201d2dd1858dcda2f7a6f871285d430b832cf7649cbc79719ee42e06e88cb",
-      "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+      "work-item": "sha256:ffff1a5ac73380842c2becfe883e803522e917585ddaac8c7d9ff46d5d585bd6"
     },
     "plan": {},
     "require": {
