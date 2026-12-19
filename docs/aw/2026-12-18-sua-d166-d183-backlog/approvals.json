@@ -390,6 +390,43 @@
       "parts": null,
       "signature": null,
       "target": "acceptance:2"
+    },
+    {
+      "at": "2026-12-19T09:52:38.688952Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:0560c3c6e56cb772fa7ecc35dbf608c9a2f983388395469bf7ed870b5f2826c8",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Acceptance": "sha256:8b7b314c184ce94866147f535066e5a993760fa729acababb290155aab523eb7",
+        "Behaviour changes": "sha256:5233e428512d7c03cf38097e9d4be700cd397bfa42d3882407da9a66d424366c",
+        "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
+        "FIND-10": "sha256:3370714369c55b7ca74be4392fef309440e4dbd06584db64457933351d031051",
+        "FIND-11": "sha256:23ddcf4ac781efe6da9dc8285e468c54be9cc5ccc5781d6493693f660b2418ab",
+        "FIND-12": "sha256:6f10de9b2cd54f2cd1596ca46434f044099880912cfaee2743eff464aa8c9028",
+        "FIND-14": "sha256:664fd5a52685b6f09a0b3f6b6292df2b5a720fd391dca06093638c49a1a999a7",
+        "FIND-2": "sha256:2acd7b280ef56784a1888b2b7b390b0b62ab2819c5ab0bc19a7e974bacae7f62",
+        "FIND-3": "sha256:bf4d32410d35a132bfde75edfff3f4736abdf3e6969e5c0751eff1ebb23ed24d",
+        "FIND-4": "sha256:94692d03bec6d3670661af887fad76660f501f5e7996c2e52958a3ade2a79bc2",
+        "FIND-5": "sha256:229386e2011e86b9519322ca827402c8b3db91178a7474564ec2a1d55aac3e55",
+        "FIND-6": "sha256:d3f45e32a11dacf73749fc58c9332f9daff3cf6afb5b250697cf94c556015426",
+        "FIND-7": "sha256:2fed1cfbdb0f74aed3e506ab6285e8237b764e3d0c5a825c3637d78a1d425520",
+        "FIND-8": "sha256:e6ec4477d354b1f5c34fa0cde08859d57b63f5bc969ead5f0c3ecf31f6357ac1",
+        "FIND-9": "sha256:42e7bc0d5c216e15f97747bfd6bea9117753bc37aaddbc6c3da021e3be3adcb9",
+        "Machine results": "sha256:67866fbb9c4f8fffe38f515126cf6b18e907d2964e4e90af51f4e801eb002515",
+        "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
+        "Performance impact": "sha256:a9fb60bab1aecb571ec7a7878def6a7240c3ec3bb179b05851591c3c30e42196",
+        "Security catalogue": "sha256:c391bc8a559df80bb7ed83bb4de907a2a22af691f80c5715a2dd5bfac871a938",
+        "Security points": "sha256:3d252d5f25d607a63717c3a914f143f9be30292e8ed70649f906aaa1f9fcdb9c",
+        "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
+        "Verdicts": "sha256:ed21aa2d0587c6eca0d5b29398788b0cbf1bf93be1d0538599422d40afa95e6e",
+        "head": "sha256:0e3c8b5c37604b3d1c0352a2021ba625a9b37816909b712d005db2383eb40458"
+      },
+      "signature": null,
+      "target": "review-report"
     }
   ],
   "work": "2026-12-18-sua-d166-d183-backlog"
