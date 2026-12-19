@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
+from typing import Dict
 
 import pytest
 
 from .conftest import init_repo
-from .guide_helpers import REPO, error_messages, runnable_blocks
+from .guide_helpers import REPO, error_messages, make_release, make_repo, runnable_blocks
 from .test_build import build, run_python
 
 
@@ -54,3 +58,84 @@ def test_aw_init_never_overwrites_a_different_wrapper(pyz: Path, tmp_path: Path)
     proc = run_python([str(pyz), "init"], cwd=repo.root, isolated=True)
     assert "giữ nguyên" in proc.stdout
     assert (repo.root / "aw" / "aw.py").read_text(encoding="utf-8") == "print('của người khác')\n"
+
+
+GUIDE = REPO / "docs" / "guide" / "cai-dat-va-loi.md"
+VERSION = "2.0.0.dev8"
+
+
+def _sha(path: Path) -> str:
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _wrapper_env(cache: Path, base: str) -> Dict[str, str]:
+    env = dict(os.environ)
+    env["AW_CACHE"] = str(cache)
+    env["AW_RELEASE_BASE"] = base
+    return env
+
+
+def _release_base(root: Path) -> str:
+    return "file://" + str(root).replace(os.sep, "/")
+
+
+def test_every_error_in_the_table_is_what_the_wrapper_prints(pyz: Path, tmp_path: Path) -> None:
+    real_sha = _sha(pyz)
+    release = make_release(tmp_path / "rel", pyz, VERSION)
+    scenarios = {
+        # no `- Engine:` line at all
+        "aw.py: aw/repo.md không có dòng": (None, release),
+        # the line is there but says TODO
+        "ở aw/repo.md chưa khai hay sai dạng": ("TODO", release),
+        # the release's bytes are not the pinned ones
+        "khác bản đã ghim": ("%s sha256:%s" % (VERSION, "0" * 64), release),
+        # no network to the release and nothing cached
+        "không tải được": ("%s sha256:%s" % (VERSION, real_sha), tmp_path / "missing"),
+    }
+    assert sorted(error_messages(GUIDE.read_text(encoding="utf-8"))) == sorted(scenarios)
+    for index, (quoted, (pin, base)) in enumerate(scenarios.items()):
+        repo = make_repo(tmp_path / ("repo%d" % index), pin)
+        cache = tmp_path / ("cache%d" % index)
+        proc = run_python(
+            [str(repo / "aw" / "aw.py"), "--version"],
+            cwd=repo,
+            env=_wrapper_env(cache, _release_base(base)),
+        )
+        assert proc.returncode == 1, (quoted, proc.stdout, proc.stderr)
+        assert quoted in proc.stderr, (quoted, proc.stderr)
+
+
+def test_guide_commands_run_and_work_from_a_subfolder(pyz: Path, tmp_path: Path) -> None:
+    from aw import __version__
+
+    assert __version__ == VERSION
+    release = make_release(tmp_path / "rel", pyz, VERSION)
+    repo = make_repo(tmp_path / "repo", "%s sha256:%s" % (VERSION, _sha(pyz)))
+    shutil.copyfile(str(pyz), str(repo / "aw.pyz"))
+    (repo / "aw.pyz.sha256").write_text("%s  aw.pyz\n" % _sha(pyz), encoding="utf-8")
+    env = _wrapper_env(tmp_path / "cache", _release_base(release))
+    blocks = runnable_blocks(GUIDE.read_text(encoding="utf-8"))
+    assert blocks, "trang không có khối lệnh bash nào để chạy"
+    for block in blocks:
+        proc = subprocess.run(["bash", "-e", "-c", block], cwd=str(repo), env=env, capture_output=True, text=True)
+        assert proc.returncode == 0, (block, proc.stdout, proc.stderr)
+    sub = subprocess.run(
+        [sys.executable, "aw.py", "--version"], cwd=str(repo / "aw"), env=env, capture_output=True, text=True
+    )
+    assert sub.returncode == 0, sub.stderr
+    assert VERSION in sub.stdout
+
+
+def test_damaged_cache_file_is_replaced_not_run(pyz: Path, tmp_path: Path) -> None:
+    release = make_release(tmp_path / "rel", pyz, VERSION)
+    repo = make_repo(tmp_path / "repo", "%s sha256:%s" % (VERSION, _sha(pyz)))
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    damaged = cache / ("aw-%s-%s.pyz" % (VERSION, _sha(pyz)))
+    damaged.write_bytes(b"khong phai aw")
+    proc = run_python([str(repo / "aw" / "aw.py"), "--version"], cwd=repo, env=_wrapper_env(cache, _release_base(release)))
+    assert proc.returncode == 0, proc.stderr
+    assert VERSION in proc.stdout
+    assert damaged.read_bytes() == pyz.read_bytes()
