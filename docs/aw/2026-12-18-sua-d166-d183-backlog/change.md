@@ -6,6 +6,7 @@
 |---|---|---|
 | `tests/engine/test_checks_change.py` | TSK-4 | test đặt cạnh fixture `ran`/`said` sẵn có của nhóm test kiểm `implement` (mã test, không phải mã production) |
 | `tests/engine/test_review_fixes.py` | TSK-4 | stub `run_tests` trong test cập nhật theo signature mới (thêm tham số `decl` của TSK-2) |
+| `tests/engine/test_keep.py` | TSK-5 | test đặt cạnh các test kept có sẵn với helper `started`/`approved_round` (mã test, không phải mã production) |
 
 ## Modified tests
 
@@ -16,6 +17,7 @@
 | `tests/engine/test_sync.py` | modified | thêm test chữ lý do SYNC nêu bước reject trước (TSK-3) |
 | `tests/engine/test_checks_change.py` | modified | thêm test gợi ý khai theo file và ví dụ INV-006 (TSK-4) |
 | `tests/engine/test_review_fixes.py` | modified | stub `run_tests` nhận thêm tham số `decl` (TSK-4) |
+| `tests/engine/test_keep.py` | modified | thêm test thông báo kept rỗng (TSK-5) |
 
 ## Suppressions
 
