@@ -139,7 +139,14 @@
       "version": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
     }
   },
-  "failures": {},
+  "failures": {
+    "task:TSK-1": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:e4586d24ece88f50393c10ecc57e52cea728256ed009f9f4dda17ec80fd35a1f",
+      "stage": "implement"
+    }
+  },
   "files": {
     "design.md": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
     "evidence/commands.json": "sha256:06f5b5f97a09b086b8c1cb784be58bdb81cc28345deffbfd2ab64262c5887521",
