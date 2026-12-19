@@ -1,0 +1,36 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Cả 8 task đều gọn (mỗi task một REQ/FIND, test đỏ–xanh) và lệnh Proof của từng task khớp đúng một trong 5 lệnh `test` đã khai trong aw/repo.md ở commit 981205b; TSK-8 sửa `_head_declaration` mà TSK-2 dựng cùng hai file `src/aw/evidence.py`/`tests/engine/test_repro.py` nên đứng sau TSK-2 là đúng thứ tự, các task còn lại rời nhau về file, và TSK-8 nêu rõ test REQ-1 hiện có phải vẫn xanh.",
+      "pointers": [
+        "artifact:task-plan",
+        "code:aw/repo.md#L16-L20"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "TSK-1–TSK-7 map 1:1 vào DES-1–DES-8 (kể cả các mệnh đề \"không đổi\" khớp thiết kế), còn TSK-8 không mở lựa chọn mới: làm đúng đường giải gợi ý trong báo cáo rà đã duyệt (FIND-13: chặn bản lời khai HEAD khi còn phần chưa có dấu, quay về lời khai base như fallback DEC-1 đã chọn) bằng cơ chế sẵn có `declaration.load_at`/`unapproved_parts` ở `src/aw/declaration.py`.",
+      "pointers": [
+        "artifact:task-plan",
+        "artifact:design"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:3d85f48c9db8c6a4cad1b56f41a9287814ab157a826501588940c81758aede0e",
+    "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+    "task-plan": "sha256:be2201d2dd1858dcda2f7a6f871285d430b832cf7649cbc79719ee42e06e88cb",
+    "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+  }
+}
