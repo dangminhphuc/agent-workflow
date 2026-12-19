@@ -76,6 +76,16 @@
   "ids": {
     "REQ": 9
   },
+  "judge_sessions": {
+    "require-stage": {
+      "package": "sha256:4225508887330e932f420fa1b2cd2bbc5cbb5bfd188a351a78b80d630b3a7c8c",
+      "versions": {
+        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+        "requirements": "sha256:64dcef8ee601cfd4927de6f7a35be53d0a1af076d550a2544bff8c9827497c87",
+        "work-item": "sha256:d66d6b1095f40cbb2c1a65ea07dec20eacd27fdb08dd368903b34b71edabf678"
+      }
+    }
+  },
   "pending": {
     "plan": {},
     "require": {
