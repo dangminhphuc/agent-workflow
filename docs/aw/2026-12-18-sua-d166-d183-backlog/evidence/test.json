@@ -1,0 +1,113 @@
+{
+  "base": {
+    "broken": true,
+    "commands": [
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "pytest",
+          "-o",
+          "pythonpath=src",
+          "tests/engine/test_loop_deploy.py",
+          "--junitxml=.aw/junit-1.xml"
+        ],
+        "at": "2026-12-19T03:56:37Z",
+        "exit_code": 1,
+        "kind": "test",
+        "output": "/usr/bin/python3: No module named pytest\n",
+        "problem": "mã thoát 1, không ghi báo cáo nào ở `Report`; /usr/bin/python3: No module named pytest",
+        "tests": null
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "pytest",
+          "-o",
+          "pythonpath=src",
+          "tests/engine/test_loop_verify.py",
+          "--junitxml=.aw/junit-2.xml"
+        ],
+        "at": "2026-12-19T03:56:37Z",
+        "exit_code": 1,
+        "kind": "test",
+        "output": "/usr/bin/python3: No module named pytest\n",
+        "problem": "mã thoát 1, không ghi báo cáo nào ở `Report`; /usr/bin/python3: No module named pytest",
+        "tests": null
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "pytest",
+          "-o",
+          "pythonpath=src",
+          "tests/engine/test_sync.py",
+          "tests/engine/test_tasks.py",
+          "tests/engine/test_exceptions.py",
+          "--junitxml=.aw/junit-3.xml"
+        ],
+        "at": "2026-12-19T03:56:37Z",
+        "exit_code": 1,
+        "kind": "test",
+        "output": "/usr/bin/python3: No module named pytest\n",
+        "problem": "mã thoát 1, không ghi báo cáo nào ở `Report`; /usr/bin/python3: No module named pytest",
+        "tests": null
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "pytest",
+          "-o",
+          "pythonpath=src",
+          "tests/engine/test_loop_implement.py",
+          "tests/engine/test_target.py",
+          "tests/engine/test_loop_design.py",
+          "tests/engine/test_repro.py",
+          "--junitxml=.aw/junit-4.xml"
+        ],
+        "at": "2026-12-19T03:56:37Z",
+        "exit_code": 1,
+        "kind": "test",
+        "output": "/usr/bin/python3: No module named pytest\n",
+        "problem": "mã thoát 1, không ghi báo cáo nào ở `Report`; /usr/bin/python3: No module named pytest",
+        "tests": null
+      },
+      {
+        "argv": [
+          "python3",
+          "-m",
+          "pytest",
+          "-o",
+          "pythonpath=src",
+          "--ignore=tests/engine/test_e2e.py",
+          "--deselect=tests/engine/test_console.py",
+          "--ignore=tests/engine/test_loop_deploy.py",
+          "--ignore=tests/engine/test_loop_verify.py",
+          "--ignore=tests/engine/test_sync.py",
+          "--ignore=tests/engine/test_tasks.py",
+          "--ignore=tests/engine/test_exceptions.py",
+          "--ignore=tests/engine/test_loop_implement.py",
+          "--ignore=tests/engine/test_target.py",
+          "--ignore=tests/engine/test_loop_design.py",
+          "--ignore=tests/engine/test_repro.py",
+          "--junitxml=.aw/junit-5.xml"
+        ],
+        "at": "2026-12-19T03:56:37Z",
+        "exit_code": 1,
+        "kind": "test",
+        "output": "/usr/bin/python3: No module named pytest\n",
+        "problem": "mã thoát 1, không ghi báo cáo nào ở `Report`; /usr/bin/python3: No module named pytest",
+        "tests": null
+      }
+    ],
+    "commit": "981205bd93ecab51f44d5919a33dc220d2ee53be",
+    "key": "sha256:842ada6a97a654c3c1d11b57dbbd90591db52b4d4d7cfc9a07da70a1b83a0351",
+    "problem": "mã thoát 1, không ghi báo cáo nào ở `Report`; /usr/bin/python3: No module named pytest",
+    "tests": {}
+  },
+  "format": 1,
+  "work": "2026-12-18-sua-d166-d183-backlog"
+}
