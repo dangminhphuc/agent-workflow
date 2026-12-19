@@ -494,7 +494,7 @@
     "signature": {},
     "tools": {}
   },
-  "change_version": "sha256:5458c62d6ab1315cc9dace153a538057be2b94b35e9959cfe13cfc1e18d90dc6",
+  "change_version": "sha256:71c63b12ef39c587a44e0bacee1570e4702758254dce28fd35abf3eb47c9b1c8",
   "dependencies": {},
   "disabled": {
     "sast": "engine chưa chạy nhóm này tới lát SP4d (D-097)",
