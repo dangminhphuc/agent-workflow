@@ -1,5 +1,21 @@
 {
   "artifacts": {
+    "open-questions": {
+      "built_from": {
+        "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+      },
+      "built_parts": {
+        "work-item": {
+          "Sources": "sha256:203d51514eec5fad6fc0742b3711b1003705a9d7603e3305262f0eeb3e91a17e",
+          "head": "sha256:d647462a16dab0c8568286bd32b0047415b5ef2b26f7ef6e41f91f19d3c119b6",
+          "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4"
+        }
+      },
+      "parts": {
+        "head": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+      },
+      "version": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+    },
     "requirements": {
       "built_from": {
         "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
@@ -40,6 +56,7 @@
   "failures": {},
   "files": {
     "judgements/plan-1.json": "sha256:e217420855748ca31e94026223a7d90cfd24cff9b101c625e99657859106de4f",
+    "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:641663db5af9b66337825f26d506b3c1df4d68e93a19e6e0e4b7888b92ce126e",
     "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4",
     "work-item.md": "sha256:43799647a6f815646cadd815faa2e36354cd3dbc626bed519433db6e47bb84a4"
