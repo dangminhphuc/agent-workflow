@@ -32,18 +32,17 @@ Viết test trong `tests/engine/test_loop_operate.py` theo `test_the_whole_run_t
 
 Viết test trước (đỏ) trong `tests/engine/test_docs.py` (file mới, đọc file của repo theo đường dẫn tương đối so với file test): (1) mục §5.5 của `SP3c-repo.md` và mục §5 của `SP4d4-release.md` mỗi mục có một câu chứa cùng lúc cụm "đã nằm trên nhánh đích", chữ `deploy` và chữ `operate`; (2) mục §5.4 của `SP4b2-implement.md` có một câu chứa cùng lúc cụm "đầu nhánh việc" và chữ "khóa"; (3) docstring của `tools/signals/prometheus.py` (nạp mô-đun như `test_signals_tools.load`) không còn chứa "Not run against a real Prometheus" và chứa "D-185". Rồi sửa bốn file theo DES-3: thêm gạch ngoại lệ ở §5.5 và một câu ở §5, sửa dòng khóa dùng lại ở §5.4, thay câu docstring cũ.
 
-## TSK-5 — Lý do đi tiếp nói đúng lý do đóng cổng, phép nhận merge khớp `deploy`, bản JSON của `next` có cảnh báo (FIND-13, FIND-14, FIND-15, FIND-18)
+## TSK-5 — Lý do đi tiếp nói đúng lý do đóng cổng, phép nhận merge khớp `deploy`, test của REQ-1 khẳng định hai phiên bản (FIND-13, FIND-14, FIND-15)
 - Serves: REQ-1, REQ-3
-- Fixes: FIND-13, FIND-14, FIND-15, FIND-18
-- Based on: DEC-1, DEC-2
-- Code: `src/aw/checks/__init__.py`, `src/aw/enginepin.py`, `src/aw/packages.py`, `tests/engine/test_loop.py`, `tests/engine/test_loop_deploy.py`, `tests/engine/test_loop_operate.py`
+- Fixes: FIND-13, FIND-14, FIND-15
+- Based on: DEC-1
+- Code: `src/aw/checks/__init__.py`, `src/aw/enginepin.py`, `tests/engine/test_loop_deploy.py`
 - Proof: `python3 -m pytest -o pythonpath=src tests/engine/test_loop_deploy.py --junitxml=.aw/junit-1.xml`
 
-Viết test trước (đỏ) rồi sửa, phần lớn trong `tests/engine/test_loop_deploy.py` (nhóm lệnh `junit-1`):
-(1) FIND-13 — `_engine_moved_on` trả về phiên bản vẫn được khai ở điểm xuất phát (bản thật của fixture); test của REQ-1 và test `operate` ở `tests/engine/test_loop_operate.py` khẳng định cả hai phiên bản, mỗi cái một phía của câu: `khai engine <bản khai>, khác bản đang chạy <bản chạy>`. Đỏ khi thông báo in cùng một chuỗi hai lần.
+Viết test trước (đỏ) rồi sửa, trọn trong `tests/engine/test_loop_deploy.py` (nhóm lệnh `junit-1`, đúng lệnh `Proof` của task, nên task kiểm được trọn trước khi kết thúc):
+(1) FIND-13 — `_engine_moved_on` trả về phiên bản vẫn được khai ở điểm xuất phát (bản thật của fixture); test của REQ-1 khẳng định cả hai phiên bản, mỗi cái một phía của câu: `khai engine <bản khai>, khác bản đang chạy <bản chạy>`. Đỏ khi thông báo in cùng một chuỗi hai lần. (Phần ở test `operate` thuộc TSK-7.)
 (2) FIND-14 — `enginepin.check_pin` từ chối bằng lớp riêng `PinDiffers` (con của `Refused`, cùng lời); `build()` truyền `isinstance(e, PinDiffers)` vào `_past_gate`; `_gate_closed_because` viết lý do: cổng đóng vì mã băm thì nói mã băm, không đổ cho phiên bản. Test mới: giả `check_pin` từ chối luôn → cổng đóng vì pin, `aw next` vẫn tới `operate`/`done`, cảnh báo nói "mã băm khác mã băm" và không chứa "khác bản đang chạy".
 (3) FIND-15 — thay phép kiểm rẻ sai ở `_merge_on_target` bằng phép kiểm đúng: chỉ không hỏi `merged.find` khi không thể có merge nào — commit đã rà không là tổ tiên của đích, và một file của thay đổi (mà đích không giữ nội dung đã đổi) không commit nào của đích từ điểm xuất phát đụng tới (`git.history`). Việc chưa merge vẫn chỉ mất bốn lệnh git, không duyệt lịch sử đích (đo trên repo thử 200 commit ở đích: 52 ms, so với 1842 ms nếu luôn hỏi; hook `aw guard` dựng ngữ cảnh ở mỗi lệnh của agent). Test mới: (a) việc chưa merge → `merged.find` không được gọi; (b) squash merge rồi đích trả một file về như ở điểm xuất phát → vẫn nhận merge kiểu `content`, như `deploy`.
-(4) FIND-18 — theo DEC-2 (phương án A) và DES-4: `packages.as_json` thêm khóa `warnings`; test của REQ-1 thêm một đoạn `aw next --json` trả `warnings` chứa lý do đi tiếp; `test_next_json_shape` của `tests/engine/test_loop.py` (nhóm `junit-5`) cập nhật: `next` có `warnings`, `status` giữ năm khóa chung. Dòng spec SP4a §5.2 và test tài liệu của nó thuộc TSK-6.
 
 ## TSK-6 — Spec nói đúng ngoại lệ sau merge và khóa `warnings` của `next --json` (FIND-16, FIND-17)
 - Serves: REQ-5
@@ -56,3 +55,13 @@ Viết test trước (đỏ) trong `tests/engine/test_docs.py` rồi sửa spec:
 (1) FIND-16 — mục **Engine** của SP3c §5.6 thêm nửa câu: trừ việc đã merge, việc đó đi tiếp bằng engine mới ở `deploy` và `operate` (ngoại lệ ở §5.5). Test: khối chứa "giữ engine cũ" phải chứa "§5.5".
 (2) FIND-17 — phản mục tiêu của SP4d4 §2 nêu ngoại lệ sau merge ở §5 (D-185). Test: khối chứa "sha256 không khớp" phải chứa "D-185" và "§5".
 (3) Đi kèm FIND-18 (DES-4 của DEC-2) — SP4a §5.2 ghi `next` có thêm `warnings`. Test: khối chứa "`--json` cho `next`" phải chứa "`warnings`".
+## TSK-7 — Bản JSON của `next` mang cảnh báo; test `operate` khẳng định hai phiên bản (FIND-13, FIND-18)
+- Serves: REQ-2, REQ-3
+- Fixes: FIND-13, FIND-18
+- Based on: DEC-1, DEC-2
+- Code: `src/aw/packages.py`, `tests/engine/test_loop.py`, `tests/engine/test_loop_operate.py`
+- Proof: `python3 -m pytest -o pythonpath=src --ignore=tests/engine/test_e2e.py --deselect=tests/engine/test_console.py --ignore=tests/engine/test_loop_deploy.py --ignore=tests/engine/test_loop_verify.py --ignore=tests/engine/test_sync.py --ignore=tests/engine/test_tasks.py --ignore=tests/engine/test_exceptions.py --ignore=tests/engine/test_loop_implement.py --ignore=tests/engine/test_target.py --ignore=tests/engine/test_loop_design.py --ignore=tests/engine/test_repro.py --junitxml=.aw/junit-5.xml`
+
+Mọi file của task đều thuộc nhóm lệnh `junit-5`, đúng lệnh `Proof`, nên task kiểm được trọn trước khi kết thúc (lượt chấm `breakdown-6`):
+(1) FIND-18 — theo DEC-2 (phương án A) và DES-4: `packages.as_json` thêm khóa `warnings`; `test_next_json_shape` của `tests/engine/test_loop.py` cập nhật trong cùng task: `next --json` có `warnings`, `status --json` giữ năm khóa chung.
+(2) Test của REQ-2 ở `tests/engine/test_loop_operate.py` (việc đã merge, `Release: yes`, engine khác phiên bản) khẳng định hai điều: cảnh báo của bước chứa cả hai phiên bản, mỗi cái một phía của câu `khai engine <bản khai>, khác bản đang chạy <bản chạy>` (phần FIND-13 ở test `operate`); và `aw next --json` trả `warnings` chứa lý do đi tiếp. Đỏ khi bản JSON không có `warnings` hay thông báo in cùng một chuỗi hai lần.
