@@ -397,18 +397,7 @@
   "person_sources": {},
   "proposed_base": "3a410cfd56a4fad9cba4d9d5febac45e095149d4",
   "redo": [],
-  "reopen": [
-    {
-      "at": "2026-12-20T09:17:19.387807Z",
-      "because": "FIND-18",
-      "by": "agent",
-      "reason": "TSK-5 va TSK-6 cho aw next --json them khoa warnings va sua dong khoa cua SP4a 5.2: doi giao dien JSON ma he thong ben ngoai doc, la lua chon dang thanh quyet dinh ma thiet ke chua co (CAP-breakdown-03, luot cham breakdown-4)",
-      "stage": "design",
-      "versions": {
-        "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739"
-      }
-    }
-  ],
+  "reopen": [],
   "sync": {
     "merge": "d5a16aa78a69a6a846b0f49ad152fe0bfcd2003c",
     "target_head": "3a410cfd56a4fad9cba4d9d5febac45e095149d4"
