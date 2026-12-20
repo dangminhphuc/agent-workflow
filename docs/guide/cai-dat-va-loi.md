@@ -36,7 +36,7 @@ Từ đây, mọi lệnh engine trong repo là `python3 aw/aw.py <lệnh>`.
 
 ## Dự phòng: tải tay
 
-Chỉ cần khi `aw/aw.py` không tải được bản engine (máy không tới được trang Release). Đặt file `aw.pyz` đã tải vào thư mục đệm `$AW_CACHE` (hoặc `~/.cache/aw` nếu không đặt `AW_CACHE`), đổi tên thành `aw-2.0.0.dev8-<hex>.pyz`. Ở đây `<hex>` là sha256 của file. Wrapper chỉ dùng file này sau khi kiểm sha256 khớp dòng `- Engine:`.
+Chỉ cần khi `aw/aw.py` không tải được bản engine (máy không tới được trang Release). Đặt file `aw.pyz` đã tải vào thư mục đệm, đổi tên thành `aw-2.0.0.dev8-<hex>.pyz`. Ở đây `<hex>` là sha256 của file. Wrapper chỉ dùng file này sau khi kiểm sha256 khớp dòng `- Engine:`. Thư mục đệm là `$AW_CACHE` nếu có; nếu không thì `$XDG_CACHE_HOME/aw` nếu có; nếu không thì `~/.cache/aw`.
 
 Nếu file đệm không khớp sha256, wrapper xoá nó và tải lại.
 

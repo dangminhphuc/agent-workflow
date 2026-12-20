@@ -1,14 +1,14 @@
 # Dùng với Claude Code
 
 Bản này viết cho người dùng engine `aw` trong Claude Code. Adapter chỉ **chặn trước và chỉ đường**; kết quả vẫn do các
-bước kiểm của engine quyết (D-004: không có Claude Code thì engine vẫn chạy).
+bước kiểm của engine quyết (engine vẫn chạy khi không có Claude Code).
 
 ## Vòng làm việc
 
 1. Một lần cho mỗi repo: `aw init`, điền `aw/repo.md`, `aw approve declaration`, merge nhánh `aw/setup`. `aw init` ghi cả
    `.claude/commands/aw-start.md` (lệnh `/aw-start`) và `aw/aw.py` vào nhánh đó, để team review cùng lúc.
    - Đổi dòng `- Engine:` (ghim bản engine mới) thì phải `aw approve declaration` ở **nhánh đích** TRƯỚC khi
-     `aw start` việc mới (D-172 phát hiện 3): cổng lời khai của việc đọc dấu ở điểm xuất phát của nó, dấu commit
+     `aw start` việc mới: cổng lời khai của việc đọc dấu ở điểm xuất phát của nó, dấu commit
      trên nhánh việc không đếm. Việc nào đã start trước khi duyệt thì duyệt ở đích, xoá worktree + nhánh việc rồi
      `aw start` lại (hay `aw sync` — nó đổi điểm xuất phát của việc).
    - Chi tiết cài đặt (lấy `aw.pyz` lần đầu, sha256) và bảng lỗi thường gặp: `docs/guide/cai-dat-va-loi.md`.
@@ -16,7 +16,7 @@ bước kiểm của engine quyết (D-004: không có Claude Code thì engine v
    “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” Hook chỉ nạp lúc một phiên bắt đầu, nên phải mở phiên mới.
 3. Trong phiên ở worktree, gõ `/aw-next`. Agent lặp: `python3 aw/aw.py next` → làm → `python3 aw/aw.py save`. Tới bước
    chờ người, nó dừng và in các lệnh bạn phải gõ. Lệnh engine trong lệnh của agent luôn là
-   `python3 aw/aw.py <lệnh>`: `aw` trần ở `PATH` có thể là bản engine khác (D-161 phát hiện 1).
+   `python3 aw/aw.py <lệnh>`: `aw` trần ở `PATH` có thể là bản engine khác.
 4. `/aw-approvals` liệt kê các việc đang chờ bạn, kèm các lệnh và **các dòng sẽ được hỏi, theo thứ tự**. Bạn gõ các lệnh
    “chỉ người” (`aw approve …`, `aw answer …`) ở terminal của chính mình; agent không gõ thay.
 
@@ -83,4 +83,4 @@ không mở được ghi file, `shell` hay `fetch`.
 ## Giới hạn
 
 - Hook chỉ nạp lúc phiên bắt đầu; dấu vân chỉ cho biết file còn nguyên, không chứng minh phiên đã nạp.
-- Nếu lệnh hook không khởi động được (không có `python3`, thiếu `aw/aw.py`), Claude Code **chặn tool** (POC 5, D-157), nên không có chuyện tool chạy không có hook. `aw start` vẫn không sinh `.claude/` khi thiếu `aw/aw.py`, để người biết lý do ngay từ đầu.
+- Nếu lệnh hook không khởi động được (không có `python3`, thiếu `aw/aw.py`), Claude Code **chặn tool** (POC 5), nên không có chuyện tool chạy không có hook. `aw start` vẫn không sinh `.claude/` khi thiếu `aw/aw.py`, để người biết lý do ngay từ đầu.

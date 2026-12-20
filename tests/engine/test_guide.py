@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -107,6 +108,8 @@ def test_every_error_in_the_table_is_what_the_wrapper_prints(pyz: Path, tmp_path
         )
         assert proc.returncode == 1, (quoted, proc.stdout, proc.stderr)
         assert quoted in proc.stderr, (quoted, proc.stderr)
+        if quoted == "không tải được":
+            assert "AW_CACHE" in proc.stderr, proc.stderr
 
 
 def test_guide_commands_run_and_work_from_a_subfolder(pyz: Path, tmp_path: Path) -> None:
@@ -178,3 +181,32 @@ def test_aw_init_fills_the_engine_line_with_this_pyz(pyz: Path, tmp_path: Path) 
     assert run_python([str(pyz), "init"], cwd=repo.root, isolated=True).returncode == 0
     lines = (repo.root / "aw" / "repo.md").read_text(encoding="utf-8").splitlines()
     assert "- Engine: %s sha256:%s" % (VERSION, _sha(pyz)) in lines
+
+
+def test_cache_dir_follows_xdg_when_aw_cache_is_unset(pyz: Path, tmp_path: Path) -> None:
+    # the guide says the cache is $AW_CACHE, else $XDG_CACHE_HOME/aw, else ~/.cache/aw
+    release = make_release(tmp_path / "rel", pyz, VERSION)
+    repo = make_repo(tmp_path / "repo", "%s sha256:%s" % (VERSION, _sha(pyz)))
+    xdg = tmp_path / "xdg"
+    (xdg / "aw").mkdir(parents=True)
+    cached = xdg / "aw" / ("aw-%s-%s.pyz" % (VERSION, _sha(pyz)))
+    shutil.copyfile(str(pyz), str(cached))
+    env = dict(os.environ, XDG_CACHE_HOME=str(xdg), AW_RELEASE_BASE="file:///nonexistent")
+    env.pop("AW_CACHE", None)
+    proc = run_python([str(repo / "aw" / "aw.py"), "--version"], cwd=repo, env=env)
+    assert proc.returncode == 0, proc.stderr
+    assert VERSION in proc.stdout
+
+
+def test_guide_names_the_cache_order() -> None:
+    assert "XDG_CACHE_HOME" in GUIDE.read_text(encoding="utf-8")
+
+
+def test_user_guides_cite_no_decision_numbers() -> None:
+    # D-187 mục 3: pages for people who use aw do not cite docs/decisions.md numbers
+    pattern = re.compile(r"\bD-\d+")
+    offenders = {
+        page.name: pattern.findall(page.read_text(encoding="utf-8"))
+        for page in sorted((REPO / "docs" / "guide").glob("*.md"))
+    }
+    assert {name: found for name, found in offenders.items() if found} == {}
