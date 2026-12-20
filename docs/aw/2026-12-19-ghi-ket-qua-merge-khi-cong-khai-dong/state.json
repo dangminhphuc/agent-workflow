@@ -413,6 +413,10 @@
       "commit": "6f003720c5fcbd03ab63da3cd4deb6ecbe9c1663",
       "last": null,
       "status": "done"
+    },
+    "TSK-6": {
+      "last": null,
+      "status": "open"
     }
   },
   "tasks_seen": {
