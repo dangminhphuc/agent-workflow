@@ -379,7 +379,7 @@
   },
   "pending": {
     "breakdown": {
-      "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
+      "design": "sha256:b6c3e6695a335f33583a473ab22a43037f4f4ae66f9ae9c3c0e34c13c6a49a48",
       "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
       "review-report": "sha256:20582c496f6995691f522011c6d3fa174588e5b032d91434ab156396da621160",
       "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
