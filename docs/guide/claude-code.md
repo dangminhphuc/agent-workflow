@@ -11,6 +11,7 @@ bước kiểm của engine quyết (D-004: không có Claude Code thì engine v
      `aw start` việc mới (D-172 phát hiện 3): cổng lời khai của việc đọc dấu ở điểm xuất phát của nó, dấu commit
      trên nhánh việc không đếm. Việc nào đã start trước khi duyệt thì duyệt ở đích, xoá worktree + nhánh việc rồi
      `aw start` lại (hay `aw sync` — nó đổi điểm xuất phát của việc).
+   - Chi tiết cài đặt (lấy `aw.pyz` lần đầu, sha256) và bảng lỗi thường gặp: `docs/guide/cai-dat-va-loi.md`.
 2. Ở checkout chính, mở Claude Code và gõ `/aw-start <YYYY-MM-DD-tên> --target <nhánh>`. Nó chạy `aw start` rồi dặn:
    “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” Hook chỉ nạp lúc một phiên bắt đầu, nên phải mở phiên mới.
 3. Trong phiên ở worktree, gõ `/aw-next`. Agent lặp: `python3 aw/aw.py next` → làm → `python3 aw/aw.py save`. Tới bước
