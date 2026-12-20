@@ -1,0 +1,92 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "Lựa chọn đáng thành quyết định duy nhất theo ngưỡng của rule — thêm khóa `warnings` vào `aw next --json`, một giao diện mà agent và kịch bản bên ngoài đọc (ở điểm xuất phát `as_json` chỉ có năm khóa, `test_next_json_shape` so nguyên đối tượng với cả `status --json`) — đã nằm ở DEC-2 với ba phương án và đánh đổi, và DES-4 không đi ngoài phương án A; cách đi tiếp qua cổng lời khai (đọc lại bản ở điểm xuất phát không kiểm engine, vòng chạy chỉ còn `deploy` và `operate`, có test giữ cổng cho mọi trường hợp khác) đã nằm ở DEC-1; các lựa chọn còn lại trong DES-1…DES-4 (tên và mặc định của tham số `check_engine`, chỗ đọc lại ở `build`, trường `past_gate` chỉ trong ngữ cảnh, điều kiện đầu nhánh việc còn là bản đã rà — trùng phép so mà `_report_holds` của `deploy` vốn giữ và đúng phạm vi D-186 mà DEC-1 A ghi là không xử lý, fetch nhánh đích khi cổng đóng, file test) là cơ chế bên trong đổi bằng một lần sửa nhỏ ở một chỗ, không đụng dữ liệu đã lưu, không thêm phụ thuộc, hoặc do REQ-1, REQ-2, REQ-4, REQ-5 định sẵn; không phần nào trái với DEC-1 hay DEC-2.",
+      "pointers": [
+        "DEC-1",
+        "DEC-2",
+        "DES-1",
+        "DES-2",
+        "DES-4",
+        "REQ-4",
+        "REQ-5",
+        "code:src/aw/packages.py#L60-L61",
+        "code:tests/engine/test_loop.py#L257-L265",
+        "code:src/aw/cli.py#L172-L178",
+        "code:src/aw/declaration.py#L704-L718",
+        "code:src/aw/enginepin.py#L25-L29",
+        "code:src/aw/checks/__init__.py#L178-L208",
+        "code:src/aw/loop.py#L1016-L1026",
+        "code:src/aw/loop.py#L1155-L1188",
+        "code:src/aw/checks/deploy.py#L102-L111"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "Mỗi phần mô tả nói cách đạt yêu cầu nó phục vụ: DES-1 đạt REQ-1 và REQ-4 bằng đường đọc lời khai ở điểm xuất phát bỏ đúng hai kiểm engine (so phiên bản và `enginepin.check_pin`) mà giữ mọi kiểm khác và phép đếm phần chưa duyệt, DES-2 đạt REQ-1…REQ-4 bằng các điều kiện đi tiếp, gán lời khai đọc được vào ngữ cảnh để `_deploy_gate`, `_release_step`, `_operate_before` chạy chỉ hai stage `deploy` và `operate` với `release`, `signals` lấy từ `ctx.declaration`, và lý do `past_gate` thành cảnh báo của mọi bước kể cả `done`, DES-3 đạt REQ-5 và REQ-6 bằng bốn sửa tài liệu có test giữ (dòng khóa ở SP4b2 §5.4 khớp bốn thành phần của `base_key`), DES-4 đạt REQ-3 ở lối ra JSON mà từ trước `step_text` in dưới “Báo sớm (chưa chặn)” còn `as_json` bỏ; hành vi quan sát được ngoài tình huống REQ-1, REQ-2 chỉ có fetch nhánh đích mỗi lần cổng lời khai đóng (cơ chế để thấy merge vừa đẩy lên) và mọi cảnh báo của mọi việc vào JSON — cái sau là đánh đổi DEC-2 A đã nêu rõ, không phải hành vi thêm không căn cứ.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "DES-4",
+        "code:src/aw/loop.py#L1016-L1026",
+        "code:src/aw/loop.py#L826-L883",
+        "code:src/aw/loop.py#L931-L954",
+        "code:src/aw/loop.py#L1188-L1188",
+        "code:src/aw/merged.py#L44-L72",
+        "code:src/aw/release.py#L124-L131",
+        "code:src/aw/operate.py#L122-L129",
+        "code:src/aw/packages.py#L60-L61",
+        "code:src/aw/packages.py#L311-L320",
+        "code:src/aw/cli.py#L190-L220",
+        "code:docs/specs/SP3c-repo.md#L164-L182",
+        "code:docs/specs/SP4d4-release.md#L49-L51",
+        "code:docs/specs/SP4b2-implement.md#L109-L119",
+        "code:src/aw/evidence.py#L69-L99",
+        "code:tools/signals/prometheus.py#L1-L8",
+        "test:tests/engine/test_declaration.py::test_other_engine_version_is_refused"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Ở điểm xuất phát `9091b7d5` repo không có tài liệu tri thức bền vững nào — `aw/repo.md` khai `Knowledge documents: none`, không có thư mục `aw/knowledge/`, gói chấm cũng nói không tài liệu nào khớp `## Existing code` — nên mục `## Knowledge: none` của thiết kế ghi đúng và không có tri thức nào để thiết kế bỏ sót hay đi ngược; những gì thiết kế nói về mã ở điểm xuất phát đều khớp: `_stage` trả cổng `declaration` ở stage đầu khi `ctx.declaration` là `None`, `parse_declaration` từ chối theo phiên bản rồi mới tới `check_pin`, `build` đọc lời khai qua `load_at`, `merged.find` được `_deploy_gate` gọi ngay sau `target.refresh` với đúng bộ tham số DES-2 nêu, `_deploy_gate` và `_operate_before` dựng lại ngữ cảnh bằng `run.factory()`, `release.look` và `operate.observe` lấy lệnh từ `ctx.declaration`.",
+      "pointers": [
+        "artifact:design",
+        "code:aw/repo.md#L71-L72",
+        "DES-2",
+        "code:src/aw/declaration.py#L704-L718",
+        "code:src/aw/checks/__init__.py#L201-L208",
+        "code:src/aw/loop.py#L1018-L1026",
+        "code:src/aw/loop.py#L853-L859",
+        "code:src/aw/loop.py#L883-L883",
+        "code:src/aw/release.py#L124-L131",
+        "code:src/aw/operate.py#L122-L129"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 6,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
+  }
+}
