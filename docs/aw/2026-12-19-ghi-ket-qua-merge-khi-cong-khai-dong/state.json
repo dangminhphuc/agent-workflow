@@ -219,7 +219,7 @@
         "FIND-7": "sha256:92ad4d65210fa3b08dca487d96c6db1709ea76305e53fb0e9d7c106af4ef0361",
         "FIND-8": "sha256:32dfcfa9c861477210063e96c3362fac9885b7eefea580d4b50f1cf9a21d2880",
         "FIND-9": "sha256:2a6ce14cce226c8d6b11f0be86160a1a0c95dd8696fce0290205859d45373660",
-        "Machine results": "sha256:381deabb4e2e61440a109f9292a28bb775a121fa0d8672c3de7dfa279a2da7ae",
+        "Machine results": "sha256:67866fbb9c4f8fffe38f515126cf6b18e907d2964e4e90af51f4e801eb002515",
         "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
         "Performance impact": "sha256:be8eb25f350600e287a46fb43067bc9e8fd849262701044c976cd3cdea8072bf",
         "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
@@ -228,7 +228,7 @@
         "Verdicts": "sha256:d777b7013cd316046c0c70c1c796e7189b78cd4c0855796025e0b1698ade2540",
         "head": "sha256:1fca5339391e029124232054d38b2b47b0f7959b708e8dfa2f70a79a5470fea9"
       },
-      "version": "sha256:28e2a9f26452f6728e15ce90d48f73d899bfa3c2b9105bae23bae5c983bc8a4a"
+      "version": "sha256:d7f79cbfd36e957af32d9ff1c439a0c1d38e54919c2e813fff57a389d9a83082"
     },
     "task-plan": {
       "built_from": {
@@ -306,7 +306,7 @@
     "judgements/verify-1.json": "sha256:818239a12958b756687205bcda400785833b1bd1c420f031118bf7a51db4ab2b",
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
-    "review/1.md": "sha256:28e2a9f26452f6728e15ce90d48f73d899bfa3c2b9105bae23bae5c983bc8a4a",
+    "review/1.md": "sha256:d7f79cbfd36e957af32d9ff1c439a0c1d38e54919c2e813fff57a389d9a83082",
     "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4",
     "task-plan.md": "sha256:46771f7aebc23213517ce98b9662fbede64f2f467850ffc8a682d700d94f0937",
     "work-item.md": "sha256:43799647a6f815646cadd815faa2e36354cd3dbc626bed519433db6e47bb84a4"
