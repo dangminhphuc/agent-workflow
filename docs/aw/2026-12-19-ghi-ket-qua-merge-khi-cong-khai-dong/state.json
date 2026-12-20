@@ -375,6 +375,17 @@
     "REQ": 6,
     "TSK": 7
   },
+  "judge_sessions": {
+    "breakdown-stage": {
+      "package": "sha256:ba7d145860df12ef80c2656336b5f37ae0272c3cdac51a6fd71b3ec791438c9f",
+      "versions": {
+        "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
+        "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+        "task-plan": "sha256:740c0af86044e856dc3d6293a3bf09f2b894ceab0ed1a4b26e2aa3ccd1f3f200",
+        "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
+      }
+    }
+  },
   "pending": {
     "breakdown": {
       "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
