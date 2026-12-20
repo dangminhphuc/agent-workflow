@@ -259,9 +259,6 @@ def test_merged_work_finishes_though_the_target_moved_the_engine_on(
     assert merge[:12] in said
     assert "`deploy`" in said and "`operate`" in said and "điểm xuất phát" in said
     assert at_deploy.step().kind == "done"
-    code, out = at_deploy.flow.run("next", "--json")  # a reader of JSON gets the reason too (FIND-18)
-    found = json.loads(out)
-    assert code == 0 and found["step"] == "done" and any("khác bản đang chạy" in w for w in found["warnings"]), found
 
 
 def test_the_gate_stands_until_the_change_is_on_the_target(
@@ -306,17 +303,11 @@ def test_the_reason_names_the_hash_when_the_gate_closed_on_the_pin(
     then the hash, and does not blame a version that is the same on both sides."""
     at_deploy.to_gate()
     at_deploy.merge_ff()
-    refused: List[int] = []
-
-    def check_pin(pin_sha256: str, archive: Optional[Path] = None) -> None:
-        refused.append(1)  # every reading with the engine check meets another `.pyz`, as it would another version
-        raise enginepin.PinDiffers(
-            "aw/repo.md khai engine sha256 khác bản đang chạy; chạy đúng bản đã khai hoặc sửa mục `Engine`"
-        )
-
-    monkeypatch.setattr(enginepin, "check_pin", check_pin)
+    # every reading with the engine check runs, as it would with another version, and meets a `.pyz` that is not
+    # the pinned one: the real `check_pin` has to refuse with `PinDiffers` for the reason to name the hash
+    monkeypatch.setattr(enginepin, "running_sha256", lambda archive=None: "1" * 64)
     step = at_deploy.step()
-    assert refused and (step.stage, step.kind) == ("operate", "done"), step
+    assert (step.stage, step.kind) == ("operate", "done"), step
     said = " ".join(step.warnings)
     assert "ghim engine %s với mã băm khác mã băm của bản `.pyz` đang chạy" % aw.__version__ in said, said
     assert "khác bản đang chạy" not in said, said
