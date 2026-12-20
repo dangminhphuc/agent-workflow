@@ -1,0 +1,67 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Hai task nối thêm đứng đúng chỗ và không làm test có sẵn đỏ — TSK-5 cần đường đọc `load_at` không kiểm engine của TSK-1, `_past_gate`, `_merge_on_target` và cảnh báo gắn vào bước của TSK-2, cùng test `operate` của TSK-3, nên đứng sau ba task đó; TSK-6 cần file `tests/engine/test_docs.py` và hai ngoại lệ ở §5.5, §5 của TSK-4, cùng khóa `warnings` mà TSK-5 thêm, nên đứng sau TSK-4 và TSK-5; Proof của TSK-5 là lệnh junit-1 đã khai ở `aw/repo.md`, chạy đúng `tests/engine/test_loop_deploy.py` nơi bốn sửa đổi đặt test, Proof của TSK-6 là junit-5 có cả `test_docs.py`; trong test có sẵn chỉ `test_next_json_shape` buộc phải đổi vì `as_json` thêm khóa, kế hoạch đã ghi việc cập nhật nó và file đó nằm trong `Code` của TSK-5, còn `PinDiffers` là con của `Refused` nên `test_enginepin.py` và `test_declaration.py` giữ nguyên; ba mục tài liệu TSK-6 sửa (§5.6 của SP3c, §2 của SP4d4, §5.2 của SP4a) không phải mục nào test của TSK-4 đọc.",
+      "pointers": [
+        "artifact:task-plan",
+        "TSK-1",
+        "TSK-2",
+        "TSK-3",
+        "TSK-4",
+        "TSK-5",
+        "TSK-6",
+        "REQ-1",
+        "REQ-3",
+        "REQ-5",
+        "code:aw/repo.md#L17-L21",
+        "code:src/aw/packages.py#L60-L61",
+        "code:src/aw/enginepin.py#L25-L29",
+        "code:tests/engine/test_loop.py#L257-L265",
+        "test:tests/engine/test_loop.py::test_next_json_shape",
+        "test:tests/engine/test_loop_operate.py::test_the_whole_run_to_the_end_of_the_window",
+        "doc:docs/specs/SP4a-core.md#52-lệnh"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Không task mới nào đưa vào lựa chọn đáng thành quyết định mà thiết kế không có — TSK-5 làm trong phạm vi DEC-1 phương án A, DES-1 và DES-2 (đi tiếp chỉ khi `merged.find` nhận ra merge, cảnh báo nói lý do đi tiếp); lớp `PinDiffers` là con của `Refused`, cùng lời, nên đổi về sau chỉ là một lần sửa nhỏ trong một hàm, không đụng dữ liệu đã lưu hay giao diện ngoài; bỏ phép kiểm rẻ theo tập đường dẫn đưa `_merge_on_target` về đúng chữ DES-2, thay vì hẹp hơn REQ-1 như FIND-15 chỉ ra; khóa `warnings` của `next --json` là cách đưa cảnh báo mà REQ-3 đòi ở mọi bước và DES-2 đã gắn vào bước trả ra, người đã chọn sửa FIND-18 theo đúng cách đó, năm khóa có sẵn và bản JSON của `status` không đổi, đổi về sau là một dòng ở `as_json`, và TSK-6 ghi nó vào SP4a §5.2; TSK-6 chỉ sửa tài liệu cho khớp ngoại lệ mà REQ-5 và DES-3 đã duyệt (FIND-16, FIND-17).",
+      "pointers": [
+        "artifact:task-plan",
+        "DEC-1",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "REQ-1",
+        "REQ-3",
+        "REQ-5",
+        "FIND-14",
+        "FIND-15",
+        "FIND-17",
+        "FIND-18",
+        "code:src/aw/enginepin.py#L25-L29",
+        "code:src/aw/packages.py#L60-L61",
+        "code:src/aw/merged.py#L44-L72",
+        "code:src/aw/declaration.py#L713-L718",
+        "doc:docs/specs/SP4a-core.md#52-lệnh",
+        "doc:docs/specs/SP4d4-release.md#5-engine-tự-kiểm-sha256"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "task-plan": "sha256:cda9e176f8c5797e99e982ee798fcd21455476a8b62e441173a89197fa3991ab",
+    "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+  }
+}
