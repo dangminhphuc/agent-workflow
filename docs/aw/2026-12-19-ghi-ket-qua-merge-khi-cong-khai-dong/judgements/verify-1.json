@@ -1,0 +1,79 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "Phán riêng 6 REQ trên diff 1374382..7b034c2 và mã thật (checks/__init__.py, loop.py, declaration.py, merged.py, review.py, target.py, evidence.py). Ở bản chép: 4 file test đạt (265 test); đưa 3 file production về điểm xuất phát thì test REQ-1, REQ-2 đỏ, 4 test declaration mới đỏ, 3 test docs đỏ với docs cũ; đột biến bỏ kiểm unapproved_parts, bỏ kiểm đầu nhánh việc, bỏ gắn cảnh báo đều đỏ; đột biến in sai phiên bản khai trong lý do đi tiếp vẫn đạt (FIND-13). Cả sáu REQ đạt theo tiêu chí đã viết.",
+      "pointers": [
+        "code:src/aw/checks/__init__.py#L245-L286",
+        "code:src/aw/loop.py#L1155-L1201",
+        "code:src/aw/declaration.py#L685-L720",
+        "test:tests/engine/test_loop_deploy.py::test_merged_work_finishes_though_the_target_moved_the_engine_on",
+        "test:tests/engine/test_loop_operate.py::test_a_released_work_is_watched_though_the_target_moved_the_engine_on",
+        "test:tests/engine/test_loop_deploy.py::test_the_gate_stands_when_the_declaration_at_base_has_a_part_not_approved",
+        "test:tests/engine/test_declaration.py::test_other_engine_version_is_refused",
+        "test:tests/engine/test_docs.py::test_the_declaration_rules_tell_of_the_way_past_the_gate_after_a_merge"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "open-questions.md chỉ có tiêu đề, không có Q nào; không REQ nào trỏ tới câu hỏi mở nên không có gì đối chiếu, cột Questions ghi none cho cả sáu REQ.",
+      "pointers": [
+        "code:docs/aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/open-questions.md#L1",
+        "code:docs/aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/requirements.md#L6-L89"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Knowledge của gói là none. Đã đọc SP3c §5.5-5.6, SP4d4 §2 và §5, SP4b2 §5.4, SP4c2 §5.2-5.3, SP4a §5.7 và bảng INV-014, SP4c1 §5.5, interface INV-014, decisions D-185 và D-186, so với mã sau thay đổi. Quy ước của repo và chỗ tắt tại chỗ: không có. Hai chỗ tài liệu không còn đúng mã: SP3c §5.6 (FIND-16), SP4d4 §2 (FIND-17). mypy strict sạch ở bản chép (235 file).",
+      "pointers": [
+        "doc:docs/specs/SP3c-repo.md#5.5 Duyệt lời khai",
+        "code:src/aw/checks/__init__.py#L206-L286",
+        "doc:docs/specs/SP4d4-release.md#5. Engine tự kiểm sha256",
+        "code:src/aw/declaration.py#L685-L720",
+        "doc:docs/specs/SP4b2-implement.md#5.4 Test và lượt trên điểm xuất phát",
+        "code:src/aw/evidence.py#L69-L99",
+        "doc:docs/specs/SP4c2-deploy-sync-comment-import.md#52-deploy",
+        "code:src/aw/merged.py#L44-L72"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Mức rủi ro của việc là normal nên không đi từng hạng mục của danh mục. Đã xem 8 điểm, ghi ở bảng Security points của báo cáo: đường đọc lời khai không kiểm engine (chỉ một nơi gọi), điều kiện đi tiếp qua cổng, phạm vi hai stage và hai lệnh đã duyệt chạy qua runner không shell, dữ liệu vào là evidence máy ghi, nội dung thông điệp, fetch nhánh đích khi cổng đóng, bộ đệm theo commit, và việc bỏ kiểm mã băm của .pyz ở đường này (chủ ý đã duyệt ở REQ-5). Không có phát hiện bảo mật mức chặn.",
+      "pointers": [
+        "code:src/aw/declaration.py#L714-L720",
+        "code:src/aw/checks/__init__.py#L256-L279",
+        "code:src/aw/loop.py#L1161-L1167",
+        "code:src/aw/release.py#L129-L138",
+        "code:src/aw/operate.py#L127-L132",
+        "code:src/aw/machine_runs.py#L77-L83",
+        "code:src/aw/checks/__init__.py#L280-L285",
+        "code:src/aw/git.py#L488-L510"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:bbe47cd1953cd722ce97cc61528bd1610e81b5597f9613e6cded1a0e6a7e76d6",
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "review",
+  "report": "sha256:a55282e99c77bc778503e64be4505581ac814b700710b0210f0f3151d5d2376e",
+  "round": 1,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:60a4e32ccd143a88600ee7ba9da57250cdff63e5481d9dd516f2f9f2f1d20a66",
+    "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "task-plan": "sha256:46771f7aebc23213517ce98b9662fbede64f2f467850ffc8a682d700d94f0937",
+    "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+  }
+}
