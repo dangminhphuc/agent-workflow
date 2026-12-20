@@ -229,7 +229,7 @@
         "FIND-7": "sha256:2fed1cfbdb0f74aed3e506ab6285e8237b764e3d0c5a825c3637d78a1d425520",
         "FIND-8": "sha256:e6ec4477d354b1f5c34fa0cde08859d57b63f5bc969ead5f0c3ecf31f6357ac1",
         "FIND-9": "sha256:42e7bc0d5c216e15f97747bfd6bea9117753bc37aaddbc6c3da021e3be3adcb9",
-        "Machine results": "sha256:381deabb4e2e61440a109f9292a28bb775a121fa0d8672c3de7dfa279a2da7ae",
+        "Machine results": "sha256:67866fbb9c4f8fffe38f515126cf6b18e907d2964e4e90af51f4e801eb002515",
         "Not kept": "sha256:a27172b342674c472c9643b6b210df8e3c3aec0d443c435252a8e7a4b284483c",
         "Performance impact": "sha256:4c85507a4a98e5a86f8fdeeed2b90d101cc9000ff2c320e03fc518db06a38f49",
         "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
@@ -238,7 +238,7 @@
         "Verdicts": "sha256:37d333367833aa1ddcc32c8c33fe757d26e8f91f0603bb8fee6f1e7fbf8dce82",
         "head": "sha256:20e72f4a8a97bc67af0697b3a62e54a16ae9e92d8db115879f2dba6640f69343"
       },
-      "version": "sha256:9b81d5faa692ce701421e9045cc90a9b022706e1e2b20dc0bddb2805c4409277"
+      "version": "sha256:5d2ed060e68b037cbfe2aba0fa465931f91700b4c6ef1653f696648e0aa7e458"
     },
     "task-plan": {
       "built_from": {
@@ -372,7 +372,7 @@
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
     "review/1.md": "sha256:20582c496f6995691f522011c6d3fa174588e5b032d91434ab156396da621160",
-    "review/2.md": "sha256:9b81d5faa692ce701421e9045cc90a9b022706e1e2b20dc0bddb2805c4409277",
+    "review/2.md": "sha256:5d2ed060e68b037cbfe2aba0fa465931f91700b4c6ef1653f696648e0aa7e458",
     "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4",
     "task-plan.md": "sha256:ad1a4782924d9d47d647288757f8de328299056a4b6840dd495a2e2b9487069c",
     "work-item.md": "sha256:c3e37075ea54c22ddbb499627157eb306435bf0a5f328bf93718a6e64e4bdeef"
