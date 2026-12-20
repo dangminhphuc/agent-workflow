@@ -212,12 +212,16 @@
       },
       "parts": {
         "Acceptance": "sha256:03d73cc84ded8975591ab7a54ebbb247e0dddaa507c3924b667504a7759e1942",
-        "Behaviour changes": "sha256:6568a94cf2b772b5ca9decfe572979e651e18cf1e0278736b63fbe3311049f98",
+        "Behaviour changes": "sha256:662dd19b40174084cc057f7e4def6dd14b71e93a31938ddd2441d760bca0cfcc",
         "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
         "FIND-10": "sha256:3370714369c55b7ca74be4392fef309440e4dbd06584db64457933351d031051",
         "FIND-11": "sha256:23ddcf4ac781efe6da9dc8285e468c54be9cc5ccc5781d6493693f660b2418ab",
         "FIND-12": "sha256:6f10de9b2cd54f2cd1596ca46434f044099880912cfaee2743eff464aa8c9028",
+        "FIND-19": "sha256:8837e2bedbafa158747d0284e5463d037d5b32ff3b93e2293ca213a815d2e257",
         "FIND-2": "sha256:2acd7b280ef56784a1888b2b7b390b0b62ab2819c5ab0bc19a7e974bacae7f62",
+        "FIND-20": "sha256:f41a6b8786b026279283a961e6bacdf2dd792598eeb49e1a25669a120c873265",
+        "FIND-21": "sha256:54d2a9a81c0c9998547f95388a3f2088cac54c62a92193ae9d26a2fe88920fdf",
+        "FIND-22": "sha256:c5909b95e05398aebaf7bdf567bacdc3df8eda13b4b146d6871e92981430390a",
         "FIND-3": "sha256:bf4d32410d35a132bfde75edfff3f4736abdf3e6969e5c0751eff1ebb23ed24d",
         "FIND-4": "sha256:94692d03bec6d3670661af887fad76660f501f5e7996c2e52958a3ade2a79bc2",
         "FIND-5": "sha256:229386e2011e86b9519322ca827402c8b3db91178a7474564ec2a1d55aac3e55",
@@ -226,14 +230,15 @@
         "FIND-8": "sha256:e6ec4477d354b1f5c34fa0cde08859d57b63f5bc969ead5f0c3ecf31f6357ac1",
         "FIND-9": "sha256:42e7bc0d5c216e15f97747bfd6bea9117753bc37aaddbc6c3da021e3be3adcb9",
         "Machine results": "sha256:381deabb4e2e61440a109f9292a28bb775a121fa0d8672c3de7dfa279a2da7ae",
-        "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
+        "Not kept": "sha256:a27172b342674c472c9643b6b210df8e3c3aec0d443c435252a8e7a4b284483c",
+        "Performance impact": "sha256:4c85507a4a98e5a86f8fdeeed2b90d101cc9000ff2c320e03fc518db06a38f49",
         "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
-        "Security points": "sha256:325fe1bdc327c3765f5233d6c60b43af0a0d41073a6fb34d1f0e1033bb8736df",
+        "Security points": "sha256:564b368bda7b73006522e585b92f7673b48fc689c535e0823444caa02eda7877",
         "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
-        "Verdicts": "sha256:af9eb2205e1474b89a5382c9b1b3e37f732d9cd50c978875dd7d1b533b5faed4",
-        "head": "sha256:8c92731a443bf557272a1713e7c0d76d168d88bb39039d7f9f9ae3345700580b"
+        "Verdicts": "sha256:37d333367833aa1ddcc32c8c33fe757d26e8f91f0603bb8fee6f1e7fbf8dce82",
+        "head": "sha256:20e72f4a8a97bc67af0697b3a62e54a16ae9e92d8db115879f2dba6640f69343"
       },
-      "version": "sha256:76951372fcbeefca6b5ac7bc9c4a2635dfa09f608c797cc70005544e33f4801a"
+      "version": "sha256:f63112a763adbc3fa3895b89c5d62c777c52d35a9bf87eb226ff1a0446749ad5"
     },
     "task-plan": {
       "built_from": {
@@ -365,7 +370,7 @@
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
     "review/1.md": "sha256:20582c496f6995691f522011c6d3fa174588e5b032d91434ab156396da621160",
-    "review/2.md": "sha256:76951372fcbeefca6b5ac7bc9c4a2635dfa09f608c797cc70005544e33f4801a",
+    "review/2.md": "sha256:f63112a763adbc3fa3895b89c5d62c777c52d35a9bf87eb226ff1a0446749ad5",
     "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4",
     "task-plan.md": "sha256:ad1a4782924d9d47d647288757f8de328299056a4b6840dd495a2e2b9487069c",
     "work-item.md": "sha256:c3e37075ea54c22ddbb499627157eb306435bf0a5f328bf93718a6e64e4bdeef"
@@ -374,7 +379,7 @@
   "ids": {
     "DEC": 2,
     "DES": 4,
-    "FIND": 18,
+    "FIND": 22,
     "REQ": 6,
     "TSK": 7
   },
