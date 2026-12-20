@@ -58,7 +58,16 @@ def header(ctx: Context, step: Step) -> List[str]:
 
 
 def as_json(ctx: Context, step: Step) -> Dict[str, Any]:
-    return {"format": FORMAT, "work": ctx.work.name, "stage": step.stage, "step": step.kind, "items": list(step.items)}
+    """The step for a reader of JSON. `warnings` is what the text prints under "Báo sớm (chưa chặn)", so that the
+    reason of a way past the closed declaration gate reaches that reader too (REQ-3)."""
+    return {
+        "format": FORMAT,
+        "work": ctx.work.name,
+        "stage": step.stage,
+        "step": step.kind,
+        "items": list(step.items),
+        "warnings": list(step.warnings),
+    }
 
 
 # --- sources ----------------------------------------------------------------------------------------

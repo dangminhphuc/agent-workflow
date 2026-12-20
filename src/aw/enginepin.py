@@ -22,8 +22,13 @@ def running_sha256(archive: Optional[Path] = None) -> Optional[str]:
     return hashlib.sha256(archive.read_bytes()).hexdigest()
 
 
+class PinDiffers(Refused):
+    """The `.pyz` running is not the one `Engine` pins. Its own kind, so that a reader of the refusal can tell
+    the hash from the version (the way past the closed gate, D-185)."""
+
+
 def check_pin(pin_sha256: str, archive: Optional[Path] = None) -> None:
     """Refuse when the running `.pyz` is not the pinned one. Silent from source."""
     running = running_sha256(archive)
     if running is not None and running != pin_sha256:
-        raise Refused("%s khai engine sha256 khác bản đang chạy; chạy đúng bản đã khai hoặc sửa mục `Engine`" % PATH)
+        raise PinDiffers("%s khai engine sha256 khác bản đang chạy; chạy đúng bản đã khai hoặc sửa mục `Engine`" % PATH)

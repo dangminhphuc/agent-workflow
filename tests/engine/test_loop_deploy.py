@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 import pytest
 
 import aw
-from aw import commands, declaration, loop, merged, records, release, sync
+from aw import commands, declaration, enginepin, loop, merged, records, release, sync
+from aw.checks import _merge_on_target
 from aw.checks import deploy as deploy_checks
 from aw.git import Git
 
 from .deploy_data import Deploy, declare_release
 from .checks_data import NAME
+from .test_merged import tip as merged_tip, work as merged_work
 from .verify_flow import VerifyFlow, adopt_verify
 
 
@@ -230,11 +232,13 @@ def test_target_moved_after_the_merge_still_finishes(at_deploy: Deploy) -> None:
 
 
 def _engine_moved_on(monkeypatch: pytest.MonkeyPatch) -> str:
-    """The target bumped the engine after the merge (D-185): the engine running is no longer the declared one."""
+    """The target bumped the engine after the merge (D-185): the engine running is no longer the declared one.
+    Returns the version the starting commit still declares: the real one, the one the fixture wrote."""
+    declared = aw.__version__
     other = "9.0.0"
     monkeypatch.setattr(aw, "__version__", other)
     monkeypatch.setattr(declaration, "__version__", other)
-    return other
+    return declared
 
 
 def test_merged_work_finishes_though_the_target_moved_the_engine_on(
@@ -242,7 +246,7 @@ def test_merged_work_finishes_though_the_target_moved_the_engine_on(
 ) -> None:
     at_deploy.to_gate()
     at_deploy.merge_ff()
-    other = _engine_moved_on(monkeypatch)
+    declared = _engine_moved_on(monkeypatch)
     step = at_deploy.step()
     assert (step.stage, step.kind) == ("operate", "done"), step
     text = records.read(at_deploy.repo, NAME, "delivery-result.md") or ""
@@ -250,9 +254,14 @@ def test_merged_work_finishes_though_the_target_moved_the_engine_on(
     assert records.pushed(at_deploy.repo, NAME, "delivery-result.md")
     said = " ".join(step.warnings)
     merge = at_deploy.flow.git.head("HEAD") or ""
-    assert other in said and aw.__version__ in said and merge[:12] in said, said
+    # both versions, each on its own side of the sentence: a reason naming the running one twice does not pass
+    assert "khai engine %s, khác bản đang chạy %s" % (declared, aw.__version__) in said, said
+    assert merge[:12] in said
     assert "`deploy`" in said and "`operate`" in said and "điểm xuất phát" in said
     assert at_deploy.step().kind == "done"
+    code, out = at_deploy.flow.run("next", "--json")  # a reader of JSON gets the reason too (FIND-18)
+    found = json.loads(out)
+    assert code == 0 and found["step"] == "done" and any("khác bản đang chạy" in w for w in found["warnings"]), found
 
 
 def test_the_gate_stands_until_the_change_is_on_the_target(
@@ -288,6 +297,62 @@ def test_the_gate_stands_again_after_a_sync_of_a_merged_work(
     _engine_moved_on(monkeypatch)
     step = at_deploy.step()
     assert (step.stage, step.kind, step.items) == ("plan", "human", ["declaration"]), step
+
+
+def test_the_reason_names_the_hash_when_the_gate_closed_on_the_pin(
+    at_deploy: Deploy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Finding 14 of the first review: the same version in another `.pyz` closes the gate too; the reason is
+    then the hash, and does not blame a version that is the same on both sides."""
+    at_deploy.to_gate()
+    at_deploy.merge_ff()
+    refused: List[int] = []
+
+    def check_pin(pin_sha256: str, archive: Optional[Path] = None) -> None:
+        refused.append(1)  # every reading with the engine check meets another `.pyz`, as it would another version
+        raise enginepin.PinDiffers(
+            "aw/repo.md khai engine sha256 khác bản đang chạy; chạy đúng bản đã khai hoặc sửa mục `Engine`"
+        )
+
+    monkeypatch.setattr(enginepin, "check_pin", check_pin)
+    step = at_deploy.step()
+    assert refused and (step.stage, step.kind) == ("operate", "done"), step
+    said = " ".join(step.warnings)
+    assert "ghim engine %s với mã băm khác mã băm của bản `.pyz` đang chạy" % aw.__version__ in said, said
+    assert "khác bản đang chạy" not in said, said
+
+
+def test_the_way_past_the_gate_sees_the_merge_as_deploy_does(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Finding 15 of the first review. A test on the paths the tip changed since the base alone said "not merged"
+    after a squash merge followed by a file the tip put back as it was at the base, while `deploy` still saw the
+    merge. A work that is not merged still does not pay the walk of the tip."""
+    base, reviewed, version = merged_work(repo)
+    assert base is not None
+    head = repo.head("work")
+    assert head is not None
+    asked: List[int] = []
+    real = merged.find
+
+    def find(*args: Any, **kwargs: Any) -> Any:
+        asked.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(merged, "find", find)
+    tip = merged_tip(repo)
+    assert tip is not None
+    assert _merge_on_target(repo, base, tip, reviewed, version, head) is None  # not merged: `merged.find` not even asked
+    assert asked == []
+    repo.run("merge", "-q", "--squash", "work")
+    repo.run("commit", "-q", "-m", "squash")
+    squashed = merged_tip(repo)
+    (repo.root / "src/a.py").unlink()
+    repo.commit(["src/a.py"], "đích trả một file về như ở điểm xuất phát")
+    now = merged_tip(repo)
+    assert squashed is not None and now is not None
+    assert [path for _, path in repo.changed(base, now)] == ["src/b.py"]  # the test that was here said "not merged"
+    found = _merge_on_target(repo, base, now, reviewed, version, head)
+    assert found is not None and (found.detected, found.commit) == ("content", squashed)
+    assert len(asked) == 1
 
 
 def test_show_offers_both_release_words(at_deploy: Deploy) -> None:

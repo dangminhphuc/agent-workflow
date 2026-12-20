@@ -159,6 +159,7 @@ def test_a_released_work_is_watched_though_the_target_moved_the_engine_on(
     at_gate.d.confirm()
     at_gate.d.step()
     at_gate.d.merge_ff()
+    declared = aw.__version__
     monkeypatch.setattr(aw, "__version__", "9.0.0")
     monkeypatch.setattr(declaration, "__version__", "9.0.0")
     ran: Dict[str, int] = {}
@@ -172,7 +173,7 @@ def test_a_released_work_is_watched_though_the_target_moved_the_engine_on(
     step = at_gate.step()  # the merge is written, `release` is asked, the success is written
     assert (step.stage, step.kind) == ("operate", "work"), step
     assert any("operational-feedback" in i for i in step.items), step
-    assert any("9.0.0" in w for w in step.warnings), step
+    assert any("khai engine %s, khác bản đang chạy 9.0.0" % declared in w for w in step.warnings), step
     text = records.read(at_gate.d.repo, NAME, "delivery-result.md") or ""
     assert "- Released version: 1.2.0" in text
     at_gate.save_feedback(EMPTY)

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Tuple
 
 import aw
-from aw import approvals, merged
+from aw import approvals, enginepin, merged
 from aw.console import Refused
 from aw.contract import Contract, load_contract
 from aw.declaration import Loaded, load_at
@@ -207,7 +207,7 @@ def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
         ctx.declaration = load_at(work.git, ctx.base, declaration_refs(work, state))
     except (Refused, GitError) as e:
         ctx.problems["declaration"] = str(e)
-        ctx.declaration, ctx.past_gate = _past_gate(ctx)
+        ctx.declaration, ctx.past_gate = _past_gate(ctx, isinstance(e, enginepin.PinDiffers))
     return ctx
 
 
@@ -226,27 +226,39 @@ _MERGED: Dict[Tuple[str, ...], Any] = {}
 def _merge_on_target(git: Git, base: str, tip: str, reviewed: str, version: str, head: str) -> Any:
     """`merged.find` with the arguments `_deploy_gate` gives it, remembered for the same commits (D-185).
 
-    A change that is neither held by an ancestor of the tip nor covered, path for path, by what the target
-    changed since the base is not on the target by any of the three ways, so the target is not walked: a work
-    that is not merged pays nothing for this.
+    Not asked when it cannot find anything. Of the three ways of `merged.find`, a fast-forward or a merge commit
+    of the branch needs the reviewed commit among the ancestors of the tip, and the same files by content need a
+    commit of the tip that holds every file of the change. So a work that is not merged pays four git calls when
+    the tip never touched one of its files, not a walk of the tip (the guard builds the context on every command).
+    A cheaper test on the paths the tip changed since the base alone was tried, and is wrong (finding 15 of the
+    first review): after a squash merge, a file the tip later put back as it was at the base leaves that set, and
+    `merged.find` still sees the merge.
     """
     key = (str(git.root), base, tip, reviewed, version, head)
     if key in _MERGED:
         return _MERGED[key]
     found = None
-    here = {path for _, path in git.changed(base, tip)}
-    there = {path for _, path in git.changed(base, reviewed)}
-    if git.is_ancestor(reviewed, tip) or here >= there:
+    if git.is_ancestor(reviewed, tip) or _holds_somewhere(git, base, tip, reviewed):
         found = merged.find(git, tip, base, reviewed, version, head)
     _MERGED[key] = found
     return found
 
 
-def _past_gate(ctx: Context) -> Tuple[Optional[Loaded], Optional[str]]:
+def _holds_somewhere(git: Git, base: str, tip: str, reviewed: str) -> bool:
+    """Whether a commit of the tip since `base` can hold the change of `reviewed` by content: false only when a
+    file of the change that the tip does not hold changed was touched by no commit of the tip since the base."""
+    there = {path for _, path in git.changed(base, reviewed)}
+    here = {path for _, path in git.changed(base, tip)}
+    missing = sorted(there - here)
+    return not missing or bool(git.history("%s..%s" % (base, tip), missing))
+
+
+def _past_gate(ctx: Context, on_pin: bool) -> Tuple[Optional[Loaded], Optional[str]]:
     """(D-185) The declaration of the starting commit read without the engine check, and why the closed gate is
     passed: only when the engine alone closes the gate, every part of that declaration is approved, and the
     change of the approved round is already on the target with the work branch still holding it. `(None, None)`
-    in every other case: the gate stands as before.
+    in every other case: the gate stands as before. `on_pin`: the engine closed it on the hash of the `.pyz`
+    running, not on the version — the reason says so.
 
     Nothing is fetched here; `loop` fetches first and builds again. `review` and `target` import this module,
     so they are imported where they are used.
@@ -278,12 +290,20 @@ def _past_gate(ctx: Context) -> Tuple[Optional[Loaded], Optional[str]]:
     if found is None or found.mismatch is not None:
         return None, None
     declared = (loaded.declaration.job.head.get("Engine") or "").split(" ")[0]
-    why = (
-        "cổng lời khai đóng vì `aw/repo.md` ở điểm xuất phát khai engine %s, khác bản đang chạy %s; thay đổi của "
-        "việc đã nằm trên nhánh đích (merge %s, nhận ra bằng `%s`), nên máy chỉ chạy `deploy` và `operate` bằng "
-        "lời khai đã duyệt ở điểm xuất phát, không chạy lại stage nào trước đó"
-    ) % (declared, aw.__version__, found.commit[:12], found.detected)
-    return loaded, why
+    return loaded, _gate_closed_because(on_pin, declared, found.commit[:12], found.detected)
+
+
+def _gate_closed_because(on_pin: bool, declared: str, commit: str, detected: str) -> str:
+    """Why the closed gate was passed (D-185), starting with why the engine closed it: another version, or the
+    same version in another `.pyz` (spec SP3c §5.5, SP4d4 §5)."""
+    if on_pin:
+        cause = "`aw/repo.md` ở điểm xuất phát ghim engine %s với mã băm khác mã băm của bản `.pyz` đang chạy" % declared
+    else:
+        cause = "`aw/repo.md` ở điểm xuất phát khai engine %s, khác bản đang chạy %s" % (declared, aw.__version__)
+    return (
+        "cổng lời khai đóng vì %s; thay đổi của việc đã nằm trên nhánh đích (merge %s, nhận ra bằng `%s`), nên máy "
+        "chỉ chạy `deploy` và `operate` bằng lời khai đã duyệt ở điểm xuất phát, không chạy lại stage nào trước đó"
+    ) % (cause, commit, detected)
 
 
 ARTIFACT_KINDS = ("approve", "reject")  # the records about a whole artifact (spec SP3a §5.7)

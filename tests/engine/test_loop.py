@@ -258,11 +258,12 @@ def test_next_json_shape(flow: Flow) -> None:
     code, out = flow.run("next", "--json")
     assert code == 0
     data = json.loads(out)
-    assert sorted(data) == ["format", "items", "stage", "step", "work"]
+    assert sorted(data) == ["format", "items", "stage", "step", "warnings", "work"]
     assert data["format"] == 1 and data["work"] == flow.work.name
+    assert isinstance(data["warnings"], list)  # what the text prints under "Báo sớm (chưa chặn)"
     code, out = flow.run("status", "--json")
     assert code == 0
-    assert [json.loads(line) for line in out.splitlines()] == [data]
+    assert [json.loads(line) for line in out.splitlines()] == [{k: v for k, v in data.items() if k != "warnings"}]
 
 
 def test_post_findings_that_are_not_person_items_give_stuck(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
