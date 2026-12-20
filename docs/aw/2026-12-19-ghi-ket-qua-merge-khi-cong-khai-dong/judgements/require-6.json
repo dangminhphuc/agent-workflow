@@ -1,0 +1,55 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "Mọi tiêu chí của REQ-1 tới REQ-6 đều nêu file test, tình huống và kết quả quan sát được (ví dụ `step: done`, `- Detected: fast-forward`, bước `human` mục `declaration` ở `plan`, chuỗi cụ thể trong file), không có từ mơ hồ; các file, test và mục spec mà tiêu chí trỏ tới đều có thật ở điểm xuất phát.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "test:tests/engine/test_declaration.py::test_other_engine_version_is_refused",
+        "code:tests/engine/test_loop_deploy.py#L138-L148",
+        "code:tools/signals/prometheus.py#L7-L7",
+        "code:docs/specs/SP3c-repo.md#L177-L177",
+        "code:docs/specs/SP4d4-release.md#L49-L51",
+        "code:docs/specs/SP4b2-implement.md#L116-L116"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "`open-questions.md` chỉ có tiêu đề, không có câu hỏi mở nào, và không REQ nào trỏ tới `Q-n`, nên không có giả định tạm nào phải sửa theo câu trả lời của người duyệt.",
+      "pointers": [
+        "artifact:open-questions",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "Lời khai của repo ở điểm xuất phát ghi `Sensitive code` là `none` (mã đọc lời khai cũng cho danh sách rỗng), nên việc không thể đụng mã nhạy cảm nào và mức đề xuất `normal` không vi phạm rule; người duyệt vẫn chốt mức khác nếu thấy cần.",
+      "pointers": [
+        "code:aw/repo.md#L8-L9",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 6,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
+  }
+}
