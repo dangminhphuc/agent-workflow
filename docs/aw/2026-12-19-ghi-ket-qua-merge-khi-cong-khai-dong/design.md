@@ -17,6 +17,23 @@ Không đổi engine; viết tài liệu hướng dẫn: sau khi bump, chạy c�
 ### Option C
 Bỏ kiểm phiên bản engine khỏi cổng: `parse_declaration` chỉ còn kiểm dấu duyệt từng phần. Đánh đổi: ít mã nhất; nhưng mất bảo đảm "chạy đúng bản đã ghim" cho cả việc đang làm ở mọi stage, rộng hơn nhu cầu, và đổi hành vi của mọi repo dùng engine.
 
+## DEC-2 — `aw next --json` mang cảnh báo của bước
+- Serves: REQ-3
+- Chosen: A
+- Durable: no
+
+### Problem
+REQ-3 đòi mỗi bước `aw next` trả ra có cảnh báo nói rõ vì sao máy đi tiếp qua cổng. Bản chữ in cảnh báo đó dưới "Báo sớm (chưa chặn)", nhưng bản JSON của `aw next` (`packages.as_json`, spec SP4a §5.2) chỉ có năm khóa `format`, `work`, `stage`, `step`, `items` và bỏ mọi cảnh báo của mọi bước: lý do không bao giờ tới agent hay kịch bản đọc JSON (FIND-18 của lượt rà 1). Đây là giao diện mà agent và hệ thống bên ngoài đọc, nên cách sửa là một lựa chọn phải ghi thành quyết định.
+
+### Option A
+Thêm đúng một khóa `warnings` vào `aw next --json`: danh sách chuỗi, đúng những câu bản chữ in dưới "Báo sớm (chưa chặn)". Năm khóa cũ và `format: 1` giữ nguyên; `status --json` không đổi; spec SP4a §5.2 ghi khóa đó. Đánh đổi: thêm một khóa vào một đầu ra công khai, nên nơi đọc mà so sánh nguyên đối tượng phải chấp nhận khóa mới (một test có sẵn phải sửa theo: `test_next_json_shape`); mọi cảnh báo của mọi việc đều vào JSON, không chỉ lý do đi tiếp.
+
+### Option B
+Không đụng JSON: lý do chỉ tới người đọc bản chữ. Đánh đổi: không đổi giao diện nào; nhưng REQ-3 không đạt ở lối ra JSON, và FIND-18 ở lại backlog.
+
+### Option C
+Thêm `warnings` cho cả `next --json` và `status --json`. Đánh đổi: hai lệnh JSON nhất quán với nhau; nhưng bản chữ của `status` không in cảnh báo, nên hai lối ra của `status` sẽ lệch nhau, và `status` phải mang cảnh báo của từng việc qua `work.status` — rộng hơn FIND-18.
+
 ## DES-1 — Đọc lời khai ở điểm xuất phát không kiểm phiên bản engine (`REQ-1`, `REQ-4`)
 - Serves: REQ-1, REQ-4
 
@@ -32,6 +49,11 @@ Bỏ kiểm phiên bản engine khỏi cổng: `parse_declaration` chỉ còn ki
 
 (a) `docs/specs/SP3c-repo.md` §5.5 thêm một gạch: khi thay đổi của việc đã nằm trên nhánh đích và cổng chỉ đóng vì khác phiên bản hay sha256 của engine, `deploy` và `operate` vẫn chạy bằng lời khai đã duyệt ở điểm xuất phát, và không stage nào trước `deploy` chạy lại. (b) `docs/specs/SP4d4-release.md` §5 thêm một câu nêu cùng ngoại lệ đó. (c) `docs/specs/SP4b2-implement.md` §5.4: dòng khóa dùng thêm digest của bản lời khai ở đầu nhánh việc, và nói lượt chạy trong cây base dùng lệnh `test` của bản đó (D-184). (d) Docstring của `tools/signals/prometheus.py`: thay câu "Not run against a real Prometheus yet (D-179)." bằng câu đã chạy trên Prometheus thật v3.17.0 ngày 2026-12-19, trả `aw-signals/1` (D-185). Test mới trong `tests/engine/test_docs.py` đọc ba mục spec và docstring đó.
 
+## DES-4 — Bản JSON của `next` mang cảnh báo của bước (`REQ-3`)
+- Serves: REQ-3
+
+`src/aw/packages.py`, `as_json`: thêm khóa `warnings` bằng `list(step.warnings)` — cảnh báo đã được `_adapter_gap` của `cli._next` gắn vào bước trước khi in; năm khóa cũ không đổi, `format` vẫn là 1. `docs/specs/SP4a-core.md` §5.2: dòng liệt kê khóa JSON ghi thêm `warnings` của `next`. Test: `test_next_json_shape` của `tests/engine/test_loop.py` khẳng định sáu khóa của `next --json` và năm khóa chung của `status --json`; test của REQ-1 trong `tests/engine/test_loop_deploy.py` thêm một đoạn `aw next --json` trả `warnings` chứa lý do đi tiếp; `tests/engine/test_docs.py` giữ dòng spec đó.
+
 ## Existing code
 
 - `src/aw/loop.py` — `_stepped`, `_stage`, `_deploy_gate`: chỗ sửa cho DES-2.
@@ -46,6 +68,9 @@ Bỏ kiểm phiên bản engine khỏi cổng: `parse_declaration` chỉ còn ki
 - `docs/specs/SP4d4-release.md` — §5: chỗ sửa cho DES-3.
 - `docs/specs/SP4b2-implement.md` — §5.4: chỗ sửa cho DES-3.
 - `tools/signals/prometheus.py` — docstring: chỗ sửa cho DES-3.
+- `src/aw/packages.py` — `as_json`: chỗ sửa cho DES-4.
+- `docs/specs/SP4a-core.md` — §5.2: chỗ sửa cho DES-4.
+- `tests/engine/test_loop.py` — `test_next_json_shape`: test của DES-4.
 
 ## Knowledge
 
