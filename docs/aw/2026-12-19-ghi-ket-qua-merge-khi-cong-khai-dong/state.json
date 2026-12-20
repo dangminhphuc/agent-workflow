@@ -403,18 +403,7 @@
   "person_sources": {},
   "proposed_base": "9091b7d5f70e925977db74a0a4955ce283ca9dc6",
   "redo": [],
-  "reopen": [
-    {
-      "at": "2026-12-20T12:44:21.433534Z",
-      "because": "FIND-18",
-      "by": "agent",
-      "reason": "DES-4 noi doan test aw next --json nam o test cua REQ-1 (test_loop_deploy.py, nhom junit-1); theo ke hoach sau luot cham breakdown-6 doan test nam o test cua REQ-2 (test_loop_operate.py, nhom junit-5) de task kiem tron phan cua minh",
-      "stage": "design",
-      "versions": {
-        "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1"
-      }
-    }
-  ],
+  "reopen": [],
   "sync": {
     "merge": "9cc5912b39b2dbd02d01295474615c8787f8fe6c",
     "target_head": "9091b7d5f70e925977db74a0a4955ce283ca9dc6"
