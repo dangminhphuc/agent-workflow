@@ -1,0 +1,49 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "Mọi tiêu chí của REQ-1 đến REQ-6 đều nêu rõ file test, tình huống và kết quả cần thấy (ví dụ `step: done`, dòng `- Detected: fast-forward`, dòng `- Released version:` khác `none`, các chuỗi phải có trong cảnh báo, danh sách lệnh máy chạy chỉ có `release` và `signals`) hoặc phép đo đỏ khi revert sửa đổi, nên người quan sát kết luận được đạt hay không.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "`open-questions` chỉ có tiêu đề, không có câu hỏi nào, và không yêu cầu nào trỏ tới `Q-n`, nên không có câu trả lời nào khác giả định tạm để yêu cầu phải sửa theo.",
+      "pointers": [
+        "artifact:open-questions",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "Lời khai `aw/repo.md` ở điểm xuất phát ghi `Sensitive code` là `none` (dòng 8-9), việc không đụng mã nhạy cảm nào được khai, nên mức đề xuất `normal` kèm lý do không trái quy tắc.",
+      "pointers": [
+        "code:aw/repo.md#L8-L9",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 4,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
+  }
+}
