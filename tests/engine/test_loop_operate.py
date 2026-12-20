@@ -174,6 +174,9 @@ def test_a_released_work_is_watched_though_the_target_moved_the_engine_on(
     assert (step.stage, step.kind) == ("operate", "work"), step
     assert any("operational-feedback" in i for i in step.items), step
     assert any("khai engine %s, khác bản đang chạy 9.0.0" % declared in w for w in step.warnings), step
+    code, out = at_gate.flow.run("next", "--json")  # a reader of JSON gets the reason too (FIND-18, DEC-2)
+    found = json.loads(out)
+    assert code == 0 and any("khác bản đang chạy" in w for w in found["warnings"]), found
     text = records.read(at_gate.d.repo, NAME, "delivery-result.md") or ""
     assert "- Released version: 1.2.0" in text
     at_gate.save_feedback(EMPTY)
