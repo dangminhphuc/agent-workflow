@@ -436,12 +436,6 @@
       "last": null,
       "status": "done"
     },
-    "TSK-5": {
-      "change_version": "sha256:7ed2f071496a01326a33eb442d61c4c45f3666ad88aad336d0c82839cd602af6",
-      "commit": "306dc01be208762dbe5d40153663f3676e4d539d",
-      "last": null,
-      "status": "done"
-    },
     "TSK-6": {
       "change_version": "sha256:7ed2f071496a01326a33eb442d61c4c45f3666ad88aad336d0c82839cd602af6",
       "commit": "872a3c7399b014d82671b05992422f378068b60f",
@@ -455,9 +449,10 @@
       "TSK-2": "sha256:c572877768dc1288b83084611bf10a9561a7e0e629fca276b91859f68cfbc07b",
       "TSK-3": "sha256:f84e855a45a26a63c995c2e4bc5a883d934eac60efbb504855009436c29f4f3c",
       "TSK-4": "sha256:54fc873b4bb43bf15eb3eca5fb0d3e314bbb927bd40a939359d249a2e85816c0",
-      "TSK-5": "sha256:04b99f82d69d48c4b53c8e9f73756b969e6d7e6bb218a37e9579ce5e2ee80e33",
-      "TSK-6": "sha256:c02d77744821f0cdacdc71daf5efd57be41dce3130f84598619d215907e00718"
+      "TSK-5": "sha256:92e2f410dacc55f40e9ae66c214a56dc40f1dd6a105ab820a8998a2ece2c8930",
+      "TSK-6": "sha256:c02d77744821f0cdacdc71daf5efd57be41dce3130f84598619d215907e00718",
+      "TSK-7": "sha256:4de8102ca2fe9c62c030b4bb7fd57559732658d8786ab89f03a2bb0ed84fb5dd"
     },
-    "plan": "sha256:e869a383c395e1a957726cdda99dc105820df68a556a5f3a2fbf56391f4bdc3e"
+    "plan": "sha256:ad1a4782924d9d47d647288757f8de328299056a4b6840dd495a2e2b9487069c"
   }
 }
