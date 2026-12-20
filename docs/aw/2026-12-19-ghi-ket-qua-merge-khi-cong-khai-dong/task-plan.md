@@ -31,3 +31,28 @@ Viết test trong `tests/engine/test_loop_operate.py` theo `test_the_whole_run_t
 - Proof: `python3 -m pytest -o pythonpath=src --ignore=tests/engine/test_e2e.py --deselect=tests/engine/test_console.py --ignore=tests/engine/test_loop_deploy.py --ignore=tests/engine/test_loop_verify.py --ignore=tests/engine/test_sync.py --ignore=tests/engine/test_tasks.py --ignore=tests/engine/test_exceptions.py --ignore=tests/engine/test_loop_implement.py --ignore=tests/engine/test_target.py --ignore=tests/engine/test_loop_design.py --ignore=tests/engine/test_repro.py --junitxml=.aw/junit-5.xml`
 
 Viết test trước (đỏ) trong `tests/engine/test_docs.py` (file mới, đọc file của repo theo đường dẫn tương đối so với file test): (1) mục §5.5 của `SP3c-repo.md` và mục §5 của `SP4d4-release.md` mỗi mục có một câu chứa cùng lúc cụm "đã nằm trên nhánh đích", chữ `deploy` và chữ `operate`; (2) mục §5.4 của `SP4b2-implement.md` có một câu chứa cùng lúc cụm "đầu nhánh việc" và chữ "khóa"; (3) docstring của `tools/signals/prometheus.py` (nạp mô-đun như `test_signals_tools.load`) không còn chứa "Not run against a real Prometheus" và chứa "D-185". Rồi sửa bốn file theo DES-3: thêm gạch ngoại lệ ở §5.5 và một câu ở §5, sửa dòng khóa dùng lại ở §5.4, thay câu docstring cũ.
+
+## TSK-5 — Lý do đi tiếp nói đúng lý do đóng cổng, phép nhận merge khớp `deploy`, bản JSON của `next` có cảnh báo (FIND-13, FIND-14, FIND-15, FIND-18)
+- Serves: REQ-1, REQ-3
+- Fixes: FIND-13, FIND-14, FIND-15, FIND-18
+- Based on: DEC-1
+- Code: `src/aw/checks/__init__.py`, `src/aw/enginepin.py`, `src/aw/packages.py`, `tests/engine/test_loop.py`, `tests/engine/test_loop_deploy.py`, `tests/engine/test_loop_operate.py`
+- Proof: `python3 -m pytest -o pythonpath=src tests/engine/test_loop_deploy.py --junitxml=.aw/junit-1.xml`
+
+Viết test trước (đỏ) rồi sửa, phần lớn trong `tests/engine/test_loop_deploy.py` (nhóm lệnh `junit-1`):
+(1) FIND-13 — `_engine_moved_on` trả về phiên bản vẫn được khai ở điểm xuất phát (bản thật của fixture); test của REQ-1 và test `operate` ở `tests/engine/test_loop_operate.py` khẳng định cả hai phiên bản, mỗi cái một phía của câu: `khai engine <bản khai>, khác bản đang chạy <bản chạy>`. Đỏ khi thông báo in cùng một chuỗi hai lần.
+(2) FIND-14 — `enginepin.check_pin` từ chối bằng lớp riêng `PinDiffers` (con của `Refused`, cùng lời); `build()` truyền `isinstance(e, PinDiffers)` vào `_past_gate`; `_gate_closed_because` viết lý do: cổng đóng vì mã băm thì nói mã băm, không đổ cho phiên bản. Test mới: giả `check_pin` từ chối luôn → cổng đóng vì pin, `aw next` vẫn tới `operate`/`done`, cảnh báo nói "mã băm khác mã băm" và không chứa "khác bản đang chạy".
+(3) FIND-15 — bỏ phép kiểm rẻ theo tập đường dẫn ở `_merge_on_target`: luôn hỏi `merged.find` (vẫn nhớ theo khóa). Test mới: squash merge rồi đích trả một file về như ở điểm xuất phát → `_merge_on_target` vẫn nhận merge kiểu `content`, như `deploy`.
+(4) FIND-18 — `packages.as_json` thêm khóa `warnings`; test của REQ-1 thêm một đoạn `aw next --json` trả `warnings` chứa lý do đi tiếp; `test_next_json_shape` của `tests/engine/test_loop.py` (nhóm `junit-5`) cập nhật: `next` có `warnings`, `status` giữ năm khóa chung. Dòng spec SP4a §5.2 và test tài liệu của nó thuộc TSK-6.
+
+## TSK-6 — Spec nói đúng ngoại lệ sau merge và khóa `warnings` của `next --json` (FIND-16, FIND-17)
+- Serves: REQ-5
+- Fixes: FIND-16, FIND-17
+- Based on: DEC-1
+- Code: `docs/specs/SP3c-repo.md`, `docs/specs/SP4d4-release.md`, `docs/specs/SP4a-core.md`, `tests/engine/test_docs.py`
+- Proof: `python3 -m pytest -o pythonpath=src --ignore=tests/engine/test_e2e.py --deselect=tests/engine/test_console.py --ignore=tests/engine/test_loop_deploy.py --ignore=tests/engine/test_loop_verify.py --ignore=tests/engine/test_sync.py --ignore=tests/engine/test_tasks.py --ignore=tests/engine/test_exceptions.py --ignore=tests/engine/test_loop_implement.py --ignore=tests/engine/test_target.py --ignore=tests/engine/test_loop_design.py --ignore=tests/engine/test_repro.py --junitxml=.aw/junit-5.xml`
+
+Viết test trước (đỏ) trong `tests/engine/test_docs.py` rồi sửa spec:
+(1) FIND-16 — mục **Engine** của SP3c §5.6 thêm nửa câu: trừ việc đã merge, việc đó đi tiếp bằng engine mới ở `deploy` và `operate` (ngoại lệ ở §5.5). Test: khối chứa "giữ engine cũ" phải chứa "§5.5".
+(2) FIND-17 — phản mục tiêu của SP4d4 §2 nêu ngoại lệ sau merge ở §5 (D-185). Test: khối chứa "sha256 không khớp" phải chứa "D-185" và "§5".
+(3) Đi kèm FIND-18 — SP4a §5.2 ghi `next` có thêm `warnings`. Test: khối chứa "`--json` cho `next`" phải chứa "`warnings`".
