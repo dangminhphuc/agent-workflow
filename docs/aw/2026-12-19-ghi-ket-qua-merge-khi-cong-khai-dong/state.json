@@ -326,7 +326,7 @@
     "evidence/commands.json": "sha256:69e87573523a01ae435ff811407366ffe062f1d2f5372ea5a3311d6ac4466189",
     "evidence/review.json": "sha256:c8c224900f343a699d5de9d7c50f13124d3a5417c96351cacf17371f975c44dc",
     "evidence/security.json": "sha256:bc052ae28506336819a6d30ed61dff46ca02447b8b045ddcfbdc65abb116b875",
-    "evidence/task.json": "sha256:0a100af6f7e334d8db2072a4d15c77afc035af93f98bfbd5c3dc68c5149920e7",
+    "evidence/task.json": "sha256:8296bc581c33d06f940c7db29acff8afd2d75d0ab8ec86ae0ef7838cfadf5bd3",
     "evidence/test.json": "sha256:97261adbbdc915841ae0d017a1a458d52d9c8d8ee0d951217572a222c02d4d4a",
     "judgements/breakdown-1.json": "sha256:e0c8085d82ec75d73e2c8be8e6042244becb1e854e9f7b8be18faaac1c31a2ea",
     "judgements/breakdown-2.json": "sha256:b2e352afd15f9481395c4385e0d6cadd97f2cf57e10d9482efe9ae89c9b27d96",
@@ -409,8 +409,10 @@
       "status": "done"
     },
     "TSK-5": {
+      "change_version": "sha256:3235416fa7d7a831bfb09763b60bf682a3f976304f9e8e69bc424ddfeca1a2b9",
+      "commit": "6f003720c5fcbd03ab63da3cd4deb6ecbe9c1663",
       "last": null,
-      "status": "open"
+      "status": "done"
     }
   },
   "tasks_seen": {

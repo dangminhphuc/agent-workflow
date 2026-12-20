@@ -8388,6 +8388,66 @@
           "tests.engine.test_wrapper::test_url_credentials_are_never_printed": "passed"
         }
       }
+    },
+    "TSK-5": {
+      "change_version": "sha256:3235416fa7d7a831bfb09763b60bf682a3f976304f9e8e69bc424ddfeca1a2b9",
+      "commit": "6f003720c5fcbd03ab63da3cd4deb6ecbe9c1663",
+      "proof": {
+        "argv": [
+          "python3",
+          "-m",
+          "pytest",
+          "-o",
+          "pythonpath=src",
+          "tests/engine/test_loop_deploy.py",
+          "--junitxml=.aw/junit-1.xml"
+        ],
+        "at": "2026-12-20T06:09:23Z",
+        "exit_code": 0,
+        "kind": "test",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 38 items\n\ntests/engine/test_loop_deploy.py ......................................  [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-1.xml -\n======================== 38 passed in 623.86s (0:10:23) ========================\n",
+        "problem": null,
+        "tests": {
+          "tests.engine.test_loop_deploy::test_a_release_result_that_did_not_get_pushed_is_pushed_next_time": "passed",
+          "tests.engine.test_loop_deploy::test_agent_never_told_to_merge": "passed",
+          "tests.engine.test_loop_deploy::test_broken_report_writes_nothing": "passed",
+          "tests.engine.test_loop_deploy::test_cap_deploy_04_wants_a_result_for_a_release": "passed",
+          "tests.engine.test_loop_deploy::test_delivery_frame_written": "passed",
+          "tests.engine.test_loop_deploy::test_environment_changed_after_confirm_asks_again": "passed",
+          "tests.engine.test_loop_deploy::test_failed_stops_and_a_later_success_replaces_it": "passed",
+          "tests.engine.test_loop_deploy::test_fast_forward_merge_finishes_work": "passed",
+          "tests.engine.test_loop_deploy::test_merge_commit_finishes_work": "passed",
+          "tests.engine.test_loop_deploy::test_merge_not_pushed_is_not_seen": "passed",
+          "tests.engine.test_loop_deploy::test_merged_by_is_confirmer_not_commit_author": "passed",
+          "tests.engine.test_loop_deploy::test_merged_work_finishes_though_the_target_moved_the_engine_on": "passed",
+          "tests.engine.test_loop_deploy::test_mismatch_not_done_suggests_new_work": "passed",
+          "tests.engine.test_loop_deploy::test_peek_runs_nothing": "passed",
+          "tests.engine.test_loop_deploy::test_pending_waits": "passed",
+          "tests.engine.test_loop_deploy::test_push_failure_retried_next_time": "passed",
+          "tests.engine.test_loop_deploy::test_release_cannot_be_changed_once_merged[no: th\\xf4i]": "passed",
+          "tests.engine.test_loop_deploy::test_release_cannot_be_changed_once_merged[yes]": "passed",
+          "tests.engine.test_loop_deploy::test_release_yes_confirm_then_merge": "passed",
+          "tests.engine.test_loop_deploy::test_release_yes_needs_both_commands": "passed",
+          "tests.engine.test_loop_deploy::test_release_yes_needs_environment": "passed",
+          "tests.engine.test_loop_deploy::test_rollback_changed_after_confirm_asks_again": "passed",
+          "tests.engine.test_loop_deploy::test_rolled_back_finishes_deploy": "passed",
+          "tests.engine.test_loop_deploy::test_second_next_does_not_run_the_command_again": "passed",
+          "tests.engine.test_loop_deploy::test_show_offers_both_release_words": "passed",
+          "tests.engine.test_loop_deploy::test_squash_merge_finishes_work": "passed",
+          "tests.engine.test_loop_deploy::test_success_finishes_deploy": "passed",
+          "tests.engine.test_loop_deploy::test_target_moved_after_the_merge_still_finishes": "passed",
+          "tests.engine.test_loop_deploy::test_target_moved_asks_sync": "passed",
+          "tests.engine.test_loop_deploy::test_the_gate_stands_again_after_a_sync_of_a_merged_work": "passed",
+          "tests.engine.test_loop_deploy::test_the_gate_stands_until_the_change_is_on_the_target": "passed",
+          "tests.engine.test_loop_deploy::test_the_gate_stands_when_the_declaration_at_base_has_a_part_not_approved": "passed",
+          "tests.engine.test_loop_deploy::test_the_reason_names_the_hash_when_the_gate_closed_on_the_pin": "passed",
+          "tests.engine.test_loop_deploy::test_the_way_past_the_gate_sees_the_merge_as_deploy_does": "passed",
+          "tests.engine.test_loop_deploy::test_undecided_comment_blocks_and_so_does_one_after_confirm": "passed",
+          "tests.engine.test_loop_deploy::test_version_changed_after_review_goes_back_to_verify": "passed",
+          "tests.engine.test_loop_deploy::test_waits_for_merge_with_last_fetch": "passed",
+          "tests.engine.test_loop_deploy::test_waits_for_release_and_confirm": "passed"
+        }
+      }
     }
   },
   "work": "2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong"
