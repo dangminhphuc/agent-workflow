@@ -380,10 +380,10 @@
       "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
     },
     "implement": {
-      "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
+      "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
       "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
-      "task-plan": "sha256:f8318e4755e7b2fee404b32e5f7c1f10d4d849b603896216a217ded4f1f29cff",
-      "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+      "task-plan": "sha256:e869a383c395e1a957726cdda99dc105820df68a556a5f3a2fbf56391f4bdc3e",
+      "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
     },
     "plan": {},
     "require": {
