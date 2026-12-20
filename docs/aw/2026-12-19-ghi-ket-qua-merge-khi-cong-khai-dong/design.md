@@ -52,7 +52,7 @@ Thêm `warnings` cho cả `next --json` và `status --json`. Đánh đổi: hai 
 ## DES-4 — Bản JSON của `next` mang cảnh báo của bước (`REQ-3`)
 - Serves: REQ-3
 
-`src/aw/packages.py`, `as_json`: thêm khóa `warnings` bằng `list(step.warnings)` — cảnh báo đã được `_adapter_gap` của `cli._next` gắn vào bước trước khi in; năm khóa cũ không đổi, `format` vẫn là 1. `docs/specs/SP4a-core.md` §5.2: dòng liệt kê khóa JSON ghi thêm `warnings` của `next`. Test: `test_next_json_shape` của `tests/engine/test_loop.py` khẳng định sáu khóa của `next --json` và năm khóa chung của `status --json`; test của REQ-1 trong `tests/engine/test_loop_deploy.py` thêm một đoạn `aw next --json` trả `warnings` chứa lý do đi tiếp; `tests/engine/test_docs.py` giữ dòng spec đó.
+`src/aw/packages.py`, `as_json`: thêm khóa `warnings` bằng `list(step.warnings)` — cảnh báo đã được `_adapter_gap` của `cli._next` gắn vào bước trước khi in; năm khóa cũ không đổi, `format` vẫn là 1. `docs/specs/SP4a-core.md` §5.2: dòng liệt kê khóa JSON ghi thêm `warnings` của `next`. Test: `test_next_json_shape` của `tests/engine/test_loop.py` khẳng định sáu khóa của `next --json` và năm khóa chung của `status --json`; test của REQ-2 trong `tests/engine/test_loop_operate.py` thêm một đoạn `aw next --json` trả `warnings` chứa lý do đi tiếp (đoạn kiểm nằm ở test thuộc cùng nhóm lệnh với `test_next_json_shape`, để một task kiểm trọn phần của mình — lượt chấm `breakdown-6`); `tests/engine/test_docs.py` giữ dòng spec đó.
 
 ## Existing code
 
@@ -71,6 +71,7 @@ Thêm `warnings` cho cả `next --json` và `status --json`. Đánh đổi: hai 
 - `src/aw/packages.py` — `as_json`: chỗ sửa cho DES-4.
 - `docs/specs/SP4a-core.md` — §5.2: chỗ sửa cho DES-4.
 - `tests/engine/test_loop.py` — `test_next_json_shape`: test của DES-4.
+- `tests/engine/test_loop_operate.py` — test của REQ-2: đoạn kiểm `aw next --json` của DES-4.
 
 ## Knowledge
 
