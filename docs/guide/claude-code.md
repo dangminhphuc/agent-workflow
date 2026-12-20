@@ -84,3 +84,55 @@ không mở được ghi file, `shell` hay `fetch`.
 
 - Hook chỉ nạp lúc phiên bắt đầu; dấu vân chỉ cho biết file còn nguyên, không chứng minh phiên đã nạp.
 - Nếu lệnh hook không khởi động được (không có `python3`, thiếu `aw/aw.py`), Claude Code **chặn tool** (POC 5), nên không có chuyện tool chạy không có hook. `aw start` vẫn không sinh `.claude/` khi thiếu `aw/aw.py`, để người biết lý do ngay từ đầu.
+
+## Ví dụ trọn luồng
+
+Ví dụ đi từ một repo vừa cài `aw` đến lúc một việc đã bắt đầu. Các lệnh và kết quả ở đây đã chạy thật trên `aw.pyz` của `v2.0.0.dev8` trong một repo thử. Phần sau khi người duyệt lời khai (`/aw-next` đến khi việc `done`) mô tả theo vòng làm việc ở trên; chưa chạy lại từ đầu đến cuối trong tài liệu này.
+
+**1. Cài (một lần cho repo).** Theo mục [Cài đặt](cai-dat-va-loi.md#cài-đặt). Với repo thử, `python3 aw.pyz init` in ra:
+
+```text
+- đã tạo aw/repo.md (nhánh `aw/setup`)
+- đã commit aw/aw.py (nhánh `aw/setup`)
+- đã commit .claude/commands/aw-start.md (nhánh `aw/setup`): `/aw-start` cho Claude Code
+- chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)
+```
+
+Lệnh tự điền dòng `- Engine:`; các chỗ `TODO` trong `aw/repo.md` thì người điền.
+
+**2. Đưa nhánh cài vào nhánh đích.** Sau khi duyệt và merge `aw/setup` (xem bước 5 của mục Cài đặt), chuyển sang nhánh đích và merge:
+
+```bash
+git checkout main
+git merge aw/setup
+```
+
+**3. Bắt đầu một việc.** Ở nhánh đích, `python3 aw/aw.py start 2026-12-20-demo --target main` in ra:
+
+```text
+đã tạo việc 2026-12-20-demo, nhánh `aw/2026-12-20-demo`
+worktree: <repo>.aw/2026-12-20-demo
+điểm xuất phát đề xuất: b1118897e19e534191ef9a1015d802dd9e1beb3c (nhánh đích `main`)
+mở phiên agent mới ở <worktree> rồi gõ `/aw-next` (hook chỉ nạp lúc phiên bắt đầu)
+làm tiếp trong worktree đó: `aw next`
+```
+
+Mã băm điểm xuất phát thay đổi theo repo. `<repo>.aw/` nằm cạnh repo, không nằm trong repo.
+
+**4. Xem bước kế tiếp.** Trong worktree, `python3 aw/aw.py next` dừng ở giai đoạn `plan` và báo người phải làm gì:
+
+```text
+step: human
+work: 2026-12-20-demo
+stage: plan
+
+không có lời khai ở điểm xuất phát và không có bản nào đã duyệt trong lịch sử; cài bằng `aw init`, rồi người chạy `aw approve declaration` và merge. Người duyệt chạy `aw approve declaration` (trên nhánh đích) rồi merge
+
+- declaration
+```
+
+Đây là lúc người phải làm: lời khai chưa được duyệt ở nhánh đích thì agent không đi tiếp. Lệnh `aw next` vẫn thoát mã 0; nó chỉ dừng và chỉ đường.
+
+**5. Người duyệt lời khai.** Ở nhánh đích, người chạy `python3 aw/aw.py approve declaration` trong terminal của mình, rồi chạy lại `python3 aw/aw.py next` trong worktree.
+
+**6. Phần còn lại.** Từ đây, mở phiên agent mới ở worktree, gõ `/aw-next`. Agent chạy lặp `next` → làm → `save` như mục 3 ở trên, và dừng ở mỗi bước cần người. Khi người cần gõ lệnh, `/aw-approvals` liệt kê các lệnh và các dòng sẽ được hỏi, theo thứ tự. Việc đến `done` khi mọi giai đoạn đạt. Nếu `Release: yes`, việc còn đi qua `deploy` và `operate` (xem mục Phát hành ở trên).
