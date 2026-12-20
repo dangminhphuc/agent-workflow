@@ -1,0 +1,40 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Việc chỉ có một nguồn, khai `document` trỏ tới tài liệu có định danh `docs/decisions.md#D-186`, và bản chữ của nó là đúng khối D-186 ở điểm xuất phát (6/6 đoạn trùng từng ký tự), nên không có nguồn nào là bản tóm tắt hay điều agent tự suy ra, cũng không có chỗ nào bị che.",
+      "pointers": [
+        "artifact:work-item",
+        "src:1.1",
+        "doc:docs/decisions.md#d-186--việc-kế-sau-d-185-việc-đã-merge-đi-tới-done-dù-cổng-lời-khai-đóng-các-việc-đi-kèm-2026-12-19"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Nguồn 1 không có bản nào khai Replaces nên `sources/1.md` là bản hiện hành; sáu đoạn P1–P6 trùng từng ký tự với khối D-186 của `docs/decisions.md` ở cả điểm xuất phát cũ `13743824` lẫn mới `3a410cfd` (D-186 không đổi qua sync, không bị thay thế), không thiếu câu, không có chỗ che hay sửa.",
+      "pointers": [
+        "artifact:work-item",
+        "src:1.1",
+        "src:1.2",
+        "src:1.3",
+        "src:1.4",
+        "src:1.5",
+        "src:1.6",
+        "doc:docs/decisions.md#d-186--việc-kế-sau-d-185-việc-đã-merge-đi-tới-done-dù-cổng-lời-khai-đóng-các-việc-đi-kèm-2026-12-19"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
+  }
+}

@@ -344,6 +344,7 @@
     "judgements/design-2.json": "sha256:b268fe523ac98a50aa181fc9fee60d2cf6d35be12854c7a1395af6296dce38ba",
     "judgements/design-3.json": "sha256:33efcd81caf302a9a6b3c8c4af1ed79ae06d7601c45bf76a0a120d44462bede9",
     "judgements/plan-1.json": "sha256:e217420855748ca31e94026223a7d90cfd24cff9b101c625e99657859106de4f",
+    "judgements/plan-2.json": "sha256:d6759195e1ffc1902329a396e8eb170fe94519a8019137aeb41ce05e3c0d74c3",
     "judgements/require-1.json": "sha256:7703b22ce7cb4b1762f007b6684df98c3407798b9b1f8b04ee72ea98c2a195b2",
     "judgements/require-2.json": "sha256:d9ffbfaaf3694c4ad723d77dd0a19bcab88d7e5f0cc62caa6820b01995510010",
     "judgements/require-3.json": "sha256:e0c8523707b45b1098ff9146346d375c1db56a99dde6fe023c511b4e570519ae",
@@ -362,14 +363,6 @@
     "FIND": 18,
     "REQ": 6,
     "TSK": 6
-  },
-  "judge_sessions": {
-    "plan-stage": {
-      "package": "sha256:2a4a2ef3b549bd4ae36d3dfd64f8bede1607e5f73fb57722ea41664555a07d7d",
-      "versions": {
-        "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
-      }
-    }
   },
   "pending": {
     "breakdown": {
