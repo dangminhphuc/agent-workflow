@@ -469,6 +469,30 @@
       "parts": null,
       "signature": null,
       "target": "DEC-2"
+    },
+    {
+      "at": "2026-12-20T10:05:14.233531Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "DEC-1": "sha256:40fcaba92f5f321bb95617654d1d92e876331fadfda23a888b7ba02b862b8f8e",
+        "DEC-2": "sha256:1323adc23edfee07e974d2933c9a825bac5a574fea295b343ef905b29d546112",
+        "DES-1": "sha256:c48f2fb214f343ff6e9830afff9791382140f32fc5573a2bec732cc6b89be5d7",
+        "DES-2": "sha256:e0da9482616e4d8bfd0a433aff7c61e95c6bd7ebfe8ea6e82bac6c2f8a08ea0f",
+        "DES-3": "sha256:e65b896dd22657987f67250e369edb802b9035d6ca0cbf006438259ef7a59290",
+        "DES-4": "sha256:c7825a2c3982f7d9260ef42239e3b39c006bf732a17b3f31ce22200daa16541d",
+        "Existing code": "sha256:051da49d4fc5119b06dbf69c1ed97b44fcf6a7162921136b84cc4a3707bca0e7",
+        "Knowledge": "sha256:9ee36af7277e6cd83f4ba11e47e4d23583dc7ec169b3eda13ec7842cd2ec6e9a",
+        "Trust boundaries": "sha256:0cf69bc34b9ac03590ee2484b91c1e120b858caea4fd1d01f9f519d0a53e7662",
+        "head": "sha256:2c1f01e37a150fd02e10dd63ce8a268c168a68813b40f16f18c3430319073ce6"
+      },
+      "signature": null,
+      "target": "design"
     }
   ],
   "work": "2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong"
