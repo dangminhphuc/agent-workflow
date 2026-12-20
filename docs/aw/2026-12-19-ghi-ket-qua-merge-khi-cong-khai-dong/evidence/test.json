@@ -5884,7 +5884,7 @@
   },
   "change": {
     "broken": false,
-    "change_version": "sha256:bbe47cd1953cd722ce97cc61528bd1610e81b5597f9613e6cded1a0e6a7e76d6",
+    "change_version": "sha256:b5ad1069149ae686c0a151617e43f41e2c3a55ea398e78ab598ebb5dfe9e8d68",
     "commands": [
       {
         "argv": [
@@ -5896,10 +5896,10 @@
           "tests/engine/test_loop_deploy.py",
           "--junitxml=.aw/junit-1.xml"
         ],
-        "at": "2026-12-20T02:46:28Z",
+        "at": "2026-12-20T06:36:31Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 36 items\n\ntests/engine/test_loop_deploy.py ....................................    [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-1.xml -\n======================== 36 passed in 436.83s (0:07:16) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 38 items\n\ntests/engine/test_loop_deploy.py ......................................  [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-1.xml -\n======================== 38 passed in 601.33s (0:10:01) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_deploy::test_a_release_result_that_did_not_get_pushed_is_pushed_next_time": "passed",
@@ -5934,6 +5934,8 @@
           "tests.engine.test_loop_deploy::test_the_gate_stands_again_after_a_sync_of_a_merged_work": "passed",
           "tests.engine.test_loop_deploy::test_the_gate_stands_until_the_change_is_on_the_target": "passed",
           "tests.engine.test_loop_deploy::test_the_gate_stands_when_the_declaration_at_base_has_a_part_not_approved": "passed",
+          "tests.engine.test_loop_deploy::test_the_reason_names_the_hash_when_the_gate_closed_on_the_pin": "passed",
+          "tests.engine.test_loop_deploy::test_the_way_past_the_gate_sees_the_merge_as_deploy_does": "passed",
           "tests.engine.test_loop_deploy::test_undecided_comment_blocks_and_so_does_one_after_confirm": "passed",
           "tests.engine.test_loop_deploy::test_version_changed_after_review_goes_back_to_verify": "passed",
           "tests.engine.test_loop_deploy::test_waits_for_merge_with_last_fetch": "passed",
@@ -5950,10 +5952,10 @@
           "tests/engine/test_loop_verify.py",
           "--junitxml=.aw/junit-2.xml"
         ],
-        "at": "2026-12-20T02:49:48Z",
+        "at": "2026-12-20T06:41:19Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 21 items\n\ntests/engine/test_loop_verify.py .....................                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-2.xml -\n======================== 21 passed in 195.81s (0:03:15) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 21 items\n\ntests/engine/test_loop_verify.py .....................                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-2.xml -\n======================== 21 passed in 277.30s (0:04:37) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_verify::test_bad_report_goes_back_to_reviewer": "passed",
@@ -5991,10 +5993,10 @@
           "tests/engine/test_exceptions.py",
           "--junitxml=.aw/junit-3.xml"
         ],
-        "at": "2026-12-20T02:52:47Z",
+        "at": "2026-12-20T06:45:46Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 37 items\n\ntests/engine/test_sync.py ..............                                 [ 37%]\ntests/engine/test_tasks.py ...............                               [ 78%]\ntests/engine/test_exceptions.py ........                                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-3.xml -\n======================== 37 passed in 174.91s (0:02:54) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 37 items\n\ntests/engine/test_sync.py ..............                                 [ 37%]\ntests/engine/test_tasks.py ...............                               [ 78%]\ntests/engine/test_exceptions.py ........                                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-3.xml -\n======================== 37 passed in 246.23s (0:04:06) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_exceptions::test_add_only_blocking_item": "passed",
@@ -6049,10 +6051,10 @@
           "tests/engine/test_repro.py",
           "--junitxml=.aw/junit-4.xml"
         ],
-        "at": "2026-12-20T02:56:10Z",
+        "at": "2026-12-20T06:50:42Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 55 items\n\ntests/engine/test_loop_implement.py .............                        [ 23%]\ntests/engine/test_target.py .........                                    [ 40%]\ntests/engine/test_loop_design.py ......................                  [ 80%]\ntests/engine/test_repro.py ...........                                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-4.xml -\n======================== 55 passed in 197.96s (0:03:17) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 55 items\n\ntests/engine/test_loop_implement.py .............                        [ 23%]\ntests/engine/test_target.py .........                                    [ 40%]\ntests/engine/test_loop_design.py ......................                  [ 80%]\ntests/engine/test_repro.py ...........                                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-4.xml -\n======================== 55 passed in 288.96s (0:04:48) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_design::test_a_high_decision_the_person_cannot_act_on_goes_back_to_the_agent[- Serves: REQ-1\\n- Chosen-- Serves: REQ-9\\n- Chosen]": "passed",
@@ -6132,10 +6134,10 @@
           "--ignore=tests/engine/test_repro.py",
           "--junitxml=.aw/junit-5.xml"
         ],
-        "at": "2026-12-20T03:07:07Z",
+        "at": "2026-12-20T07:06:57Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "                   [ 55%]\ntests/engine/test_loop_breakdown.py ..............                       [ 56%]\ntests/engine/test_loop_kept.py ......                                    [ 56%]\ntests/engine/test_loop_operate.py ................                       [ 56%]\ntests/engine/test_machine_runs.py .................                      [ 57%]\ntests/engine/test_markdown.py .......                                    [ 57%]\ntests/engine/test_measure.py ................................            [ 59%]\ntests/engine/test_merged.py ..............                               [ 59%]\ntests/engine/test_minors.py ........                                     [ 59%]\ntests/engine/test_operate.py ........................                    [ 60%]\ntests/engine/test_operate_people.py ................                     [ 61%]\ntests/engine/test_packages.py ........                                   [ 61%]\ntests/engine/test_people.py .............                                [ 62%]\ntests/engine/test_pointers.py ..............                             [ 62%]\ntests/engine/test_prompts.py ........                                    [ 62%]\ntests/engine/test_pydeps.py .......                                      [ 63%]\ntests/engine/test_records.py ..........                                  [ 63%]\ntests/engine/test_redo.py .........                                      [ 63%]\ntests/engine/test_registry.py ........................                   [ 64%]\ntests/engine/test_release.py ..........................                  [ 65%]\ntests/engine/test_release_check.py ....                                  [ 65%]\ntests/engine/test_release_scripts.py ....................                [ 66%]\ntests/engine/test_reputation.py .................................        [ 67%]\ntests/engine/test_review.py ...............                              [ 68%]\ntests/engine/test_review_draft.py .                                      [ 68%]\ntests/engine/test_review_fixes.py ............                           [ 68%]\ntests/engine/test_reviewer.py .............                              [ 69%]\ntests/engine/test_runner.py .......................                      [ 70%]\ntests/engine/test_sarif.py .................                             [ 70%]\ntests/engine/test_scan.py ..............                                 [ 71%]\ntests/engine/test_scan_groups.py ..............                          [ 71%]\ntests/engine/test_secrets.py ........................................... [ 73%]\n........................................................................ [ 75%]\n........................................................................ [ 78%]\n........................................................................ [ 81%]\n........................................................................ [ 83%]\n........................................................................ [ 86%]\n......                                                                   [ 86%]\ntests/engine/test_signals.py ..................                          [ 87%]\ntests/engine/test_signals_tools.py ......................                [ 87%]\ntests/engine/test_store.py ............................................. [ 89%]\n...................................................................      [ 92%]\ntests/engine/test_streams.py ..................                          [ 92%]\ntests/engine/test_text.py ......                                         [ 92%]\ntests/engine/test_work.py .............................................. [ 94%]\n........................................................................ [ 97%]\n.................................................                        [ 99%]\ntests/engine/test_wrapper.py ...........................                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-5.xml -\n==== 2741 passed, 2 skipped, 12 deselected, 4 xfailed in 642.81s (0:10:42) =====\n",
+        "output": "                   [ 55%]\ntests/engine/test_loop_breakdown.py ..............                       [ 56%]\ntests/engine/test_loop_kept.py ......                                    [ 56%]\ntests/engine/test_loop_operate.py ................                       [ 57%]\ntests/engine/test_machine_runs.py .................                      [ 57%]\ntests/engine/test_markdown.py .......                                    [ 57%]\ntests/engine/test_measure.py ................................            [ 59%]\ntests/engine/test_merged.py ..............                               [ 59%]\ntests/engine/test_minors.py ........                                     [ 59%]\ntests/engine/test_operate.py ........................                    [ 60%]\ntests/engine/test_operate_people.py ................                     [ 61%]\ntests/engine/test_packages.py ........                                   [ 61%]\ntests/engine/test_people.py .............                                [ 62%]\ntests/engine/test_pointers.py ..............                             [ 62%]\ntests/engine/test_prompts.py ........                                    [ 62%]\ntests/engine/test_pydeps.py .......                                      [ 63%]\ntests/engine/test_records.py ..........                                  [ 63%]\ntests/engine/test_redo.py .........                                      [ 63%]\ntests/engine/test_registry.py ........................                   [ 64%]\ntests/engine/test_release.py ..........................                  [ 65%]\ntests/engine/test_release_check.py ....                                  [ 65%]\ntests/engine/test_release_scripts.py ....................                [ 66%]\ntests/engine/test_reputation.py .................................        [ 67%]\ntests/engine/test_review.py ...............                              [ 68%]\ntests/engine/test_review_draft.py .                                      [ 68%]\ntests/engine/test_review_fixes.py ............                           [ 68%]\ntests/engine/test_reviewer.py .............                              [ 69%]\ntests/engine/test_runner.py .......................                      [ 70%]\ntests/engine/test_sarif.py .................                             [ 70%]\ntests/engine/test_scan.py ..............                                 [ 71%]\ntests/engine/test_scan_groups.py ..............                          [ 71%]\ntests/engine/test_secrets.py ........................................... [ 73%]\n........................................................................ [ 75%]\n........................................................................ [ 78%]\n........................................................................ [ 81%]\n........................................................................ [ 83%]\n........................................................................ [ 86%]\n......                                                                   [ 86%]\ntests/engine/test_signals.py ..................                          [ 87%]\ntests/engine/test_signals_tools.py ......................                [ 88%]\ntests/engine/test_store.py ............................................. [ 89%]\n...................................................................      [ 92%]\ntests/engine/test_streams.py ..................                          [ 92%]\ntests/engine/test_text.py ......                                         [ 92%]\ntests/engine/test_work.py .............................................. [ 94%]\n........................................................................ [ 97%]\n.................................................                        [ 99%]\ntests/engine/test_wrapper.py ...........................                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong/.aw/junit-5.xml -\n==== 2744 passed, 2 skipped, 12 deselected, 4 xfailed in 961.30s (0:16:01) =====\n",
         "problem": null,
         "tests": {
           "tests.compiler.test_checks_flow::test_added_consumed_input_required_yes": "passed",
@@ -7027,7 +7029,10 @@
           "tests.engine.test_deps::test_read_refuses_what_is_not_the_contract[bad9]": "passed",
           "tests.engine.test_deps::test_the_same_name_in_two_ecosystems_is_reported_not_guessed": "passed",
           "tests.engine.test_deps::test_the_same_name_in_two_ecosystems_is_two_dependencies": "passed",
+          "tests.engine.test_docs::test_the_anti_goal_of_the_pin_names_the_exception_after_a_merge": "passed",
           "tests.engine.test_docs::test_the_declaration_rules_tell_of_the_way_past_the_gate_after_a_merge": "passed",
+          "tests.engine.test_docs::test_the_engine_note_names_the_one_work_that_goes_on_with_the_new_engine": "passed",
+          "tests.engine.test_docs::test_the_json_of_next_is_written_to_carry_its_warnings": "passed",
           "tests.engine.test_docs::test_the_key_that_reuses_the_run_at_the_base_is_written_whole": "passed",
           "tests.engine.test_docs::test_the_prometheus_sample_no_longer_says_it_was_never_run": "passed",
           "tests.engine.test_enginepin::test_check_pin_is_silent_from_source": "passed",
@@ -8888,7 +8893,7 @@
         }
       }
     ],
-    "commit": "1c2cb65290621e11e2fd123204297332980c5878",
+    "commit": "b5454c40efbbb03b60ef9666b4d37c19a6d06d37",
     "problem": null,
     "tests": {
       "tests.compiler.test_checks_flow::test_added_consumed_input_required_yes": "passed",
@@ -9780,7 +9785,10 @@
       "tests.engine.test_deps::test_read_refuses_what_is_not_the_contract[bad9]": "passed",
       "tests.engine.test_deps::test_the_same_name_in_two_ecosystems_is_reported_not_guessed": "passed",
       "tests.engine.test_deps::test_the_same_name_in_two_ecosystems_is_two_dependencies": "passed",
+      "tests.engine.test_docs::test_the_anti_goal_of_the_pin_names_the_exception_after_a_merge": "passed",
       "tests.engine.test_docs::test_the_declaration_rules_tell_of_the_way_past_the_gate_after_a_merge": "passed",
+      "tests.engine.test_docs::test_the_engine_note_names_the_one_work_that_goes_on_with_the_new_engine": "passed",
+      "tests.engine.test_docs::test_the_json_of_next_is_written_to_carry_its_warnings": "passed",
       "tests.engine.test_docs::test_the_key_that_reuses_the_run_at_the_base_is_written_whole": "passed",
       "tests.engine.test_docs::test_the_prometheus_sample_no_longer_says_it_was_never_run": "passed",
       "tests.engine.test_enginepin::test_check_pin_is_silent_from_source": "passed",
@@ -10474,6 +10482,8 @@
       "tests.engine.test_loop_deploy::test_the_gate_stands_again_after_a_sync_of_a_merged_work": "passed",
       "tests.engine.test_loop_deploy::test_the_gate_stands_until_the_change_is_on_the_target": "passed",
       "tests.engine.test_loop_deploy::test_the_gate_stands_when_the_declaration_at_base_has_a_part_not_approved": "passed",
+      "tests.engine.test_loop_deploy::test_the_reason_names_the_hash_when_the_gate_closed_on_the_pin": "passed",
+      "tests.engine.test_loop_deploy::test_the_way_past_the_gate_sees_the_merge_as_deploy_does": "passed",
       "tests.engine.test_loop_deploy::test_undecided_comment_blocks_and_so_does_one_after_confirm": "passed",
       "tests.engine.test_loop_deploy::test_version_changed_after_review_goes_back_to_verify": "passed",
       "tests.engine.test_loop_deploy::test_waits_for_merge_with_last_fetch": "passed",
