@@ -1,0 +1,110 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "Phán mới cả sáu REQ, không dòng Verdicts nào giữ từ lượt 1 (danh sách máy cho giữ không có dòng Verdicts; mọi file con trỏ của lượt 1 đã đổi hoặc thuộc task sửa FIND). Đọc hết gói rà (2271 dòng), diff từ 9091b7d và phần khác từ 7b034c2, sáu artifact, ba file bằng chứng, và mã thật: checks/__init__.py, loop.py (_stepped, _stage, _deploy_gate, _release_step, _operate_before), declaration.py, enginepin.py, packages.py, cli.py, merged.py, target.py, review.py, keep.py, reviewer.py, judge.py, git.py, evidence.py, release.py, operate.py, machine_runs.py. Ở bản chép của HEAD: 291 test của năm file test liên quan đạt. Đột biến ở bản chép: bỏ đường đi tiếp, bỏ cảnh báo của bước, bỏ kiểm phần chưa duyệt, bỏ khóa warnings của JSON, không kể mã băm, phép kiểm rẻ của lượt 1, in cùng một phiên bản hai lần, check_pin ném Refused thường — mỗi biến thể làm đúng test của yêu cầu đỏ; hoàn nguyên từng dòng spec và docstring làm đúng test tài liệu đỏ. Thăm dò: merge squash, merge commit, squash rồi đích trả một file về, ff rồi đích đi tiếp — qua cổng đều tới operate/done; bản chữ và bản JSON đều mang lý do. Bốn phát hiện nên sửa: FIND-19, FIND-20 (tài liệu), FIND-21 (REQ-2), FIND-22 (REQ-4).",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "artifact:review-report",
+        "code:src/aw/checks/__init__.py#L256-L293",
+        "code:src/aw/loop.py#L1161-L1177",
+        "code:src/aw/declaration.py#L710-L722",
+        "code:src/aw/packages.py#L60-L70",
+        "test:tests/engine/test_loop_deploy.py::test_merged_work_finishes_though_the_target_moved_the_engine_on",
+        "test:tests/engine/test_loop_operate.py::test_a_released_work_is_watched_though_the_target_moved_the_engine_on",
+        "test:tests/engine/test_docs.py::test_the_declaration_rules_tell_of_the_way_past_the_gate_after_a_merge"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "open-questions.md chỉ có tiêu đề, không có mục Q-n nào; cả sáu REQ chỉ trỏ nguồn src:1.3 và src:1.4, không REQ nào trỏ tới câu hỏi mở, nên không có câu trả lời nào đến sau require để đối chiếu. Cột Questions của cả sáu dòng Verdicts ghi none. Artifact này không đổi từ lượt 1.",
+      "pointers": [
+        "artifact:open-questions",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Knowledge của gói là none; lời khai không có Conventions, không khai tài liệu tri thức; change.md không có Suppressions nên không có lý do tắt tại chỗ nào để xét. Đã đọc SP3c §5.5–§5.6, SP4d4 §2, §5, §6, SP4a §5.2, §5.7, SP4b2 §5.4, SP4c2 §5.2–§5.3, SP4c1 §5.2, SP3b §5.9, SP4d3, SP6a, SP6b §5, SP5a §5.6, interface 05-verify, D-185, D-186 và hai trang docs/guide nói về cổng lời khai và mẫu Prometheus, so với mã sau thay đổi. Bốn tài liệu việc này sửa (SP3c, SP4d4, SP4a, SP4b2, docstring prometheus.py) đều đúng với mã. Ghi bốn phát hiện nên sửa: guide signals.md còn nói prometheus.py chưa thử trên Prometheus thật (FIND-19); guide claude-code.md còn bảo việc đã start trước khi đổi Engine phải start lại hay sync (FIND-20); test của REQ-2 không ghi lệnh Judge của lượt chấm operate (FIND-21); mô-đun test của deploy không thu thập được ở điểm xuất phát (FIND-22). Không phát hiện nào viết được thành luật máy của repo.",
+      "pointers": [
+        "doc:docs/specs/SP3c-repo.md#5.5 Duyệt lời khai",
+        "doc:docs/specs/SP3c-repo.md#5.6 Cài lần đầu, nâng engine, tài liệu theo stage",
+        "doc:docs/specs/SP4d4-release.md#5. Engine tự kiểm sha256",
+        "doc:docs/specs/SP4d4-release.md#2. Mục tiêu / không mục tiêu / phản mục tiêu",
+        "doc:docs/specs/SP4a-core.md#5.2 Lệnh",
+        "doc:docs/specs/SP4b2-implement.md#5.4 Test và lượt trên điểm xuất phát",
+        "doc:aw/repo.md#Conventions",
+        "doc:aw/repo.md#Knowledge documents",
+        "code:src/aw/checks/__init__.py#L206-L306",
+        "code:src/aw/loop.py#L1161-L1201",
+        "code:src/aw/declaration.py#L710-L722",
+        "code:src/aw/packages.py#L60-L70",
+        "code:tools/signals/prometheus.py#L7-L8",
+        "FIND-19",
+        "FIND-20",
+        "FIND-21",
+        "FIND-22"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Mức rủi ro của việc là normal nên không đi từng hạng mục của danh mục. Xem tám điểm, ghi ở bảng Security points của báo cáo: điểm vào mới (đường đọc lời khai không kiểm engine và mã băm, chỉ _past_gate gọi, kể ra bằng PinDiffers); điều kiện đi tiếp (bốn điều kiện, thiếu một là cổng giữ nguyên); phạm vi sau cổng (chỉ deploy và operate; ba lệnh đã khai chạy tiếp từ bản lời khai đã duyệt ở điểm xuất phát: release, signals và Judge của lượt chấm operate — FIND-21); chỗ đọc dữ liệu vào (review.json và đầu nhánh việc); chỗ ghi thông điệp (lý do đi tiếp chỉ có phiên bản, commit viết tắt, cách nhận ra; JSON in nguyên chuỗi như items); mạng (một lần fetch ở cổng đóng, không hỏi mật khẩu, lọc dòng giống secret); bộ đệm _MERGED; và việc bỏ kiểm mã băm đã duyệt ở REQ-5. Không có phát hiện chặn.",
+      "pointers": [
+        "code:src/aw/declaration.py#L710-L722",
+        "code:src/aw/enginepin.py#L25-L34",
+        "code:src/aw/checks/__init__.py#L206-L211",
+        "code:src/aw/checks/__init__.py#L268-L291",
+        "code:src/aw/loop.py#L1165-L1167",
+        "code:src/aw/loop.py#L1071-L1078",
+        "code:src/aw/judge.py#L96-L96",
+        "code:src/aw/checks/__init__.py#L292-L306",
+        "code:src/aw/packages.py#L60-L70",
+        "code:src/aw/loop.py#L1161-L1164",
+        "code:src/aw/git.py#L488-L510"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-19",
+      "kept_from": "none",
+      "note": "Chấm lại trên báo cáo hiện tại, sau phán không đạt của bản kết quả trước ở cùng lượt 2: engine đã bỏ dòng `yes` giữ từ lượt 1 (commit 5fee147), bảng Acceptance rỗng và lý do nằm ở `## Not kept` của báo cáo, nên không còn lời chấp nhận cũ nào được giữ — rule đạt. Căn cứ không đổi: phần khác giữa bản lượt 1 (báo cáo tại 7b034c2) và bản đang rà (3145d25) có ba hành vi người dùng hay hệ thống bên ngoài quan sát được đã đổi — aw next --json có thêm khóa warnings (packages.py#L60-L70, cli.py#L214-L220); lý do khi cổng đóng vì mã băm của .pyz in câu khác (checks/__init__.py#L296-L306, enginepin.py#L25-L34); việc merge squash rồi đích trả một file về như ở điểm xuất phát nay đi tiếp qua cổng (checks/__init__.py#L237-L253). Người vẫn phải chạy lại aw accept cho bản này.",
+      "pointers": [
+        "code:src/aw/packages.py#L60-L70",
+        "code:src/aw/cli.py#L214-L220",
+        "code:src/aw/checks/__init__.py#L296-L306",
+        "code:src/aw/enginepin.py#L25-L34",
+        "code:src/aw/checks/__init__.py#L237-L253"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:d7278ca58a36bd9aa785dea1674200911a5c157ae54aefe4990349b1a3b176b5",
+  "findings": [],
+  "format": 1,
+  "number": 3,
+  "pass": "review",
+  "report": "sha256:5fdb3b798bd8c7a93bb3aa8c9a5f1fa1ed0409197da0b781afc43333f4cc06f4",
+  "round": 2,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:8fb0c37f49ead38fc230e7e8e51e40f17c1596e18e515a7e176528b6f124fe68",
+    "design": "sha256:b6c3e6695a335f33583a473ab22a43037f4f4ae66f9ae9c3c0e34c13c6a49a48",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "task-plan": "sha256:ad1a4782924d9d47d647288757f8de328299056a4b6840dd495a2e2b9487069c",
+    "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
+  }
+}
