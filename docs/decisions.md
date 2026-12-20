@@ -2001,3 +2001,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Build cục bộ từ `tools/build.py` ở commit `b0d65a7` có cùng sha256 `a324f846…fab27` với asset trên Release: build tái lập và bản Release khớp mã hiện tại của nhánh. Không đổi gì trong repo.
 - Điểm D-187 còn mở, phần sha256 của Release: đã kiểm. Phần chạy wrapper từ đầu đến cuối trên Release thật: **chưa làm**, vì người không đồng ý chạy riêng; trang `cai-dat-va-loi.md` đã được kiểm bằng `.pyz` build cục bộ qua `tests/engine/test_guide.py` (bước đầu tải về từ `file://`).
 - Thay thế: không.
+
+### D-190 — Đóng SP9 đợt đầu; chạy wrapper trên Release thật được hoãn (2026-12-20)
+
+- Người chọn: đóng SP9 đợt đầu (trang cài đặt, bảng lỗi, ví dụ trọn luồng; đã merge ở PR #126, CI xanh trên `3a410cf`).
+- Hoãn, không làm trong SP9: chạy wrapper từ đầu đến cuối trên Release `v2.0.0.dev8` thật (D-189). Người chưa đồng ý làm việc này. Để mở lại: người yêu cầu, và kết quả ghi bằng D-entry mới.
+- Hệ quả: trang cài đặt được coi là đúng theo test trên `.pyz` build cục bộ và sha256 của Release; chưa có bằng chứng chạy trên Release thật.
+- Thay thế: không.
