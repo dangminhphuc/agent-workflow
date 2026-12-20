@@ -1,0 +1,47 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Sáu task đứng đúng thứ tự phụ thuộc (TSK-2 dùng `check_engine` của TSK-1, TSK-3 tự ghi đứng sau TSK-2, TSK-5 sửa mã và test của TSK-2 với TSK-3, TSK-6 sửa tiếp hai file spec và file test tài liệu của TSK-4), mỗi task có một lệnh test đã khai làm cách chứng minh, và test có sẵn chỉ đổi đúng một cái là `test_next_json_shape` trong chính TSK-5 như DEC-2 nói trước; cần lưu ý Proof của TSK-5 chỉ chạy nhóm `junit-1`, nên hai file test nó sửa ở nhóm `junit-5` (`tests/engine/test_loop.py`, `tests/engine/test_loop_operate.py`) chỉ được máy chạy ở lượt chứng minh của TSK-6 chứ không phải trước khi sang TSK-6.",
+      "pointers": [
+        "artifact:task-plan",
+        "DES-2",
+        "REQ-2",
+        "REQ-4",
+        "test:tests/engine/test_loop.py::test_next_json_shape",
+        "test:tests/engine/test_loop_operate.py::test_the_whole_run_to_the_end_of_the_window",
+        "code:src/aw/loop.py#L1155-L1170"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Lựa chọn duy nhất chạm giao diện ngoài là khóa `warnings` của `aw next --json`, nay có DEC-2 và DES-4 và được TSK-5 với TSK-6 dẫn đúng; những chi tiết kế hoạch có mà thiết kế không nêu (phép kiểm rẻ và bộ đệm trong tiến trình trước `merged.find` ở TSK-2 và TSK-5, lớp `PinDiffers` ở TSK-5, nửa câu ở SP3c §5.6 và SP4d4 §2 ở TSK-6, cách diễn đạt cảnh báo) đều nằm trong một module, không ghi dữ liệu đã lưu, không đổi giao diện mà hệ thống hay người bên ngoài dùng, và đảo ngược được bằng một lần sửa nhỏ, tức dưới ngưỡng của trang `design`; không có phụ thuộc trực tiếp mới.",
+      "pointers": [
+        "artifact:design",
+        "DEC-2",
+        "DES-4",
+        "DES-1",
+        "DES-2",
+        "REQ-5",
+        "code:src/aw/packages.py#L60-L61",
+        "code:src/aw/enginepin.py#L25-L29"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 5,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "task-plan": "sha256:e869a383c395e1a957726cdda99dc105820df68a556a5f3a2fbf56391f4bdc3e",
+    "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
+  }
+}
