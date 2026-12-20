@@ -101,12 +101,12 @@
     },
     "open-questions": {
       "built_from": {
-        "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+        "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
       },
       "built_parts": {
         "work-item": {
           "Sources": "sha256:203d51514eec5fad6fc0742b3711b1003705a9d7603e3305262f0eeb3e91a17e",
-          "head": "sha256:d647462a16dab0c8568286bd32b0047415b5ef2b26f7ef6e41f91f19d3c119b6",
+          "head": "sha256:a8d0d9a6e0162440718cce5acc284e6df9666edbe1dababca0f95bd868c7d17c",
           "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4"
         }
       },
