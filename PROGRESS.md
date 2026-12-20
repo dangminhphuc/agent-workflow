@@ -4,6 +4,8 @@
 
 ## Bước tiếp theo
 
+**SP9 đợt đầu xong (2026-12-20, D-187–D-189)** — trang `docs/guide/cai-dat-va-loi.md`, bảng lỗi kiểm bằng wrapper thật (`tests/engine/test_guide.py`), ví dụ trọn luồng trong `claude-code.md`. Còn mở: chạy wrapper trên Release `v2.0.0.dev8` (người chưa đồng ý), và kiểm trang trên CI thật của MR. Việc sau: ví dụ phần sau khi duyệt lời khai chưa chạy lại từ đầu đến cuối.
+
 **SP5a đã đóng (2026-12-16, D-175)** — người quyết tiêu chí mới (cộng dồn bằng chứng 4 lần thử người-gõ), thay D-153 mục 5. Lần thử 4 (`2026-12-15-loc-marker-paste`, engine `v2.0.0.dev5`) tới done, merge ff lên `trial-target`: thay đổi `_typed` lọc marker bracketed-paste (D-172 phát hiện 5). Việc để sau của SP5: D-172 phát hiện 6–7 (backlog nhỏ gắn SP6/SP9).
 
 **SP6a xong (2026-12-17, D-181)** — task 8 bước 4 ghi xong: việc `2026-12-17-goi-implement-task-tu` đi trọn 8 stage với `Release: yes`, máy lấy kết quả phát hành `success` (thẻ `v2.0.0.dev7`), sự cố thật `release.yml` failure thành OPS-1 và người quyết `new-work`. Chi tiết: mục "Kết quả thử repo thật" của `docs/plans/SP6a-release.md`.
@@ -47,7 +49,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP5 | Adapter                          | xong (2026-12-16, D-175: người đóng theo tiêu chí mới; 4 lần thử repo thật tới done; releases `dev1`…`dev5`) | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
 | SP6 | Điểm nối deploy/operate          | xong (2026-12-17, D-181: 6a thử thật `Release: yes` trọn vòng — thẻ `v2.0.0.dev7`; 6b mẫu lệnh `signals` + dọn `operate` xong, D-180; 2026-12-19, D-185: `prometheus.py` trên Prometheus thật, OPS-1 đóng ở thẻ `v2.0.0.dev8`) | `docs/specs/SP6a-release.md` | `docs/plans/SP6a-release.md` |
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
-| SP9 | Tài liệu người dùng              | rải theo SP  | —    | —    |
+| SP9 | Tài liệu người dùng              | đợt đầu xong (2026-12-20, D-187–D-189): cài đặt, bảng lỗi, ví dụ trọn luồng; còn mở: chạy wrapper trên Release thật (chưa được đồng ý) | `docs/specs/SP9-tai-lieu.md` | `docs/plans/SP9-tai-lieu.md` |
 
 Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 

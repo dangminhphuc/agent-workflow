@@ -30,7 +30,7 @@ Chỉ dùng thư viện chuẩn của Python; chép cả thư mục `tools/signa
   Lookback dài tự nới bước lấy mẫu (Prometheus từ chối truy vấn quá 11.000 điểm). Một cảnh báo bật lâu hơn lookback có
   `id` đổi mỗi ngày, nên mỗi ngày thành một lượt mới; đặt lookback dài hơn thời gian cảnh báo thường bật để bớt.
 
-**`prometheus.py` chưa được thử trên một Prometheus thật** (D-179). Nó đúng với API theo tài liệu và với server giả trong
+**`prometheus.py` chưa được thử trên một Prometheus thật**. Nó đúng với API theo tài liệu và với server giả trong
 test (`tests/engine/test_signals_tools.py`, e2e `test_e2e_deploy_9_…`). Lần dùng thật đầu tiên có thể lộ chỗ lệch;
 báo lại để sửa mẫu.
 

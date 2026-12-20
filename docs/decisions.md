@@ -1972,3 +1972,32 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Không làm trong việc này: đề xuất (b)–(d) của D-185 (để backlog; (b) hết cần nếu (a) đạt), luật `release_status.py`, quy trình phát hành tay, luật duyệt lời khai.
 - Sau việc engine, thứ tự: tài liệu `docs/guide/` "sau khi merge" (SP9; gồm D-172 #6–7, D-163 #4); rồi adapter cho Claude Code khai lệnh `Judge`/`Review` (SP5) — mỗi cái một spec/plan riêng như thường.
 - Thay thế: không.
+
+### D-187 — SP9 (tài liệu người dùng): phạm vi đợt đầu, cách cài, đối tượng, cách kiểm (2026-12-19)
+
+- Người chọn: đồng ý cả bốn đề xuất trong `docs/specs/SP9-tai-lieu.md` (brainstorm trong phiên, các phương án và lý do ở đó).
+  1. **Phạm vi (1a), cắt lát:** đợt đầu gồm trang cài đặt (yêu cầu, `aw init`, `python3 aw/aw.py --version`), bảng lỗi thường gặp (lệch sha256, thiếu mạng khi chưa có bản đệm, `Engine` là `TODO`, lời khai chưa duyệt ở nhánh đích) và cách tải tay dự phòng. Ví dụ trọn luồng để đợt sau, mở rộng `docs/guide/claude-code.md` thay vì tạo file mới.
+  2. **Cài đặt (đã duyệt riêng, mục 3 của spec):** cách chính là `aw init` ghi `aw/aw.py`, người dùng chạy `python3 aw/aw.py <lệnh>`; wrapper kiểm sha256 theo dòng `Engine` (D-141, SP4d4). Không hướng dẫn `pip install` cho người dùng repo.
+  3. **Đối tượng (2a):** dev dùng `aw` trong repo của họ. Trang người dùng không dẫn D-xxx và không mô tả CI, quy trình phát hành.
+  4. **Cách làm (4a):** mỗi trang có lệnh và thông báo lỗi được chạy lại trên `.pyz` đã build trước khi merge; viết tiếng Việt trong `docs/guide/`; ghi phiên bản đang đối chiếu (hiện `v2.0.0.dev8`) và rà lại khi phát hành bản mới.
+- **Câu hỏi còn mở** (mục 6 của spec; chưa quyết, đề xuất của agent để người chọn sau):
+  - (i) Trang "xử lý lỗi" riêng `docs/guide/cai-dat-va-loi.md` hay gộp vào `claude-code.md`? Đề xuất: riêng, vì lỗi cài đặt không gắn với Claude Code.
+  - (ii) Có test tự động đọc và chạy các lệnh trong guide không? Đề xuất: chưa, kiểm tay ở đợt đầu.
+- Chưa kiểm trong lần quyết này: thẻ Release có đính `aw.pyz.sha256` thật (workflow `release.yml` có bước tạo và đăng); wrapper chạy từ đầu đến cuối trên repo thử. Trang cài đặt phải được kiểm các điểm này trước khi merge.
+- Thay thế: không.
+
+### D-188 — SP9: hai câu hỏi mở của D-187 (2026-12-19)
+
+- Người chọn:
+  1. **Trang xử lý lỗi riêng:** `docs/guide/cai-dat-va-loi.md`, tách khỏi `claude-code.md` (lỗi cài đặt không gắn với Claude Code).
+  2. **Test tự động:** có test đọc các lệnh trong trang `docs/guide/` và chạy chúng trên `.pyz` đã build, thay vì kiểm tay. Chi tiết (lệnh nào được chạy, cách lấy `.pyz`, cách đặt `AW_RELEASE_BASE` tới `file://` trong test như SP4d4 §7) để plan SP9 quyết.
+- Hệ quả: spec `docs/specs/SP9-tai-lieu.md` mục 6 được coi là đã quyết; bước kế tiếp là plan SP9 (writing-plans) trước khi viết trang và test.
+- Vẫn mở từ D-187: thẻ Release có `aw.pyz.sha256` thật; wrapper chạy từ đầu đến cuối trên repo thử. Test tự động ở đây sẽ kiểm hai điểm này, và kết quả phải được ghi lại trước khi merge trang.
+- Thay thế: không.
+
+### D-189 — SP9: kết quả kiểm Release `v2.0.0.dev8` cho trang cài đặt (2026-12-20)
+
+- Thẻ `v2.0.0.dev8` có đủ hai asset `aw.pyz` và `aw.pyz.sha256` (`gh release view`). `aw.pyz.sha256` khớp `sha256sum aw.pyz` của asset tải về.
+- Build cục bộ từ `tools/build.py` ở commit `b0d65a7` có cùng sha256 `a324f846…fab27` với asset trên Release: build tái lập và bản Release khớp mã hiện tại của nhánh. Không đổi gì trong repo.
+- Điểm D-187 còn mở, phần sha256 của Release: đã kiểm. Phần chạy wrapper từ đầu đến cuối trên Release thật: **chưa làm**, vì người không đồng ý chạy riêng; trang `cai-dat-va-loi.md` đã được kiểm bằng `.pyz` build cục bộ qua `tests/engine/test_guide.py` (bước đầu tải về từ `file://`).
+- Thay thế: không.
