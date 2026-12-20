@@ -1,0 +1,53 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "TSK-5 không kiểm được trọn trước khi sang TSK-6 và không bảo đảm test đang có vẫn đạt: `Code` của nó có `tests/engine/test_loop.py` và `tests/engine/test_loop_operate.py` — hai file test nó tự sửa ở mục (1) và (4), kế hoạch còn tự ghi `test_next_json_shape` thuộc nhóm `junit-5` — nhưng `Proof` chỉ chạy `tests/engine/test_loop_deploy.py` (nhóm `junit-1`), mà một `Proof` chỉ được là đúng một lệnh `test` đã khai, nên lúc máy ghi TSK-5 xong thì `test_next_json_shape` (đang đạt ở điểm xuất phát, đỏ ngay khi `as_json` thêm khóa `warnings`) và test `operate` mới siết chưa được máy chạy lần nào, tới `Proof` của TSK-6 mới thấy; năm task còn lại mỗi file test đều nằm trong nhóm lệnh `Proof` của task, và TSK-3, TSK-5 đứng sau TSK-2 là đúng thứ tự — hãy tách phần TSK-5 thuộc nhóm `junit-5` (`src/aw/packages.py`, `src/aw/enginepin.py`, `tests/engine/test_loop.py`, `tests/engine/test_loop_operate.py`) thành task riêng có `Proof` là lệnh `junit-5`, xếp sao cho phần siết test `operate` (FIND-13) đến sau phần sửa `_engine_moved_on` mà nó kiểm.",
+      "pointers": [
+        "artifact:task-plan",
+        "TSK-5",
+        "REQ-3",
+        "code:aw/repo.md#L17-L21",
+        "code:src/aw/checks/breakdown.py#L101-L124",
+        "code:tests/engine/test_loop.py#L257-L265",
+        "code:src/aw/packages.py#L60-L61"
+      ],
+      "verdict": "fail"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Không task nào đưa vào lựa chọn đáng thành quyết định mà thiết kế không có: TSK-1 làm đúng DES-1 (tham số `check_engine` mặc định `True` trên `parse_declaration`, `_checked`, `load_at`, bỏ đúng hai kiểm engine, giữ mọi kiểm khác), TSK-2 làm đúng DES-2 (hàm dựng `refs` dùng chung, trường `past_gate`, bốn điều kiện đi tiếp, `_stepped` refresh rồi dựng lại ngữ cảnh, vòng chỉ còn `deploy` và `operate`, cảnh báo gắn vào mọi bước kể cả `done`), TSK-3 và TSK-4 là phần test của DES-2 và bốn sửa tài liệu của DES-3, TSK-6 sửa spec theo DES-3 và DES-4, còn TSK-5 sửa bốn phát hiện của lượt rà 1 bằng cơ chế đã có ở điểm xuất phát (`merged.find`, `git.is_ancestor`, `git.history`, `Refused` của `enginepin.check_pin`): lớp `PinDiffers` con của `Refused`, phép kiểm rẻ trước `merged.find` và việc nhớ kết quả theo điểm xuất phát, hai đầu nhánh, các bản ghi duyệt là cơ chế ở một chỗ, đổi bằng một lần sửa nhỏ, không đụng dữ liệu đã lưu, không thêm phụ thuộc, không đổi giao diện mà hệ thống hay người bên ngoài dùng; hai lựa chọn có đánh đổi thật — cách đi tiếp qua cổng lời khai và khóa `warnings` của `aw next --json` — đã nằm ở DEC-1 và DEC-2 do người duyệt duyệt, và không task nào trái với chúng.",
+      "pointers": [
+        "artifact:task-plan",
+        "artifact:design",
+        "DEC-1",
+        "DEC-2",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "DES-4",
+        "REQ-3",
+        "REQ-5",
+        "code:src/aw/enginepin.py#L25-L29",
+        "code:src/aw/merged.py#L44-L72",
+        "code:src/aw/git.py#L332-L332",
+        "code:src/aw/git.py#L518-L518"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 6,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "task-plan": "sha256:e869a383c395e1a957726cdda99dc105820df68a556a5f3a2fbf56391f4bdc3e",
+    "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
+  }
+}
