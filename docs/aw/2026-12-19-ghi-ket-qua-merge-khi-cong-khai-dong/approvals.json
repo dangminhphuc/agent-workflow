@@ -111,6 +111,23 @@
       "values": {
         "FIND-2.Choice": "skip"
       }
+    },
+    {
+      "artifact": "review-report",
+      "at": "2026-12-20T05:17:54.142884Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:b15693567a86f070d32bad72a08e61544369eb98fd35021de1add58bd4e5f925",
+      "kind": "set",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "review-report:FIND-3",
+      "values": {
+        "FIND-3.Choice": "skip"
+      }
     }
   ],
   "work": "2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong"
