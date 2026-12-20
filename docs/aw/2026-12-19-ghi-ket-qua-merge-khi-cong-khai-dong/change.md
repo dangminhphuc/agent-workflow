@@ -7,6 +7,9 @@
 | `src/aw/checks/__init__.py` | `TSK-4` | sửa một dòng khi TSK-4 còn mở: `mypy` strict từ chối `declaration.__version__` (mô-đun đó không xuất ra tên này), nên lấy phiên bản engine đang chạy qua `aw.__version__`; hành vi như TSK-2 đã thiết kế |
 | `tests/engine/test_loop_deploy.py` | `TSK-4` | theo dòng sửa trên: test giả engine khác phiên bản đặt cả `aw.__version__` lẫn `declaration.__version__` |
 | `tests/engine/test_loop_operate.py` | `TSK-4` | theo dòng sửa trên: test giả engine khác phiên bản đặt cả `aw.__version__` lẫn `declaration.__version__` |
+| `src/aw/packages.py` | `TSK-5` | làm khi TSK-5 mở theo kế hoạch trước lượt chấm `breakdown-6`; theo kế hoạch hiện hành phần này thuộc TSK-7 |
+| `tests/engine/test_loop.py` | `TSK-5` | như trên: `test_next_json_shape` cập nhật theo khóa `warnings`; nay thuộc TSK-7 |
+| `tests/engine/test_loop_operate.py` | `TSK-5` | như trên: phần khẳng định hai phiên bản ở test của REQ-2; nay thuộc TSK-7, task đó chỉ thêm một đoạn kiểm `aw next --json` |
 
 ## Modified tests
 
