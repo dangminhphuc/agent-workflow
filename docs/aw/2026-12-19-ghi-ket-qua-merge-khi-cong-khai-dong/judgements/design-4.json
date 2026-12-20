@@ -1,0 +1,77 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "Mọi lựa chọn đáng kể đã nằm trong DEC-1 (thêm một đường đọc lời khai không kiểm engine dùng ở đúng một chỗ, vòng chạy chỉ còn `deploy` và `operate`, cảnh báo kèm theo); điều kiện `phiên bản thay đổi ở đầu nhánh việc còn là bản đã rà` của DES-2 chỉ thu hẹp đường đi tiếp về đúng phạm vi D-186 mà DEC-1 đã ghi (không xử lý việc đã `aw sync` sau merge) và trùng với phép so mà `_report_holds` của `deploy` vốn giữ, còn các chi tiết còn lại (tham số `check_engine` mặc định `True`, trường `past_gate` chỉ trong ngữ cảnh, `target.refresh` ở `_stepped`, tách hàm dựng `refs` của `build`) là cơ chế bên trong đổi bằng một lần sửa nhỏ, không đụng dữ liệu đã lưu, không đổi giao diện ngoài, không thêm phụ thuộc; đã đối chiếu lại mã ở điểm xuất phát mới `3a410cfd`: mọi hàm và vị trí thiết kế nêu vẫn đúng như cũ (PR #126 chỉ đổi `docs/guide`, spec SP9 và test của trang hướng dẫn).",
+      "pointers": [
+        "DEC-1",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "REQ-4",
+        "code:src/aw/checks/__init__.py#L178-L208",
+        "code:src/aw/declaration.py#L704-L718",
+        "code:src/aw/loop.py#L1155-L1188",
+        "code:src/aw/checks/deploy.py#L102-L111"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "DES-1 nói cách `deploy` qua được cổng ở `_stage` (đọc lại bản lời khai ở điểm xuất phát, bỏ đúng hai kiểm engine mà `parse_declaration` và `enginepin.check_pin` đang làm, giữ mọi kiểm khác), DES-2 nói cách nhận merge (`merged.find` cùng tham số như `_deploy_gate`, `_stepped` fetch rồi dựng lại ngữ cảnh), cách chỉ chạy `deploy` và `operate` với lệnh `release`, `signals` lấy từ `ctx.declaration` (REQ-1, REQ-2, REQ-4) và cách gắn cảnh báo vào mọi bước kể cả `done` (REQ-3), DES-3 nói đúng hai mục spec, dòng khóa khớp `base_key` và câu docstring theo REQ-5, REQ-6, và không phần nào thêm hành vi quan sát được ngoài yêu cầu; một lưu ý không đổi phán: ở điểm xuất phát `packages.as_json` không có khóa `warnings` mà thiết kế không nói `aw next --json` phải mang cảnh báo.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "code:src/aw/loop.py#L1016-L1026",
+        "code:src/aw/loop.py#L853-L859",
+        "code:src/aw/loop.py#L883-L883",
+        "code:src/aw/loop.py#L931-L954",
+        "code:src/aw/merged.py#L44-L72",
+        "code:src/aw/release.py#L124-L131",
+        "code:src/aw/operate.py#L122-L129",
+        "code:docs/specs/SP3c-repo.md#L164-L182",
+        "code:docs/specs/SP4d4-release.md#L49-L51",
+        "code:docs/specs/SP4b2-implement.md#L109-L119",
+        "code:tools/signals/prometheus.py#L1-L8",
+        "code:src/aw/evidence.py#L69-L99",
+        "code:src/aw/enginepin.py#L25-L29"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "`aw/repo.md` ở điểm xuất phát mới `3a410cfd` vẫn khai `Knowledge documents: none` (không đổi qua sync), nên không có tài liệu tri thức bền vững nào để đối chiếu, đúng như `## Knowledge` của thiết kế ghi, và thiết kế không đi ngược điều gì mã ở điểm xuất phát đã ghi: vẫn đọc lời khai ở điểm xuất phát với mọi phần đã duyệt (INV-014 theo docstring `declaration.py`), không lưu trạng thái mới, và mô tả lượt chạy trong cây base ở DES-3 khớp `_head_declaration` và `base_key`.",
+      "pointers": [
+        "artifact:design",
+        "doc:aw/repo.md#Knowledge documents",
+        "code:aw/repo.md#L71-L72",
+        "DES-3",
+        "code:src/aw/declaration.py#L1-L11",
+        "code:src/aw/evidence.py#L82-L99"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 4,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
+  }
+}
