@@ -241,7 +241,7 @@
         "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
         "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
         "review-report": "sha256:20582c496f6995691f522011c6d3fa174588e5b032d91434ab156396da621160",
-        "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
+        "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
       },
       "built_parts": {
         "design": {
@@ -301,7 +301,7 @@
         },
         "work-item": {
           "Sources": "sha256:203d51514eec5fad6fc0742b3711b1003705a9d7603e3305262f0eeb3e91a17e",
-          "head": "sha256:a8d0d9a6e0162440718cce5acc284e6df9666edbe1dababca0f95bd868c7d17c",
+          "head": "sha256:184f70471fc7c73918f86829ee8e39a1b7dc9e0c24b79afdaf7d0bbb2ab008ab",
           "sources/1.md": "sha256:027d2361480282c2e3c90445edbbe3c79b05f56731e4268e5619e4b57c28f9a4"
         }
       },
