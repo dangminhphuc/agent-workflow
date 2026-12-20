@@ -1,0 +1,69 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-design-02",
+      "kept_from": "none",
+      "note": "Hai lựa chọn có đánh đổi thật (DEC-1: đi tiếp qua cổng lời khai khi việc đã nằm trên đích; DEC-2: khóa `warnings` của `aw next --json`) đã là quyết định; phần còn lại của DES-1…DES-4 (tham số `check_engine`, đọc lại ở `build`, `past_gate`, fetch ở `_stepped`, vị trí test) là cơ chế ở một chỗ, đổi bằng một lần sửa nhỏ, không thêm phụ thuộc, không đụng dữ liệu đã lưu, và không phần nào trái với DEC-1, DEC-2.",
+      "pointers": [
+        "DEC-1",
+        "DEC-2",
+        "DES-1",
+        "DES-2",
+        "DES-4",
+        "src:1.3",
+        "code:src/aw/packages.py#L60-L61",
+        "code:src/aw/loop.py#L1016-L1026",
+        "code:src/aw/checks/__init__.py#L178-L208"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-03",
+      "kept_from": "none",
+      "note": "Mỗi DES nói cách đạt các REQ nó phục vụ và khớp mã ở điểm xuất phát (cổng `declaration` ở `_stage`, `release` và `signals` đọc từ `ctx.declaration`, `as_json` đúng năm khóa, `base_key` đủ bốn phần như REQ-6 nói); ngoài yêu cầu chỉ có cơ chế bên trong (fetch ở `_stepped` để thấy merge vừa đẩy), cả `step.warnings` vào JSON theo đánh đổi đã ghi ở DEC-2, và dòng spec SP4a §5.2 ghi đúng khóa mới, không thêm hành vi nào khác.",
+      "pointers": [
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "DES-4",
+        "REQ-1",
+        "REQ-2",
+        "REQ-3",
+        "REQ-4",
+        "REQ-5",
+        "REQ-6",
+        "code:src/aw/loop.py#L826-L883",
+        "code:src/aw/loop.py#L1016-L1026",
+        "code:src/aw/packages.py#L60-L61",
+        "code:src/aw/packages.py#L311-L320",
+        "code:src/aw/evidence.py#L69-L80",
+        "code:docs/specs/SP4a-core.md#L95-L96"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-design-05",
+      "kept_from": "none",
+      "note": "Điểm xuất phát khai `Knowledge documents: none`, repo không có thư mục `aw/knowledge/`, gói chấm cũng báo không tài liệu nào khớp mã bị đụng, nên `## Knowledge: none` của thiết kế là đúng và thiết kế không dựa vào hay đi ngược tri thức bền vững nào; chỉ lưu ý hai câu spec láng giềng (SP3c §5.6 còn nói việc đang làm giữ engine cũ tới khi `aw sync`, phản mục tiêu SP4d4 §2) sẽ lệch chữ với ngoại lệ mới, nhưng chúng nằm ngoài REQ-5 và FIND-16, FIND-17 đã có task lo.",
+      "pointers": [
+        "doc:aw/repo.md#knowledge-documents",
+        "artifact:design",
+        "artifact:requirements",
+        "REQ-5"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 7,
+  "pass": "stage",
+  "stage": "design",
+  "versions": {
+    "design": "sha256:b6c3e6695a335f33583a473ab22a43037f4f4ae66f9ae9c3c0e34c13c6a49a48",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
+  }
+}
