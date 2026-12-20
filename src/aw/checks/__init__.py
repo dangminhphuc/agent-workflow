@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Tuple
 
+import aw
 from aw import approvals, merged
 from aw.console import Refused
 from aw.contract import Contract, load_contract
@@ -250,7 +251,7 @@ def _past_gate(ctx: Context) -> Tuple[Optional[Loaded], Optional[str]]:
     Nothing is fetched here; `loop` fetches first and builds again. `review` and `target` import this module,
     so they are imported where they are used.
     """
-    from aw import declaration, review, target
+    from aw import review, target
 
     if "approvals" in ctx.problems or ctx.base is None:
         return None, None
@@ -281,7 +282,7 @@ def _past_gate(ctx: Context) -> Tuple[Optional[Loaded], Optional[str]]:
         "cổng lời khai đóng vì `aw/repo.md` ở điểm xuất phát khai engine %s, khác bản đang chạy %s; thay đổi của "
         "việc đã nằm trên nhánh đích (merge %s, nhận ra bằng `%s`), nên máy chỉ chạy `deploy` và `operate` bằng "
         "lời khai đã duyệt ở điểm xuất phát, không chạy lại stage nào trước đó"
-    ) % (declared, declaration.__version__, found.commit[:12], found.detected)
+    ) % (declared, aw.__version__, found.commit[:12], found.detected)
     return loaded, why
 
 

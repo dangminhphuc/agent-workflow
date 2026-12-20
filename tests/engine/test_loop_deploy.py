@@ -232,6 +232,7 @@ def test_target_moved_after_the_merge_still_finishes(at_deploy: Deploy) -> None:
 def _engine_moved_on(monkeypatch: pytest.MonkeyPatch) -> str:
     """The target bumped the engine after the merge (D-185): the engine running is no longer the declared one."""
     other = "9.0.0"
+    monkeypatch.setattr(aw, "__version__", other)
     monkeypatch.setattr(declaration, "__version__", other)
     return other
 

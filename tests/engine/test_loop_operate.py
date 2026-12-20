@@ -10,6 +10,7 @@ from typing import Any, Dict
 
 import pytest
 
+import aw
 from aw import declaration, judge, operate, records, runner
 from aw.checks import operate as operate_checks
 from aw.declaration import Command, Declaration
@@ -158,6 +159,7 @@ def test_a_released_work_is_watched_though_the_target_moved_the_engine_on(
     at_gate.d.confirm()
     at_gate.d.step()
     at_gate.d.merge_ff()
+    monkeypatch.setattr(aw, "__version__", "9.0.0")
     monkeypatch.setattr(declaration, "__version__", "9.0.0")
     ran: Dict[str, int] = {}
     real = runner.execute
