@@ -206,7 +206,7 @@
   "files": {
     "change.md": "sha256:60a4e32ccd143a88600ee7ba9da57250cdff63e5481d9dd516f2f9f2f1d20a66",
     "design.md": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
-    "evidence/commands.json": "sha256:26c12ba0b055e612f178d471b2f052d76f7671e24d14b660797d7fe69fcf0e32",
+    "evidence/commands.json": "sha256:c28724d9423e51f09546b3a04f94eb7c6a79d7ec9c19f7dd573f19bf1ab4a1bd",
     "evidence/task.json": "sha256:a2fd8e6fa8d76022f6784b9db3a2482e3b950dadc0a99447660cfc5100124a90",
     "evidence/test.json": "sha256:b52503f36797cccbe1f41588ed350147c0072f4701ea36462ff42454d3c80c1e",
     "judgements/breakdown-1.json": "sha256:e0c8085d82ec75d73e2c8be8e6042244becb1e854e9f7b8be18faaac1c31a2ea",
