@@ -332,7 +332,7 @@
   "files": {
     "change.md": "sha256:3bf98dc6b9be88a193ff21be27d78499b282be5ce002bd284e4986d76bb617be",
     "design.md": "sha256:b6c3e6695a335f33583a473ab22a43037f4f4ae66f9ae9c3c0e34c13c6a49a48",
-    "evidence/commands.json": "sha256:a432c8e17584a85cc4225361d24d230cc2f6cfa2bdfa599ce7887590344d576e",
+    "evidence/commands.json": "sha256:6417264fe0bbd30a6bd3b26b5bab9ddfc212c0b55438bcf1efe2328974b6187c",
     "evidence/review.json": "sha256:c8c224900f343a699d5de9d7c50f13124d3a5417c96351cacf17371f975c44dc",
     "evidence/security.json": "sha256:8f5cf28aaee0d0c24d9eb86e38a2d8e3188e7595a9319f618f529f71aab0b93d",
     "evidence/task.json": "sha256:1e3ed31122d3caeb263248ca059bf070aa2a20a01b0b99f0c733419b8ffc92e0",
