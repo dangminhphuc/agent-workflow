@@ -363,6 +363,14 @@
     "REQ": 6,
     "TSK": 6
   },
+  "judge_sessions": {
+    "plan-stage": {
+      "package": "sha256:2a4a2ef3b549bd4ae36d3dfd64f8bede1607e5f73fb57722ea41664555a07d7d",
+      "versions": {
+        "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
+      }
+    }
+  },
   "pending": {
     "breakdown": {
       "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
