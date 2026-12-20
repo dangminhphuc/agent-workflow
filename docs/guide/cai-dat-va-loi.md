@@ -21,16 +21,16 @@ Làm một lần cho mỗi repo, ở thư mục gốc của repo đích:
 
    Kết quả: `aw.pyz: OK`.
 
-3. Chạy `python3 aw.pyz init`. Lệnh ghi `aw/aw.py` và `aw/repo.md` vào nhánh `aw/setup`.
-4. Mở `aw/repo.md`, sửa dòng `- Engine:` thành `2.0.0.dev8 sha256:<hex>`. `<hex>` là kết quả của `sha256sum aw.pyz`.
-5. Duyệt lời khai ở terminal của bạn: `python3 aw/aw.py approve declaration`. Sau đó merge nhánh `aw/setup`.
+3. Chạy `python3 aw.pyz init`. Lệnh tạo `aw/repo.md`, với dòng `- Engine:` đã điền sẵn bằng đúng bản `aw.pyz` này. Lệnh cũng commit `aw/aw.py` và `.claude/commands/aw-start.md` lên nhánh `aw/setup`.
+4. Điền mọi chỗ `TODO` trong `aw/repo.md`: phần mã sản xuất, lệnh test, lệnh kiểm e2e. Xem còn chỗ nào thiếu bằng `python3 aw/aw.py declaration check` (sau khi có `aw/aw.py`, tức sau khi nhánh `aw/setup` được merge; trước đó dùng `python3 aw.pyz declaration check`).
+5. Làm theo đúng các dòng `aw init` in ra: đẩy nhánh `aw/setup`, mở PR; người duyệt chạy `python3 aw/aw.py approve declaration` rồi merge.
 6. Kiểm cài đặt:
 
    ```bash
    python3 aw/aw.py --version
    ```
 
-   Lệnh in số phiên bản và thoát với mã 0. Sau bước này, `aw.pyz` ở thư mục gốc không còn cần; bạn có thể xoá nó. `aw/aw.py` tự tải đúng bản engine đã ghim.
+   Lệnh in số phiên bản và thoát với mã 0. Khi đã có `aw/aw.py`, `aw.pyz` ở thư mục gốc không còn cần; bạn có thể xoá nó. `aw/aw.py` tự tải đúng bản engine đã ghim.
 
 Từ đây, mọi lệnh engine trong repo là `python3 aw/aw.py <lệnh>`.
 
@@ -46,7 +46,8 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 
 | Thông báo | Việc cần làm |
 |---|---|
-| `aw.py: aw/repo.md không có dòng` | Chạy `python3 aw.pyz init` ở thư mục gốc repo, hoặc thêm dòng `- Engine: 2.0.0.dev8 sha256:<hex>` vào `aw/repo.md`. |
+| `aw.py: aw/repo.md không có dòng` | Thêm dòng `- Engine: 2.0.0.dev8 sha256:<hex>` vào `aw/repo.md`, `<hex>` là `sha256sum aw.pyz`. |
 | `ở aw/repo.md chưa khai hay sai dạng` | Dòng `- Engine:` phải có dạng `<phiên bản> sha256:<64 chữ số hex>`. Không để `TODO`. |
 | `khác bản đã ghim` | File tải về không khớp sha256 trong `- Engine:`. Kiểm lại cả hai: đúng phiên bản, và `<hex>` là kết quả `sha256sum aw.pyz` của đúng file trên Release. |
 | `không tải được` | Máy không tới được trang Release và chưa có bản đệm. Đặt `AW_CACHE` tới thư mục có sẵn file theo mục dự phòng, hoặc thử lại khi có mạng. |
+| `không có lời khai ở điểm xuất phát` | Đây là thông báo của `aw next`, không phải của wrapper: lời khai chưa được duyệt ở nhánh đích. Làm bước 5 của mục Cài đặt: người duyệt chạy `python3 aw/aw.py approve declaration` rồi merge. |

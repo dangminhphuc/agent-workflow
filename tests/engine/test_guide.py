@@ -61,6 +61,8 @@ def test_aw_init_never_overwrites_a_different_wrapper(pyz: Path, tmp_path: Path)
 
 
 GUIDE = REPO / "docs" / "guide" / "cai-dat-va-loi.md"
+# printed by `aw next`, not by the wrapper: tested in test_engine_message_is_what_aw_next_prints below
+ENGINE_ROW = "không có lời khai ở điểm xuất phát"
 VERSION = "2.0.0.dev8"
 
 
@@ -94,7 +96,7 @@ def test_every_error_in_the_table_is_what_the_wrapper_prints(pyz: Path, tmp_path
         # no network to the release and nothing cached
         "không tải được": ("%s sha256:%s" % (VERSION, real_sha), tmp_path / "missing"),
     }
-    assert sorted(error_messages(GUIDE.read_text(encoding="utf-8"))) == sorted(scenarios)
+    assert sorted(error_messages(GUIDE.read_text(encoding="utf-8"))) == sorted(list(scenarios) + [ENGINE_ROW])
     for index, (quoted, (pin, base)) in enumerate(scenarios.items()):
         repo = make_repo(tmp_path / ("repo%d" % index), pin)
         cache = tmp_path / ("cache%d" % index)
@@ -139,3 +141,40 @@ def test_damaged_cache_file_is_replaced_not_run(pyz: Path, tmp_path: Path) -> No
     assert proc.returncode == 0, proc.stderr
     assert VERSION in proc.stdout
     assert damaged.read_bytes() == pyz.read_bytes()
+
+
+def _install_section(md: str) -> str:
+    start = md.index("## Cài đặt")
+    return md[start : md.index("## Dự phòng", start)]
+
+
+def test_install_section_tells_to_fill_the_todo_rows() -> None:
+    # `aw init` leaves TODO rows in aw/repo.md; the page must say so, or the person stops at the approval
+    assert "TODO" in _install_section(GUIDE.read_text(encoding="utf-8"))
+
+
+def test_engine_message_is_what_aw_next_prints(pyz: Path, tmp_path: Path) -> None:
+    # the state after `aw init`: setup branch merged, work started, declaration not approved on the target
+    repo = init_repo(tmp_path / "repo")
+    (repo.root / "README.md").write_text("x\n", encoding="utf-8")
+    repo.run("add", "README.md")
+    repo.run("commit", "-q", "-m", "first")
+    release = make_release(tmp_path / "rel", pyz, VERSION)
+    env = _wrapper_env(tmp_path / "cache", _release_base(release))
+    assert run_python([str(pyz), "init"], cwd=repo.root, isolated=True).returncode == 0
+    repo.run("checkout", "-q", "main")
+    repo.run("merge", "-q", "aw/setup")
+    started = run_python([str(pyz), "start", "2026-12-20-demo", "--target", "main"], cwd=repo.root, isolated=True)
+    assert started.returncode == 0, started.stderr
+    worktree = tmp_path / "repo.aw" / "2026-12-20-demo"
+    proc = run_python([str(repo.root / "aw" / "aw.py"), "next"], cwd=worktree, env=env)
+    assert proc.returncode == 0, proc.stderr
+    assert ENGINE_ROW in proc.stdout + proc.stderr, proc.stdout + proc.stderr
+
+
+def test_aw_init_fills_the_engine_line_with_this_pyz(pyz: Path, tmp_path: Path) -> None:
+    # the install page tells the person to fill TODO rows, not the Engine line, because init already set it
+    repo = init_repo(tmp_path / "repo")
+    assert run_python([str(pyz), "init"], cwd=repo.root, isolated=True).returncode == 0
+    lines = (repo.root / "aw" / "repo.md").read_text(encoding="utf-8").splitlines()
+    assert "- Engine: %s sha256:%s" % (VERSION, _sha(pyz)) in lines
