@@ -1,0 +1,67 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Mỗi task sửa đúng những file test nằm trong nhóm lệnh của `Proof` của nó, và mỗi `Proof` khớp đúng một lệnh `test` đã khai ở `aw/repo.md` (TSK-1, TSK-3, TSK-4, TSK-6, TSK-7 chạy nhóm `junit-5` chứa `test_declaration.py`, `test_loop_operate.py`, `test_docs.py`, `test_loop.py`; TSK-2 và TSK-5 chạy nhóm `junit-1` chứa `test_loop_deploy.py`), thứ tự đúng với sự phụ thuộc (TSK-2 cần `check_engine` của TSK-1, TSK-3 và TSK-5 cần mã của TSK-2, TSK-7 cần cảnh báo của TSK-2 và phần sửa FIND-13 của TSK-5, TSK-6 chỉ sửa spec nên không phụ thuộc ai), và theo mã ở điểm xuất phát không task nào làm test đang có đỏ — TSK-1 giữ mặc định kiểm engine, TSK-5 thêm `PinDiffers` là con của `Refused` nên `test_check_pin_refuses_on_mismatch` và các test của `test_declaration.py` (đều bắt bằng `pytest.raises(Refused, ...)` mà không so đúng lớp) vẫn đạt, TSK-7 thêm khóa `warnings` chỉ làm `test_next_json_shape` đỏ và test đó được sửa trong cùng task, còn `status --json` dựng sẵn dict riêng trong `cli._status` nên không đổi, và TSK-5 không còn khẳng định `warnings` trong `test_loop_deploy.py` nên nhóm `junit-1` vẫn xanh trước TSK-7.",
+      "pointers": [
+        "artifact:task-plan",
+        "TSK-2",
+        "TSK-5",
+        "TSK-7",
+        "REQ-1",
+        "REQ-3",
+        "FIND-13",
+        "FIND-18",
+        "code:aw/repo.md#L17-L21",
+        "code:tests/engine/test_loop.py#L257-L265",
+        "code:src/aw/packages.py#L60-L61",
+        "code:src/aw/cli.py#L172-L178",
+        "code:src/aw/enginepin.py#L25-L29",
+        "test:tests/engine/test_enginepin.py::test_check_pin_refuses_on_mismatch",
+        "test:tests/engine/test_declaration.py::test_other_engine_version_is_refused",
+        "test:tests/engine/test_loop_operate.py::test_the_whole_run_to_the_end_of_the_window"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Không task nào đưa vào lựa chọn đáng thành quyết định theo ngưỡng ở trang `design` mà thiết kế không có — hai lựa chọn có đánh đổi thật (đi tiếp qua cổng lời khai sau merge ở DEC-1 với DES-1 và DES-2; khóa `warnings` của `aw next --json` ở DEC-2 với DES-4) đã được người duyệt duyệt và TSK-1, TSK-2, TSK-7 làm đúng các quyết định đó, TSK-3, TSK-4, TSK-6 là test và tài liệu của DES-2, DES-3, DES-4, còn các cơ chế mới ở TSK-2 và TSK-5 (hàm dựng `refs`, phép kiểm rẻ trước `merged.find` dùng `git.is_ancestor` và `git.history` có sẵn ở điểm xuất phát, bộ nhớ kết quả trong một tiến trình, lớp `PinDiffers` con của `Refused`, cách viết lý do đóng cổng) đều nằm ở một chỗ, đổi bằng một lần sửa nhỏ, không đụng dữ liệu đã lưu, không thêm phụ thuộc, không đổi giao diện mà hệ thống hay người bên ngoài dùng; không task nào trái với DEC-1 (đường đọc không kiểm engine chỉ dùng ở một chỗ sau merge, việc đã `aw sync` vẫn giữ cổng) hay DEC-2 (`status --json` giữ năm khóa, `format` vẫn là 1).",
+      "pointers": [
+        "artifact:task-plan",
+        "artifact:design",
+        "DEC-1",
+        "DEC-2",
+        "DES-1",
+        "DES-2",
+        "DES-3",
+        "DES-4",
+        "REQ-3",
+        "REQ-5",
+        "code:src/aw/enginepin.py#L25-L29",
+        "code:src/aw/declaration.py#L712-L718",
+        "code:src/aw/git.py#L332-L343",
+        "code:src/aw/git.py#L518-L523",
+        "code:src/aw/merged.py#L44-L72",
+        "code:src/aw/packages.py#L60-L61",
+        "code:docs/specs/SP4a-core.md#L95-L96",
+        "code:docs/specs/SP3c-repo.md#L193-L193",
+        "code:docs/specs/SP4d4-release.md#L26-L26"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 7,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:77878d0b2d21b0789e1ca33f06a5a89f844a63a3a22827b2d882267f6a71e9b1",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "task-plan": "sha256:740c0af86044e856dc3d6293a3bf09f2b894ceab0ed1a4b26e2aa3ccd1f3f200",
+    "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
+  }
+}
