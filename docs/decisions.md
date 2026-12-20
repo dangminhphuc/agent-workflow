@@ -1994,3 +1994,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Hệ quả: spec `docs/specs/SP9-tai-lieu.md` mục 6 được coi là đã quyết; bước kế tiếp là plan SP9 (writing-plans) trước khi viết trang và test.
 - Vẫn mở từ D-187: thẻ Release có `aw.pyz.sha256` thật; wrapper chạy từ đầu đến cuối trên repo thử. Test tự động ở đây sẽ kiểm hai điểm này, và kết quả phải được ghi lại trước khi merge trang.
 - Thay thế: không.
+
+### D-189 — SP9: kết quả kiểm Release `v2.0.0.dev8` cho trang cài đặt (2026-12-20)
+
+- Thẻ `v2.0.0.dev8` có đủ hai asset `aw.pyz` và `aw.pyz.sha256` (`gh release view`). `aw.pyz.sha256` khớp `sha256sum aw.pyz` của asset tải về.
+- Build cục bộ từ `tools/build.py` ở commit `b0d65a7` có cùng sha256 `a324f846…fab27` với asset trên Release: build tái lập và bản Release khớp mã hiện tại của nhánh. Không đổi gì trong repo.
+- Điểm D-187 còn mở, phần sha256 của Release: đã kiểm. Phần chạy wrapper từ đầu đến cuối trên Release thật: **chưa làm**, vì người không đồng ý chạy riêng; trang `cai-dat-va-loi.md` đã được kiểm bằng `.pyz` build cục bộ qua `tests/engine/test_guide.py` (bước đầu tải về từ `file://`).
+- Thay thế: không.
