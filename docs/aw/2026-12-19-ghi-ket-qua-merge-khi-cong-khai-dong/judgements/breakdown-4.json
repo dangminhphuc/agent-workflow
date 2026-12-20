@@ -1,0 +1,54 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Thứ tự làm được và mọi tên hàm, test, mục spec mà kế hoạch nhắc tới đều có ở điểm xuất phát: TSK-2 dùng `check_engine` của TSK-1, TSK-3 và TSK-5 sửa tiếp mã và test của TSK-2, TSK-6 thêm vào `test_docs.py` của TSK-4 và ghi spec cho khóa của TSK-5; mỗi proof là một lệnh `test` đã khai trong `aw/repo.md`, và test có sẵn duy nhất bị ảnh hưởng (`test_next_json_shape`, năm khóa cố định) thì TSK-5 đã cho sửa trong cùng task nên sau từng task test đang có vẫn đạt — chỉ lưu ý proof của TSK-5 chạy riêng nhóm junit-1 nên hai file test nhóm junit-5 mà nó sửa chỉ được máy kiểm ở proof của TSK-6.",
+      "pointers": [
+        "REQ-1",
+        "REQ-4",
+        "DES-1",
+        "DES-2",
+        "artifact:task-plan",
+        "code:src/aw/declaration.py#L685-L685",
+        "code:src/aw/declaration.py#L969-L991",
+        "code:src/aw/enginepin.py#L25-L29",
+        "code:src/aw/checks/__init__.py#L178-L205",
+        "code:src/aw/loop.py#L1155-L1155",
+        "code:src/aw/packages.py#L60-L61",
+        "test:tests/engine/test_declaration.py::test_other_engine_version_is_refused",
+        "test:tests/engine/test_declaration.py::test_newest_approved_version_unusable_is_not_replaced_by_an_older_one",
+        "test:tests/engine/test_loop_operate.py::test_the_whole_run_to_the_end_of_the_window",
+        "test:tests/engine/test_loop.py::test_next_json_shape",
+        "code:tests/engine/test_loop.py#L257-L266"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "TSK-5 mục (4) và TSK-6 mục (3) cho `aw next --json` thêm khóa `warnings` (mọi cảnh báo của mọi việc, không chỉ lý do đi tiếp) và sửa dòng khóa cố định của SP4a §5.2, tức đổi giao diện JSON mà agent và kịch bản bên ngoài đọc — theo ngưỡng ở trang `design` đó là lựa chọn đáng thành quyết định vì người có hiểu biết có thể chọn khác (giữ năm khóa, thêm cả cho `status --json`, hay tách thành việc riêng) và đổi về sau thì đụng giao diện người ngoài đã dùng — mà DES-2 chỉ nói cảnh báo ở bước trả ra, không nhắc tới dạng JSON; quay lại `design` ghi lựa chọn này rồi dựng kế hoạch từ thiết kế mới.",
+      "pointers": [
+        "artifact:task-plan",
+        "DES-2",
+        "REQ-3",
+        "code:src/aw/packages.py#L60-L61",
+        "code:docs/specs/SP4a-core.md#L95-L96",
+        "code:tests/engine/test_loop.py#L257-L266"
+      ],
+      "verdict": "fail"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 4,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "design": "sha256:1a9ac3279c787ceecc6e3db84d12e7455d984e067a03564bee01ae136cc8b739",
+    "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
+    "task-plan": "sha256:f8318e4755e7b2fee404b32e5f7c1f10d4d849b603896216a217ded4f1f29cff",
+    "work-item": "sha256:3b0966345e8f89f6f16687d450bc4da60285527204ed10781384c6a0bba939b1"
+  }
+}
