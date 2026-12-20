@@ -380,9 +380,24 @@
     }
   },
   "person_sources": {},
-  "proposed_base": "13743824fa276fe05150eb48ff0ad3bdce84d334",
+  "proposed_base": "3a410cfd56a4fad9cba4d9d5febac45e095149d4",
   "redo": [],
-  "reopen": [],
+  "reopen": [
+    {
+      "at": "2026-12-20T07:09:57.211961Z",
+      "because": "SYNC",
+      "by": "machine",
+      "reason": "nhánh đích đi tiếp tới 3a410cfd56a4: người chạy `aw reject work-item` trước (cổng lời khai của việc còn đọc ở base cũ đang có dấu), rồi agent đặt `Base` của work-item.md là 3a410cfd56a4fad9cba4d9d5febac45e095149d4, lưu lại và xin người duyệt phần đổi",
+      "stage": "plan",
+      "versions": {
+        "work-item": "sha256:cd63a9ba3f659af11743aec2b87a8eb9465232e50dcb89c1de5bb884da4158bd"
+      }
+    }
+  ],
+  "sync": {
+    "merge": "d5a16aa78a69a6a846b0f49ad152fe0bfcd2003c",
+    "target_head": "3a410cfd56a4fad9cba4d9d5febac45e095149d4"
+  },
   "target": "v2",
   "tasks": {
     "TSK-1": {
