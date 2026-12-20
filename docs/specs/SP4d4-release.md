@@ -23,7 +23,8 @@ Không mục tiêu:
 - PyPI, trình cài đặt, shell hay PowerShell riêng.
 
 Phản mục tiêu:
-- Chạy một bản engine mà sha256 không khớp dòng `Engine`, dù chỉ một lần.
+- Chạy một bản engine mà sha256 không khớp dòng `Engine`, dù chỉ một lần — trừ ngoại lệ sau merge ở §5 (D-185):
+  lời khai ở điểm xuất phát của việc đã merge được đọc mà không so engine, để `deploy` và `operate` chạy tiếp.
 - Wrapper in ra hay lưu token, hoặc một dòng giống secret (INV-015).
 - Tải xong mà ghi dở vào bộ nhớ đệm, để lần sau chạy nhầm một bản hỏng.
 

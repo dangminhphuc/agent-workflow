@@ -93,7 +93,8 @@ Package mới `src/aw/`, cạnh `aw_compiler` (E7). Mỗi thành phần thử đ
 | ai cũng được | `status` | đọc nhánh đích và `aw/*` |
 
 - Dòng đầu của `next`, `show`, `status` cố định: `step: <loại>` (`status` in một khối mỗi việc). `--json` cho `next`,
-  `status`: `format`, `work`, `stage`, `step`, `items`.
+  `status`: `format`, `work`, `stage`, `step`, `items`; `next` có thêm `warnings` — những cảnh báo in dưới "Báo sớm
+  (chưa chặn)" trong bản chữ.
 - Mã thoát: `0` xong; `1` không đạt (sai khuôn, quét thấy secret, bị từ chối); `2` gọi lệnh sai.
 - `next` tới stage chưa hiện thực: `step: done` không được dùng; trả lỗi nói rõ stage nào thuộc lát nào, mã thoát `1`.
 - Lệnh của 3b, 3c chưa làm ở lát này: báo “chưa làm, thuộc lát …”, mã thoát `1`.
