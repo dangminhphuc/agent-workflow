@@ -56,7 +56,7 @@ Các Minor khác của D-178 (note `none`, `Environment` trống, luật "tối 
 1. Chỉ stdlib cho mẫu lệnh, để chạy được không cần cài gì và hợp quy tắc di động (Windows, Python 3.10+).
 2. Mẫu lệnh nằm ở `tools/signals/`, không đóng vào `.pyz` (engine không biết hệ thống nào).
 3. Lookback mặc định 24h.
-4. `docs/guide/signals.md` ghi rõ mẫu `prometheus.py` chưa thử trên Prometheus thật (người đã biết, D-179).
+4. `docs/guide/signals.md` ghi rõ trạng thái của mẫu `prometheus.py`: khi viết spec là chưa thử trên Prometheus thật (người đã biết, D-179); từ lần chạy thật ngày 2026-12-19 trang ghi là đã chạy (sửa theo D-194).
 5. Việc 4.4.2: plan đọc mã `operate` rồi chốt cách làm; nếu hoá ra đổi định dạng bằng chứng thì quay lại hỏi người.
 
 ## 6. Còn mở

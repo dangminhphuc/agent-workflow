@@ -79,7 +79,7 @@ Người không phải ghi quyết định riêng khi `failed`: việc họ làm
 
 ### 4.7 Repo engine
 - `tools/release_status.py <sha>`: tìm tag `v*` cũ nhất chứa sha; hỏi `gh release view` và lượt chạy `release.yml`; in `aw-release/1`. Không có tag hay còn chạy → `pending`; workflow hỏng → `failed`; có Release → `success`; Release bị đánh dấu pre-release → `rolled-back`.
-- `tools/release_signals.py`: tối thiểu, đủ để đi trọn vòng: lượt chạy GitHub Actions và issue mở từ lúc phát hành, in `aw-signals/1`. Tín hiệu của một CLI mỏng, chấp nhận.
+- `tools/release_signals.py`: tối thiểu, đủ để đi trọn vòng: các lượt chạy GitHub Actions (`ci.yml`, `release.yml`) kết thúc sau khi lần chạy `release.yml` đạt gần nhất kết thúc — kể cả chính lần chạy phát hành (tín hiệu đầu tiên của bản phát hành: không có tín hiệu nào thì `operate` không xong) và lượt tạo trước đó, như lần CI của cùng lần đẩy với thẻ — cùng issue mở tạo từ lúc lần chạy đó bắt đầu, in `aw-signals/1`. Giờ của tín hiệu một lượt chạy là giờ nó kết thúc. Tín hiệu của một CLI mỏng, chấp nhận.
 - `aw/repo.md` thêm hai dòng lệnh; người duyệt lại lời khai.
 - Gợi ý của `aw init` và `docs/guide/` nêu hai lệnh.
 

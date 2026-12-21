@@ -30,9 +30,9 @@ Chỉ dùng thư viện chuẩn của Python; chép cả thư mục `tools/signa
   Lookback dài tự nới bước lấy mẫu (Prometheus từ chối truy vấn quá 11.000 điểm). Một cảnh báo bật lâu hơn lookback có
   `id` đổi mỗi ngày, nên mỗi ngày thành một lượt mới; đặt lookback dài hơn thời gian cảnh báo thường bật để bớt.
 
-**`prometheus.py` chưa được thử trên một Prometheus thật**. Nó đúng với API theo tài liệu và với server giả trong
-test (`tests/engine/test_signals_tools.py`, e2e `test_e2e_deploy_9_…`). Lần dùng thật đầu tiên có thể lộ chỗ lệch;
-báo lại để sửa mẫu.
+**`prometheus.py` đã chạy trên một Prometheus thật** (v3.17.0, ngày 2026-12-19): trả đúng khuôn, một `metric` `up=0` của
+chính máy đó. Nó cũng đúng với API theo tài liệu và với server giả trong test (`tests/engine/test_signals_tools.py`,
+e2e `test_e2e_deploy_9_…`). Mới chạy một lần trên một cấu hình; nếu thấy chỗ lệch ở máy của bạn, báo lại để sửa mẫu.
 
 Token chỉ qua biến môi trường (`--token-env NAME` là **tên** biến), không bao giờ ở dòng lệnh hay trong báo cáo.
 

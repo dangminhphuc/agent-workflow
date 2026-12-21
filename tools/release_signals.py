@@ -1,6 +1,8 @@
 """Spec SP6a §4.7: the `signals` command of this repo, a thin one: since the latest successful run of
-`release.yml`, the finished runs of CI and of the release workflow, and the open issues created since, as
-`aw-signals/1`. An error of `gh` is exit 1 and no report: it is not "no signals".
+`release.yml`, the runs of CI and of the release workflow that finished after it did, and the open issues
+created since it was cut, as `aw-signals/1`. The release run itself counts (the first signal of the release:
+with no signal at all, `operate` never ends), and a run made before it but finished after it counts too (the
+CI run of the same push as the tag, D-191). An error of `gh` is exit 1 and no report: it is not "no signals".
 
     release_signals.py <out.json>
 """
@@ -50,22 +52,25 @@ def _clean(text: str) -> str:
 
 def signals(run: Run) -> List[Dict[str, Any]]:
     runs = ["gh", "run", "list", "--workflow"]
-    latest = _json(run, runs + ["release.yml", "--status", "success", "-L", "1", "--json", "createdAt"])
+    latest = _json(run, runs + ["release.yml", "--status", "success", "-L", "1", "--json", "createdAt,updatedAt"])
     if not latest:
         return []
-    since = str(latest[0]["createdAt"])
+    release = latest[0]
+    cut = str(release["createdAt"])  # issues made since the release was cut
+    done = str(release.get("updatedAt") or cut)  # runs that finished since the release was out (D-191)
     out: List[Dict[str, Any]] = []
     for workflow in WORKFLOWS:
-        for found in _json(run, runs + [workflow, "-L", "50", "--json", "databaseId,createdAt,conclusion,status"]):
-            if found["status"] != "completed" or str(found["createdAt"]) < since:
+        for found in _json(run, runs + [workflow, "-L", "50", "--json", "databaseId,createdAt,updatedAt,conclusion,status"]):
+            ended = str(found.get("updatedAt") or found["createdAt"])
+            if found["status"] != "completed" or ended < done:
                 continue
             ok = found["conclusion"] == "success"
             out.append(
                 {"id": "run-%d" % found["databaseId"], "kind": "metric", "name": "workflow %s" % workflow,
-                 "at": found["createdAt"], "text": _clean(str(found["conclusion"])), "value": 1 if ok else 0}
+                 "at": ended, "text": _clean(str(found["conclusion"])), "value": 1 if ok else 0}
             )
     for issue in _json(run, ["gh", "issue", "list", "--state", "open", "--limit", "50", "--json", "number,title,createdAt"]):
-        if str(issue["createdAt"]) >= since:
+        if str(issue["createdAt"]) >= cut:
             out.append(
                 {"id": "issue-%d" % issue["number"], "kind": "alert", "name": "issue",
                  "at": issue["createdAt"], "text": _clean(str(issue["title"]))}

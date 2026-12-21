@@ -125,8 +125,9 @@ def listing(releases: List[Dict[str, Any]], ci: List[Dict[str, Any]], issues: Li
     return run
 
 
-def a_run(n: int, at: str, conclusion: str = "success", status: str = "completed") -> Dict[str, Any]:
-    return {"databaseId": n, "createdAt": at, "conclusion": conclusion, "status": status, "displayTitle": "chore"}
+def a_run(n: int, at: str, conclusion: str = "success", status: str = "completed", updated: str = "") -> Dict[str, Any]:
+    """A run as `gh run list` tells it: made at `at`, last updated at `updated` (so, once completed, when it ended)."""
+    return {"databaseId": n, "createdAt": at, "updatedAt": updated or at, "conclusion": conclusion, "status": status, "displayTitle": "chore"}
 
 
 def listed(tmp_path: Path, run: Callable[..., Any]) -> List[signals.Signal]:
@@ -135,20 +136,54 @@ def listed(tmp_path: Path, run: Callable[..., Any]) -> List[signals.Signal]:
     return signals.read(out.read_bytes())
 
 
-def test_signals_are_the_runs_and_issues_since_the_release(tmp_path: Path) -> None:
-    mark = "2026-12-16T08:00:00Z"
+def test_signals_are_the_runs_that_ended_since_the_release_and_the_issues_made_since(tmp_path: Path) -> None:
+    cut, done = "2026-12-16T08:00:00Z", "2026-12-16T08:14:00Z"  # the release run: when it was made, when it ended
     found = listed(
         tmp_path,
         listing(
-            [a_run(10, mark)],
-            [a_run(9, "2026-12-15T00:00:00Z"), a_run(11, "2026-12-16T09:00:00Z", "failure"), a_run(12, "2026-12-16T10:00:00Z", "", "in_progress")],
+            [a_run(10, cut, updated=done)],
+            [
+                a_run(8, "2026-12-16T07:50:00Z", updated="2026-12-16T08:10:00Z"),  # over before the release was out
+                a_run(9, "2026-12-15T00:00:00Z", updated="2026-12-16T08:20:00Z"),  # made the day before, over after it
+                a_run(11, "2026-12-16T09:00:00Z", "failure"),
+                a_run(12, "2026-12-16T10:00:00Z", "", "in_progress"),
+            ],
             [{"number": 7, "title": "a\nb" + "x" * 400, "createdAt": "2026-12-16T11:00:00Z"}, {"number": 1, "title": "cũ", "createdAt": "2026-01-01T00:00:00Z"}],
         ),
     )
     by = {s.id: s for s in found}
-    assert sorted(by) == ["issue-7", "run-10", "run-11"]
-    assert (by["run-10"].value, by["run-11"].value, by["run-11"].kind) == (1.0, 0.0, "metric")
+    assert sorted(by) == ["issue-7", "run-10", "run-11", "run-9"]
+    assert (by["run-9"].value, by["run-9"].at, by["run-11"].value, by["run-11"].kind) == (1.0, "2026-12-16T08:20:00Z", 0.0, "metric")
     assert by["issue-7"].kind == "alert" and len(by["issue-7"].text) <= 300 and by["issue-7"].text.startswith("a b")
+
+
+def test_the_release_run_itself_is_the_first_signal(tmp_path: Path) -> None:
+    """A release after which nothing else runs must still leave `operate` one signal: with none at all the stage
+    never ends (`test_the_window_over_with_no_signal_at_all_is_not_done`)."""
+    release = a_run(10, "2026-12-16T08:00:00Z", updated="2026-12-16T08:14:00Z")
+    assert [(s.id, s.value, s.at) for s in listed(tmp_path, listing([release], [], []))] == [("run-10", 1.0, "2026-12-16T08:14:00Z")]
+
+
+def test_a_run_made_before_the_release_run_and_ended_after_it_is_a_signal(tmp_path: Path) -> None:
+    """D-191: the CI run of the push a tag was put on is made seconds before the release run of the tag."""
+    release = a_run(86, "2026-12-21T16:35:20Z", updated="2026-12-21T16:49:19Z")
+    ci = a_run(63, "2026-12-21T16:35:18Z", "failure", updated="2026-12-21T16:59:11Z")
+    found = listed(tmp_path, listing([release], [ci], []))
+    assert [(s.id, s.value, s.at) for s in found] == [("run-63", 0.0, "2026-12-21T16:59:11Z"), ("run-86", 1.0, "2026-12-21T16:49:19Z")]
+
+
+def test_a_run_still_running_is_left_out_until_it_ends(tmp_path: Path) -> None:
+    release = a_run(10, "2026-12-16T08:00:00Z", updated="2026-12-16T08:14:00Z")
+    running = a_run(11, "2026-12-16T09:00:00Z", "failure", "in_progress", updated="2026-12-16T09:05:00Z")
+    assert [s.id for s in listed(tmp_path, listing([release], [running], []))] == ["run-10"]
+    assert [s.id for s in listed(tmp_path, listing([release], [{**running, "status": "completed"}], []))] == ["run-11", "run-10"]
+
+
+def test_a_release_run_that_failed_after_the_good_one_is_a_signal(tmp_path: Path) -> None:
+    release = a_run(10, "2026-12-16T08:00:00Z", updated="2026-12-16T08:14:00Z")
+    again = a_run(13, "2026-12-16T09:00:00Z", "failure", updated="2026-12-16T09:10:00Z")
+    found = listed(tmp_path, listing([release, again], [], []))
+    assert [(s.id, s.value, s.name) for s in found] == [("run-10", 1.0, "workflow release.yml"), ("run-13", 0.0, "workflow release.yml")]
 
 
 def test_a_secret_like_title_does_not_lose_the_report(tmp_path: Path) -> None:
