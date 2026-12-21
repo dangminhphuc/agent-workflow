@@ -616,6 +616,46 @@
       "parts": null,
       "signature": null,
       "target": "acceptance:2"
+    },
+    {
+      "at": "2026-12-21T14:32:30.562858Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:7ad0cd39349422ef8ae1b236c19436b41fb2e7cc95152a39c4ba9b3bee93e1c8",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Acceptance": "sha256:b6ec15da9e0a922c6a7b1db12ee66549cba310aa9c13e9532cdd6c522a9f8900",
+        "Behaviour changes": "sha256:662dd19b40174084cc057f7e4def6dd14b71e93a31938ddd2441d760bca0cfcc",
+        "FIND-1": "sha256:152138921b15b898c8f827fbfa767a9a4ec99ebab510adc1ba2699f59eeb3dca",
+        "FIND-10": "sha256:3370714369c55b7ca74be4392fef309440e4dbd06584db64457933351d031051",
+        "FIND-11": "sha256:23ddcf4ac781efe6da9dc8285e468c54be9cc5ccc5781d6493693f660b2418ab",
+        "FIND-12": "sha256:6f10de9b2cd54f2cd1596ca46434f044099880912cfaee2743eff464aa8c9028",
+        "FIND-19": "sha256:7b6b412962d3da03d296a01abf7e45a20e05cb89969fc72afc73009ca10e07dd",
+        "FIND-2": "sha256:2acd7b280ef56784a1888b2b7b390b0b62ab2819c5ab0bc19a7e974bacae7f62",
+        "FIND-20": "sha256:93943872b34c969f23291bf65e285448426797fecd8a0c436ad77697600abe2a",
+        "FIND-21": "sha256:1ea5380807eb205a0d7cbee5d9929d9de0caa3239d0c1d8cd73ed04741ac09e7",
+        "FIND-22": "sha256:a099ab1d079a9b89b62fd823767e574dccfcb0ab7ce6e603e874554c15d29708",
+        "FIND-3": "sha256:bf4d32410d35a132bfde75edfff3f4736abdf3e6969e5c0751eff1ebb23ed24d",
+        "FIND-4": "sha256:94692d03bec6d3670661af887fad76660f501f5e7996c2e52958a3ade2a79bc2",
+        "FIND-5": "sha256:229386e2011e86b9519322ca827402c8b3db91178a7474564ec2a1d55aac3e55",
+        "FIND-6": "sha256:d3f45e32a11dacf73749fc58c9332f9daff3cf6afb5b250697cf94c556015426",
+        "FIND-7": "sha256:2fed1cfbdb0f74aed3e506ab6285e8237b764e3d0c5a825c3637d78a1d425520",
+        "FIND-8": "sha256:e6ec4477d354b1f5c34fa0cde08859d57b63f5bc969ead5f0c3ecf31f6357ac1",
+        "FIND-9": "sha256:42e7bc0d5c216e15f97747bfd6bea9117753bc37aaddbc6c3da021e3be3adcb9",
+        "Machine results": "sha256:67866fbb9c4f8fffe38f515126cf6b18e907d2964e4e90af51f4e801eb002515",
+        "Not kept": "sha256:a27172b342674c472c9643b6b210df8e3c3aec0d443c435252a8e7a4b284483c",
+        "Performance impact": "sha256:4c85507a4a98e5a86f8fdeeed2b90d101cc9000ff2c320e03fc518db06a38f49",
+        "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
+        "Security points": "sha256:564b368bda7b73006522e585b92f7673b48fc689c535e0823444caa02eda7877",
+        "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
+        "Verdicts": "sha256:37d333367833aa1ddcc32c8c33fe757d26e8f91f0603bb8fee6f1e7fbf8dce82",
+        "head": "sha256:20e72f4a8a97bc67af0697b3a62e54a16ae9e92d8db115879f2dba6640f69343"
+      },
+      "signature": null,
+      "target": "review-report"
     }
   ],
   "work": "2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong"
