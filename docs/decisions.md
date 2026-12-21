@@ -2027,3 +2027,23 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Việc kế (theo D-186): trang `docs/guide/` "sau khi merge" (SP9; gồm FIND-19, FIND-20 và phát hiện 1, 4 ở trên), rồi adapter cho Claude Code khai lệnh `Judge`/`Review` (SP5; gồm FIND-21, FIND-22), mỗi cái một spec/plan riêng; ngoài D-186, một việc nhỏ chờ người xếp thứ tự: sửa mốc của `tools/release_signals.py` (phát hiện 5).
 - Nhánh `aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong` và worktree của việc còn giữ (giữ nhánh như D-183; gỡ worktree khi muốn).
 - Thay thế: không.
+
+### D-192 — SP9: chạy wrapper trên Release thật; D-190 hết hoãn, phần ví dụ sau khi duyệt lời khai còn mở (2026-12-21)
+
+- Nguồn: phiên SP9 ngày 2026-12-20 ghi kết quả chạy wrapper trên Release `v2.0.0.dev8` thật trong commit `95ef06a` trên nhánh local `docs/sp9-dong-dot-dau` (chưa đẩy, chưa merge), đánh số D-191 ở đó. Người đã yêu cầu mở lại D-190 ("làm ngay") trong phiên đó. Số D-191 trên `v2` là mục của việc engine (D-191), nên kết quả đó được ghi lại ở đây, theo nguyên văn các điểm đã đạt: `sha256sum -c aw.pyz.sha256` → `aw.pyz: OK`; `python3 aw.pyz init` → exit 0, dòng `Engine` khớp D-189; `python3 aw/aw.py --version` với `AW_CACHE` trống → tải đúng file từ Release mặc định (không qua `AW_RELEASE_BASE`), file đệm có sha256 khớp, in `2.0.0.dev8`, exit 0. Không sửa trang nào.
+- Kiểm lại trên Release `v2.0.0.dev9` (2026-12-21, người cho phép; repo thử ở `/tmp`, làm đúng các bước của `docs/guide/cai-dat-va-loi.md`): bước 1–2, tải hai file từ Release, `aw.pyz: OK`; bước 3, `python3 aw.pyz init` exit 0, `aw/repo.md` có `- Engine: 2.0.0.dev9 sha256:2d466e518ec7…`; trong repo đã có một commit thì lệnh commit `aw/aw.py` và `.claude/commands/aw-start.md` lên `aw/setup` (trong repo chưa có commit nào thì không commit và báo rõ); bước 4, `python3 aw/aw.py declaration check` báo đúng ba chỗ `TODO`; bước 6, `python3 aw/aw.py --version` với `AW_CACHE` trống in `2.0.0.dev9`, exit 0, file đệm `aw-2.0.0.dev9-2d466e51….pyz` có sha256 khớp. Trang cài đặt đúng trên Release thật.
+- Còn mở: bước 5 (đẩy `aw/setup`, mở PR, người `approve declaration` rồi merge) và chạy lại trọn ví dụ của `docs/guide/claude-code.md` sau khi duyệt lời khai. Cả hai cần người gõ trong terminal của mình, trên một repo thử đã điền lời khai; `approve declaration` ngoài terminal tương tác bị từ chối, đúng thiết kế.
+- Khi nhánh `docs/sp9-dong-dot-dau` được tiếp tục: bỏ mục D-191 ở đó (đã ghi ở đây), rebase lên `v2`.
+- Thay thế: D-190 (mục hoãn chạy wrapper trên Release thật).
+
+### D-193 — Người uỷ quyền agent tự làm trang "sau khi merge", sửa lệnh `signals` và bốn việc nhỏ, không qua vòng engine (2026-12-21)
+
+- Bối cảnh: sau D-191, người hỏi agent có tự làm các việc kế mà không cần người không. Agent trả lời: cổng "(chỉ người)" của engine bắt terminal tương tác và người gõ `yes`; agent không gõ thay và không giả terminal, nên việc nào đi qua vòng engine vẫn cần người. Những việc không đi qua vòng engine thì tự làm được, nếu người cho agent chọn theo khuyến nghị và tự gộp vào `v2`.
+- Người chọn, qua bốn câu hỏi, đều lấy phương án khuyến nghị:
+  1. **Trang `docs/guide/` "sau khi merge"** (gồm FIND-19, FIND-20, cập nhật spec và plan SP9): agent tự chọn phạm vi theo khuyến nghị, tự đẩy nhánh, tự gộp vào `v2` khi CI trên nhánh xanh; không qua vòng engine.
+  2. **Sửa mốc của `tools/release_signals.py`** (D-191 phát hiện 5): làm thẳng qua nhánh, test, CI rồi gộp vào `v2` khi xanh; không qua vòng engine nên không có lượt rà độc lập. Lý do chọn: thay đổi nhỏ, không phải mã production theo lời khai (`src/**`), có test bắt đúng lỗi.
+  3. **Adapter khai lệnh `Judge`/`Review` (SP5): để sau.** Khi làm, vẫn qua vòng engine với người.
+  4. **Bốn việc nhỏ agent được tự làm:** ghi kết quả chạy wrapper trên Release thật thành D-192; kiểm wrapper trên Release `v2.0.0.dev9`; gỡ worktree của việc `2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong` (giữ nhánh); nâng phiên bản hai GitHub Action đang bị báo dùng Node.js 20.
+- Giới hạn agent tự đặt: chỉ gộp một nhánh vào `v2` khi CI của nhánh đó đạt; dừng và hỏi người nếu CI đỏ hai lần mà không rõ nguyên nhân, hoặc nếu xuất hiện quyết định ngoài phạm vi mục này. Mỗi lựa chọn agent tự chọn trong phạm vi này được ghi ở một mục D kế tiếp.
+- Không đổi: cổng "(chỉ người)" của engine; quy trình của việc 3.
+- Thay thế: không.
