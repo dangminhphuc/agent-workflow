@@ -1,5 +1,5 @@
 # Delivery
-- Release: none
+- Release: yes
 - Environment: GitHub Release của repo `dangminhphuc/agent-workflow` (nhánh `v2`) gắn với thẻ `v2.0.0.dev9`: hai file `aw.pyz` và `aw.pyz.sha256` do workflow `release.yml` dựng và đính lên đó; repo đích tải đúng bản này qua wrapper `aw/aw.py`. Người nâng phiên bản, ghim sha256 vào `aw/repo.md`, gắn thẻ và đẩy thẻ sau khi merge vào `v2`; máy lấy kết quả qua lệnh `release` đã khai.
 
 ## Rollback
