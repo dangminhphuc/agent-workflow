@@ -9,8 +9,10 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
    `.claude/commands/aw-start.md` (lệnh `/aw-start`) và `aw/aw.py` vào nhánh đó, để team review cùng lúc.
    - Đổi dòng `- Engine:` (ghim bản engine mới) thì phải `aw approve declaration` ở **nhánh đích** TRƯỚC khi
      `aw start` việc mới: cổng lời khai của việc đọc dấu ở điểm xuất phát của nó, dấu commit
-     trên nhánh việc không đếm. Việc nào đã start trước khi duyệt thì duyệt ở đích, xoá worktree + nhánh việc rồi
-     `aw start` lại (hay `aw sync` — nó đổi điểm xuất phát của việc).
+     trên nhánh việc không đếm. Việc nào đã start trước khi duyệt mà **chưa merge** thì duyệt ở đích rồi `aw sync`
+     (đổi điểm xuất phát của việc, việc chấm lại từ `plan`), hoặc xoá worktree + nhánh việc rồi `aw start` lại. Việc
+     **đã merge** thì không cần: `deploy` và `operate` chạy tiếp dù engine đang chạy khác dòng `Engine` ở điểm xuất
+     phát — xem `docs/guide/sau-khi-merge.md`.
    - Chi tiết cài đặt (lấy `aw.pyz` lần đầu, sha256) và bảng lỗi thường gặp: `docs/guide/cai-dat-va-loi.md`.
 2. Ở checkout chính, mở Claude Code và gõ `/aw-start <YYYY-MM-DD-tên> --target <nhánh>`. Nó chạy `aw start` rồi dặn:
    “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” Hook chỉ nạp lúc một phiên bắt đầu, nên phải mở phiên mới.
@@ -19,6 +21,21 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
    `python3 aw/aw.py <lệnh>`: `aw` trần ở `PATH` có thể là bản engine khác.
 4. `/aw-approvals` liệt kê các việc đang chờ bạn, kèm các lệnh và **các dòng sẽ được hỏi, theo thứ tự**. Bạn gõ các lệnh
    “chỉ người” (`aw approve …`, `aw answer …`) ở terminal của chính mình; agent không gõ thay.
+5. Sau khi báo cáo rà được duyệt: `deploy` (quyết phát hành, merge) rồi `operate` (theo dõi bản phát hành). Trình tự
+   từng bước, thông báo của engine, và khi nào cần `aw sync`: `docs/guide/sau-khi-merge.md`.
+
+## Những chỗ dễ dính lần đầu
+
+- **`implement` chạy từng task theo trình tự:** `aw task start TSK-n` → sửa mã → khai file ngoài phần `Code` của
+  task ở `## Outside plan` của `change.md` → `aw task done` (engine tự commit mã của task rồi chạy cách chứng minh).
+  Bỏ `task start` thì `CAP-implement-03` chặn và trừ bộ đếm lỗi.
+- **Khuôn máy đọc:** ở `design.md`, gạch đầu dòng của `## Existing code` mở bằng đường dẫn trong backtick; ở
+  `task-plan.md`, `Based on` chỉ nhận `DEC-n`; `Risk` và `Release` là trường chỉ người ghi, để `none` trong nháp;
+  `## Performance impact` của báo cáo rà phải mở bằng `none`, kèm lý do và một con trỏ, khi không yêu cầu nào có
+  `Target`. Mỗi lỗi engine đều nói rõ, sửa một lượt là xong.
+- **Một phiên agent cho một checkout:** hai phiên cùng ghi một repo (một ở worktree có hook, một ở checkout chính
+  không hook) ghi đè nhau; quy trình chỉ bảo vệ phạm vi của việc, không bảo vệ nhánh đích. Mở Claude Code ở checkout
+  chính chỉ để `/aw-start`; mọi việc làm trong phiên ở worktree.
 
 `aw start` ghi vào worktree `.claude/settings.local.json`, `.claude/commands/aw-next.md`, `.claude/commands/aw-approvals.md`
 (đã thêm vào exclude của git, nên không bị commit) và dấu vân của chúng ở `.aw/adapter/<tên>.json`. Nhánh đích chưa có
@@ -46,7 +63,8 @@ nhánh đích) phải khai hai lệnh trong `## Commands`; thiếu một lệnh 
 - Lệnh không biết kết quả (mất mạng, chưa đăng nhập) thì thoát khác 0, đừng ghi `pending` hay `failed`.
 - Trong vòng: ghi `Environment` và `## Rollback` → người `aw set head Release yes`, `aw confirm rollback`, merge →
   phát hành ở ngoài → `aw next` hỏi kết quả → `operate`. Người quyết hoàn tác (`aw set OPS-n Rollback yes`) thì
-  việc chỉ xong khi lệnh `release` báo `rolled-back`.
+  việc chỉ xong khi lệnh `release` báo `rolled-back`. Trình tự từng bước và thông báo của engine:
+  `docs/guide/sau-khi-merge.md`.
 
 ## Hook chặn gì
 

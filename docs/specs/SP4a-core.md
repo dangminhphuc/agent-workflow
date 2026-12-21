@@ -175,8 +175,10 @@ trần lỗi, commit: spec 3b §5.3, §5.7, §5.8.
 - Dò ở lát này: dự án Python (`pyproject.toml`, `setup.py`, `requirements*.txt`) → mã production, lệnh `test` với
   báo cáo JUnit nếu thấy pytest; file hàng rào thường gặp (`.github/workflows/**`, cấu hình test, lint). Không chắc thì
   `TODO`.
-- `Engine`: phiên bản và mã băm của `.pyz` đang chạy; chạy từ mã nguồn thì `TODO`. Lát này engine từ chối chạy khi phiên
-  bản khai khác phiên bản của nó; kiểm mã băm là việc của wrapper (4d). Chưa có wrapper: người chạy `python3 aw.pyz`.
+- `Engine`: phiên bản và mã băm của `.pyz` đang chạy (`aw init` điền sẵn); chạy từ mã nguồn thì `TODO`. Engine từ chối
+  chạy khi phiên bản khai khác phiên bản của nó, và khi chạy từ `.pyz` thì cả khi mã băm khác (SP4d4 §5); wrapper kiểm
+  mã băm lúc tải (4d). Ngoại lệ sau merge ở SP4d4 §5 và SP3c §5.5: việc đã nằm trên nhánh đích thì `deploy` và
+  `operate` vẫn chạy. Người chạy `python3 aw/aw.py <lệnh>`.
 - Đã có `aw/repo.md` thì không ghi đè.
 - `Signature: Required: yes` → mọi lệnh cần lời khai từ chối, nói rõ chưa làm.
 

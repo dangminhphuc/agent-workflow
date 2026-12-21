@@ -34,6 +34,7 @@ Phản mục tiêu:
 - Các bước: build hai lần, so sha256, `python -I -S aw.pyz --version`, tạo `aw.pyz.sha256` (một dòng `<hex>  aw.pyz`), đính cả hai vào Release.
 - Repo công khai, không cần token (D-141 vấn đề 1). Không gắn nhãn “mới nhất”: wrapper luôn tải theo thẻ chính xác.
 - Việc sha256 giống nhau giữa các hệ điều hành đã được CI hiện có kiểm ngầm (ma trận Ubuntu/macOS dựng cùng bytes); `release.yml` chỉ dựng trên Ubuntu.
+- **Nhân một bản (checklist, D-194; lần `dev9` làm đúng):** một commit gồm bốn file — `src/aw/__init__.py` (`__version__`), `aw/repo.md` (dòng `Engine: <phiên bản> sha256:<hex>`, `<hex>` là `sha256sum dist/aw.pyz` của bản dựng tại chỗ bằng `tools/build.py`: dựng tái lập nên trùng sha CI dựng), `tests/engine/test_guide.py` (`VERSION`: test chạy lại trang cài đặt với đúng phiên bản), `docs/guide/cai-dat-va-loi.md` (bốn chỗ nhắc phiên bản); rồi `git tag v<phiên bản>` và đẩy thẻ. Quên một trong hai file cuối thì CI của thẻ đỏ và không có Release. Trước khi gắn thẻ, kiểm trong bản chép ở `/tmp`: dựng, so sha với sha sẽ ghim, chạy `test_guide.py`.
 
 ## 4. Wrapper `aw/aw.py`
 
@@ -53,7 +54,7 @@ Khi chạy từ `.pyz`, `declaration.py` so cả **sha256** của chính `.pyz` 
 
 Ngoại lệ (D-185): khi thay đổi của việc đã nằm trên nhánh đích, mọi phần của lời khai ở điểm xuất phát đã duyệt,
 và cổng chỉ đóng vì khác phiên bản hay sha256 của engine, `deploy` và `operate` vẫn chạy bằng bản lời khai đã duyệt
-ở điểm xuất phát đó.
+ở điểm xuất phát đó. Không stage nào trước `deploy` chạy lại.
 
 ## 6. Kiểm chứng
 

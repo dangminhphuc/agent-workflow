@@ -1579,6 +1579,64 @@ def test_e2e_deploy_9_operate_with_prometheus_signals(verifying: Callable[..., V
             assert (step["stage"], step["step"], step["items"]) == ("operate", "human", ["theo dõi"]), step
 
 
+def test_e2e_deploy_10_the_after_merge_page_quotes_the_engine(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
+    """Spec SP9 §5, on the `.pyz`: what `docs/guide/sau-khi-merge.md` quotes is what the engine prints from the gate of
+    `deploy` to the first signal of `operate` (the other points: `tests/engine/test_guide_after_merge.py`)."""
+    from .after_merge_data import (
+        CONFIRM,
+        CONFIRM_YES,
+        GATE_OPEN,
+        NEW_SIGNALS,
+        NO_RELEASE_YET,
+        NOT_SET,
+        OPERATE_BEGINS,
+        SET_RELEASE,
+        UNDECIDED,
+        WATCHING,
+        WINDOW,
+        WINDOW_SET,
+        said,
+        written,
+    )
+
+    written(
+        NOT_SET, SET_RELEASE, CONFIRM_YES, CONFIRM, GATE_OPEN, NO_RELEASE_YET, OPERATE_BEGINS, WINDOW, WINDOW_SET,
+        WATCHING, NEW_SIGNALS, UNDECIDED,
+    )
+    world = verifying()
+    at_deploy(world, tmp_path)
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("deploy", "work"), step
+    frame = world.read_draft("delivery.md")
+    head = frame.partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none").replace("- Environment: none", "- Environment: chính thức")
+    world.draft("delivery.md", head + "## Rollback\n\nBản phát hành chỉ là thẻ; đánh dấu pre-release là hoàn tác.\n")
+    world.ok("save", "delivery.md")
+    said(world.ok("next").out, NOT_SET, SET_RELEASE)
+    world.okp("set", "head", "Release", "yes", answers=["yes"])
+    said(world.ok("next").out, CONFIRM_YES, CONFIRM)
+    world.okp("confirm", "rollback", answers=["yes"])
+    said(world.ok("next").out, GATE_OPEN)
+    world.git.run("merge", "-q", "--ff-only", "aw/" + NAME)
+    assert world.git.push("refs/heads/main", "refs/heads/main") is None
+    said(world.ok("next").out, NO_RELEASE_YET)
+    (world.ctl / "release.status").write_text("success", encoding="utf-8")
+    said(world.ok("next").out, OPERATE_BEGINS)
+    world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: none\n")
+    world.ok("save", "operational-feedback.md")
+    said(world.ok("next").out, WINDOW, WINDOW_SET)
+    world.okp("set", "head", "Window", "2d", answers=["yes"])
+    report = json.dumps({"format": "aw-signals/1", "signals": []})
+    (world.ctl / "signals.out").write_text(report, encoding="utf-8")
+    said(world.ok("next").out, WATCHING)
+    signal = {"id": "s1", "kind": "metric", "name": "login_failures", "at": "2026-12-10T08:30:00Z", "text": "tăng gấp ba", "value": 3.0}
+    (world.ctl / "signals.out").write_text(json.dumps({"format": "aw-signals/1", "signals": [signal]}), encoding="utf-8")
+    said(world.ok("next").out, NEW_SIGNALS)
+    item = "\n## OPS-1\n- Source: sig:1.s1\n- Requirement: none\n- Rollback: none\n- Decision: none\n\nĐăng nhập thất bại tăng gấp ba.\n"
+    world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: 2d" + item)
+    world.ok("save", "operational-feedback.md")
+    said(world.ok("next").out, UNDECIDED)
+
+
 def test_e2e_deploy_8_release_rolled_back(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
     world = verifying()
     bare = merged_release(world, tmp_path)

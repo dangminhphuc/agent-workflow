@@ -196,6 +196,16 @@ git add docs/decisions.md
 git commit -m "docs: D-xxx kết quả kiểm Release v2.0.0.dev8 cho trang SP9"
 ```
 
+## Kết quả đợt hai (2026-12-21, D-193, D-194)
+
+Làm không qua các task của plan này: người uỷ quyền agent tự chọn theo khuyến nghị và tự gộp vào `v2` khi CI của nhánh xanh.
+
+- Trang `docs/guide/sau-khi-merge.md` (mới), với `tests/engine/after_merge_data.py` (các cụm từ engine in), `tests/engine/test_guide_after_merge.py` (7 test: loop ở các điểm e2e không tới) và `tests/engine/test_e2e.py::test_e2e_deploy_10_the_after_merge_page_quotes_the_engine` (trên `.pyz`). Mọi câu trang trích là chữ engine in ở đúng điểm, so không kể phiên bản, mã commit, giờ.
+- `claude-code.md`: FIND-20 sửa (việc đã merge không cần `aw sync`); mục "Những chỗ dễ dính lần đầu" (D-172 #6, #7, D-163 #4); dẫn sang trang mới.
+- Spec: SP9 (đợt hai, phiên bản `dev9`), SP4d4 §3 (checklist nhân bản bốn file) và §5 (thêm nửa câu), SP4a §5.7 (câu cũ về `Engine`).
+- Phát hiện khi viết trang: `operate` không xong nếu hệ thống giám sát không báo tín hiệu nào trong khoảng (`test_the_window_over_with_no_signal_at_all_is_not_done`), và sau lần nhìn cuối máy không nhìn lại nữa; lệnh `signals` của repo engine tránh được điều này nhờ báo chính lần chạy phát hành. Trang ghi cách ra (xem lệnh, sửa, đặt lại `Window`). Để backlog: engine nên có lối thoát rõ ràng cho trường hợp này.
+- Còn mở: ví dụ trọn luồng sau khi duyệt lời khai chưa chạy lại từ đầu đến cuối (D-192).
+
 ## Ghi chú cho người duyệt
 
 - Chọn "một trang" cho cài đặt và lỗi: D-188 gọi trang là "xử lý lỗi", nhưng spec mục 2 đặt cài đặt trong cùng đợt. Nếu muốn hai trang, tách ở Task 2.
