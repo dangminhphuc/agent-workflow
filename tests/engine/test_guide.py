@@ -64,7 +64,7 @@ def test_aw_init_never_overwrites_a_different_wrapper(pyz: Path, tmp_path: Path)
 GUIDE = REPO / "docs" / "guide" / "cai-dat-va-loi.md"
 # printed by `aw next`, not by the wrapper: tested in test_engine_message_is_what_aw_next_prints below
 ENGINE_ROW = "không có lời khai ở điểm xuất phát"
-VERSION = "2.0.0.dev8"
+VERSION = "2.0.0.dev9"
 
 
 def _sha(path: Path) -> str:
