@@ -392,6 +392,10 @@
       "review-report": "sha256:20582c496f6995691f522011c6d3fa174588e5b032d91434ab156396da621160",
       "work-item": "sha256:bbcc845aa6aacac5bdbfaa4ed1698d8a431aad9fd539f1716b1998707fe12429"
     },
+    "deploy": {
+      "change": "sha256:8fb0c37f49ead38fc230e7e8e51e40f17c1596e18e515a7e176528b6f124fe68",
+      "review-report": "sha256:7ad0cd39349422ef8ae1b236c19436b41fb2e7cc95152a39c4ba9b3bee93e1c8"
+    },
     "design": {
       "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
       "requirements": "sha256:392825d5ac2433cf0e0aa813f2aa514c45f7987101583b4794f72fbe9a1c006d",
