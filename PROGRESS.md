@@ -4,6 +4,8 @@
 
 ## Bước tiếp theo
 
+**Việc `2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong`: xong (`done`), D-191.** Việc đã merge đi tới `done` qua cổng lời khai đóng vì đích bump engine, không cần `aw sync`; chạy thật với `v2.0.0.dev9` (merge ff `5484735`, bump + ghim `574eae1`, thẻ `v2.0.0.dev9`, `Window 1h`). **Bước kế chờ người chọn** (D-186, D-191): (1) trang `docs/guide/` "sau khi merge" (SP9; FIND-19, FIND-20, checklist bump bốn file, rà lại trang sau `dev9`); (2) adapter cho Claude Code khai lệnh `Judge`/`Review` (SP5; FIND-21, FIND-22); (3) việc nhỏ: `tools/release_signals.py` bỏ sót lần chạy tạo trước lần chạy `release.yml` (D-191). Hiện không có việc engine nào đang mở. Nhánh `aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong` và worktree `/home/dangminhphuc/github/agent-workflow.aw/2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong` còn giữ; gỡ worktree khi muốn (giữ nhánh như D-183).
+
 **SP9 đợt đầu đóng (2026-12-20, D-187–D-190)** — trang `docs/guide/cai-dat-va-loi.md`, bảng lỗi kiểm bằng wrapper thật (`tests/engine/test_guide.py`), ví dụ trọn luồng trong `claude-code.md`; merge PR #126, CI xanh. Hoãn: chạy wrapper trên Release `v2.0.0.dev8` thật (D-190). Chưa làm: ví dụ phần sau khi duyệt lời khai chưa chạy lại từ đầu đến cuối.
 
 **SP5a đã đóng (2026-12-16, D-175)** — người quyết tiêu chí mới (cộng dồn bằng chứng 4 lần thử người-gõ), thay D-153 mục 5. Lần thử 4 (`2026-12-15-loc-marker-paste`, engine `v2.0.0.dev5`) tới done, merge ff lên `trial-target`: thay đổi `_typed` lọc marker bracketed-paste (D-172 phát hiện 5). Việc để sau của SP5: D-172 phát hiện 6–7 (backlog nhỏ gắn SP6/SP9).
@@ -24,7 +26,7 @@ Test e2e `test_e2e_verify_5_scan_that_does_not_run` đã sửa theo đúng nghĩ
 
 Đã rà bằng reviewer mới (D-158): sửa C1, C2, I1, I3. Người đã quyết I2 và I4, sửa xong (D-159). Ba việc CI đã xử lý ngày 2026-12-14 (D-160, D-162); còn lại nếu người muốn: `Operate` chưa có template riêng.
 
-Backlog nhỏ (thành việc riêng khi người muốn): FIND-14 — spec `SP4b2` §5.4 không còn đúng mã (người chọn `skip`, D-185); câu docstring đã cũ của `tools/signals/prometheus.py`; bốn phát hiện "chuỗi sync sau bump" với đề xuất (a)–(d) của D-185; D-172 #6–7 (khuôn dễ dính lần đầu, trình tự implement nên in trong gói). Phát hiện 4 của D-163 (hai phiên agent cùng ghi một repo) nhớ thêm vào tài liệu dùng với Claude Code khi viết SP9.
+Backlog nhỏ (thành việc riêng khi người muốn): FIND-19…22 của việc D-191 (người chọn `skip`: `docs/guide/signals.md`, `docs/guide/claude-code.md`, lệnh `Judge` của `operate` qua cổng, nhập ở đầu mô-đun của `test_loop_deploy.py`); ba phát hiện nhỏ khi chạy thật (D-191: chữ "merge `<mã>`" của cảnh báo qua cổng, thông điệp commit của `aw confirm rollback`, ai ghi artifact `operate`); bốn phát hiện "chuỗi sync sau bump" với đề xuất (b)–(d) của D-185 (đề xuất (a) đã làm, D-191); D-172 #6–7 (khuôn dễ dính lần đầu, trình tự implement nên in trong gói). Phát hiện 4 của D-163 (hai phiên agent cùng ghi một repo) nhớ thêm vào tài liệu dùng với Claude Code khi viết SP9.
 
 Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm ở `docs/decisions.md` (D-086…D-152) và mục “Kết quả thử repo thật” của từng plan SP4; chi tiết SP5 đến nay ở D-153…D-156 và `docs/specs/SP5a-poc.md`.
 
@@ -44,7 +46,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP4b1 | ↳ `design`, `breakdown`        | xong (D-151) | `docs/specs/SP4b1-design-breakdown.md` | `docs/plans/SP4b1-design-breakdown.md` |
 | SP4b2 | ↳ `implement`                  | xong (D-151) | `docs/specs/SP4b2-implement.md` | `docs/plans/SP4b2-implement.md` |
 | SP4c1 | ↳ `verify`, đo hiệu năng | xong (D-151) | `docs/specs/SP4c1-verify.md` | `docs/plans/SP4c1-verify.md` |
-| SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | xong (D-151; bài tập `sync`/`comment`/`import` trên repo thật để lần sau, D-148) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
+| SP4c2 | ↳ `deploy`, `sync`, `comment`, `import` | xong (D-151; bài tập `sync`/`comment`/`import` trên repo thật để lần sau, D-148; 2026-12-21, D-191: việc đã merge đi qua cổng lời khai đóng vì đích bump engine, chạy thật `v2.0.0.dev9`) | `docs/specs/SP4c2-deploy-sync-comment-import.md` | `docs/plans/SP4c2-deploy-sync-comment-import.md` |
 | SP4d | ↳ Bảo mật, `operate`, phát hành (cắt 4d1 quét, 4d2 giữ dấu, 4d3 `operate`, 4d4 phát hành: D-116) | xong (D-151; 4d1–4d4, thẻ `v2.0.0.dev0`) | `docs/specs/SP4d1-scan.md` | `docs/plans/SP4d1-scan.md` |
 | SP5 | Adapter                          | xong (2026-12-16, D-175: người đóng theo tiêu chí mới; 4 lần thử repo thật tới done; releases `dev1`…`dev5`) | `docs/specs/SP5a-adapter.md` | `docs/plans/SP5a-adapter.md` |
 | SP6 | Điểm nối deploy/operate          | xong (2026-12-17, D-181: 6a thử thật `Release: yes` trọn vòng — thẻ `v2.0.0.dev7`; 6b mẫu lệnh `signals` + dọn `operate` xong, D-180; 2026-12-19, D-185: `prometheus.py` trên Prometheus thật, OPS-1 đóng ở thẻ `v2.0.0.dev8`) | `docs/specs/SP6a-release.md` | `docs/plans/SP6a-release.md` |
