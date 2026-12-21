@@ -602,6 +602,20 @@
       "values": {
         "FIND-22.Choice": "skip"
       }
+    },
+    {
+      "at": "2026-12-21T14:32:15.323530Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:0173470b842ea6a007f86f2f741495afcda677179cc5a417586cdfcf510f76e8",
+      "kind": "set",
+      "name": "Phuc",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "acceptance:2"
     }
   ],
   "work": "2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong"
