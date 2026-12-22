@@ -54,7 +54,8 @@ Khi chạy từ `.pyz`, `declaration.py` so cả **sha256** của chính `.pyz` 
 
 Ngoại lệ (D-185): khi thay đổi của việc đã nằm trên nhánh đích, mọi phần của lời khai ở điểm xuất phát đã duyệt,
 và cổng chỉ đóng vì khác phiên bản hay sha256 của engine, `deploy` và `operate` vẫn chạy bằng bản lời khai đã duyệt
-ở điểm xuất phát đó. Không stage nào trước `deploy` chạy lại.
+ở điểm xuất phát đó. Không stage nào trước `deploy` chạy lại. Lượt chấm của `operate` (khi có tín hiệu mới) cũng chạy
+bằng lệnh `Judge` đã duyệt ở điểm xuất phát đó.
 
 ## 6. Kiểm chứng
 

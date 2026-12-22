@@ -10,7 +10,6 @@ import pytest
 
 import aw
 from aw import commands, declaration, enginepin, loop, merged, records, release, sync
-from aw.checks import _merge_on_target
 from aw.checks import deploy as deploy_checks
 from aw.git import Git
 
@@ -317,6 +316,9 @@ def test_the_way_past_the_gate_sees_the_merge_as_deploy_does(repo: Git, monkeypa
     """Finding 15 of the first review. A test on the paths the tip changed since the base alone said "not merged"
     after a squash merge followed by a file the tip put back as it was at the base, while `deploy` still saw the
     merge. A work that is not merged still does not pay the walk of the tip."""
+    from aw.checks import _merge_on_target  # here, not at the top of the module: the tests above keep the old behaviour
+    # and say so by passing at the starting point too, where this name does not exist (finding 22 of the second review)
+
     base, reviewed, version = merged_work(repo)
     assert base is not None
     head = repo.head("work")

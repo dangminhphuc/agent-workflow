@@ -6,7 +6,7 @@ import io
 import json
 from contextlib import redirect_stdout
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Sequence
 
 import pytest
 
@@ -170,6 +170,16 @@ def test_a_released_work_is_watched_though_the_target_moved_the_engine_on(
         return real(root, command, *args, **kwargs)
 
     monkeypatch.setattr(runner, "execute", spy)
+    # the pass of `operate` is judged through `judge.execute`, not `runner.execute` (finding 21 of the second review):
+    # it is counted too, so that "only these commands" says what runs past the gate
+    judged: List[bytes] = []
+    real_judge = judge.execute
+
+    def judge_spy(argv: Sequence[str], *args: Any, **kwargs: Any) -> Any:
+        judged.append(args[1])
+        return real_judge(argv, *args, **kwargs)
+
+    monkeypatch.setattr(judge, "execute", judge_spy)
     step = at_gate.step()  # the merge is written, `release` is asked, the success is written
     assert (step.stage, step.kind) == ("operate", "work"), step
     assert any("operational-feedback" in i for i in step.items), step
@@ -193,6 +203,7 @@ def test_a_released_work_is_watched_though_the_target_moved_the_engine_on(
     step = at_gate.step()  # the last look, then done
     assert (step.stage, step.kind) == ("operate", "done"), step
     assert ran and set(ran) <= {"release", "signals"}, ran  # no `test`, `e2e` or scan was run
+    assert judged and all(b"- Stage: operate" in data and b"- Pass: stage" in data for data in judged), judged  # the judge of `operate` only
 
 
 def test_the_agent_writes_the_file_then_the_person_sets_the_window(at_operate: Operate) -> None:
