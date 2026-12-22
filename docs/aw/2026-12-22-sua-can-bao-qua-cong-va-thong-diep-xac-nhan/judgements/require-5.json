@@ -1,0 +1,43 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "Tiêu chí của REQ-1 và REQ-2 nêu giá trị cụ thể (commit, detected = fast-forward, mismatch = None, 12 ký tự đầu, chủ đề commit đúng từng chuỗi), nên ai quan sát cũng kết luận được đạt hay không.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "open-questions.md không có câu hỏi nào, nên không có yêu cầu nào phải sửa theo câu trả lời khác giả định; quy tắc không áp dụng.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "Lời khai ghi `Sensitive code: none` ở commit b064bbea, và việc chỉ đụng `merged.find` và thông điệp commit của `aw confirm rollback` không thuộc mã nhạy cảm nào, nên rủi ro `normal` đúng.",
+      "pointers": [
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 5,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+  }
+}
