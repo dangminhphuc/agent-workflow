@@ -23,7 +23,10 @@
   "format": 1,
   "ids": {},
   "pending": {
-    "plan": {}
+    "plan": {},
+    "require": {
+      "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
+    }
   },
   "person_sources": {},
   "proposed_base": "1e4c6b8b18e7594bc25ed5a6cce963166461a359",
