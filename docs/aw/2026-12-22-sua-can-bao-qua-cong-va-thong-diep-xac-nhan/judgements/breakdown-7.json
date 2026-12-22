@@ -1,0 +1,36 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Hai task đứng theo thứ tự phụ thuộc: TSK-2 sửa cùng file test và merged.py mà TSK-1 đã làm, và mỗi task có Proof riêng. Proof của TSK-1 không chạy toàn bộ test, nhưng kế hoạch ghi rõ việc chạy phần còn lại trước khi rời implement, nên kết quả vẫn kiểm được.",
+      "pointers": [
+        "TSK-1",
+        "TSK-2",
+        "artifact:task-plan"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "TSK-2 đổi nguồn dữ liệu của cảnh báo trong _past_gate: khi có delivery-result.md thì lấy Merge commit và Detected từ đó, và viết lại giới hạn trong docstring của _held và find. Đây là lựa chọn kỹ thuật mới, nhưng mục Skipped stages bỏ design với lý do chỉ có cách chọn commit trong một hàm có sẵn và một xâu thông điệp, nên lựa chọn này chưa được ghi ở thiết kế hay quyết định nào.",
+      "pointers": [
+        "TSK-2",
+        "artifact:requirements"
+      ],
+      "verdict": "fail"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 7,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:afd59a25f5e80a9075220420ba6bce09ded7748580f435cc398425355871a2dc",
+    "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+  }
+}
