@@ -370,6 +370,45 @@
       "parts": null,
       "signature": null,
       "target": "acceptance:2"
+    },
+    {
+      "at": "2026-12-22T23:15:47.102623Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:b6e36c23088c2823567ebc0ff451a299e0ca75860e33454650cd111e544ecd3b",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Acceptance": "sha256:3ab63e72cabe72988fb51bbd0707a308bffb89093cdc33f7a8a263fb262c698b",
+        "Behaviour changes": "sha256:7eb37e821b1365c818adf00901dd1d91da6b07afb84b13058595a40ea4121447",
+        "FIND-15": "sha256:7047a2d60143d4830c41909110daf4fc5c104ba800e7d1d90c9982b46689bc64",
+        "FIND-16": "sha256:9a647814ff42e5989b66982a91fea659047d43fa9c918a4e52298e7dec687ba4",
+        "FIND-17": "sha256:a8e7e2db58f34d89ee0dadb24a70de12aec1875f2ab04ce0df016e3de26d6e64",
+        "FIND-18": "sha256:1d1222c486bca15e1ee343ff2671919a56f802d754c814022a7b13c366df2d52",
+        "FIND-19": "sha256:365fe9c426b3f7d5e5801f08334ef3d5dce6dec9e5c6158c0162cf58ae932171",
+        "FIND-20": "sha256:a4cb0c74f2b9b946940caebf3d64fb3b96426ef5e496adf963a8f815076f2a41",
+        "FIND-21": "sha256:b3232e3bfa6cbd4b377b5cc9b830ed09fc9f68dc4e393e49a7a614c424c19bac",
+        "FIND-22": "sha256:9705043b922d39c71b1ddcc3fe336dae0eb39b4ab4fed465527c99ae58c93a7b",
+        "FIND-23": "sha256:1a653421dd05fe6ab1bc2ebf148147274ebd9d923bd0bae118e6ebfd74ff5d03",
+        "FIND-24": "sha256:21272635f23b08d89f565eb97280c09a68e766d100ff8a518c2adcf7a2fa9e8c",
+        "FIND-25": "sha256:9d7246a29b02d9b7ba1f59fd135c9fe5980165e53c257653d98eebe4d3a19984",
+        "FIND-26": "sha256:85da756087b9e6d980f41f36a39dfbf35696a6c6d609bb0b6388c27ba6b04ebb",
+        "FIND-27": "sha256:16a0b0d508c789d9b9210c8ee076e0f4699d51bca4a8864810c4a9cbeb9f74bb",
+        "FIND-28": "sha256:155bdcd1aedb5fd836b3413cbf1973058d350ec19190ff25819fa280254d938c",
+        "FIND-29": "sha256:998f5d6b8d133187f94c2e660a6aac8d302ba1e0fcf86931e67034e77a644057",
+        "Machine results": "sha256:c1c5244892f32ccbdfc70ddbf06e96666116093e34a33417c8129f3120a31a52",
+        "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
+        "Performance impact": "sha256:90e88aadeda6de42fb992ab8fefea6552ed7f21aec79577c54bf6c6cdc40cee9",
+        "Security catalogue": "sha256:038b040c9141cb6901371754883763f80a94c0ff6c2d3da847b559186b63140b",
+        "Security points": "sha256:439ddb5d74a1040553fa8290ba31d21d45e519b14f17fcf76611afca61f10b72",
+        "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
+        "Verdicts": "sha256:e490b1494a5a4d725f0a3c54b6b025bf967e13d74d134365fe998e4c58b82652",
+        "head": "sha256:4dc254a9a34855bd7b1274bc3fbb25a7bba6082d9f1e5f517967e3cd0b456527"
+      },
+      "signature": null,
+      "target": "review-report"
     }
   ],
   "work": "2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan"
