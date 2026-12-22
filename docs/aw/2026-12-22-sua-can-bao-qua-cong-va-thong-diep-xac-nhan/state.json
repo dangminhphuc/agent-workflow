@@ -122,7 +122,7 @@
   "failures": {},
   "files": {
     "change.md": "sha256:d3f30463d91ff36e5b1227699edd72566f5875ca1104bf900666e8dd9de237bb",
-    "evidence/commands.json": "sha256:c2e9c210ec78564803a531d18bd52a0577d87a547547fdd71614a4780fdede27",
+    "evidence/commands.json": "sha256:0171c3d04e0c584970f3c9c0d219dba56da444ac7921733861366e3431c554ec",
     "evidence/reproduction.json": "sha256:ab0762220a7d566bd084c2c15e613e69b329b794ff172ff969028f9fa4891b4b",
     "evidence/security.json": "sha256:dd138df5ec08ac103100f9de0c4a33b6a88376abed7d5d7176c5f32c875ca6c5",
     "evidence/task.json": "sha256:b46d556795d03e1c066a8f1320321a7b0f5de2478a2453d3ef364a9a89b44d7f",
