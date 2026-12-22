@@ -1,0 +1,36 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "TSK-1 làm trọn trong một lượt, thứ tự trong task đúng (hai test tái hiện trước, rồi sửa mã, rồi chạy Proof). Proof chạy cả bộ unit của tests/engine trừ e2e và test_console, nên test đang có vẫn được kiểm sau khi xong.",
+      "pointers": [
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Kế hoạch chỉ làm hai sửa đổi đã nêu ở REQ-1 và REQ-2 (chọn commit trong merged.find, chọn chủ đề commit của confirm rollback theo Release). Không đưa vào lựa chọn kỹ thuật mới nào; việc bỏ stage design được ghi rõ trong requirements.",
+      "pointers": [
+        "src:1.3",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 3,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:a742873dadca7bfc60dbbf9cdec44706a80d7cbebe5e5a428e741577d42f63b4",
+    "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
+  }
+}
