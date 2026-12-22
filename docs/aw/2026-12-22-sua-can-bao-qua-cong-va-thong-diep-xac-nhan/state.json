@@ -84,6 +84,7 @@
   "files": {
     "evidence/commands.json": "sha256:dd850ca80bedaf6aad676aa3ea586dbf0c36564efe261d62f3b178f80325a28e",
     "evidence/reproduction.json": "sha256:7a3bca42abaf7a89269d7db901a820df2c14ef92d47c26ceff4ee2db68c22ca5",
+    "evidence/security.json": "sha256:dd138df5ec08ac103100f9de0c4a33b6a88376abed7d5d7176c5f32c875ca6c5",
     "evidence/task.json": "sha256:bba41291efaccebd096ceff905b77b1dc905e51e181b439ef21d59c3684079cf",
     "evidence/test.json": "sha256:6a9d32e3d0b870481a1964feb0f6107102c45fb9f02db9354318efb40a3c8705",
     "judgements/breakdown-1.json": "sha256:8b23629ba73329fdc263658e4b5798c4985361452ff2d2747c537037e2d393fc",
