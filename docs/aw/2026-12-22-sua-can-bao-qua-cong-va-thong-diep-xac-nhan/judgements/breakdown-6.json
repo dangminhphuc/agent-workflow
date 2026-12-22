@@ -1,0 +1,38 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Kế hoạch chỉ có một task, mỗi yêu cầu có test kiểm được (test đỏ trước rồi sửa mã) và có lệnh Proof; việc chạy các nhóm test còn lại được đặt ở stage implement, nên kiểm được rằng test hiện có vẫn đạt sau khi xong.",
+      "pointers": [
+        "TSK-1",
+        "REQ-1",
+        "REQ-2",
+        "artifact:task-plan"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Cách chọn commit trong merged.find và việc chọn chủ đề theo Release đã được nêu trong REQ-1 và REQ-2; design được bỏ có lý do ở phần Skipped stages, và task không đưa thêm lựa chọn kỹ thuật nào ngoài đó.",
+      "pointers": [
+        "REQ-1",
+        "artifact:requirements",
+        "artifact:task-plan"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 6,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:a175c3b3667018c5bbf70a15af1016abffdd1591e473806ec2f868823094b5ec",
+    "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+  }
+}
