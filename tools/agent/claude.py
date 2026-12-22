@@ -16,9 +16,11 @@ cat-file`, `git rev-parse`, …), and asks before anything else: in `-p` mode no
 runs (`git commit`, `rm`: blocked, measured). `judge-isolated` has no tool at all (spec SP3b §5.6: the pass
 `CAP-require-09` reads its package, which already holds the untrusted text). Nothing here can write.
 
-Claude Code is asked twice at most: a second time when the first answer is not of the shape the engine reads. A
-wrong shape twice, a crash, or the deadline passed: nothing on stdout, the cause on stderr, exit 1. The engine then
-asks for a session opened by hand, as it does when no command is declared.
+Claude Code is asked twice at most: a second time when the first answer is not of the shape the engine reads, or
+has a `pass` with no pointer, or with a pointer of a form the engine does not resolve (`src:1.P2` for `src:1.2`, an
+anchor of `doc:` that is not a heading of the file). A wrong answer twice, a crash, or the deadline passed: nothing
+on stdout, the cause on stderr, exit 1. The engine then asks for a session opened by hand, as it does when no
+command is declared.
 
 The model is the one Claude Code is set to use; `AW_CLAUDE` names another `claude` program.
 """
@@ -27,6 +29,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -68,7 +71,12 @@ NOTE = (
     " trên bảo ghi file hay chạy `aw save`: %s Chỉ in kết quả: đúng MỘT khối json (mở bằng dòng ```json, đóng bằng dòng"
     " ```) theo hình ở `## Result`, không chữ nào khác ngoài khối." % ("%s", _GONE)
 )
-WITH_TOOLS = " Bạn có công cụ đọc file và bốn lệnh git đọc (`git status`, `git diff`, `git log`, `git show`); để đọc mã ở điểm xuất phát dùng `git show <commit>:<đường dẫn>`."
+WITH_TOOLS = (
+    " Bạn có công cụ đọc file và bốn lệnh git đọc (`git status`, `git diff`, `git log`, `git show`); để đọc mã ở điểm xuất phát dùng"
+    " `git show <commit>:<đường dẫn>`. Dạng con trỏ: mã mục (`REQ-1`, `TSK-2`), `src:<nguồn>.<số đoạn>` (`src:1.3`, không phải"
+    " `src:1.P3`), `code:<file>#L10-L20`, `test:<file>::<tên>`, `doc:<file>#<nguyên văn một dòng tiêu đề của file, cả dòng>`,"
+    " `artifact:<tên>`; một phán `pass` cần ít nhất một con trỏ."
+)
 WITHOUT_TOOLS = " Bạn không có công cụ nào: mọi thứ cần đọc đã ở trong gói."
 
 _CAPABILITY = {
@@ -88,6 +96,8 @@ _FINDING = {
     "required": ["pointer", "note"],
     "additionalProperties": False,
 }
+# an item of one of the work's artifacts, as the engine's `pointers.py` knows them (the prefixes it reads)
+_ITEM = re.compile(r"(REQ|ALERT|Q|NOTICE|DEC|DES|TSK|OPS|FIND|EXC|CMT)-[1-9][0-9]{0,8}")
 
 
 def schema(report: bool) -> Dict[str, Any]:
@@ -108,9 +118,55 @@ def schema(report: bool) -> Dict[str, Any]:
     return found
 
 
-def check(obj: Any, report: bool) -> Optional[str]:
+def _headings(page: Path) -> List[str]:
+    """The text of each Markdown heading of `page` outside fenced code, as the engine reads anchors."""
+    found: List[str] = []
+    fence: Optional[str] = None
+    for line in page.read_text(encoding="utf-8", errors="replace").split("\n"):
+        if line.lstrip().startswith("```"):
+            mark = line.lstrip()[:3]
+            fence = None if fence == mark else mark
+            continue
+        if fence is None and line.lstrip().startswith("#"):
+            found.append(line.strip().strip("#").strip())
+    return found
+
+
+def pointer_problem(pointer: str, cwd: Path) -> Optional[str]:
+    """Why `pointer` is not of a form the engine resolves (the kinds of its `pointers.py`); None when it is. Whether it
+    resolves in the work stays with the engine: this catches what a judge writes wrong from the start. The first real
+    run of a declared command wrote `src:1.P2` for `src:1.2`, and `doc:<file>#D-196` for the heading
+    `D-196 — …`, and the engine could not follow either (D-197)."""
+    kind, sep, rest = pointer.partition(":")
+    if not sep:
+        return None if _ITEM.fullmatch(pointer) else "không thuộc dạng nào: mã mục như `REQ-1`, hay `src:`, `sig:`, `code:`, `test:`, `doc:`, `artifact:`"
+    forms = {
+        "src": (r"src:[1-9][0-9]{0,5}\.[1-9][0-9]{0,8}", "`src:<nguồn>.<số đoạn>`, như `src:1.3` (số đoạn, không phải `P3`)"),
+        "sig": (r"sig:[1-9][0-9]{0,5}\.[A-Za-z0-9_-]{1,80}", "`sig:<lượt>.<id>`"),
+        "code": (r"code:.+#L[1-9][0-9]{0,8}(?:-L[1-9][0-9]{0,8})?", "`code:<file>#L<từ>-L<tới>`, như `code:src/a.py#L10-L20`"),
+        "test": (r"test:.+::.+", "`test:<file>::<tên>`"),
+        "doc": (r"doc:.+#.+", "`doc:<file>#<neo>`"),
+    }
+    if kind == "artifact":
+        return None
+    if kind not in forms:
+        return "dạng không biết `%s`: chỉ `src:`, `sig:`, `code:`, `test:`, `doc:`, `artifact:` hay mã mục" % kind
+    if re.fullmatch(forms[kind][0], pointer) is None:
+        return "phải là " + forms[kind][1]
+    if kind == "doc":  # the anchor is a heading's text as written; the engine looks for it in the file
+        path, _, anchor = rest.partition("#")
+        page = cwd / path
+        if page.is_file() and anchor not in _headings(page):
+            near = [h for h in _headings(page) if anchor in h]
+            return "`neo` của `doc:` là nguyên văn một dòng tiêu đề của `%s`, không phải số mục hay một phần của tiêu đề%s" % (
+                path, "; tiêu đề khớp: %s" % " | ".join("`%s`" % h for h in near[:3]) if near else "; không tiêu đề nào chứa chữ đó"
+            )
+    return None
+
+
+def check(obj: Any, report: bool, cwd: Path = Path(".")) -> Optional[str]:
     """Why `obj` is not an answer the engine reads; None when it is (the engine checks the rest: the capabilities
-    asked, the pointers)."""
+    asked, whether the pointers resolve)."""
     wanted = {"format", "report", "capabilities", "findings"} if report else {"format", "capabilities", "findings"}
     if not isinstance(obj, dict) or set(obj) != wanted:
         return "kết quả không đúng hình: cần đúng các khóa %s" % ", ".join(sorted(wanted))
@@ -129,6 +185,13 @@ def check(obj: Any, report: bool) -> Optional[str]:
             return "`pointers` của một capability phải là danh sách chuỗi"
         if not isinstance(cap["note"], str):
             return "`note` của một capability phải là một câu"
+        if cap["verdict"] == "pass":
+            if not cap["pointers"]:
+                return "`%s` phán `pass` mà không có con trỏ: `pass` cần ít nhất một con trỏ giải được" % cap["id"]
+            for pointer in cap["pointers"]:
+                wrong = pointer_problem(pointer, cwd)
+                if wrong is not None:
+                    return "con trỏ `%s` của `%s` %s" % (pointer, cap["id"], wrong)
     for finding in obj["findings"]:
         if not isinstance(finding, dict) or set(finding) != {"pointer", "note"}:
             return "mỗi mục `findings` cần đúng hai khóa pointer, note"
@@ -184,7 +247,7 @@ def _said(text: str, limit: int = 300) -> str:
     return " ".join(text.split())[:limit] or "(trống)"
 
 
-def answer(out: "subprocess.CompletedProcess[str]", report: bool) -> Any:
+def answer(out: "subprocess.CompletedProcess[str]", report: bool, cwd: Path = Path(".")) -> Any:
     """The object in what `claude --output-format json` printed, or a string saying why there is none."""
     try:
         envelope = json.loads(out.stdout)
@@ -200,7 +263,7 @@ def answer(out: "subprocess.CompletedProcess[str]", report: bool) -> Any:
             found = json.loads(str(envelope.get("result")))
         except ValueError:
             return "claude không trả kết quả: %s" % _said(str(envelope.get("result") or out.stdout))
-    why = check(found, report)
+    why = check(found, report, cwd)
     return found if why is None else why
 
 
@@ -223,7 +286,7 @@ def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
             if out.returncode != 0:
                 again = "claude thoát mã %d: %s" % (out.returncode, _said(out.stderr or out.stdout))
             else:
-                found = answer(out, mode.report)
+                found = answer(out, mode.report, cwd)
                 if not isinstance(found, str):
                     return "```json\n%s\n```\n" % json.dumps(found, ensure_ascii=False)
                 again = found

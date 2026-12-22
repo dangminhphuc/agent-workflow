@@ -531,7 +531,9 @@ def _standing(ctx: Context, p: Pass) -> Optional[str]:
             )
         if obj.get("pass") != p.name:
             continue
-        if obj.get("by") in (COMMAND, MACHINE) and obj.get("versions") == versions:
+        by = obj.get("by")
+        unresolved = by == COMMAND and _no_fail(obj) and bool(inv.unresolved_passes(ctx, obj))  # D-197
+        if by in (COMMAND, MACHINE) and obj.get("versions") == versions and not unresolved:
             return (
                 "lệnh chấm đã phán lượt `%s` cho đúng các phiên bản này (`%s`); không mở phiên chấm khác. "
                 "Sửa artifact theo kết quả đó rồi chạy lại bước chấm" % (p.key, record_path(p.stage, number))
@@ -551,7 +553,18 @@ def _counts(ctx: Context, p: Pass, obj: Mapping[str, Any]) -> bool:
         return False
     bare = {k: obj[k] for k in _RESULT_KEYS if k in obj}
     bare["capabilities"] = [{k: v for k, v in c.items() if k != "kept_from"} for c in capabilities]
-    return _checked(bare, p) is not None and inv.current(ctx, obj)
+    if _checked(bare, p) is None or not inv.current(ctx, obj):
+        return False
+    if obj.get("by") == COMMAND and _no_fail(obj) and inv.unresolved_passes(ctx, obj):
+        return False  # recorded before `run` looked at the pointers (D-197): no verdict that counts
+    return True
+
+
+def _no_fail(result: Mapping[str, Any]) -> bool:
+    """Whether no capability of `result` is `fail`: then a `pass` with no pointer that resolves leaves no verdict that
+    counts, and the pass is not used up (D-197)."""
+    capabilities = result.get("capabilities")
+    return isinstance(capabilities, list) and not any(isinstance(c, Mapping) and c.get("verdict") == "fail" for c in capabilities)
 
 
 def _said(note: Any) -> str:
@@ -858,6 +871,12 @@ def run(ctx: Context, p: Pass, timeout: float = TIMEOUT) -> Outcome:
         stray = _outside_package(result, held)
         if stray is not None:
             return _session(ctx, p, text, versions, "kết quả trỏ tới `%s`, không phải đoạn nào trong gói" % shown(stray))
+    lost = inv.unresolved_passes(ctx, result)
+    if lost and _no_fail(result):  # no verdict that counts: INV-016 before the record, as for a result written by hand
+        # (`save_result`). A `pass` whose pointer does not resolve is no verdict and must not use up the pass: the
+        # first real run of a declared command recorded one (`src:1.P2` for `src:1.2`) and the pass could not be
+        # judged again (D-197). With a `fail` in it the answer is a real verdict and is recorded as before.
+        return _session(ctx, p, text, versions, "kết quả của lệnh chấm có con trỏ không giải được: %s" % "; ".join(f.message for f in lost))
     # a real verdict exists from here on: nothing may turn it into a session a self-written result
     # could answer (spec SP4a §5.5 lists only: no command, command error, timeout, wrong shape)
     try:
