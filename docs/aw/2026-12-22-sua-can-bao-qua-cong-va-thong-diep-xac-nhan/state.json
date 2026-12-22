@@ -82,7 +82,7 @@
     "task-plan": {
       "built_from": {
         "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
-        "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
+        "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
       },
       "built_parts": {
         "requirements": {
@@ -96,7 +96,7 @@
         },
         "work-item": {
           "Sources": "sha256:77973c481f599963152f5d2e0bac981bffb31efcd412fdc0f36863804d5ebe9d",
-          "head": "sha256:1d5578c797bb3dc2f8b638a324dd8a551ddbb6d59f6c320cfd333888aacc9666",
+          "head": "sha256:d6c74b3fe2dae85899a0d0b6e03809cb19e18568a2260c6103bc34ff5f929b7a",
           "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
           "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded"
         }
