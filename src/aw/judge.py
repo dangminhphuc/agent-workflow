@@ -532,7 +532,7 @@ def _standing(ctx: Context, p: Pass) -> Optional[str]:
         if obj.get("pass") != p.name:
             continue
         by = obj.get("by")
-        unresolved = by == COMMAND and _no_fail(obj) and bool(inv.unresolved_passes(ctx, obj))  # D-197
+        unresolved = no_verdict(ctx, obj)  # D-197
         if by in (COMMAND, MACHINE) and obj.get("versions") == versions and not unresolved:
             return (
                 "lệnh chấm đã phán lượt `%s` cho đúng các phiên bản này (`%s`); không mở phiên chấm khác. "
@@ -555,9 +555,14 @@ def _counts(ctx: Context, p: Pass, obj: Mapping[str, Any]) -> bool:
     bare["capabilities"] = [{k: v for k, v in c.items() if k != "kept_from"} for c in capabilities]
     if _checked(bare, p) is None or not inv.current(ctx, obj):
         return False
-    if obj.get("by") == COMMAND and _no_fail(obj) and inv.unresolved_passes(ctx, obj):
-        return False  # recorded before `run` looked at the pointers (D-197): no verdict that counts
-    return True
+    return not no_verdict(ctx, obj)  # recorded before `run` looked at the pointers (D-197): no verdict that counts
+
+
+def no_verdict(ctx: Context, result: Mapping[str, Any]) -> bool:
+    """Whether `result` holds no verdict that counts: given by the command, with no `fail`, and a `pass` no pointer of
+    which resolves (D-197). Such an answer is not recorded; a record of it made before does not count, so the pass is
+    judged again."""
+    return result.get("by") == COMMAND and _no_fail(result) and bool(inv.unresolved_passes(ctx, result))
 
 
 def _no_fail(result: Mapping[str, Any]) -> bool:

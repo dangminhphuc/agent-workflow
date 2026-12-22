@@ -15,6 +15,7 @@ import pytest
 
 from aw import judge
 from aw.checks import Context
+from aw.checks import invariants as inv
 from aw.console import Refused
 from aw.declaration import Loaded
 from aw.git import Git
@@ -251,12 +252,19 @@ def test_a_command_record_with_an_unresolved_pointer_is_no_verdict(repo: Git, ju
     ctx = make(repo, judge_dir)
     judge.record(ctx, STAGE, stage_result(pointers=["src:1.P2"]), judge.COMMAND)
     assert judge.current(ctx, STAGE) is None
+    assert inv.inv_016(ctx) == []  # not a finding to fix either: the next step judges the pass again
     with pytest.raises(Refused, match="chưa được giao cho phiên khác"):  # not "lệnh chấm đã phán"
         judge.save_result(ctx, _self_judged(ctx))
     configure(judge_dir, result=stage_result())
     assert judge.run(ctx, STAGE).kind == "judged"  # by the command again
     found = judge.current(ctx, STAGE)
     assert found is not None and found["number"] == 2 and judge.evaluate(ctx, found) == []
+
+
+def test_a_hand_written_record_with_an_unresolved_pointer_is_still_a_finding(repo: Git, judge_dir: Path) -> None:
+    ctx = make(repo, judge_dir)
+    judge.record(ctx, STAGE, stage_result(pointers=["src:1.P2"]), judge.MANUAL)  # the save path would refuse it
+    assert {f.code for f in inv.inv_016(ctx)} == {"INV-016"}
 
 
 def test_changed_files_outside_the_work_refuse_the_command(repo: Git, judge_dir: Path) -> None:
