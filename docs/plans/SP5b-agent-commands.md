@@ -27,12 +27,8 @@ engine (như D-193 với lệnh `signals`).
 
 ## Còn mở
 
-- **Phép thử trong vòng engine:** bắt đầu 2026-12-22 (việc `2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan`, theo D-196). Lượt `plan-stage` chạy bằng lệnh ngay lần đầu `aw next` sau khi lưu work item; kết quả có con trỏ sai dạng và engine ghi rồi kẹt — engine và wrapper sửa ở D-197 (`fix/judge-command-pointers`); việc tiếp tục sau khi gộp.
-
-- **Phép thử trong vòng engine:** sau khi người `aw approve declaration` (lời khai đổi ở lần ghim `dev9` và ở ba dòng
-  này), việc engine kế phải đi qua các lượt chấm và lượt rà bằng lệnh, không mở phiên tay; kết quả ghi ở một mục D mới.
+- **Phép thử trong vòng engine:** bắt đầu 2026-12-22 (việc `2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan`, theo D-196). Lượt chấm qua lệnh: sau D-197 chạy đúng (wrapper mới trong cây việc sau `sync`); một lượt chấm (`breakdown`) phán `pass` rồi `fail` trên cùng một artifact ở hai lần chạy. Lượt rà qua lệnh: ba lần chạy không lần nào giữ được khung, phiên tay rà được nhưng engine chạy lại lệnh tới `stuck` — sửa ở D-197 và D-199; lần chạy thật kế của lệnh rà là khi việc đó tiếp tục. Kết quả đầy đủ ghi ở mục D của việc (D-198).
 - **Đăng nhập không cần người:** người chạy `claude setup-token` (Claude Code cảnh báo đăng nhập nhập tay có thể hết hạn
   quanh 2026-12-23); chưa có thì lệnh có thể gãy giữa chừng và `aw next` quay lại bảo mở phiên.
-- **Chưa đo:** thời gian và chi phí của một lượt chấm thật (gói hàng nghìn dòng) và một lượt rà thật trong giới hạn 10
-  phút và 60 phút; đo ở phép thử trên.
+- **Đã đo (máy local, 2026-12-22):** lượt chấm qua lệnh 20–60 giây một lượt (gói 50–200 dòng); lượt rà qua lệnh 1,5–3 phút ba lần, chưa lần nào đạt; `Proof` của một task bị giới hạn 1800 giây một lệnh.
 - Lát sau có thể: `aw adapter claude` tự ghi ba dòng vào lời khai và chép script (đổi `src/`, qua vòng engine).
