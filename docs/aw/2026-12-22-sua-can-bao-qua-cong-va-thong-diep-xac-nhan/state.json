@@ -240,6 +240,36 @@
   "proposed_base": "b448a3ff4d1ac1477dceabe1ebf1c88e16f66d40",
   "redo": [],
   "reopen": [],
+  "review_loop": {
+    "errors": [
+      "review/1.md:1: tiêu đề phải là `# Review <n>`",
+      "review/1.md:1: thiếu trường `Change version` ở đầu file",
+      "review/1.md:1: thiếu trường `Base` ở đầu file",
+      "review/1.md:1: thiếu trường `Merge verdict` ở đầu file",
+      "review/1.md:1: thiếu phần `## Verdicts`",
+      "review/1.md:1: thiếu phần `## Security points`",
+      "review/1.md:1: thiếu phần `## Security catalogue`",
+      "review/1.md:1: thiếu phần `## Behaviour changes`",
+      "review/1.md:1: thiếu phần `## Machine results`",
+      "review/1.md:1: thiếu phần `## Sensitive code readers`",
+      "review/1.md:1: thiếu phần `## Acceptance`",
+      "review/1.md:1: thiếu phần `## Not kept`",
+      "review/1.md:3: nội dung lạ ở đầu file: chỉ được có các trường `- Tên: giá trị`",
+      "review/1.md:1: `FIND-1` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-10` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-11` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-12` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-2` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-3` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-4` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-5` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-6` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-7` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-8` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa",
+      "review/1.md:1: `FIND-9` chỉ máy ghi: phải giữ đúng như bản đã lưu, không thêm, xoá hay sửa"
+    ],
+    "tries": 1
+  },
   "sync": {
     "merge": "7cd6169f3afc4d3424e024a061c6847594c63cf8",
     "target_head": "b448a3ff4d1ac1477dceabe1ebf1c88e16f66d40"
