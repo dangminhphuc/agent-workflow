@@ -1,0 +1,37 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Kế hoạch có một TSK-1 làm trọn cả hai lỗi, viết test đỏ trước rồi mới sửa mã, và có lệnh Proof kiểm được. Phần test không nằm trong Proof được giải thích rõ là sẽ chạy đủ năm nhóm junit ở implement, nên điều kiện test hiện có vẫn đạt được kiểm.",
+      "pointers": [
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Mọi lựa chọn của TSK-1 (cách chọn commit trên đường first-parent, chủ đề commit theo Release) đều đã được REQ-1 và REQ-2 nêu rõ, và requirements ghi lý do bỏ qua stage design. Không có lựa chọn kỹ thuật nào mới ngoài thiết kế.",
+      "pointers": [
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 5,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:a175c3b3667018c5bbf70a15af1016abffdd1591e473806ec2f868823094b5ec",
+    "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
+  }
+}
