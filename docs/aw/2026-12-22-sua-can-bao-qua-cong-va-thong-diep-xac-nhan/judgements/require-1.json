@@ -1,0 +1,45 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "Mỗi tiêu chí của REQ-1 và REQ-2 nêu điều kiện cụ thể và kết quả kiểm được (commit, detected, mismatch, chuỗi cảnh báo, chủ đề commit đúng từng trường hợp Release), không dùng từ mơ hồ.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "open-questions.md hiện rỗng, không có câu hỏi mở nào được trả lời khác giả định, nên không có yêu cầu nào phải sửa theo. Quyết định của người duyệt trong src:1.2 đã nằm trong D-196 và không phải câu hỏi mở của artifact này.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "Lời khai của repo (aw/repo.md ở 1e4c6b8) ghi Sensitive code: none, và các file sửa là src/aw (mã sản xuất) không thuộc mã nhạy cảm nào được khai, nên mức rủi ro normal đề xuất là đúng quy tắc.",
+      "pointers": [
+        "artifact:requirements",
+        "src:1.3"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
+  }
+}
