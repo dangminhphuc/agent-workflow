@@ -8,7 +8,7 @@ makes new commits that hold the same files.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 from aw.formats.delivery import CONTENT, FAST_FORWARD, MERGE_COMMIT
 from aw.git import Git
@@ -41,6 +41,21 @@ def _holds(git: Git, commit: str, reviewed: str, files: List[Tuple[str, str]]) -
     return all(git.blob(commit, path) == (None if status == "D" else git.blob(reviewed, path)) for status, path in files)
 
 
+def _held(git: Git, line: Sequence[str], base: Optional[str], head: Optional[str]) -> Optional[str]:
+    """The newest commit of the target's first-parent line that the branch of the work still has on its own
+    first-parent line: the commit the target took from the branch (D-191, finding 2). The branch goes on after a
+    fast-forward with the records of the engine, so its head leaves the target's line while the merge is still
+    that commit, the one `delivery-result.md` names. None without a branch, or when the branch holds none of them
+    (it was rebased)."""
+    if head is None:
+        return None
+    on_target = set(line)
+    for commit in git.first_parent_since(head, base):
+        if commit in on_target:
+            return commit
+    return None
+
+
 def find(git: Git, tip: str, base: Optional[str], reviewed: str, version: str, head: Optional[str] = None) -> Optional[Merge]:
     """The merge of the change, or None.
 
@@ -50,7 +65,7 @@ def find(git: Git, tip: str, base: Optional[str], reviewed: str, version: str, h
     """
     line = git.first_parent_since(tip, base)  # newest first
     if reviewed in line:  # (0) fast-forward: the branch itself is part of the target's history
-        taken = head if head is not None and head in line else reviewed
+        taken = _held(git, line, base, head) or reviewed
         merged = git.change_version(taken)
         return Merge(taken, FAST_FORWARD, merged, git.author(taken), _mismatch(version, merged))
     for commit in reversed(line):  # (a) a merge commit that has the reviewed work for a parent

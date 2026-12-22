@@ -530,7 +530,8 @@ def _confirm_rollback(console: Console, work: WorkDir) -> str:
         "confirm", deploy_checks.ROLLBACK_TARGET, wanted, by,
         after=approvals.newest_at(fresh.records, deploy_checks.ROLLBACK_TARGET),
     )
-    _refuse_unless(save_record(work, found, "aw: người xác nhận không phát hành và đường lui"), "không ghi được dấu")
+    what = "phát hành" if word == "yes" else "không phát hành"
+    _refuse_unless(save_record(work, found, "aw: người xác nhận %s và đường lui" % what), "không ghi được dấu")
     return "đã xác nhận; người merge bằng cách của bạn rồi gọi `aw next`"
 
 
