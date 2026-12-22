@@ -9,7 +9,7 @@
 
 | Test | Action | Reason |
 |---|---|---|
-| `tests/engine/test_merge_and_release_messages.py` | added | file mới của thay đổi, test tái hiện nằm ở đây (INV-008): hai test tái hiện, ba test giữ hành vi cũ (TSK-1) |
+| `tests/engine/test_merge_and_release_messages.py` | added | file mới của thay đổi, test tái hiện nằm ở đây (INV-008): ba test đỏ ở điểm xuất phát (cấp `merged.find`, cảnh báo qua cổng, chủ đề commit của `confirm rollback`) và ba test giữ hành vi cũ (TSK-1) |
 
 ## Suppressions
 
