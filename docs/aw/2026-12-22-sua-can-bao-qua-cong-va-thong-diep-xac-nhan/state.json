@@ -245,18 +245,7 @@
   "person_sources": {},
   "proposed_base": "b064bbea8320bae1c6a6b9dde24ed7ae9ad727b5",
   "redo": [],
-  "reopen": [
-    {
-      "at": "2026-12-22T21:09:30.098006Z",
-      "because": "SYNC",
-      "by": "machine",
-      "reason": "nhánh đích đi tiếp tới b064bbea8320: người chạy `aw reject work-item` trước (cổng lời khai của việc còn đọc ở base cũ đang có dấu), rồi agent đặt `Base` của work-item.md là b064bbea8320bae1c6a6b9dde24ed7ae9ad727b5, lưu lại và xin người duyệt phần đổi",
-      "stage": "plan",
-      "versions": {
-        "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
-      }
-    }
-  ],
+  "reopen": [],
   "review_loop": {
     "errors": [
       "review/1.md:1: tiêu đề phải là `# Review <n>`",
