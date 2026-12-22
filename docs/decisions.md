@@ -2059,3 +2059,17 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Phát hiện mới:** `operate` không có lối ra rõ ràng khi hệ thống giám sát không báo tín hiệu nào trong khoảng. Engine dừng ở "hết khoảng theo dõi mà hệ thống giám sát chưa báo tín hiệu nào…", và sau lần nhìn cuối không nhìn lại nữa; lệnh `signals` của repo engine tránh được nhờ báo chính lần chạy phát hành. Trang hướng dẫn ghi cách làm (xem lệnh; sửa nếu lỗi; đặt lại `Window` dài hơn rồi gọi `aw next`). Để backlog của engine: một lối ra tường minh cho trường hợp này.
 - Còn mở sau đợt này: ví dụ trọn luồng sau khi duyệt lời khai chưa chạy lại từ đầu đến cuối (D-192; cần người `approve declaration` trên repo thử); adapter `Judge`/`Review` (SP5; để sau theo D-193); các mục backlog khác của D-191.
 - Thay thế: không.
+
+### D-195 — SP5b: Claude Code chấm và rà qua lệnh của lời khai; người chọn bốn phương án khuyến nghị và cho làm thẳng (2026-12-22)
+
+- Bối cảnh: sau D-194, người bảo agent tự làm tới khi xong. Việc kế theo D-186 là adapter khai lệnh `Judge`/`Review` (SP5). Agent đọc mã engine (hợp đồng ba lệnh: SP3b §5.6, SP4c1 §5.4 — engine đã chạy được từ lời khai, chỉ thiếu một lệnh thật), đo trước với Claude Code 2.1.353 ở thư mục thử ngoài repo (spec SP5b §2), rồi hỏi người bốn câu.
+- Người chọn, đều lấy phương án khuyến nghị:
+  1. **Đường làm:** làm thẳng qua nhánh và CI — script ở `tools/agent/`, không phải mã production theo lời khai (`src/**`); đổi lại không có lượt chấm hay lượt rà độc lập nào ngoài CI.
+  2. **Công cụ của lệnh chấm và lệnh rà:** đọc file (`Read`, `Grep`, `Glob`) và bốn lệnh git đọc (`status`, `diff`, `log`, `show`); `Judge isolated` không có công cụ nào.
+  3. **Mô hình:** mặc định của người dùng trong Claude Code (không truyền `--model`).
+  4. **FIND-21, FIND-22 của D-191:** gộp vào việc này.
+- Kết quả (nhánh `feat/agent-commands-claude`, gộp vào `v2` sau khi CI của nhánh đạt): `tools/agent/claude.py` — một script ba chế độ (`judge`, `judge-isolated`, `review`), chỉ thư viện chuẩn; `claude -p` với cờ chỉ đọc và `--json-schema`, tự kiểm khuôn, hỏi lại tối đa một lần, ngân sách 540 giây cho lượt chấm và 3300 giây cho lượt rà, nạp hook của cây việc khi có. `aw/repo.md` của repo này khai ba lệnh. `tests/engine/test_agent_claude.py` (14 test với một `claude` giả). FIND-22 sửa (dòng nhập dời vào trong test dùng nó). FIND-21 sửa (test của REQ-2 ghi lại cả lượt chấm chạy qua `judge.execute`; câu ở spec SP4d4 §5). Mục hướng dẫn ở `docs/guide/claude-code.md`; spec và plan `SP5b-agent-commands.md`; một câu ở `CLAUDE.md`.
+- Điều agent tự đặt (spec SP5b §5): một script ba chế độ; 60% ngân sách cho lần đầu; nạp hook bằng `--settings` khi cây việc có hook; cả ba chế độ in một khối json; `AW_CLAUDE_BUDGET` cho test.
+- Cần người, chưa làm: (1) `aw approve declaration` trên `v2` — lời khai đổi ở lần ghim `dev9` và ở ba dòng lệnh này; chưa có thì engine vẫn bảo mở phiên tay như cũ; (2) `claude setup-token` — Claude Code cảnh báo đăng nhập nhập tay có thể hết hạn quanh 2026-12-23, lệnh chấm tự chạy sẽ gãy giữa chừng nếu hết hạn (khi đó `aw next` quay lại bảo mở phiên).
+- Chưa đo: thời gian và chi phí của một lượt chấm thật (gói hàng nghìn dòng) và một lượt rà thật trong giới hạn 10 phút và 60 phút; đo ở phép thử trong vòng engine (việc engine kế).
+- Thay thế: không.

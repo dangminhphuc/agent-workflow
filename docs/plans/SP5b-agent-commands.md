@@ -23,7 +23,7 @@ engine (như D-193 với lệnh `signals`).
 - Đo trước (POC) với `claude` thật: ở spec §2.
 - Local: `tests/engine/test_agent_claude.py` 14 đạt; `test_loop_deploy.py`, `test_loop_operate.py` các test liên quan
       đạt; mypy strict sạch; `aw declaration check` đúng khuôn.
-- CI của nhánh: __CI__.
+- CI của nhánh đạt trước khi gộp vào `v2` (mỗi nhánh chỉ gộp khi CI của đúng commit đó đạt; D-193).
 
 ## Còn mở
 
