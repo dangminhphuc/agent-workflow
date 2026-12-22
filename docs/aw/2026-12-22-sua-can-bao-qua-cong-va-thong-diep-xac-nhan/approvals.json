@@ -220,6 +220,23 @@
       "values": {
         "FIND-21.Choice": "skip"
       }
+    },
+    {
+      "artifact": "review-report",
+      "at": "2026-12-22T23:14:58.469110Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:186943f668168235eed92953c310d6a847f507fde28b62d080262f297012f41d",
+      "kind": "set",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "review-report:FIND-22",
+      "values": {
+        "FIND-22.Choice": "skip"
+      }
     }
   ],
   "work": "2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan"
