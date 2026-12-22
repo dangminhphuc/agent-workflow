@@ -202,10 +202,10 @@
       },
       "parts": {
         "TSK-1": "sha256:11e79ec138751c65af559caa60dc7e6e7fa4e6f42af19bc9be5d82ea24b00bba",
-        "TSK-2": "sha256:0ba5a72247ccc71acd083415fb4b79b7149e31adae43776271f4f4d607ebb5db",
+        "TSK-2": "sha256:02daa7b546699df39f624cc93949a9a99fae802ca3ae7c7347b15ef5614de3ab",
         "head": "sha256:277147bfceabd313316725a3e1081a9e696a6528ab82fee990a6894f88b9f5e1"
       },
-      "version": "sha256:b2da9d868e5b8e028bb142328968c6f82e329bf3c432f8a1d6153fe1e2df6057"
+      "version": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7"
     },
     "work-item": {
       "built_from": {},
@@ -262,7 +262,7 @@
     "review/2.md": "sha256:b6e36c23088c2823567ebc0ff451a299e0ca75860e33454650cd111e544ecd3b",
     "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
     "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded",
-    "task-plan.md": "sha256:b2da9d868e5b8e028bb142328968c6f82e329bf3c432f8a1d6153fe1e2df6057",
+    "task-plan.md": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
     "work-item.md": "sha256:8da97cb811a2c922ed4cc259a306f9652f370aabf60257fb8823f608eba52841"
   },
   "format": 1,
