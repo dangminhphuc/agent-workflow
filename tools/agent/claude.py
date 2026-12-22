@@ -34,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -146,6 +147,12 @@ def _headings(page: Path) -> List[str]:
     return found
 
 
+def _slug(heading: str) -> str:
+    """The anchor GitHub gives a heading, as the engine's `pointers.slug` makes it."""
+    text = unicodedata.normalize("NFC", heading.strip().lower())
+    return "".join(c for c in text if c.isalnum() or c in " -_").replace(" ", "-")
+
+
 def pointer_problem(pointer: str, cwd: Path) -> Optional[str]:
     """Why `pointer` is not of a form the engine resolves (the kinds of its `pointers.py`); None when it is. Whether it
     resolves in the work stays with the engine: this catches what a judge writes wrong from the start. The first real
@@ -167,14 +174,17 @@ def pointer_problem(pointer: str, cwd: Path) -> Optional[str]:
         return "dạng không biết `%s`: chỉ `src:`, `sig:`, `code:`, `test:`, `doc:`, `artifact:` hay mã mục" % kind
     if re.fullmatch(forms[kind][0], pointer) is None:
         return "phải là " + forms[kind][1]
-    if kind == "doc":  # the anchor is a heading's text as written; the engine looks for it in the file
+    if kind == "doc":  # the anchor is a heading's text as written, or the anchor GitHub gives it (D-199)
         path, _, anchor = rest.partition("#")
         page = cwd / path
-        if page.is_file() and anchor not in _headings(page):
-            near = [h for h in _headings(page) if anchor in h]
-            return "`neo` của `doc:` là nguyên văn một dòng tiêu đề của `%s`, không phải số mục hay một phần của tiêu đề%s" % (
-                path, "; tiêu đề khớp: %s" % " | ".join("`%s`" % h for h in near[:3]) if near else "; không tiêu đề nào chứa chữ đó"
-            )
+        headings = _headings(page) if page.is_file() else []
+        if page.is_file() and anchor not in headings and anchor not in [_slug(h) for h in headings]:
+            near = [h for h in headings if anchor.strip() and anchor.strip() in h]
+            shown = near[:3] or headings[:3]  # what to copy: the headings that look right, else the first ones
+            return (
+                "`neo` của `doc:` là nguyên văn một dòng tiêu đề của `%s` (hoặc neo GitHub của nó: chữ thường, dấu bỏ,"
+                " dấu cách thành `-`), không phải số mục hay một phần của tiêu đề; tiêu đề của file: %s"
+            ) % (path, " | ".join("`%s`" % h for h in shown) if shown else "(file không có tiêu đề)")
     return None
 
 

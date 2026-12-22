@@ -351,7 +351,7 @@ def test_without_a_package_or_without_claude_it_says_so(tmp_path: Path, monkeypa
     [
         (["src:1.P2"], "con trỏ `src:1.P2` của `CAP-operate-02` phải là `src:<nguồn>.<số đoạn>`"),
         ([], "phán `pass` mà không có con trỏ"),
-        (["doc:docs/decisions.md#D-196"], "tiêu đề khớp: `D-196 — Người uỷ quyền`"),
+        (["doc:docs/decisions.md#D-196"], "tiêu đề của file: `D-196 — Người uỷ quyền`"),
     ],
 )
 def test_a_pass_with_a_pointer_the_engine_cannot_follow_is_asked_for_again(
@@ -396,6 +396,11 @@ def test_the_forms_of_pointers_the_engine_resolves(tmp_path: Path) -> None:
     assert "nguyên văn một dòng tiêu đề" in str(api.pointer_problem("doc:docs/x.md#D-196", tmp_path))
     assert "nguyên văn một dòng tiêu đề" in str(api.pointer_problem("doc:docs/x.md#trong hàng rào", tmp_path))
     assert api.pointer_problem("doc:docs/chưa-có.md#gì đó", tmp_path) is None  # the engine reads the file at the base
+    # D-199: the anchor GitHub gives a heading resolves in the engine too, and what is listed to copy is the headings
+    assert api.pointer_problem("doc:docs/x.md#5-engine-tự-kiểm-sha256", tmp_path) is None
+    assert api._slug("D-196 — Người uỷ quyền") == "d-196--người-uỷ-quyền"  # as `pointers.slug` of the engine
+    said = str(api.pointer_problem("doc:docs/x.md# SP4c2 — Engine", tmp_path))
+    assert "`Tài liệu` | `5. Engine tự kiểm sha256`" in said and "neo GitHub" in said, said
 
 
 def test_a_mode_that_does_not_exist_is_refused_before_anything_runs() -> None:

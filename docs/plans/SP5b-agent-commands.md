@@ -27,8 +27,12 @@ engine (như D-193 với lệnh `signals`).
 
 ## Còn mở
 
+- **Thiết kế lại chế độ `review` (D-199):** mô hình không tái tạo được văn bản khung trong `report` dưới `--json-schema`
+  (thử thật: bốn lần hỏi trên một khung rỗng, không lần nào đúng). Đề xuất: schema của `review` nhận phần điền (phán
+  merge, phát hiện mới, từng dòng bảng theo từng phần, văn xuôi), wrapper lắp vào khung rồi mới kiểm; engine không đổi.
+  Việc `src/`/`tools/`, qua vòng engine. Cho tới đó mỗi lượt rà đi: lệnh thoát 1 → phiên tay.
 - **Phép thử trong vòng engine:** bắt đầu 2026-12-22 (việc `2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan`, theo D-196). Lượt chấm qua lệnh: sau D-197 chạy đúng (wrapper mới trong cây việc sau `sync`); một lượt chấm (`breakdown`) phán `pass` rồi `fail` trên cùng một artifact ở hai lần chạy. Lượt rà qua lệnh: ba lần chạy không lần nào giữ được khung, phiên tay rà được nhưng engine chạy lại lệnh tới `stuck` — sửa ở D-197 và D-199; lần chạy thật kế của lệnh rà là khi việc đó tiếp tục. Kết quả đầy đủ ghi ở mục D của việc (D-198).
 - **Đăng nhập không cần người:** người chạy `claude setup-token` (Claude Code cảnh báo đăng nhập nhập tay có thể hết hạn
   quanh 2026-12-23); chưa có thì lệnh có thể gãy giữa chừng và `aw next` quay lại bảo mở phiên.
-- **Đã đo (máy local, 2026-12-22):** lượt chấm qua lệnh 20–60 giây một lượt (gói 50–200 dòng); lượt rà qua lệnh 1,5–3 phút ba lần, chưa lần nào đạt; `Proof` của một task bị giới hạn 1800 giây một lệnh.
+- **Đã đo (máy local, 2026-12-22):** lượt chấm qua lệnh 20–60 giây một lượt (gói 50–200 dòng); lượt rà qua lệnh 1,5–5 phút một lượt (hai lần hỏi), bảy lần hỏi thật, engine chưa nhận được báo cáo nào; `Proof` của một task bị giới hạn 1800 giây một lệnh.
 - Lát sau có thể: `aw adapter claude` tự ghi ba dòng vào lời khai và chép script (đổi `src/`, qua vòng engine).

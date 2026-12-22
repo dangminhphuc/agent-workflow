@@ -99,4 +99,5 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
   D-197 (engine kiểm trước khi ghi; wrapper kiểm dạng con trỏ).
 - Lần chạy thật đầu của lệnh rà (cùng việc): ba lần chạy, không lần nào giữ được khung (hai lần viết báo cáo theo
   khuôn riêng, một lần thêm phần lạ); phiên tay rà được, nhưng engine chạy lại lệnh ở mỗi `aw next` dù phiên đã
-  phán, tới `stuck` — sửa ở D-199. Sau D-199 lệnh rà qua lệnh chưa được chạy lại trên việc thật.
+  phán, tới `stuck` — sửa ở D-199. Thử thật sau bản sửa trên cùng gói (khung rỗng): bốn lần hỏi, không lần nào
+  mở báo cáo bằng khung — việc kế: mô hình chỉ trả phần điền dạng cấu trúc, wrapper lắp vào khung (D-199).
