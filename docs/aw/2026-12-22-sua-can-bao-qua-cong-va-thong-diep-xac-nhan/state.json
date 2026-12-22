@@ -82,7 +82,7 @@
   },
   "failures": {},
   "files": {
-    "evidence/commands.json": "sha256:b355b98fe1b37d156b90cdaf43933e4825ca089e254a165c492dc57c20c8876f",
+    "evidence/commands.json": "sha256:51982e8cd3403ba9e6f6788aa674bbd8fcb59cc5db6ad654d4a6f3013e1871e1",
     "evidence/test.json": "sha256:8a829967d780c8d6dd20f19f904f7e76532b227f837048687cff4c8d5ded8248",
     "judgements/breakdown-1.json": "sha256:8b23629ba73329fdc263658e4b5798c4985361452ff2d2747c537037e2d393fc",
     "judgements/plan-1.json": "sha256:220bf51ccf1fdccaabafd5633fb7a08466bd822ccd51a386089111821717c13c",
