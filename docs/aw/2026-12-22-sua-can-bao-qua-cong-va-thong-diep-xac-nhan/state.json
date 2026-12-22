@@ -3,7 +3,7 @@
     "change": {
       "built_from": {
         "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
-        "task-plan": "sha256:a742873dadca7bfc60dbbf9cdec44706a80d7cbebe5e5a428e741577d42f63b4",
+        "task-plan": "sha256:a175c3b3667018c5bbf70a15af1016abffdd1591e473806ec2f868823094b5ec",
         "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
       },
       "built_parts": {
@@ -17,7 +17,7 @@
           "head": "sha256:cb784d455428dbdafa52f53f4909fcabafd1bbef611105afce95cb0243099c3b"
         },
         "task-plan": {
-          "TSK-1": "sha256:3a09b74cabd80b3423e825631d0ab1904945a9c2f27b2bfcaece13560635e710",
+          "TSK-1": "sha256:11e79ec138751c65af559caa60dc7e6e7fa4e6f42af19bc9be5d82ea24b00bba",
           "head": "sha256:277147bfceabd313316725a3e1081a9e696a6528ab82fee990a6894f88b9f5e1"
         },
         "work-item": {
