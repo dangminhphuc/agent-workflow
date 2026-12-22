@@ -114,10 +114,10 @@ nhánh đích vừa đổi dòng `Engine` (ghim bản engine mới). `aw next` k
 “Báo sớm (chưa chặn)”, ví dụ:
 
 ```text
-cổng lời khai đóng vì `aw/repo.md` ở điểm xuất phát khai engine 2.0.0.dev8, khác bản đang chạy 2.0.0.dev9; thay đổi của việc đã nằm trên nhánh đích (merge 3145d2598097, nhận ra bằng `fast-forward`), nên máy chỉ chạy `deploy` và `operate` bằng lời khai đã duyệt ở điểm xuất phát, không chạy lại stage nào trước đó
+cổng lời khai đóng vì `aw/repo.md` ở điểm xuất phát khai engine 2.0.0.dev8, khác bản đang chạy 2.0.0.dev9; thay đổi của việc đã nằm trên nhánh đích (merge 54847354bd77, nhận ra bằng `fast-forward`), nên máy chỉ chạy `deploy` và `operate` bằng lời khai đã duyệt ở điểm xuất phát, không chạy lại stage nào trước đó
 ```
 
-(engine in hai phiên bản và mã commit của việc bạn). Điều kiện: mọi phần của lời khai ở điểm xuất phát đã được duyệt.
+(engine in hai phiên bản và mã commit merge của việc bạn). Điều kiện: mọi phần của lời khai ở điểm xuất phát đã được duyệt.
 Lời khai ở điểm xuất phát còn phần chưa duyệt, hoặc việc chưa merge mà engine khác phiên bản với lời khai, thì cổng vẫn
 đứng: `aw next` in “khai engine phiên bản khác phiên bản đang chạy”, “chạy đúng bản đã khai hoặc sửa mục `Engine`”, và
 “Người duyệt chạy `aw approve declaration` (trên nhánh đích) rồi merge”.

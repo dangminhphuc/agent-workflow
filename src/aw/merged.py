@@ -45,8 +45,11 @@ def _held(git: Git, line: Sequence[str], base: Optional[str], head: Optional[str
     """The newest commit of the target's first-parent line that the branch of the work still has on its own
     first-parent line: the commit the target took from the branch (D-191, finding 2). The branch goes on after a
     fast-forward with the records of the engine, so its head leaves the target's line while the merge is still
-    that commit, the one `delivery-result.md` names. None without a branch, or when the branch holds none of them
-    (it was rebased)."""
+    that commit, the one `delivery-result.md` names. None without a branch, or when the branch shares none of its
+    first-parent line with the target. A limit (D-198, finding 27): a branch rebased onto a target that went on
+    shares the target's own history, so the newest shared commit is then the target's, not the merge. That is off
+    the engine's way (`aw sync` merges, it never rebases), and it shows only while that commit changed `docs/aw/`
+    alone, since with any other change the version differs and the work goes another way."""
     if head is None:
         return None
     on_target = set(line)
@@ -61,7 +64,8 @@ def find(git: Git, tip: str, base: Optional[str], reviewed: str, version: str, h
 
     `tip`: the head of the target; `base`: the starting point of the work; `reviewed`: the commit the report
     reviewed, whose version is `version`; `head`: the head of the work's branch, when it still exists (what the
-    person had in front of them when they merged).
+    person had in front of them when they merged) — on the fast-forward way it names the commit the target took
+    from the branch as long as the branch still holds it (`_held`), else `reviewed`.
     """
     line = git.first_parent_since(tip, base)  # newest first
     if reviewed in line:  # (0) fast-forward: the branch itself is part of the target's history

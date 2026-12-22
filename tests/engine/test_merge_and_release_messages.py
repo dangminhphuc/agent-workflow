@@ -119,3 +119,12 @@ def test_the_commit_of_confirm_rollback_says_no_release(at_deploy: Deploy) -> No
     at_deploy.release()
     at_deploy.confirm()
     assert _subject(at_deploy.flow.git) == NOT_RELEASED
+
+
+def test_the_guide_no_longer_prints_the_reviewed_commit() -> None:
+    """Finding 14 of the first review (FIND-28 of the second): the page written after D-191 still showed the warning
+    with the reviewed commit, the very string this work fixes. The example names the merge of that real run."""
+    page = (Path(__file__).resolve().parents[2] / "docs" / "guide" / "sau-khi-merge.md").read_text(encoding="utf-8")
+    example = next(b.split("```", 1)[0] for b in page.split("```text")[1:] if "cổng lời khai đóng vì" in b)
+    assert "3145d2598097" not in example and "merge 54847354bd77" in example, example
+    assert "mã commit merge" in page
