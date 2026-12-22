@@ -174,18 +174,11 @@
     "target_head": "b448a3ff4d1ac1477dceabe1ebf1c88e16f66d40"
   },
   "target": "v2",
-  "tasks": {
-    "TSK-1": {
-      "change_version": "sha256:92f8004d759bf7db5f669f00dfc2e29d8622f7c5bc34a28f608c622541731bf5",
-      "commit": "a80ca1299d0d1022e7c8f63f6449a5742d3bb2de",
-      "last": null,
-      "status": "done"
-    }
-  },
+  "tasks": {},
   "tasks_seen": {
     "items": {
-      "TSK-1": "sha256:1b7dea4def5e75c181444e82d8bbda2a86f760267cf14f8f0732ae59cdbe7aa6"
+      "TSK-1": "sha256:886f8296d94a5c24bf7d84665f72d503045bcc39cb94b3668e4a57ae648760cf"
     },
-    "plan": "sha256:a742873dadca7bfc60dbbf9cdec44706a80d7cbebe5e5a428e741577d42f63b4"
+    "plan": "sha256:f2c43b6a2b91efa78690c5734e2898ad509e1d71f8d7488446845467b8dc3327"
   }
 }
