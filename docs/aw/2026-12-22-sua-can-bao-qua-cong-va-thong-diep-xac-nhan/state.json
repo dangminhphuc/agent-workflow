@@ -191,9 +191,9 @@
   },
   "failures": {
     "verify:report": {
-      "count": 1,
+      "count": 2,
       "phase": "pre",
-      "seen": "sha256:3e0f638caf9e899708b130706ea46afe28253bf5336d3f32b8ebcb084d802766",
+      "seen": "sha256:9b68b0f2d9cfb613d1fb1e02965265ade0bffe03347fea0c71bcbde232fd414d",
       "stage": "verify"
     }
   },
