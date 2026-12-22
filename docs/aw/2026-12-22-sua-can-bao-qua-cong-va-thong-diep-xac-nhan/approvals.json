@@ -18,6 +18,27 @@
       },
       "signature": null,
       "target": "work-item"
+    },
+    {
+      "at": "2026-12-22T13:56:18.980979Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Escaped defect": "sha256:1a658d7faf07590b55cffb06f70ddd4365ebb69d53d4762af2afdb45a9a12b19",
+        "No abuse cases": "sha256:e1c708d878a1b797f1058fadba83fa58db83e13bd65ff27705518683e4ef08c0",
+        "Out of scope": "sha256:ab1cee85bd6a2b35fa1c51a3a4ed921bccf561f1108d1244e90ed71c06f85cb4",
+        "REQ-1": "sha256:d56007018b71193045b64ae6989c879fc57f44698fa0441a0582b0f3e4a006ca",
+        "REQ-2": "sha256:68e2147636f479c7d359d53720c4f42e0d7aa154f39f98ffcc32b9df2d6f443d",
+        "Skipped stages": "sha256:dddf53c02364e5cf63f869e399f16416360cae0a43d553503808c747025febcf",
+        "head": "sha256:cb784d455428dbdafa52f53f4909fcabafd1bbef611105afce95cb0243099c3b"
+      },
+      "signature": null,
+      "target": "requirements"
     }
   ],
   "work": "2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan"
