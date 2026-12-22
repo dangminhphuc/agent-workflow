@@ -129,6 +129,120 @@ def test_the_review_command_gives_the_engine_the_object_with_the_report(fake: Fa
     assert found is not None and found["report"] == REVIEW["report"], out
 
 
+# a review package with its frame (D-199): what the engine refuses in a report is said by the wrapper first
+FRAME_PACKAGE = """# Review package
+- Work: x
+
+## Frame
+
+Điền vào khung này; phần `By: machine` và bảng chỉ máy ghi giữ nguyên.
+
+BEGIN frame sha256:0
+```
+# Review 1
+
+- Change version: sha256:1
+- Base: 2
+- Merge verdict: do-not-merge
+## FIND-1 — có sẵn
+- Level: should-fix
+- Location: a.py
+- Requirement: none
+- By: machine
+- Items: none
+- Choice: none
+
+Phát hiện quét có sẵn.
+
+## Verdicts
+
+| Requirement | Verdict | Pointers | Questions | Kept from |
+|---|---|---|---|---|
+| REQ-1 | pending | none | none | none |
+
+## Machine results
+
+| Kind | Result | Detail |
+|---|---|---|
+| e2e-1 | passed | 12 test |
+```
+END frame sha256:0
+"""
+FRAME = FRAME_PACKAGE.split("```\n", 1)[1].split("\n```\nEND frame", 1)[0] + "\n"
+KEPT = (
+    FRAME.replace("Merge verdict: do-not-merge", "Merge verdict: merge")
+    .replace("| REQ-1 | pending | none | none | none |", "| REQ-1 | met | code:a.py#L1-L1 | none | none |")
+    .replace(
+        "## Verdicts",
+        "## FIND-2 — của agent rà\n- Level: should-fix\n- Location: a.py\n- Requirement: REQ-1\n- By: agent\n"
+        "- Items: none\n- Choice: none\n\nNên sửa.\n\n## Verdicts",
+    )
+)
+
+
+def _review(fake: Fake, tmp_path: Path, *answers: str) -> "subprocess.CompletedProcess[bytes]":
+    for call, answer in enumerate(answers, 1):
+        fake.answer(call, answer)
+    return subprocess.run(
+        [sys.executable, str(WRAPPER), "review"], input=FRAME_PACKAGE.encode("utf-8"), capture_output=True, cwd=str(tmp_path), timeout=90
+    )
+
+
+def _kept(report: str) -> str:
+    return envelope({**GOOD, "report": report})
+
+
+def test_a_review_that_keeps_the_frame_is_taken_at_once(fake: Fake, tmp_path: Path) -> None:
+    out = _review(fake, tmp_path, _kept(KEPT))
+    assert out.returncode == 0, out.stderr.decode("utf-8")
+    found = reviewer._answer(out.stdout)
+    assert found is not None and found["report"] == KEPT
+    assert len(fake.calls()) == 1
+    assert "chính khung ở `## Frame`" in fake.calls()[0]["stdin"]  # the note tells the model what `report` is
+
+
+def test_a_review_in_a_shape_of_its_own_is_asked_for_again_with_the_reason(fake: Fake, tmp_path: Path) -> None:
+    out = _review(fake, tmp_path, _kept(REVIEW["report"]), _kept(KEPT))
+    assert out.returncode == 0, out.stderr.decode("utf-8")
+    calls = fake.calls()
+    assert len(calls) == 2 and "LẦN TRƯỚC RA KẾT QUẢ KHÔNG DÙNG ĐƯỢC" in calls[1]["stdin"]
+    assert "các dòng ở đầu báo cáo phải đúng các dòng của khung" in calls[1]["stdin"]
+    assert "`- Change version:`" in calls[1]["stdin"] and "`- Base:`" in calls[1]["stdin"]
+
+
+def test_a_review_that_adds_a_part_twice_is_refused(fake: Fake, tmp_path: Path) -> None:
+    stray = KEPT + "\n## Ghi chú rà\n\nghi chú của mô hình\n"
+    out = _review(fake, tmp_path, _kept(stray), _kept(stray))
+    assert out.returncode == 1 and out.stdout == b""
+    assert "phần lạ `## Ghi chú rà`" in out.stderr.decode("utf-8")
+
+
+@pytest.mark.parametrize(
+    ("report", "said"),
+    [
+        ("# Báo cáo rà\n\n" + KEPT, "tiêu đề của khung"),
+        (FRAME.replace("- Base: 2\n", "") + "", "`- Base:`"),
+        (FRAME.replace("- Base: 2", "- Base: 2\nghích chú ở đầu", 1), "dòng lạ"),
+        (KEPT.replace("Phát hiện quét có sẵn.", "Phát hiện khác."), "do máy ghi"),
+        (KEPT.replace("| e2e-1 | passed | 12 test |\n", ""), "dòng bảng do máy ghi"),
+        (KEPT.replace("## Machine results\n\n| Kind | Result | Detail |\n|---|---|---|\n", ""), "thiếu phần `## Machine results`"),
+        (KEPT + "\n## Kết luận\n\nnên merge\n", "phần lạ `## Kết luận`"),
+    ],
+)
+def test_what_keeps_a_report_from_being_the_frame(report: str, said: str) -> None:
+    problem = _module().frame_problem(FRAME_PACKAGE, report)
+    assert problem is not None and said in problem, problem
+
+
+def test_a_report_may_fill_the_frame_change_the_verdict_and_add_findings() -> None:
+    api = _module()
+    assert api.frame_problem(FRAME_PACKAGE, KEPT) is None
+    kept_spaces = KEPT.replace("## Verdicts\n", "## Verdicts\n\n\n").replace("| REQ-1 | met |", "|  REQ-1  |  met  |")
+    assert api.frame_problem(FRAME_PACKAGE, kept_spaces) is None  # whitespace is not what keeps a frame
+    assert api.frame_problem(PACKAGE, REVIEW["report"]) is None  # a package without a frame: nothing to keep
+    assert "chính khung" in api.REVIEW_NOTE
+
+
 def test_the_flags_keep_the_model_to_reading(fake: Fake, tmp_path: Path) -> None:
     api = _module()
     for mode in ("judge", "judge-isolated", "review"):

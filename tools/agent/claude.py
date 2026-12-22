@@ -36,7 +36,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 MODES = ("judge", "judge-isolated", "review")
 # what the worktree's hook is, when `aw start` wrote one (spec SP5a §5.2)
@@ -78,6 +78,20 @@ WITH_TOOLS = (
     " `artifact:<tên>`; một phán `pass` cần ít nhất một con trỏ."
 )
 WITHOUT_TOOLS = " Bạn không có công cụ nào: mọi thứ cần đọc đã ở trong gói."
+# the review run as a command: the frame of the package, kept and filled (D-199: two of three real runs gave a report
+# of the model's own shape, which the engine refuses)
+REVIEW_NOTE = (
+    " `report` là chính khung ở `## Frame` đã được điền: mở bằng đúng dòng tiêu đề của khung, rồi đúng các dòng"
+    " `- Tên: giá trị` của khung (chỉ được đổi giá trị của `Merge verdict`), rồi mọi phần của khung theo đúng tên;"
+    " giữ nguyên văn mọi mục có `By: machine` và mọi dòng bảng máy đã ghi; phát hiện mới thêm thành mục"
+    " `## FIND-<số kế>` đặt ngay trước `## Verdicts`; không thêm phần nào ngoài các phần của khung và các mục `## FIND-n`."
+)
+_FRAME = re.compile(r"^BEGIN frame (\S+)\n(`{3,})\n(.*?)\n\2\nEND frame \1$", re.MULTILINE | re.DOTALL)
+_PARTS = re.compile(r"(?m)^(?=## )")
+_FIELD = re.compile(r"- ([^:\n]+):")
+_FIND = re.compile(r"## FIND-[0-9]+")
+# the tables only the engine writes (`formats.review.MACHINE_TABLES`): the others the reviewer fills
+_MACHINE_SECTIONS = ("## Machine results", "## Sensitive code readers", "## Acceptance")
 
 _CAPABILITY = {
     "type": "object",
@@ -198,6 +212,71 @@ def check(obj: Any, report: bool, cwd: Path = Path(".")) -> Optional[str]:
     return None
 
 
+def _parts(text: str) -> List[Tuple[str, str]]:
+    """`(heading, part)` of a report: its head first (``), then every part that opens with a `## ` line."""
+    return [(part.split("\n", 1)[0].strip(), part) for part in _PARTS.split(text) if part.strip()]
+
+
+def _fields(head: str) -> Tuple[List[str], List[str]]:
+    """Of the head of a report (its title and what follows up to the first `## `): the names of its `- Name:` lines,
+    and its other lines that are not blank."""
+    names: List[str] = []
+    stray: List[str] = []
+    for line in head.split("\n")[1:]:
+        shown = line.strip()
+        if not shown:
+            continue
+        found = _FIELD.match(shown)
+        (names if found else stray).append(found.group(1) if found else shown)
+    return names, stray
+
+
+def _rows(part: str) -> List[str]:
+    """The rows of a table under their header, in a part of a report."""
+    lines = [line for line in part.split("\n") if line.startswith("|")]
+    return lines[2:] if len(lines) > 2 else []
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+def frame_problem(package: str, report: str) -> Optional[str]:
+    """Why `report` is not the frame of `package` kept and filled (a review run as a command, D-199): None when it
+    is, and when the package has no frame. What the engine refuses is said here first, so the model is asked again
+    while it still can be; the engine stays the one that decides."""
+    frame = _FRAME.search(package)
+    if frame is None:
+        return None
+    want, got = _parts(frame.group(3)), _parts(report)
+    if not got or got[0][0] != want[0][0]:
+        return "báo cáo phải mở bằng đúng dòng tiêu đề của khung: `%s`" % want[0][0]
+    names, stray = _fields(got[0][1])
+    wanted, _ = _fields(want[0][1])
+    if stray:
+        return "sau tiêu đề chỉ được có các dòng `- Tên: giá trị` của khung; dòng lạ: `%s`" % stray[0][:80]
+    if sorted(names) != sorted(wanted):
+        return "các dòng ở đầu báo cáo phải đúng các dòng của khung, không thêm, không bỏ: %s" % ", ".join(
+            "`- %s:`" % name for name in wanted
+        )
+    for heading, part in want[1:]:
+        same = [text for title, text in got[1:] if _squash(title) == _squash(heading)]
+        if not same:
+            return "thiếu phần `%s` của khung" % heading
+        if _FIND.match(heading) and "- By: machine" in part and _squash(same[0]) != _squash(part):
+            return "`%s` do máy ghi: phải giữ nguyên văn mục này" % heading[:70]
+        if heading in _MACHINE_SECTIONS:
+            kept = [_squash(line) for line in same[0].split("\n")]
+            for row in _rows(part):
+                if _squash(row) not in kept:
+                    return "dòng bảng do máy ghi ở `%s` phải giữ nguyên" % heading
+    known = {_squash(heading) for heading, _ in want[1:]}
+    for heading, _ in got[1:]:
+        if _squash(heading) not in known and not _FIND.match(heading):
+            return "phần lạ `%s`: chỉ được có các phần của khung và các mục `## FIND-n`" % heading
+    return None
+
+
 def command(mode: Mode, cwd: Path) -> List[str]:
     """What is run, after the program: the flags that keep the model to reading."""
     found = [
@@ -223,6 +302,8 @@ def prompt(package: str, mode: Mode, again: str = "") -> str:
     isolated = mode.name == "judge-isolated"
     note = NOTE % ("Review" if mode.report else ("Judge isolated" if isolated else "Judge"))
     note += WITHOUT_TOOLS if isolated else WITH_TOOLS
+    if mode.report:
+        note += REVIEW_NOTE
     found = package.rstrip("\n") + "\n\n---\n" + note + "\n"
     return found if not again else found + "\nLẦN TRƯỚC RA KẾT QUẢ KHÔNG DÙNG ĐƯỢC (%s). IN LẠI THEO ĐÚNG HÌNH.\n" % again
 
@@ -287,6 +368,9 @@ def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
                 again = "claude thoát mã %d: %s" % (out.returncode, _said(out.stderr or out.stdout))
             else:
                 found = answer(out, mode.report, cwd)
+                if not isinstance(found, str) and mode.report:
+                    why = frame_problem(package, found["report"])
+                    found = found if why is None else why
                 if not isinstance(found, str):
                     return "```json\n%s\n```\n" % json.dumps(found, ensure_ascii=False)
                 again = found

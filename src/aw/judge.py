@@ -60,6 +60,7 @@ MAX_RECORD = 999999999  # the highest `<n>` of `judgements/<stage>-<n>.json`
 _RECORD = re.compile(r"([a-z]+)-([1-9][0-9]{0,8})\.json")
 KEPT_NONE = "none"  # `kept_from` of a verdict made in this run (spec SP3a §5.4 `Kept from`)
 SESSIONS = "judge_sessions"  # in state.json: pass key -> the versions and package a session was asked for
+REVIEW_LOOP = "review_loop"  # in state.json: the runs of the review command, and why its last report was refused (`loop`)
 
 
 @dataclass(frozen=True)
