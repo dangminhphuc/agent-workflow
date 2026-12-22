@@ -12,14 +12,7 @@
       "version": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
     }
   },
-  "failures": {
-    "INV-016": {
-      "count": 1,
-      "phase": "judge",
-      "seen": "sha256:52d265f552a153279ad786da404e9d97a6cd08e55dfca97c006211adba3efa1d",
-      "stage": "plan"
-    }
-  },
+  "failures": {},
   "files": {
     "judgements/plan-1.json": "sha256:220bf51ccf1fdccaabafd5633fb7a08466bd822ccd51a386089111821717c13c",
     "judgements/plan-2.json": "sha256:d60184a54db4628a79143d1dfe6601f6fc41f8eae09737f4fda84c55f597aceb",
