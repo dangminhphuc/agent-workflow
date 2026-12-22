@@ -156,6 +156,9 @@ trần lỗi, commit: spec 3b §5.3, §5.7, §5.8.
 - Mỗi câu agent chấm tìm thấy phải có `ALERT-n` phủ đoạn đó, nếu không bước kế là `fix`.
 - Không khai lệnh, lệnh lỗi, quá giờ hay kết quả sai hình: bước `session`. Gói ghi ở `.aw/judge/<việc>/`; phiên khác ghi
   file kết quả rồi `aw save` nó; kết quả được ghi là khởi bằng tay.
+- Kết quả chỉ có phán `pass` mà không con trỏ nào giải được (INV-016), không có phán `fail`: chưa phải một phán quyết;
+  máy không ghi, và lượt chấm về bước `session` như trên (D-197; trước đó máy ghi kết quả đó rồi không lượt chấm nào
+  khác được mở). Có phán `fail` thì kết quả vẫn là phán quyết thật: ghi lại, phán `pass` gãy thành lỗi phải sửa.
 - Kết quả: `format`, phiên bản các artifact, mỗi capability `pass`/`fail`, con trỏ, ghi chú; câu nhắm vào agent. Máy
   kiểm rồi lưu vào `judgements/`; chỉ tính khi phiên bản còn hiện hành.
 - `fail` cho bước `fix`, tính vào bộ đếm lỗi.
