@@ -1,0 +1,38 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "TSK-1 chỉ chạy Proof gồm bốn file, còn các nhóm test khác được hẹn kiểm ở cuối implement, nên sau TSK-1 không có bước nào xác nhận test đang có vẫn đạt trước khi sang TSK-2; cần ghi rõ cách kiểm các nhóm đó ngay sau mỗi task, hoặc ghi thành một quyết định nêu rõ việc để lại cho implement.",
+      "pointers": [
+        "artifact:task-plan",
+        "TSK-1"
+      ],
+      "verdict": "fail"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Thiết kế được bỏ qua có lý do và mọi việc trong kế hoạch (chọn commit theo first-parent, chủ đề commit theo Release, sửa docstring và trang hướng dẫn) đều đi theo đúng hành vi REQ-1 và REQ-2 đã nêu, không đưa thêm lựa chọn kỹ thuật nào.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "TSK-1",
+        "TSK-2",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 8,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:b2da9d868e5b8e028bb142328968c6f82e329bf3c432f8a1d6153fe1e2df6057",
+    "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+  }
+}
