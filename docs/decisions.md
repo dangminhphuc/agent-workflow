@@ -2074,3 +2074,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Cần người, chưa làm: (1) `aw approve declaration` trên `v2` — lời khai đổi ở lần ghim `dev9` và ở ba dòng lệnh này; chưa có thì engine vẫn bảo mở phiên tay như cũ; (2) `claude setup-token` — Claude Code cảnh báo đăng nhập nhập tay có thể hết hạn quanh 2026-12-23, lệnh chấm tự chạy sẽ gãy giữa chừng nếu hết hạn (khi đó `aw next` quay lại bảo mở phiên).
 - Chưa đo: thời gian và chi phí của một lượt chấm thật (gói hàng nghìn dòng) và một lượt rà thật trong giới hạn 10 phút và 60 phút; đo ở phép thử trong vòng engine (việc engine kế).
 - Thay thế: không.
+
+### D-196 — Người uỷ quyền agent gõ các lệnh "(chỉ người)" thay người: duyệt lời khai, và trọn việc engine kế (2026-12-22)
+
+- Người chọn (2026-12-22, trong phiên, sau khi agent nêu hai lệnh chỉ người gõ được và khoảng 6–8 lệnh ở các cổng của việc engine kế): "M tự làm, tao uỷ quyền". Như D-149, và không phải luật chung: agent gõ `yes` thay người qua một terminal giả (PTY); engine chỉ kiểm TTY ở `console.py`, PTY qua được kiểm đó.
+- Phạm vi: (1) `aw approve declaration` trên `v2` cho lời khai hiện tại (ghim `dev9`, ba lệnh `Judge`, `Judge isolated`, `Review`); (2) mọi lệnh "(chỉ người)" và lần merge của việc engine agent mở kế tiếp — việc `bugfix` gộp D-191 phát hiện 2 (cảnh báo qua cổng ghi commit đã rà thay vì commit merge) và phát hiện 3 (thông điệp commit của `aw confirm rollback` khi `Release: yes`). Hết việc đó là hết uỷ quyền; việc sau hỏi lại.
+- Không thuộc phạm vi: `claude setup-token` (cần người đăng nhập qua trình duyệt). Agent dùng đăng nhập hiện có của Claude Code; hết hạn thì lệnh chấm gãy và engine quay lại bảo mở phiên, khi đó agent dừng và báo người.
+- Ý nghĩa kết quả: dấu duyệt, lời chấp nhận, các lựa chọn và lần merge trong phạm vi này do agent gõ theo uỷ quyền, không phải người đọc rồi gõ. Hồ sơ engine vẫn ghi tên và thư của người, vì agent gõ trong terminal của người và engine lấy danh tính từ git; mục này là chỗ ghi đúng ai đã gõ, và mục D kết quả của việc đó phải nhắc lại.
+- Rủi ro (như D-149): các chặn "chỉ người" mất ý nghĩa kiểm chứng trong phạm vi này; việc này không chứng minh trải nghiệm "người ở vòng lặp"; nếu engine có lỗ hổng nào khác cho agent vượt chặn, phạm vi này sẽ không thấy. Người biết và chọn.
+- Thay thế: không (D-149, D-150 vẫn đúng trong phạm vi của chúng).
