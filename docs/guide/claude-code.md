@@ -24,6 +24,28 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
 5. Sau khi báo cáo rà được duyệt: `deploy` (quyết phát hành, merge) rồi `operate` (theo dõi bản phát hành). Trình tự
    từng bước, thông báo của engine, và khi nào cần `aw sync`: `docs/guide/sau-khi-merge.md`.
 
+## Chấm và rà bằng Claude Code, không mở phiên
+
+Mặc định mỗi lượt chấm và mỗi lượt rà chờ bạn mở một phiên agent mới. Khai ba lệnh trong `## Agent commands` của
+`aw/repo.md` thì `aw next` tự chạy chúng bằng Claude Code:
+
+```
+## Agent commands
+- Judge: `python3 tools/agent/claude.py judge`
+- Judge isolated: `python3 tools/agent/claude.py judge-isolated`
+- Review: `python3 tools/agent/claude.py review`
+```
+
+- Chép `tools/agent/claude.py` của repo engine vào repo của bạn (file chỉ cần thư viện chuẩn). Đổi lời khai thì người
+  duyệt lại ở nhánh đích, như mọi phần khác.
+- Cần `claude` trong `PATH` và đã đăng nhập. Đăng nhập nhập tay có thể hết hạn giữa chừng: Claude Code cảnh báo và bảo
+  chạy `claude setup-token` cho việc chạy không cần người. Hết hạn thì lệnh gãy và `aw next` quay lại bảo mở phiên.
+- Agent chấm và agent rà chỉ đọc được: công cụ đọc file và bốn lệnh git đọc (`status`, `diff`, `log`, `show`); lượt chấm
+  cô lập không có công cụ gì. Mô hình là bản bạn đặt trong Claude Code. Trong repo có hook (mục "Hook chặn gì"), hook
+  vẫn chạy cho các lượt này.
+- Lệnh hỏng (sập, quá giờ, kết quả sai khuôn hai lần) thì `aw next` dừng ở bước `session` như khi chưa khai lệnh: bạn
+  vẫn mở phiên tay được. Một lượt đã có kết quả bằng lệnh thì không nhận kết quả mở tay nữa.
+
 ## Những chỗ dễ dính lần đầu
 
 - **`implement` chạy từng task theo trình tự:** `aw task start TSK-n` → sửa mã → khai file ngoài phần `Code` của

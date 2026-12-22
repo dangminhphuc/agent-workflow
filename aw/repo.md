@@ -28,9 +28,9 @@ none
 | operate | signals | `python3 tools/release_signals.py .aw/signals.json` | `.aw/signals.json` |
 
 ## Agent commands
-- Judge: none
-- Judge isolated: none
-- Review: none
+- Judge: `python3 tools/agent/claude.py judge`
+- Judge isolated: `python3 tools/agent/claude.py judge-isolated`
+- Review: `python3 tools/agent/claude.py review`
 
 ## Limits
 - Max files per task: default (30)

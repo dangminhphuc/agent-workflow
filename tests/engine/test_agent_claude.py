@@ -1,0 +1,248 @@
+"""`tools/agent/claude.py` (spec SP5b): the three commands of a declaration that make Claude Code the judge and the
+reviewer, run as the engine runs them, against a `claude` that answers as the test tells it to."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import stat
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List
+
+import pytest
+
+from aw import judge, reviewer
+
+REPO = Path(__file__).resolve().parents[2]
+WRAPPER = REPO / "tools" / "agent" / "claude.py"
+CAPABILITY = "CAP-operate-02"
+PACKAGE = "# Judge package\n- Format: 1\n- Stage: operate\n- Pass: stage\n\n## Result\n\n…\n"
+GOOD: Dict[str, Any] = {"format": 1, "capabilities": [{"id": CAPABILITY, "verdict": "pass", "pointers": ["code:sample.py#L1-L2"], "note": "đúng"}], "findings": []}
+REVIEW: Dict[str, Any] = {**GOOD, "report": "# Review 1\n\n- Merge verdict: merge\n"}
+_ERROR = json.dumps({"type": "result", "subtype": "success", "is_error": True, "result": "hết giờ ở phía Claude Code"})
+
+# stands in for `claude`: keeps what it was asked (argv, stdin, the CLAUDE* variables it sees) in `calls.log`, and
+# answers as `answer-<n>.json` of its folder says (`n` the call; a file that is missing reads as `good`): `hang`,
+# `exit`, `good`, or anything else, which it prints as it is
+FAKE = """#!%(python)s
+import json, os, sys, time
+folder = os.environ["FAKE_CLAUDE_HOME"]
+log = os.path.join(folder, "calls.log")
+n = sum(1 for _ in open(log, encoding="utf-8")) + 1 if os.path.exists(log) else 1
+data = sys.stdin.read()
+seen = {k: v for k, v in os.environ.items() if k.startswith("CLAUDE")}
+with open(log, "a", encoding="utf-8") as f:
+    f.write(json.dumps({"argv": sys.argv[1:], "stdin": data, "env": seen}) + "\\n")
+path = os.path.join(folder, "answer-%%d.json" %% n)
+if not os.path.exists(path):
+    path = os.path.join(folder, "answer.json")
+mode = open(path, encoding="utf-8").read() if os.path.exists(path) else "good"
+if mode == "hang":
+    time.sleep(30)
+elif mode == "exit":
+    sys.stderr.write("claude gia vo")
+    sys.exit(3)
+elif mode == "good":
+    good = %(good)r if "l\u1ec7nh `Judge isolated`" in data else %(read)r
+    if "l\u1ec7nh `Review`" in data:
+        good = %(review)r
+    sys.stdout.write(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": json.dumps(good)}))
+else:
+    sys.stdout.write(mode)
+"""
+
+
+class Fake:
+    def __init__(self, home: Path) -> None:
+        self.home = home
+
+    def answer(self, call: int, text: str) -> None:
+        (self.home / ("answer-%d.json" % call)).write_text(text, encoding="utf-8")
+
+    def calls(self) -> List[Dict[str, Any]]:
+        log = self.home / "calls.log"
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+
+    def argvs(self) -> List[List[str]]:
+        return [call["argv"] for call in self.calls()]
+
+
+def envelope(result: Any, is_error: bool = False) -> str:
+    return json.dumps({"type": "result", "subtype": "success", "is_error": is_error, "result": json.dumps(result)})
+
+
+def run(mode: str, cwd: Path, package: bytes = PACKAGE.encode("utf-8")) -> "subprocess.CompletedProcess[bytes]":
+    return subprocess.run([sys.executable, str(WRAPPER), mode], input=package, capture_output=True, cwd=str(cwd), timeout=90)
+
+
+def _value(argv: List[str], flag: str) -> str:
+    return argv[argv.index(flag) + 1]
+
+
+def _values(argv: List[str], flag: str) -> List[str]:
+    found: List[str] = []
+    for got in argv[argv.index(flag) + 1 :]:
+        if got.startswith("--"):
+            break
+        found.append(got)
+    return found
+
+
+def _module() -> Any:
+    spec = importlib.util.spec_from_file_location("aw_tools_agent_claude", WRAPPER)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # `dataclass` looks the class up here to read its annotations
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Fake:
+    home = tmp_path / "fake"
+    home.mkdir()
+    program = tmp_path / "claude"
+    plain = {**GOOD, "capabilities": [{**cap, "pointers": []} for cap in GOOD["capabilities"]]}  # no tool: no pointer
+    text = FAKE % {"python": sys.executable, "good": plain, "read": GOOD, "review": REVIEW}
+    program.write_text(text, encoding="utf-8")
+    program.chmod(program.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setenv("AW_CLAUDE", str(program))
+    monkeypatch.setenv("FAKE_CLAUDE_HOME", str(home))
+    return Fake(home)
+
+
+def test_the_judge_command_gives_the_engine_the_one_block_it_reads(fake: Fake, tmp_path: Path) -> None:
+    out, why = judge.execute([sys.executable, str(WRAPPER), "judge"], tmp_path, PACKAGE.encode("utf-8"), 90)
+    assert out is not None, why
+    found = judge.parse_result(out, judge.Pass("operate", judge.STAGE, (CAPABILITY,), ()))
+    assert found is not None and found["capabilities"][0]["pointers"] == ["code:sample.py#L1-L2"], out
+
+
+def test_the_review_command_gives_the_engine_the_object_with_the_report(fake: Fake, tmp_path: Path) -> None:
+    out, why = judge.execute([sys.executable, str(WRAPPER), "review"], tmp_path, PACKAGE.encode("utf-8"), 90)
+    assert out is not None, why
+    found = reviewer._answer(out)
+    assert found is not None and found["report"] == REVIEW["report"], out
+
+
+def test_the_flags_keep_the_model_to_reading(fake: Fake, tmp_path: Path) -> None:
+    api = _module()
+    for mode in ("judge", "judge-isolated", "review"):
+        found = run(mode, tmp_path)
+        assert found.returncode == 0, found.stderr
+    with_tools, isolated, review = fake.argvs()
+    for argv in (with_tools, isolated, review):
+        assert argv[:2] == ["-p", "--output-format"] and _value(argv, "--output-format") == "json"
+        assert "--strict-mcp-config" in argv and "--no-session-persistence" in argv
+        # nothing here widens what the model may do, and the model stays the one Claude Code is set to use
+        assert not {"--model", "--bare", "--permission-mode", "--dangerously-skip-permissions", "--add-dir"} & set(argv)
+    assert _value(with_tools, "--tools") == api.READ == _value(review, "--tools")
+    assert _value(isolated, "--tools") == "" and "--allowedTools" not in isolated
+    assert _values(with_tools, "--allowedTools") == list(api.GIT_READ) == _values(review, "--allowedTools")
+    assert all(p.startswith("Bash(git ") for p in api.GIT_READ)
+    asked = json.loads(_value(with_tools, "--json-schema"))
+    assert asked["required"] == ["format", "capabilities", "findings"] and asked["additionalProperties"] is False
+    assert "report" in json.loads(_value(review, "--json-schema"))["required"]
+    assert "report" not in json.loads(_value(isolated, "--json-schema"))["properties"]
+
+
+def test_the_package_goes_in_with_the_note_that_cancels_the_hand_opened_way(fake: Fake, tmp_path: Path) -> None:
+    run("judge", tmp_path)
+    run("judge-isolated", tmp_path)
+    first, second = (call["stdin"] for call in fake.calls())
+    assert first.startswith(PACKAGE.rstrip("\n"))  # the package as the engine wrote it, in front
+    assert "KHÔNG ghi file, KHÔNG chạy `aw`" in first and "git show <commit>:<đường dẫn>" in first
+    assert "KHÔNG ghi file, KHÔNG chạy `aw`" in second and "Bạn không có công cụ nào" in second
+
+
+def test_an_answer_of_the_wrong_shape_is_asked_for_again_once(fake: Fake, tmp_path: Path) -> None:
+    extra = {"format": 1, "capabilities": [{"id": CAPABILITY, "verdict": "pass", "pointers": [], "note": "x", "extra": 1}], "findings": []}
+    fake.answer(1, envelope(extra))
+    found = run("judge", tmp_path)
+    assert found.returncode == 0 and judge._block(found.stdout.decode("utf-8")) is not None, found.stderr
+    calls = fake.calls()
+    assert len(calls) == 2 and "LẦN TRƯỚC RA KẾT QUẢ KHÔNG DÙNG ĐƯỢC" in calls[1]["stdin"]
+    assert "mỗi capability cần đúng các khóa" in calls[1]["stdin"]
+
+
+@pytest.mark.parametrize(
+    "answers, said",
+    [
+        (("không phải JSON", "cũng không phải"), "claude không in JSON"),
+        ((_ERROR, _ERROR), "claude báo lỗi"),
+        (("exit", "good"), ""),
+    ],
+)
+def test_when_claude_does_not_answer_the_command_says_why_and_prints_nothing(
+    fake: Fake, tmp_path: Path, answers: "tuple[str, str]", said: str
+) -> None:
+    for call, text in enumerate(answers, 1):
+        fake.answer(call, text)
+    found = run("judge", tmp_path)
+    if answers == ("exit", "good"):  # the second answer is good: the first crash is not held against it
+        assert found.returncode == 0 and judge._block(found.stdout.decode("utf-8")) is not None, found.stderr
+        return
+    assert found.returncode == 1 and found.stdout == b""
+    assert found.stderr.decode("utf-8").startswith("claude.py (judge): không có kết quả dùng được: " + said), found.stderr
+
+
+def test_a_claude_past_the_deadline_is_stopped_and_nothing_is_invented(fake: Fake, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AW_CLAUDE_BUDGET", "25")
+    fake.answer(1, "hang")
+    fake.answer(2, "hang")
+    started = time.monotonic()
+    found = run("judge", tmp_path)
+    assert found.returncode == 1 and found.stdout == b"" and time.monotonic() - started < 40
+    assert re.search(r"quá \d+ giây", found.stderr.decode("utf-8")), found.stderr
+
+
+def test_the_guard_of_the_work_is_loaded_when_it_has_one(fake: Fake, tmp_path: Path) -> None:
+    api = _module()
+    run("judge", tmp_path)
+    assert "--settings" not in fake.argvs()[0]
+    hooks = tmp_path / api.SETTINGS
+    hooks.parent.mkdir()
+    hooks.write_text("{}\n", encoding="utf-8")
+    run("judge", tmp_path)
+    assert _values(fake.argvs()[1], "--settings") == [str(hooks)]
+
+
+def test_the_judge_does_not_inherit_the_session_of_the_agent_that_called_it(fake: Fake, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLAUDECODE", "1")
+    monkeypatch.setenv("CLAUDE_CODE_PLUGIN_DIRS", "/plugins/of/the/other/session")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "giữ-lại")
+    run("judge", tmp_path)
+    seen = fake.calls()[0]["env"]
+    assert "CLAUDECODE" not in seen and "CLAUDE_CODE_PLUGIN_DIRS" not in seen
+    assert seen["CLAUDE_CODE_OAUTH_TOKEN"] == "giữ-lại"  # how this machine signs in to Claude Code is kept
+
+
+def test_without_a_package_or_without_claude_it_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AW_CLAUDE", str(tmp_path / "không-có"))
+    assert run("judge", tmp_path, b"").returncode == 2
+    monkeypatch.setenv("AW_CLAUDE_BUDGET", "không-phải-số")
+    assert run("judge", tmp_path).returncode == 2
+    monkeypatch.delenv("AW_CLAUDE_BUDGET")
+    monkeypatch.delenv("AW_CLAUDE")
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert run("judge", tmp_path).returncode == 2
+
+
+def test_a_mode_that_does_not_exist_is_refused_before_anything_runs() -> None:
+    for argv in ([], ["chấm"], ["judge", "review"]):
+        proc = subprocess.run([sys.executable, str(WRAPPER), *argv], input=b"x", capture_output=True, timeout=30)
+        assert proc.returncode == 2 and b"judge | judge-isolated | review" in proc.stderr
+
+
+def test_the_shape_the_engine_reads_is_the_only_one_taken() -> None:
+    api = _module()
+    assert api.check(GOOD, False) is None and api.check(REVIEW, True) is None
+    assert "report" in str(api.check(GOOD, True))  # a review without its report
+    assert "đúng hình" in str(api.check(REVIEW, False))  # a judge that tells a report
+    assert "verdict" in str(api.check({**GOOD, "capabilities": [{**GOOD["capabilities"][0], "verdict": "maybe"}]}, False))
+    assert "findings" in str(api.check({**GOOD, "findings": [{"id": "F-1"}]}, False))
+    assert "đúng hình" in str(api.check(json.dumps(GOOD), False))  # JSON text, not the object

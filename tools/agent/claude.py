@@ -1,0 +1,265 @@
+"""Claude Code as the judge and the reviewer of `aw` (spec SP5b): the commands `Judge`, `Judge isolated` and `Review`
+of a declaration, which the engine runs itself (spec SP3b §5.6, SP4c1 §5.4).
+
+    python3 tools/agent/claude.py judge            < package.md  > answer.md
+    python3 tools/agent/claude.py judge-isolated   < package.md  > answer.md
+    python3 tools/agent/claude.py review           < package.md  > answer.md
+
+Only the standard library, like the samples of `tools/signals/`: a repo that uses `aw` copies this file and names
+it in `## Agent commands`. The engine gives the package on stdin, in the root of the work; the answer is the one
+```json block it reads: the result of the pass (`judge`, `judge-isolated`) or the object with the report (`review`).
+
+What the model can do is narrow, by the flags given to `claude` and, in a work that has the `aw guard` hook, by
+that hook too: files are read with `Read`, `Grep`, `Glob`; the shell only runs `git status`, `git diff`, `git log`
+and `git show`; `judge-isolated` has no tool at all (spec SP3b §5.6: the pass `CAP-require-09` reads its package,
+which already holds the untrusted text). Nothing here can write.
+
+Claude Code is asked twice at most: a second time when the first answer is not of the shape the engine reads. A
+wrong shape twice, a crash, or the deadline passed: nothing on stdout, the cause on stderr, exit 1. The engine then
+asks for a session opened by hand, as it does when no command is declared.
+
+The model is the one Claude Code is set to use; `AW_CLAUDE` names another `claude` program.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+MODES = ("judge", "judge-isolated", "review")
+# what the worktree's hook is, when `aw start` wrote one (spec SP5a §5.2)
+SETTINGS = ".claude/settings.local.json"
+# the engine waits 600 seconds for a judge and 3600 for a review (SP4a §5.5, SP4c1 §5.4): a minute is left for it
+READ = "Read,Grep,Glob,Bash"
+GIT_READ = ("Bash(git status)", "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)")
+# of a session of Claude Code that may be around this one (the agent that called `aw next`): not the judge's
+_NOT_MINE = ("CLAUDECODE", "CLAUDE_CODE_PLUGIN_DIRS", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT")
+
+
+@dataclass(frozen=True)
+class Mode:
+    tools: str  # `--tools`: "" for none
+    budget: float  # seconds this command may take in all
+
+    @property
+    def report(self) -> bool:
+        return self.name == "review"
+
+    name: str = "judge"
+
+
+JUDGE = Mode(READ, 540, "judge")
+ISOLATED = Mode("", 540, "judge-isolated")
+REVIEW = Mode(READ, 3300, "review")
+BY_NAME = {"judge": JUDGE, "judge-isolated": ISOLATED, "review": REVIEW}
+
+_GONE = "KHÔNG ghi file, KHÔNG chạy `aw`."
+NOTE = (
+    "GHI CHÚ KHI CHẠY QUA LỆNH: bạn chạy bằng lệnh `%s` của lời khai, không phải trong một phiên mở tay. Bỏ mọi câu ở"
+    " trên bảo ghi file hay chạy `aw save`: %s Chỉ in kết quả: đúng MỘT khối json (mở bằng dòng ```json, đóng bằng dòng"
+    " ```) theo hình ở `## Result`, không chữ nào khác ngoài khối." % ("%s", _GONE)
+)
+WITH_TOOLS = " Bạn có công cụ đọc file và bốn lệnh git đọc (`git status`, `git diff`, `git log`, `git show`); để đọc mã ở điểm xuất phát dùng `git show <commit>:<đường dẫn>`."
+WITHOUT_TOOLS = " Bạn không có công cụ nào: mọi thứ cần đọc đã ở trong gói."
+
+_CAPABILITY = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "string"},
+        "verdict": {"type": "string", "enum": ["pass", "fail"]},
+        "pointers": {"type": "array", "items": {"type": "string"}},
+        "note": {"type": "string"},
+    },
+    "required": ["id", "verdict", "pointers", "note"],
+    "additionalProperties": False,
+}
+_FINDING = {
+    "type": "object",
+    "properties": {"pointer": {"type": "string"}, "note": {"type": "string"}},
+    "required": ["pointer", "note"],
+    "additionalProperties": False,
+}
+
+
+def schema(report: bool) -> Dict[str, Any]:
+    """What `claude` is told to answer with (`--json-schema`): the shape the engine reads, and nothing else."""
+    found: Dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            "format": {"type": "integer", "enum": [1]},
+            "capabilities": {"type": "array", "items": _CAPABILITY},
+            "findings": {"type": "array", "items": _FINDING},
+        },
+        "required": ["format", "capabilities", "findings"],
+        "additionalProperties": False,
+    }
+    if report:
+        found["properties"]["report"] = {"type": "string"}
+        found["required"] = ["format", "report", "capabilities", "findings"]
+    return found
+
+
+def check(obj: Any, report: bool) -> Optional[str]:
+    """Why `obj` is not an answer the engine reads; None when it is (the engine checks the rest: the capabilities
+    asked, the pointers)."""
+    wanted = {"format", "report", "capabilities", "findings"} if report else {"format", "capabilities", "findings"}
+    if not isinstance(obj, dict) or set(obj) != wanted:
+        return "kết quả không đúng hình: cần đúng các khóa %s" % ", ".join(sorted(wanted))
+    if obj["format"] != 1:
+        return "`format` phải là 1"
+    if report and not (isinstance(obj["report"], str) and obj["report"].strip()):
+        return "`report` phải là báo cáo (Markdown), không rỗng"
+    if not isinstance(obj["capabilities"], list) or not isinstance(obj["findings"], list):
+        return "`capabilities` và `findings` phải là danh sách"
+    for cap in obj["capabilities"]:
+        if not isinstance(cap, dict) or set(cap) != {"id", "verdict", "pointers", "note"}:
+            return "mỗi capability cần đúng các khóa id, verdict, pointers, note"
+        if cap["verdict"] not in ("pass", "fail") or not isinstance(cap["id"], str) or not cap["id"]:
+            return "`verdict` của một capability phải là `pass` hay `fail`, `id` phải là mã"
+        if not isinstance(cap["pointers"], list) or not all(isinstance(p, str) for p in cap["pointers"]):
+            return "`pointers` của một capability phải là danh sách chuỗi"
+        if not isinstance(cap["note"], str):
+            return "`note` của một capability phải là một câu"
+    for finding in obj["findings"]:
+        if not isinstance(finding, dict) or set(finding) != {"pointer", "note"}:
+            return "mỗi mục `findings` cần đúng hai khóa pointer, note"
+    return None
+
+
+def command(mode: Mode, cwd: Path) -> List[str]:
+    """What is run, after the program: the flags that keep the model to reading."""
+    found = [
+        "-p",
+        "--output-format",
+        "json",
+        "--json-schema",
+        json.dumps(schema(mode.report)),
+        "--strict-mcp-config",
+        "--no-session-persistence",
+        "--tools",
+        mode.tools,
+    ]
+    if mode.tools:
+        found += ["--allowedTools", *GIT_READ]
+    hooks = cwd / SETTINGS
+    if hooks.is_file():  # the work's own guard, loaded whatever Claude Code thinks of the folder (spec SP5a §5.1)
+        found += ["--settings", str(hooks)]
+    return found
+
+
+def prompt(package: str, mode: Mode, again: str = "") -> str:
+    isolated = mode.name == "judge-isolated"
+    note = NOTE % ("Review" if mode.report else ("Judge isolated" if isolated else "Judge"))
+    note += WITHOUT_TOOLS if isolated else WITH_TOOLS
+    found = package.rstrip("\n") + "\n\n---\n" + note + "\n"
+    return found if not again else found + "\nLẦN TRƯỚC RA KẾT QUẢ KHÔNG DÙNG ĐƯỢC (%s). IN LẠI THEO ĐÚNG HÌNH.\n" % again
+
+
+def environment() -> Dict[str, str]:
+    found = dict(os.environ)
+    for name in _NOT_MINE:
+        found.pop(name, None)
+    return found
+
+
+def ask(program: str, argv: List[str], text: str, cwd: Path, timeout: float) -> "subprocess.CompletedProcess[str]":
+    # `run` kills the child when it is past `timeout`; its pipes are read here, so a child that leaves a grandchild
+    # holding them cannot keep this one waiting
+    return subprocess.run(
+        [program, *argv], input=text, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(cwd),
+        env=environment(), timeout=timeout,
+    )
+
+
+def _said(text: str, limit: int = 300) -> str:
+    return " ".join(text.split())[:limit] or "(trống)"
+
+
+def answer(out: "subprocess.CompletedProcess[str]", report: bool) -> Any:
+    """The object in what `claude --output-format json` printed, or a string saying why there is none."""
+    try:
+        envelope = json.loads(out.stdout)
+    except ValueError:
+        return "claude không in JSON: %s" % _said(out.stderr or out.stdout)
+    if not isinstance(envelope, dict):
+        return "claude in JSON không phải một đối tượng"
+    if envelope.get("is_error"):
+        return "claude báo lỗi: %s" % _said(str(envelope.get("result") or out.stderr))
+    found = envelope.get("structured_output")
+    if not isinstance(found, dict):
+        try:
+            found = json.loads(str(envelope.get("result")))
+        except ValueError:
+            return "claude không trả kết quả: %s" % _said(str(envelope.get("result") or out.stdout))
+    why = check(found, report)
+    return found if why is None else why
+
+
+def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
+    """The one ```json block for the engine, or None after saying why on stderr."""
+    deadline = time.monotonic() + mode.budget
+    again = ""
+    for attempt in (1, 2):
+        left = deadline - time.monotonic()
+        if left < 20:
+            break
+        share = left if attempt == 2 else min(left - 20, max(60.0, mode.budget * 0.6))
+        try:
+            out = ask(program, command(mode, cwd), prompt(package, mode, again), cwd, share)
+        except subprocess.TimeoutExpired:
+            again = "quá %d giây" % share
+        except OSError as e:
+            again = "không chạy được claude: %s" % (e.strerror or type(e).__name__)
+        else:
+            if out.returncode != 0:
+                again = "claude thoát mã %d: %s" % (out.returncode, _said(out.stderr or out.stdout))
+            else:
+                found = answer(out, mode.report)
+                if not isinstance(found, str):
+                    return "```json\n%s\n```\n" % json.dumps(found, ensure_ascii=False)
+                again = found
+    sys.stderr.write("claude.py (%s): không có kết quả dùng được: %s\n" % (mode.name, again or "quá giờ"))
+    return None
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1 or args[0] not in BY_NAME:
+        print("dùng: claude.py judge | judge-isolated | review  (gói ở stdin)", file=sys.stderr)
+        return 2
+    mode = BY_NAME[args[0]]
+    try:
+        package = sys.stdin.buffer.read().decode("utf-8")
+    except (AttributeError, UnicodeDecodeError):  # a stdin that is not a file, or not UTF-8
+        package = ""
+    if not package.strip():
+        print("claude.py: không có gói UTF-8 ở stdin", file=sys.stderr)
+        return 2
+    given = os.environ.get("AW_CLAUDE_BUDGET")  # seconds: tests and slow machines
+    if given:
+        try:
+            mode = Mode(mode.tools, float(given), mode.name)
+        except ValueError:
+            print("claude.py: AW_CLAUDE_BUDGET phải là số giây", file=sys.stderr)
+            return 2
+    program = os.environ.get("AW_CLAUDE") or shutil.which("claude")
+    if not program:
+        print("claude.py: không thấy `claude` trong PATH (hay đặt AW_CLAUDE)", file=sys.stderr)
+        return 2
+    found = run(mode, package, program, Path.cwd())
+    if found is None:
+        return 1
+    sys.stdout.buffer.write(found.encode("utf-8"))
+    sys.stdout.buffer.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

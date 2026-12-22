@@ -42,7 +42,7 @@ How the engine works (needs several files to see):
 - **Human vs agent commands**: commands marked "(chỉ người)" (`approve`, `confirm`, `answer`, `set`…) require an interactive terminal and a typed `yes` (`console.py`, `approvals.py`). Records bind to a content digest, so a changed artifact invalidates the approval. Fields only a person writes are marked †.
 - **Secrets (INV-015)**: nothing the engine keeps or prints may contain a secret-looking line (`secrets.py`, `pointers.py`); findings carry a digest of the line, never the value.
 - **Repo declaration** (`aw/repo.md`, `declaration.py`, `formats/declaration.py`): the target repo declares its commands (test, scan groups sast/sca/iac/container, deps command…). The engine knows no scanner or language: it runs the declared command (`runner.py`, no shell) and reads SARIF (`sarif.py`, `groupscan.py`) or `aw-deps/1` JSON (`deps.py`); `pydeps.py` is the built-in reader for Python projects.
-- **Agent-agnostic core**: the contract between stages is only files, so any step can run from a blank session (D-004). Adapters for specific agents are SP5 (not started).
+- **Agent-agnostic core**: the contract between stages is only files, so any step can run from a blank session (D-004). Adapters for specific agents are SP5 (Claude Code: `aw adapter claude` hooks and `/aw-*` commands, SP5a; `tools/agent/claude.py` is the declared `Judge`/`Review` command, SP5b).
 
 ## Tests
 
