@@ -3,12 +3,15 @@ waits on a person, and where a report sends the work."""
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from aw import commands, evidence, loop, review
+from aw import commands, evidence, loop, review, reviewer
 
 from .checks_data import CHANGE_ROWS
 from .verify_flow import BLOCK, IMPACT, MET, SHOULD, STRIP, VerifyFlow, adopt_verify
@@ -70,6 +73,39 @@ def test_stuck_after_three_bad_reports(at_verify: VerifyFlow) -> None:
     (at_verify.folder / "stdin.txt").unlink()
     assert at_verify.next()["step"] == "stuck"
     assert not (at_verify.folder / "stdin.txt").exists()
+
+
+def test_a_session_that_answered_ends_the_errors_of_the_command(at_verify: VerifyFlow) -> None:
+    """D-199 (the real run of D-198): the errors kept for the report of the command that the engine refused were a
+    reason to run the command again on every `aw next`, in a round a session had already judged, until the work was
+    `stuck`. Once the session has answered they are gone, and the command is not asked again."""
+    at_verify.say(report="# Báo cáo của tôi\n\nkhông theo khuôn\n")
+    assert at_verify.next()["step"] == "fix"
+    assert loop._loop_state(ctx(at_verify))[1]
+    at_verify.say(mode="exit")  # the command cannot answer any more: a session is asked
+    found = at_verify.next()
+    assert found["step"] == "session", found
+    at_verify.say()  # from now on it could answer again: it must not be asked
+    folder = at_verify.flow.git.root / ".aw" / "judge" / at_verify.flow.work.name
+    done = subprocess.run(
+        [sys.executable, str(at_verify.folder / "fake_reviewer.py")],
+        input=(folder / "verify-review.md").read_bytes(),
+        capture_output=True,
+        check=True,
+    )
+    answer = json.loads(done.stdout.decode("utf-8").strip().strip("`").lstrip("json\n"))  # the session answers as the command would have
+    at_verify.flow.draft("review/1.md", answer["report"])
+    at_verify.flow.ok("save", "review/1.md")
+    result = folder / "verify-review.result.json"
+    result.write_text(json.dumps({k: v for k, v in answer.items() if k != "report"}), encoding="utf-8")
+    reviewer.accept_manual(ctx(at_verify), result)
+    assert loop._loop_state(ctx(at_verify))[1] == []
+    (at_verify.folder / "stdin.txt").unlink()
+    found = at_verify.next()
+    assert found["step"] == "human" and "aw accept" in found["items"], found
+    assert not (at_verify.folder / "stdin.txt").exists()  # the command was not run again
+    kept = sorted((at_verify.flow.work.path / "judgements").glob("verify-*.json"))[-1]
+    assert json.loads(kept.read_text(encoding="utf-8"))["by"] == "manual"
 
 
 def test_machine_runs_only_for_merge(at_verify: VerifyFlow) -> None:

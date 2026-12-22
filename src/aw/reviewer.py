@@ -294,6 +294,14 @@ def _forget(state: State) -> None:
         state.other.pop(judge.SESSIONS, None)
 
 
+def _forget_command(state: State) -> None:
+    """Once a session answered the round, nothing is left to ask of the review command: not its session (D-199).
+    Its errors of the last run go too — kept, they had the loop run the command again on every `aw next` of a round
+    a session had already judged, until the work was `stuck` (the real run of D-198)."""
+    _forget(state)
+    state.other.pop(judge.REVIEW_LOOP, None)
+
+
 def human_values(ctx: Context, n: int, text: str) -> Dict[str, str]:
     """The `Choice` fields a report of round `n` must hold: those saved there, and those a person recorded."""
     spec = spec_for(review.path(n))
@@ -478,7 +486,7 @@ def accept_manual(ctx: Context, file: Path) -> str:
     if checked is None or doc is None:
         raise Refused("file kết quả rà sai hình, hay báo cáo của lượt chưa lưu đúng khuôn")
     path, record = _verdict_record(ctx, n, checked, judge.MANUAL, doc)
-    saved = save_json(ctx.work, path, json.loads(record), "aw: phán rà lượt %d (manual)" % n, _forget)
+    saved = save_json(ctx.work, path, json.loads(record), "aw: phán rà lượt %d (manual)" % n, _forget_command)
     if not saved.ok:
         raise Refused("không lưu được kết quả rà:\n%s" % "\n".join(saved.messages()))
     _after(ctx, n, checked)

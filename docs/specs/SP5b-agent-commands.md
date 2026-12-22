@@ -55,7 +55,10 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
   `findings[{pointer, note}]`; `review` thêm `report`), không nhận thuộc tính thêm; script tự kiểm lại bằng `check`,
   không tin cờ của một phiên bản CLI nào. Từ D-197: `check` còn kiểm dạng con trỏ theo ngữ pháp của engine và "phán
   `pass` phải có con trỏ"; sai thì hỏi lại một lần kèm lý do, với `doc:` kể ra đúng các tiêu đề khớp; ghi chú gửi mô
-  hình nói sẵn các dạng. Engine vẫn quyết con trỏ có giải được không.
+  hình nói sẵn các dạng. Engine vẫn quyết con trỏ có giải được không. Từ D-199: ở `review`, script còn kiểm báo cáo
+  giữ được khung của gói không (đúng dòng tiêu đề, đúng các dòng `- Tên: giá trị` ở đầu, nguyên văn mục `By: machine`
+  và dòng của ba bảng máy, đủ mọi phần, không phần lạ) rồi mới trả; ghi chú gửi mô hình nói rõ `report` là khung đã
+  điền. Engine vẫn kiểm khuôn như trước.
 - **Hai lần tối đa:** lần đầu quá 60% ngân sách hoặc sai khuôn thì hỏi lại một lần, kèm lý do. Ngân sách: 540 giây cho
   lượt chấm (engine chờ 600), 3300 giây cho lượt rà (engine chờ 3600). Quá giờ, sập, hay sai khuôn hai lần: không in gì
   ra stdout, lý do ra stderr, thoát 1; engine quay về bước `session` như khi không khai lệnh.
@@ -94,3 +97,7 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
 - Lần chạy thật đầu tiên (2026-12-22, việc `2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan`): lệnh chạy và
   engine đọc được kết quả, nhưng phiên chấm viết con trỏ sai dạng và engine ghi kết quả đó rồi kẹt lượt chấm — sửa ở
   D-197 (engine kiểm trước khi ghi; wrapper kiểm dạng con trỏ).
+- Lần chạy thật đầu của lệnh rà (cùng việc): ba lần chạy, không lần nào giữ được khung (hai lần viết báo cáo theo
+  khuôn riêng, một lần thêm phần lạ); phiên tay rà được, nhưng engine chạy lại lệnh ở mỗi `aw next` dù phiên đã
+  phán, tới `stuck` — sửa ở D-199. Thử thật sau bản sửa trên cùng gói (khung rỗng): bốn lần hỏi, không lần nào
+  mở báo cáo bằng khung — việc kế: mô hình chỉ trả phần điền dạng cấu trúc, wrapper lắp vào khung (D-199).
