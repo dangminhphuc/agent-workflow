@@ -1,5 +1,28 @@
 {
   "artifacts": {
+    "requirements": {
+      "built_from": {
+        "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
+      },
+      "built_parts": {
+        "work-item": {
+          "Sources": "sha256:77973c481f599963152f5d2e0bac981bffb31efcd412fdc0f36863804d5ebe9d",
+          "head": "sha256:1d5578c797bb3dc2f8b638a324dd8a551ddbb6d59f6c320cfd333888aacc9666",
+          "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
+          "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded"
+        }
+      },
+      "parts": {
+        "Escaped defect": "sha256:1a658d7faf07590b55cffb06f70ddd4365ebb69d53d4762af2afdb45a9a12b19",
+        "No abuse cases": "sha256:e1c708d878a1b797f1058fadba83fa58db83e13bd65ff27705518683e4ef08c0",
+        "Out of scope": "sha256:ab1cee85bd6a2b35fa1c51a3a4ed921bccf561f1108d1244e90ed71c06f85cb4",
+        "REQ-1": "sha256:d56007018b71193045b64ae6989c879fc57f44698fa0441a0582b0f3e4a006ca",
+        "REQ-2": "sha256:68e2147636f479c7d359d53720c4f42e0d7aa154f39f98ffcc32b9df2d6f443d",
+        "Skipped stages": "sha256:dddf53c02364e5cf63f869e399f16416360cae0a43d553503808c747025febcf",
+        "head": "sha256:cb784d455428dbdafa52f53f4909fcabafd1bbef611105afce95cb0243099c3b"
+      },
+      "version": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93"
+    },
     "work-item": {
       "built_from": {},
       "built_parts": {},
@@ -16,12 +39,15 @@
   "files": {
     "judgements/plan-1.json": "sha256:220bf51ccf1fdccaabafd5633fb7a08466bd822ccd51a386089111821717c13c",
     "judgements/plan-2.json": "sha256:d60184a54db4628a79143d1dfe6601f6fc41f8eae09737f4fda84c55f597aceb",
+    "requirements.md": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
     "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
     "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded",
     "work-item.md": "sha256:40b6e466f17d80c8a6c733d2acab943ef33d46416a24747da1f6e6f49bce99e3"
   },
   "format": 1,
-  "ids": {},
+  "ids": {
+    "REQ": 2
+  },
   "pending": {
     "plan": {},
     "require": {
