@@ -175,7 +175,12 @@
     "target_head": "b448a3ff4d1ac1477dceabe1ebf1c88e16f66d40"
   },
   "target": "v2",
-  "tasks": {},
+  "tasks": {
+    "TSK-1": {
+      "last": null,
+      "status": "open"
+    }
+  },
   "tasks_seen": {
     "items": {
       "TSK-1": "sha256:1d2fc227d5a8a178120f03325989032132b347fb021a3bf5e9f1311c01d7c41a"
