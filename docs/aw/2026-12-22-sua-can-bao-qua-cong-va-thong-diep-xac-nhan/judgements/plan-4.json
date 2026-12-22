@@ -1,0 +1,40 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Cả hai nguồn là tham chiếu có định danh (docs/decisions.md#D-196 và #D-191, cột Ref của work-item). Nguồn 1 còn chép nguyên văn lời người duyệt \"M tự làm, tao uỷ quyền\".",
+      "pointers": [
+        "src:1.2",
+        "src:2.1",
+        "artifact:work-item"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Đã đối chiếu với docs/decisions.md ở commit b064bbe: D-196 và D-191 đều hiện hành (Replaces: không), các đoạn của nguồn 1 và 2 khớp chữ với mục gốc, không thiếu đoạn và không có dấu che nào.",
+      "pointers": [
+        "src:1.1",
+        "src:1.2",
+        "src:1.5",
+        "src:1.7",
+        "src:2.1",
+        "src:2.7",
+        "src:2.8",
+        "src:2.11"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 4,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+  }
+}
