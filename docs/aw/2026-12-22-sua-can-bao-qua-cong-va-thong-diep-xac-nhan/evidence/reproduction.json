@@ -3,7 +3,10 @@
     "commit": "b448a3ff4d1ac1477dceabe1ebf1c88e16f66d40",
     "status": "failure"
   },
-  "change": null,
+  "change": {
+    "change_version": "sha256:92f8004d759bf7db5f669f00dfc2e29d8622f7c5bc34a28f608c622541731bf5",
+    "status": "passed"
+  },
   "format": 1,
   "test": "test:tests/engine/test_merge_and_release_messages.py::test_the_warning_past_the_gate_keeps_naming_the_merge_of_the_result",
   "work": "2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan"
