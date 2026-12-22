@@ -10,9 +10,11 @@ it in `## Agent commands`. The engine gives the package on stdin, in the root of
 ```json block it reads: the result of the pass (`judge`, `judge-isolated`) or the object with the report (`review`).
 
 What the model can do is narrow, by the flags given to `claude` and, in a work that has the `aw guard` hook, by
-that hook too: files are read with `Read`, `Grep`, `Glob`; the shell only runs `git status`, `git diff`, `git log`
-and `git show`; `judge-isolated` has no tool at all (spec SP3b §5.6: the pass `CAP-require-09` reads its package,
-which already holds the untrusted text). Nothing here can write.
+that hook too: files are read with `Read`, `Grep`, `Glob`; the shell is allowed here for `git status`, `git diff`,
+`git log` and `git show` only. Claude Code also runs, without asking, a command it knows to be read-only (`git
+cat-file`, `git rev-parse`, …), and asks before anything else: in `-p` mode nobody approves, so nothing that changes
+runs (`git commit`, `rm`: blocked, measured). `judge-isolated` has no tool at all (spec SP3b §5.6: the pass
+`CAP-require-09` reads its package, which already holds the untrusted text). Nothing here can write.
 
 Claude Code is asked twice at most: a second time when the first answer is not of the shape the engine reads. A
 wrong shape twice, a crash, or the deadline passed: nothing on stdout, the cause on stderr, exit 1. The engine then

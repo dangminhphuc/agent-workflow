@@ -32,7 +32,10 @@ Không mục tiêu: đổi lõi engine (`src/`); agent khác ngoài Claude Code;
 `git show` chạy, còn `git commit` và `rm` bị chặn và mô hình không tìm cách khác; `--json-schema` ép đúng khuôn (không
 có nó, mô hình hay tự thêm trường ngoài khuôn); một việc nhỏ xong trong 7–11 giây, khoảng 0,007 USD một lần. Với script
 hoàn chỉnh: chế độ có công cụ phán `fail` kèm con trỏ đúng dòng trong 11 giây; chế độ không công cụ thành thật trả
-`fail` không con trỏ vì gói không chứa mã, trong 9 giây; cây và `HEAD` y nguyên.
+`fail` không con trỏ vì gói không chứa mã, trong 9 giây; cây và `HEAD` y nguyên. Chạy thử bảy lệnh với đúng cờ của
+script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạy (Claude Code tự cho lệnh nó biết là chỉ
+đọc, ngoài các mẫu được phép trước), `git ls-tree` bị chặn vì cần duyệt; lượt rà với `claude` thật trả đúng hình sau
+20 giây.
 
 ## 3. Thiết kế
 
@@ -45,7 +48,9 @@ hoàn chỉnh: chế độ có công cụ phán `fail` kèm con trỏ đúng dò
   --tools <Read,Grep,Glob,Bash, hay rỗng> --allowedTools <năm mẫu của bốn lệnh git đọc>`. Không `--model`, không
   `--bare`, không cờ nào nới quyền. Khi cây việc có hook của adapter (`.claude/settings.local.json` do `aw start` ghi),
   nạp tường minh bằng `--settings`, để `aw guard` chạy kể cả khi Claude Code chưa tin thư mục đó: hai lớp bảo vệ, cờ và
-  hook. Ở bước `session` hook cho đúng bốn lệnh git đó (SP5a: `WAITING` không có `session`).
+  hook. Ở bước `session` hook cho đúng bốn lệnh git đó (SP5a: `WAITING` không có `session`). Ngoài các mẫu được
+  phép trước, Claude Code tự chạy lệnh nó biết là chỉ đọc (`git cat-file`, `git rev-parse`); lệnh khác thì nó hỏi, mà
+  `-p` không ai duyệt, nên lệnh đổi gì cũng không chạy.
 - **Khuôn:** `--json-schema` đúng hình engine đọc (`format`, `capabilities[{id, verdict, pointers, note}]`,
   `findings[{pointer, note}]`; `review` thêm `report`), không nhận thuộc tính thêm; script tự kiểm lại bằng `check`,
   không tin cờ của một phiên bản CLI nào.

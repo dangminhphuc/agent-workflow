@@ -40,9 +40,9 @@ Mặc định mỗi lượt chấm và mỗi lượt rà chờ bạn mở một 
   duyệt lại ở nhánh đích, như mọi phần khác.
 - Cần `claude` trong `PATH` và đã đăng nhập. Đăng nhập nhập tay có thể hết hạn giữa chừng: Claude Code cảnh báo và bảo
   chạy `claude setup-token` cho việc chạy không cần người. Hết hạn thì lệnh gãy và `aw next` quay lại bảo mở phiên.
-- Agent chấm và agent rà chỉ đọc được: công cụ đọc file và bốn lệnh git đọc (`status`, `diff`, `log`, `show`); lượt chấm
-  cô lập không có công cụ gì. Mô hình là bản bạn đặt trong Claude Code. Trong repo có hook (mục "Hook chặn gì"), hook
-  vẫn chạy cho các lượt này.
+- Agent chấm và agent rà chỉ đọc được: công cụ đọc file và các lệnh shell chỉ đọc; lệnh ghi hay commit nào cũng
+  không chạy được; lượt chấm cô lập không có công cụ gì. Mô hình là bản bạn đặt trong Claude Code. Trong repo có hook
+  (mục "Hook chặn gì"), hook vẫn chạy cho các lượt này.
 - Lệnh hỏng (sập, quá giờ, kết quả sai khuôn hai lần) thì `aw next` dừng ở bước `session` như khi chưa khai lệnh: bạn
   vẫn mở phiên tay được. Một lượt đã có kết quả bằng lệnh thì không nhận kết quả mở tay nữa.
 
