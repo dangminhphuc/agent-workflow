@@ -1,0 +1,54 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Hai nguồn đều là tham chiếu có định danh tới docs/decisions.md (D-196, D-191; Kind document ở bảng Sources) và bản chữ là nguyên văn mục quyết định đó, không có tóm tắt hay suy diễn của agent.",
+      "pointers": [
+        "artifact:work-item",
+        "src:1.1",
+        "src:2.1",
+        "doc:docs/decisions.md#D-196 — Người uỷ quyền agent gõ các lệnh \"(chỉ người)\" thay người: duyệt lời khai, và trọn việc engine kế (2026-12-22)",
+        "doc:docs/decisions.md#D-191 — Việc `2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong` xong, chạy thật với `v2.0.0.dev9`: việc đã merge đi tới `done` qua cổng lời khai đóng, không cần `aw sync` (2026-12-21)"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Đối chiếu từng byte với docs/decisions.md ở commit cơ sở 1e4c6b8: nguồn 1 khớp trọn mục D-196 (P1–P7, dòng 2078–2085) và nguồn 2 khớp trọn mục D-191 (P1–P11, dòng 2012–2029), không thiếu câu, không có dấu che, không có bản Replaces.",
+      "pointers": [
+        "src:1.1",
+        "src:1.2",
+        "src:1.3",
+        "src:1.4",
+        "src:1.5",
+        "src:1.6",
+        "src:1.7",
+        "src:2.1",
+        "src:2.2",
+        "src:2.3",
+        "src:2.4",
+        "src:2.5",
+        "src:2.6",
+        "src:2.7",
+        "src:2.8",
+        "src:2.9",
+        "src:2.10",
+        "src:2.11",
+        "doc:docs/decisions.md#D-196 — Người uỷ quyền agent gõ các lệnh \"(chỉ người)\" thay người: duyệt lời khai, và trọn việc engine kế (2026-12-22)",
+        "doc:docs/decisions.md#D-191 — Việc `2026-12-19-ghi-ket-qua-merge-khi-cong-khai-dong` xong, chạy thật với `v2.0.0.dev9`: việc đã merge đi tới `done` qua cổng lời khai đóng, không cần `aw sync` (2026-12-21)"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
+  }
+}
