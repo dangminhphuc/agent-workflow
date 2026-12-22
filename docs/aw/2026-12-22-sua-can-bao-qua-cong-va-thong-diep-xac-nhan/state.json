@@ -1,5 +1,22 @@
 {
   "artifacts": {
+    "open-questions": {
+      "built_from": {
+        "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
+      },
+      "built_parts": {
+        "work-item": {
+          "Sources": "sha256:77973c481f599963152f5d2e0bac981bffb31efcd412fdc0f36863804d5ebe9d",
+          "head": "sha256:1d5578c797bb3dc2f8b638a324dd8a551ddbb6d59f6c320cfd333888aacc9666",
+          "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
+          "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded"
+        }
+      },
+      "parts": {
+        "head": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+      },
+      "version": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+    },
     "requirements": {
       "built_from": {
         "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
@@ -39,6 +56,7 @@
   "files": {
     "judgements/plan-1.json": "sha256:220bf51ccf1fdccaabafd5633fb7a08466bd822ccd51a386089111821717c13c",
     "judgements/plan-2.json": "sha256:d60184a54db4628a79143d1dfe6601f6fc41f8eae09737f4fda84c55f597aceb",
+    "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
     "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
     "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded",
