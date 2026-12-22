@@ -1,0 +1,37 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "TSK-1 và TSK-2 đều có lệnh Proof chạy được, TSK-2 đứng sau TSK-1 vì dùng file test mới của TSK-1, và kế hoạch nêu cách giữ test đang có đạt (bản ghi sau TSK-1, chạy lại trọn bộ trước khi rời implement). Lưu ý nhỏ: TSK-2 ghi 'như TSK-1 thêm test_guide_after_merge.py' trong khi file đó đã có ở b064bbea và TSK-1 không chạy nó, nên nên sửa chữ 'thêm' thành 'chạy thêm'.",
+      "pointers": [
+        "TSK-1",
+        "TSK-2",
+        "artifact:task-plan"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Thiết kế bị bỏ qua có lý do ghi rõ (hai lỗi nhỏ, không có lựa chọn kỹ thuật đáng thành quyết định), và cách chọn commit trong TSK-1 đã được REQ-1 nêu nguyên văn, nên kế hoạch không thêm lựa chọn kỹ thuật nào ngoài yêu cầu.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 9,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
+    "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+  }
+}
