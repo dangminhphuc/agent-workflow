@@ -1,0 +1,39 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Cả hai nguồn là tham chiếu có định danh tới docs/decisions.md (D-196, D-191), và câu \"M tự làm, tao uỷ quyền\" ở nguồn 1 là lời người duyệt chép nguyên văn; không nguồn nào là tóm tắt hay suy diễn của agent.",
+      "pointers": [
+        "src:1.P2",
+        "src:2.P1",
+        "doc:docs/decisions.md#D-196",
+        "doc:docs/decisions.md#D-191"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Đối chiếu với bản hiện hành trong docs/decisions.md, cả hai nguồn khớp từng đoạn P1 đến P7 (nguồn 1) và P1 đến P11 (nguồn 2) mà không thiếu câu nào và không có dấu che; đây là đối chiếu trên bản làm việc, không qua git show ở commit gốc vì lệnh bị từ chối quyền.",
+      "pointers": [
+        "src:1.P1",
+        "src:1.P7",
+        "src:2.P1",
+        "src:2.P11",
+        "doc:docs/decisions.md#D-196",
+        "doc:docs/decisions.md#D-191"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
+  }
+}
