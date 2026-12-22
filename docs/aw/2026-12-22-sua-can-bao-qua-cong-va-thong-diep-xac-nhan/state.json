@@ -124,7 +124,7 @@
     "change.md": "sha256:d3f30463d91ff36e5b1227699edd72566f5875ca1104bf900666e8dd9de237bb",
     "evidence/commands.json": "sha256:1a32541ac46d5711a30e806c7b8e583d3352f4f294286d627d521356b4f525dc",
     "evidence/reproduction.json": "sha256:ab0762220a7d566bd084c2c15e613e69b329b794ff172ff969028f9fa4891b4b",
-    "evidence/security.json": "sha256:dd138df5ec08ac103100f9de0c4a33b6a88376abed7d5d7176c5f32c875ca6c5",
+    "evidence/security.json": "sha256:b0fae36f9e1e0582c05c4176ac4f0cec3206eb21f3f52a8c9ae251a2a9a62c5c",
     "evidence/task.json": "sha256:8221de2f21ddf38084e56e6a318ec8fa2bd6d633686bd90aa1140c21214adf71",
     "evidence/test.json": "sha256:8ddf5fd6f2a48460a4360af3f12758dd47a385c0c58be8b1496e7665cdd768e6",
     "judgements/breakdown-1.json": "sha256:8b23629ba73329fdc263658e4b5798c4985361452ff2d2747c537037e2d393fc",

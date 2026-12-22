@@ -502,12 +502,12 @@
         "suppressed_by": null
       }
     ],
-    "key": "sha256:929dbf0854d4ecb57b0d74fda0627dbfbb0cc89174308e63a267a1c3f4b4568c",
+    "key": "sha256:3a8e817db9c2d090aef032ffe9dad84d3ef68f1c2d735983883326389f912bc9",
     "ran": [],
     "signature": {},
     "tools": {}
   },
-  "change_version": "sha256:ab0c57b1ae36562198079473c3b484c7b6d1395fa416590e016525b2b5fe8b41",
+  "change_version": "sha256:92f8004d759bf7db5f669f00dfc2e29d8622f7c5bc34a28f608c622541731bf5",
   "dependencies": {},
   "disabled": {
     "sast": "engine chưa chạy nhóm này tới lát SP4d (D-097)",
