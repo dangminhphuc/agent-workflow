@@ -1,0 +1,107 @@
+{
+  "by": "manual",
+  "capabilities": [
+    {
+      "id": "CAP-verify-01",
+      "kept_from": "none",
+      "note": "Phiên rà riêng, không phải agent đã làm thay đổi. Đọc hết gói rà, diff từ b448a3f, requirements, task-plan, change, bảy file bằng chứng (test, task, security, reproduction, review, commands) và mã: merged.py, commands.py (_confirm_rollback), checks/__init__.py (_merge_on_target, _past_gate, _gate_closed_because), loop.py (_deploy_gate, _result_text, _past_gate_said), git.py (first_parent_since, change_version), formats/review.py, checks/verify.py, reviewer.py, judge.py, pointers.py; spec SP4c2 §4, §5.2; guide sau-khi-merge.md. REQ-1 đạt: _held trả commit đích nhận từ nhánh khi nhánh việc đã đi tiếp sau merge fast-forward; cảnh báo qua cổng và delivery-result.md cùng nêu commit đó; hai test giữ hành vi cũ (đầu nhánh chưa đi tiếp, không có nhánh). REQ-2 đạt: chủ đề commit theo Release, nội dung dấu không đổi; test giữ hành vi cũ với Release: no. Bằng chứng máy: sáu test của file mới đạt ở lượt test cuối (2946 đạt, 6 bỏ qua, cả năm nhóm thoát 0); reproduction.json ghi một test tái hiện đỏ ở điểm xuất phát. Tôi chép điểm xuất phát ra thư mục tạm, chép đè đúng file test mới rồi chạy (không đụng cây việc): ba test tái hiện đỏ vì đúng lý do (merged.find trả commit đã rà; cảnh báo nêu mã commit đã rà; chủ đề commit là 'không phát hành' khi Release: yes), ba test giữ hành vi cũ xanh — đúng như tiêu chí ghi; hai trong ba test đỏ không có bản ghi máy riêng ngoài reproduction.json (INV-008 chỉ đòi một test). mypy strict trên ba file đã đổi: không lỗi. Thăm dò ở repo thử: nhánh việc được rebase lên đích đã đi tiếp thì _held kể commit của đích — FIND-13, should-fix, không làm yêu cầu không đạt. Hai phát hiện nên sửa: FIND-13, FIND-14.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "artifact:review-report",
+        "code:src/aw/merged.py#L44-L56",
+        "code:src/aw/merged.py#L66-L70",
+        "code:src/aw/checks/__init__.py#L282-L293",
+        "code:src/aw/commands.py#L509-L511",
+        "code:src/aw/commands.py#L533-L534",
+        "test:tests/engine/test_merge_and_release_messages.py::test_the_merge_named_is_the_one_the_branch_had_when_it_was_merged",
+        "test:tests/engine/test_merge_and_release_messages.py::test_the_warning_past_the_gate_keeps_naming_the_merge_of_the_result",
+        "test:tests/engine/test_merge_and_release_messages.py::test_the_merge_named_is_the_head_while_the_branch_stands",
+        "test:tests/engine/test_merge_and_release_messages.py::test_the_merge_named_is_the_reviewed_commit_without_a_branch",
+        "test:tests/engine/test_merge_and_release_messages.py::test_the_commit_of_confirm_rollback_says_there_is_a_release",
+        "test:tests/engine/test_merge_and_release_messages.py::test_the_commit_of_confirm_rollback_says_no_release"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-03",
+      "kept_from": "none",
+      "note": "open-questions.md chỉ có tiêu đề, không có mục Q-n nào; REQ-1 và REQ-2 chỉ trỏ nguồn src:1.3 và src:2.7, không REQ nào trỏ tới câu hỏi mở, nên không có câu trả lời nào đến sau require để đối chiếu. Cột Questions của cả hai dòng Verdicts ghi none.",
+      "pointers": [
+        "artifact:open-questions",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-09",
+      "kept_from": "none",
+      "note": "Knowledge của gói là none; lời khai không có Conventions, không khai Knowledge documents; change.md không có Suppressions nên không có lý do tắt tại chỗ nào để xét; New dependencies và Library versions rỗng. Đã đọc spec SP4c2 §4 (bảng phương án, dòng 'không rebase' và 'nhận ra merge'), §5.2 và §5.2.2 (câu (0) việc này sửa), §5.7; guide sau-khi-merge.md mục 4; spec SP6a; D-191 và D-196; docstring của merged.find và _held; so với mã sau thay đổi. Tài liệu việc này sửa (câu (0) của spec) đúng với mã. Hai chỗ không còn hẳn đúng: guide sau-khi-merge.md mục 4 còn in ví dụ cảnh báo với mã commit đã rà, đúng chuỗi lỗi việc này sửa (FIND-14, should-fix); docstring của _held hẹn None cho nhánh được rebase trong khi nhánh rebase lên đích sau merge vẫn trả một commit của đích (FIND-13, should-fix). Không phát hiện nào viết được thành luật máy của repo.",
+      "pointers": [
+        "doc:docs/specs/SP4c2-deploy-sync-comment-import.md#5.2 `deploy`",
+        "doc:aw/repo.md#Conventions",
+        "doc:aw/repo.md#Knowledge documents",
+        "code:docs/specs/SP4c2-deploy-sync-comment-import.md#L50-L53",
+        "code:docs/specs/SP4c2-deploy-sync-comment-import.md#L92-L98",
+        "code:src/aw/merged.py#L44-L70",
+        "code:src/aw/commands.py#L533-L534",
+        "code:docs/guide/sau-khi-merge.md#L112-L120",
+        "FIND-13",
+        "FIND-14"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-11",
+      "kept_from": "none",
+      "note": "Việc bugfix. Ba thay đổi hành vi quan sát được, ghi ở bảng Behaviour changes, mỗi cái trỏ tới yêu cầu đã duyệt và nguồn của nó: (1) cảnh báo qua cổng lời khai đóng nêu 12 ký tự đầu của commit merge mà delivery-result.md ghi thay cho commit đã rà, khi đầu nhánh việc đã đi tiếp sau merge fast-forward (REQ-1, src:2.7); (2) merged.find đường (0) trả commit đích nhận từ nhánh trong tình huống ấy, và delivery-result.md ghi trong tình huống nhánh đi tiếp trước lần aw next đầu tiên thấy merge ghi Merge commit là commit đó (REQ-1, src:2.7); (3) chủ đề commit ghi dấu của aw confirm rollback với Release: yes là 'aw: người xác nhận phát hành và đường lui' (REQ-2, src:1.3, src:2.7). Không phụ thuộc nào đổi phiên bản, không file hàng rào đổi. Góc ngoài đường máy đi (nhánh việc rebase lên đích đã đi tiếp): FIND-13, should-fix.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "src:2.7",
+        "src:1.3",
+        "code:src/aw/checks/__init__.py#L282-L293",
+        "code:src/aw/checks/__init__.py#L296-L307",
+        "code:src/aw/merged.py#L44-L56",
+        "code:src/aw/merged.py#L66-L70",
+        "code:docs/specs/SP4c2-deploy-sync-comment-import.md#L93-L93",
+        "code:src/aw/commands.py#L533-L534"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-verify-12",
+      "kept_from": "none",
+      "note": "Thay đổi đụng mã production (src/**). Mức rủi ro của việc là normal nên không đi từng hạng mục của danh mục. Xem sáu điểm, ghi ở bảng Security points: không điểm vào mới (_held là hàm riêng chỉ merged.find gọi; hai nơi gọi không đổi); chỗ đọc dữ liệu vào (head và base đưa vào git rev-list --first-parent bằng danh sách đối số, không shell; line là danh sách sha đã có); chỗ ghi thông điệp (chủ đề commit chỉ nội suy một trong hai xâu cố định theo word; cảnh báo in 12 ký tự của mã commit và detected từ tập cố định); chỗ kiểm quyền (aw confirm rollback vẫn cần terminal tương tác và gõ yes, digest so lại sau lời hỏi, nội dung dấu như cũ cho yes và no); điều kiện đi qua cổng lời khai đóng không đổi; bản ghi máy không dữ liệu mới. Lượt quét secret: 0 mục mới, 0 mục chặn. Không phát hiện chặn.",
+      "pointers": [
+        "code:src/aw/merged.py#L44-L56",
+        "code:src/aw/merged.py#L66-L70",
+        "code:src/aw/git.py#L127-L129",
+        "code:src/aw/git.py#L532-L537",
+        "code:src/aw/commands.py#L509-L511",
+        "code:src/aw/commands.py#L514-L534",
+        "code:src/aw/checks/__init__.py#L226-L244",
+        "code:src/aw/checks/__init__.py#L256-L293",
+        "code:src/aw/checks/__init__.py#L296-L307",
+        "code:src/aw/loop.py#L805-L817",
+        "code:src/aw/loop.py#L853-L859"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "change_version": "sha256:92f8004d759bf7db5f669f00dfc2e29d8622f7c5bc34a28f608c622541731bf5",
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "review",
+  "report": "sha256:392d4cfa0548b17a77950713c65652fc1d5c076b4225b72b118b8b13b222c7a0",
+  "round": 1,
+  "stage": "verify",
+  "versions": {
+    "change": "sha256:d3f30463d91ff36e5b1227699edd72566f5875ca1104bf900666e8dd9de237bb",
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:a175c3b3667018c5bbf70a15af1016abffdd1591e473806ec2f868823094b5ec",
+    "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
+  }
+}

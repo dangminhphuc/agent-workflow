@@ -218,6 +218,7 @@
     "judgements/require-3.json": "sha256:ef9da1f277494dc0b2aa728525f0aa69b6d7fc8aa61959f9c280d0b52765c81f",
     "judgements/require-4.json": "sha256:d9b7e76a6bf81cfcde44c94085fbb6d7a65c36a2a5bc8292d7d0e1fb5986ddc4",
     "judgements/verify-1.json": "sha256:6eede42756c1c4ab2e30e3cf01747d0380ab45149331fe377477cc82ad81a267",
+    "judgements/verify-2.json": "sha256:423b99faf4041d8515d181f25df55337e5d1fbd8962aa910b027e7818103f967",
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
     "review/1.md": "sha256:9254d95f9c8b4c83786e49ef3ee4014c2795742344e9ba97655f29c640a96d0e",
