@@ -1,0 +1,37 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "TSK-1 là một task duy nhất, làm trọn cả hai lỗi: viết hai test tái hiện trước rồi mới sửa mã, và lệnh Proof chạy lại bộ test của tests/engine (bỏ test_e2e.py và test_console.py như repo.md đã khai ở junit-5), nên kiểm được rằng test đang có vẫn đạt. Không task nào dùng hàm chưa được tạo.",
+      "pointers": [
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Cách chọn commit trong merged.find (commit mới nhất trên first-parent của đích mà nhánh việc còn giữ) đã được REQ-1 quy định, nên task không tự thêm lựa chọn kỹ thuật; thiết kế được bỏ qua có lý do và lệnh Proof bám lệnh đã khai trong aw/repo.md.",
+      "pointers": [
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 4,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:f2c43b6a2b91efa78690c5734e2898ad509e1d71f8d7488446845467b8dc3327",
+    "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
+  }
+}
