@@ -83,6 +83,24 @@
       "parts": null,
       "signature": null,
       "target": "work-item"
+    },
+    {
+      "at": "2026-12-22T21:10:25.070111Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Sources": "sha256:77973c481f599963152f5d2e0bac981bffb31efcd412fdc0f36863804d5ebe9d",
+        "head": "sha256:19aa9822d7c1477d7b8992b4965b9cde801e74df10b1e904c6f4d8abe395e4c5",
+        "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
+        "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded"
+      },
+      "signature": null,
+      "target": "work-item"
     }
   ],
   "work": "2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan"
