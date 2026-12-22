@@ -231,6 +231,24 @@
       "at": "2026-12-22T23:29:48Z",
       "exit_code": 0,
       "stage": "implement"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "pytest",
+        "-o",
+        "pythonpath=src",
+        "tests/engine/test_loop_deploy.py",
+        "--junitxml=.aw/junit-1.xml",
+        "tests/engine/test_merge_and_release_messages.py",
+        "tests/engine/test_merged.py",
+        "tests/engine/test_loop_operate.py",
+        "tests/engine/test_guide_after_merge.py"
+      ],
+      "at": "2026-12-22T23:43:58Z",
+      "exit_code": 0,
+      "stage": "implement"
     }
   ],
   "format": 1,
