@@ -1,0 +1,38 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "TSK-1 có thứ tự đúng (test đỏ trước, rồi sửa mã), nhưng dòng Proof bỏ qua nhiều file test bằng --ignore và --deselect (test_console, test_loop_deploy, test_loop_verify, test_sync, test_tasks, test_exceptions, test_loop_implement, test_target, test_loop_design, test_repro) và không chạy test_e2e. Vì vậy task không kiểm được rằng test đang có vẫn đạt sau khi xong, như tiêu chí yêu cầu. Nên chạy bộ unit đầy đủ theo CLAUDE.md (pytest --ignore=tests/engine/test_e2e.py), hoặc ghi rõ lý do từng file bị bỏ và cách kiểm thay thế.",
+      "pointers": [
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "fail"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Kế hoạch chỉ sửa logic chọn commit trong merged.find và chuỗi chủ đề commit trong confirm rollback, cả hai đã nêu trong REQ-1 và REQ-2. Không có cơ sở dữ liệu, API, lệnh hay kiến trúc mới. Trang skipped stages của requirements giải thích vì sao không có design, và lựa chọn đó khớp với nội dung task.",
+      "pointers": [
+        "artifact:requirements",
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:0fd30f40ba545143a4fad47f6428da5243423e9efb2c3794a7d8c0b6c6a040a6",
+    "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
+  }
+}
