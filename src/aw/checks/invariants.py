@@ -179,6 +179,10 @@ def inv_016(ctx: Context) -> List[Finding]:
             if at is not None:
                 findings += unresolved_passes(at, result, rel)
         elif current(ctx, result):
+            from aw import judge  # here: `judge` imports this module
+
+            if judge.no_verdict(ctx, result):
+                continue  # no verdict that counts: the pass is judged again (D-197), nothing here to fix
             findings += unresolved_passes(ctx, result, rel)
     return findings
 

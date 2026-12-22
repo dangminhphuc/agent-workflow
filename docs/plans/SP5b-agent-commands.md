@@ -27,6 +27,8 @@ engine (như D-193 với lệnh `signals`).
 
 ## Còn mở
 
+- **Phép thử trong vòng engine:** bắt đầu 2026-12-22 (việc `2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan`, theo D-196). Lượt `plan-stage` chạy bằng lệnh ngay lần đầu `aw next` sau khi lưu work item; kết quả có con trỏ sai dạng và engine ghi rồi kẹt — engine và wrapper sửa ở D-197 (`fix/judge-command-pointers`); việc tiếp tục sau khi gộp.
+
 - **Phép thử trong vòng engine:** sau khi người `aw approve declaration` (lời khai đổi ở lần ghim `dev9` và ở ba dòng
   này), việc engine kế phải đi qua các lượt chấm và lượt rà bằng lệnh, không mở phiên tay; kết quả ghi ở một mục D mới.
 - **Đăng nhập không cần người:** người chạy `claude setup-token` (Claude Code cảnh báo đăng nhập nhập tay có thể hết hạn

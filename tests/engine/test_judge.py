@@ -15,6 +15,7 @@ import pytest
 
 from aw import judge
 from aw.checks import Context
+from aw.checks import invariants as inv
 from aw.console import Refused
 from aw.declaration import Loaded
 from aw.git import Git
@@ -220,6 +221,52 @@ def test_result_that_does_not_fit_the_pass_gives_session(repo: Git, judge_dir: P
     assert judge.run(ctx, STAGE).kind == "session"
 
 
+def test_a_command_pass_with_a_pointer_that_does_not_resolve_gives_session(repo: Git, judge_dir: Path) -> None:
+    """A `pass` whose pointer does not resolve is no verdict (INV-016): with no `fail` beside it, the command's answer
+    is not recorded and the pass is left to a session. It used to be recorded, and from then on no session could judge
+    the pass: the first real run of a declared command wrote `src:1.P2` for `src:1.2` and stopped the work (D-197)."""
+    configure(judge_dir, result=stage_result(pointers=["REQ-9"]))
+    ctx = make(repo, judge_dir)
+    outcome = judge.run(ctx, STAGE)
+    assert outcome.kind == "session" and "con trỏ không giải được" in outcome.reason and "REQ-9" in outcome.reason
+    assert judge.current(ctx, STAGE) is None
+    assert not [rel for rel in ctx.work.state().files if rel.startswith("judgements/")]
+    assert judge.SESSIONS in ctx.work.state().other  # the pass is left to a session opened by hand
+
+
+def test_a_command_answer_with_a_fail_is_a_verdict_even_where_a_pass_pointer_is_broken(repo: Git, judge_dir: Path) -> None:
+    """With a `fail` in it the answer is a real verdict: nothing turns it into a session a self-written result could
+    answer (spec SP4a §5.5); the broken `pass` is a finding to fix, as before."""
+    mixed = stage_result(pointers=["REQ-9"])
+    mixed["capabilities"][0] = {**mixed["capabilities"][0], "verdict": "fail", "pointers": [], "note": "sai"}
+    configure(judge_dir, result=mixed)
+    ctx = make(repo, judge_dir)
+    assert judge.run(ctx, STAGE).kind == "judged"
+    found = judge.current(ctx, STAGE)
+    assert found is not None and set(codes(judge.evaluate(ctx, found))) == {"INV-016", STAGE.capabilities[0]}
+
+
+def test_a_command_record_with_an_unresolved_pointer_is_no_verdict(repo: Git, judge_dir: Path) -> None:
+    """What the engine recorded once, before `run` looked at the pointers (D-197): it does not count, so the pass is
+    judged again and a session opened by hand is not refused."""
+    ctx = make(repo, judge_dir)
+    judge.record(ctx, STAGE, stage_result(pointers=["src:1.P2"]), judge.COMMAND)
+    assert judge.current(ctx, STAGE) is None
+    assert inv.inv_016(ctx) == []  # not a finding to fix either: the next step judges the pass again
+    with pytest.raises(Refused, match="chưa được giao cho phiên khác"):  # not "lệnh chấm đã phán"
+        judge.save_result(ctx, _self_judged(ctx))
+    configure(judge_dir, result=stage_result())
+    assert judge.run(ctx, STAGE).kind == "judged"  # by the command again
+    found = judge.current(ctx, STAGE)
+    assert found is not None and found["number"] == 2 and judge.evaluate(ctx, found) == []
+
+
+def test_a_hand_written_record_with_an_unresolved_pointer_is_still_a_finding(repo: Git, judge_dir: Path) -> None:
+    ctx = make(repo, judge_dir)
+    judge.record(ctx, STAGE, stage_result(pointers=["src:1.P2"]), judge.MANUAL)  # the save path would refuse it
+    assert {f.code for f in inv.inv_016(ctx)} == {"INV-016"}
+
+
 def test_changed_files_outside_the_work_refuse_the_command(repo: Git, judge_dir: Path) -> None:
     configure(judge_dir, result=stage_result())
     ctx = make(repo, judge_dir)
@@ -285,15 +332,6 @@ def test_manual_result_elsewhere_or_misnamed_is_refused(repo: Git, tmp_path: Pat
 
 
 # --- what counts --------------------------------------------------------------------------------------
-
-
-def test_pass_with_broken_pointer_not_accepted(repo: Git, judge_dir: Path) -> None:
-    configure(judge_dir, result=stage_result(pointers=["REQ-9"]))
-    ctx = make(repo, judge_dir)
-    assert judge.run(ctx, STAGE).kind == "judged"
-    found = judge.current(ctx, STAGE)
-    assert found is not None
-    assert set(codes(judge.evaluate(ctx, found))) == {"INV-016"}
 
 
 def test_sentence_without_alert_fails_09(repo: Git, judge_dir: Path) -> None:

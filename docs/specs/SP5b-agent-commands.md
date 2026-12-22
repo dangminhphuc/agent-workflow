@@ -53,7 +53,9 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
   `-p` không ai duyệt, nên lệnh đổi gì cũng không chạy.
 - **Khuôn:** `--json-schema` đúng hình engine đọc (`format`, `capabilities[{id, verdict, pointers, note}]`,
   `findings[{pointer, note}]`; `review` thêm `report`), không nhận thuộc tính thêm; script tự kiểm lại bằng `check`,
-  không tin cờ của một phiên bản CLI nào.
+  không tin cờ của một phiên bản CLI nào. Từ D-197: `check` còn kiểm dạng con trỏ theo ngữ pháp của engine và "phán
+  `pass` phải có con trỏ"; sai thì hỏi lại một lần kèm lý do, với `doc:` kể ra đúng các tiêu đề khớp; ghi chú gửi mô
+  hình nói sẵn các dạng. Engine vẫn quyết con trỏ có giải được không.
 - **Hai lần tối đa:** lần đầu quá 60% ngân sách hoặc sai khuôn thì hỏi lại một lần, kèm lý do. Ngân sách: 540 giây cho
   lượt chấm (engine chờ 600), 3300 giây cho lượt rà (engine chờ 3600). Quá giờ, sập, hay sai khuôn hai lần: không in gì
   ra stdout, lý do ra stderr, thoát 1; engine quay về bước `session` như khi không khai lệnh.
@@ -89,3 +91,6 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
 
 - Lời khai của repo engine khai ba lệnh và được người duyệt.
 - Một việc engine đi trọn với các lượt chấm và lượt rà do lệnh chạy, không mở phiên tay; kết quả ghi ở một mục D mới.
+- Lần chạy thật đầu tiên (2026-12-22, việc `2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan`): lệnh chạy và
+  engine đọc được kết quả, nhưng phiên chấm viết con trỏ sai dạng và engine ghi kết quả đó rồi kẹt lượt chấm — sửa ở
+  D-197 (engine kiểm trước khi ghi; wrapper kiểm dạng con trỏ).

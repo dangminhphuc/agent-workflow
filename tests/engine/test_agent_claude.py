@@ -106,7 +106,7 @@ def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Fake:
     home = tmp_path / "fake"
     home.mkdir()
     program = tmp_path / "claude"
-    plain = {**GOOD, "capabilities": [{**cap, "pointers": []} for cap in GOOD["capabilities"]]}  # no tool: no pointer
+    plain = {**GOOD, "capabilities": [{**cap, "pointers": ["src:1.1"]} for cap in GOOD["capabilities"]]}  # isolated: a paragraph of the package
     text = FAKE % {"python": sys.executable, "good": plain, "read": GOOD, "review": REVIEW}
     program.write_text(text, encoding="utf-8")
     program.chmod(program.stat().st_mode | stat.S_IXUSR)
@@ -230,6 +230,58 @@ def test_without_a_package_or_without_claude_it_says_so(tmp_path: Path, monkeypa
     monkeypatch.delenv("AW_CLAUDE")
     monkeypatch.setenv("PATH", str(tmp_path))
     assert run("judge", tmp_path).returncode == 2
+
+
+@pytest.mark.parametrize(
+    "pointers, said",
+    [
+        (["src:1.P2"], "con trỏ `src:1.P2` của `CAP-operate-02` phải là `src:<nguồn>.<số đoạn>`"),
+        ([], "phán `pass` mà không có con trỏ"),
+        (["doc:docs/decisions.md#D-196"], "tiêu đề khớp: `D-196 — Người uỷ quyền`"),
+    ],
+)
+def test_a_pass_with_a_pointer_the_engine_cannot_follow_is_asked_for_again(
+    fake: Fake, tmp_path: Path, pointers: List[str], said: str
+) -> None:
+    """The first real run of a declared command wrote `src:1.P2` for `src:1.2` and `doc:<file>#D-196` for the heading
+    `D-196 — …`: the engine could follow neither, and the pass was stuck (D-197)."""
+    page = tmp_path / "docs" / "decisions.md"
+    page.parent.mkdir()
+    page.write_text("### D-191 — Việc cũ\n\n- chữ\n\n### D-196 — Người uỷ quyền\n\n- chữ\n", encoding="utf-8")
+    wrong = {**GOOD, "capabilities": [{**GOOD["capabilities"][0], "pointers": pointers}]}
+    fake.answer(1, envelope(wrong))
+    found = run("judge", tmp_path)
+    assert found.returncode == 0 and judge._block(found.stdout.decode("utf-8")) is not None, found.stderr
+    first, second = (call["stdin"] for call in fake.calls())
+    assert "LẦN TRƯỚC RA KẾT QUẢ KHÔNG DÙNG ĐƯỢC" not in first and said in second, second[-400:]
+
+
+def test_the_forms_of_pointers_the_engine_resolves(tmp_path: Path) -> None:
+    api = _module()
+    good = [
+        "REQ-1", "TSK-12", "NOTICE-3", "src:1.3", "sig:2.run-50847681386", "code:src/a.py#L10", "code:src/a.py#L10-L20",
+        "test:tests/x.py::test_a", "doc:docs/x.md#5. Engine tự kiểm sha256", "artifact:design",
+    ]
+    for pointer in good:
+        assert api.pointer_problem(pointer, tmp_path) is None, pointer
+    bad = {
+        "src:1.P2": "không phải `P3`",
+        "src:1.": "phải là",
+        "REQ-": "không thuộc dạng nào",
+        "CAP-plan-02": "không thuộc dạng nào",
+        "code:src/a.py": "phải là",
+        "doc:docs/x.md": "phải là",
+        "foo:bar": "dạng không biết",
+    }
+    for pointer, said in bad.items():
+        assert said in str(api.pointer_problem(pointer, tmp_path)), pointer
+    page = tmp_path / "docs" / "x.md"
+    page.parent.mkdir()
+    page.write_text("# Tài liệu\n\n## 5. Engine tự kiểm sha256\n\n```md\n## trong hàng rào\n```\n", encoding="utf-8")
+    assert api.pointer_problem("doc:docs/x.md#5. Engine tự kiểm sha256", tmp_path) is None
+    assert "nguyên văn một dòng tiêu đề" in str(api.pointer_problem("doc:docs/x.md#D-196", tmp_path))
+    assert "nguyên văn một dòng tiêu đề" in str(api.pointer_problem("doc:docs/x.md#trong hàng rào", tmp_path))
+    assert api.pointer_problem("doc:docs/chưa-có.md#gì đó", tmp_path) is None  # the engine reads the file at the base
 
 
 def test_a_mode_that_does_not_exist_is_refused_before_anything_runs() -> None:
