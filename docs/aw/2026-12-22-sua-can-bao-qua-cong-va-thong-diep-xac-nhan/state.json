@@ -4,7 +4,9 @@
   "files": {},
   "format": 1,
   "ids": {},
-  "pending": {},
+  "pending": {
+    "plan": {}
+  },
   "person_sources": {},
   "proposed_base": "1e4c6b8b18e7594bc25ed5a6cce963166461a359",
   "redo": [],
