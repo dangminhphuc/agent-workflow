@@ -119,14 +119,7 @@
       "version": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
     }
   },
-  "failures": {
-    "CAP-breakdown-02": {
-      "count": 1,
-      "phase": "judge",
-      "seen": "sha256:8df716a556a7e38bd92893e947b2f4c43c6e12375ff3e6de8008dc19fee1869e",
-      "stage": "breakdown"
-    }
-  },
+  "failures": {},
   "files": {
     "change.md": "sha256:35757fd003f309d9feeeeca7f1cd40c6729395574e0422221e424fe1c67c0029",
     "evidence/commands.json": "sha256:dd850ca80bedaf6aad676aa3ea586dbf0c36564efe261d62f3b178f80325a28e",
