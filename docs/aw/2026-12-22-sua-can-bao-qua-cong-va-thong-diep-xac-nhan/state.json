@@ -242,9 +242,20 @@
     }
   },
   "person_sources": {},
-  "proposed_base": "b448a3ff4d1ac1477dceabe1ebf1c88e16f66d40",
+  "proposed_base": "b064bbea8320bae1c6a6b9dde24ed7ae9ad727b5",
   "redo": [],
-  "reopen": [],
+  "reopen": [
+    {
+      "at": "2026-12-22T21:09:30.098006Z",
+      "because": "SYNC",
+      "by": "machine",
+      "reason": "nhánh đích đi tiếp tới b064bbea8320: người chạy `aw reject work-item` trước (cổng lời khai của việc còn đọc ở base cũ đang có dấu), rồi agent đặt `Base` của work-item.md là b064bbea8320bae1c6a6b9dde24ed7ae9ad727b5, lưu lại và xin người duyệt phần đổi",
+      "stage": "plan",
+      "versions": {
+        "work-item": "sha256:8bd229cfbc12b718b00305327534c25684ae77f55aa2cbeb665743f3246b22dd"
+      }
+    }
+  ],
   "review_loop": {
     "errors": [
       "review/1.md:1: tiêu đề phải là `# Review <n>`",
@@ -276,8 +287,8 @@
     "tries": 3
   },
   "sync": {
-    "merge": "7cd6169f3afc4d3424e024a061c6847594c63cf8",
-    "target_head": "b448a3ff4d1ac1477dceabe1ebf1c88e16f66d40"
+    "merge": "48c20cc6e519ea18c11608e5b6c8b098fb529b06",
+    "target_head": "b064bbea8320bae1c6a6b9dde24ed7ae9ad727b5"
   },
   "target": "v2",
   "tasks": {
