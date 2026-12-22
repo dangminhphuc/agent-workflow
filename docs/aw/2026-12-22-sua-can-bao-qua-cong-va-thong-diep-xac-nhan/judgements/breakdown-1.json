@@ -1,0 +1,36 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Có một task (TSK-1) và trong task thứ tự đúng: viết hai test tái hiện trước, rồi sửa mã, rồi chạy Proof. Proof là phần junit-5 của khai báo test trong aw/repo.md và có file test mới; phần junit-1 đến junit-4 và e2e thuộc các lệnh khai báo khác và không nằm trong Proof của task này, nên ghi rõ là task chỉ kiểm phần junit-5.",
+      "pointers": [
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Kế hoạch chỉ làm đúng hai sửa đổi đã nêu ở REQ-1 và REQ-2 (chọn commit trong merged.find, chọn chủ đề commit của confirm rollback theo Release). Không đưa vào lựa chọn kỹ thuật nào đáng thành quyết định mà thiết kế không có; giải thích bỏ qua stage design nêu rõ điều đó.",
+      "pointers": [
+        "src:1.3",
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "task-plan": "sha256:0fd30f40ba545143a4fad47f6428da5243423e9efb2c3794a7d8c0b6c6a040a6",
+    "work-item": "sha256:afe86b6abed6ac447a05e3e8fdc3d477a71c6dd445e0869d67c5b6bef282686e"
+  }
+}
