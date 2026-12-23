@@ -678,7 +678,8 @@ def inv_012(ctx: Context) -> List[Finding]:
 
 
 def inv_008(ctx: Context) -> List[Finding]:
-    """INV-008 (`bugfix`): a test that failed at the starting commit and passes on this version of the change."""
+    """INV-008 (`bugfix`): a test that failed at the starting point the work has now (a reproduction run at an earlier
+    one, before an `aw sync`, is asked for again: D-203) and passes on this version of the change."""
     code = "INV-008"
     found = evidence.load(ctx, "reproduction")
     if found is None:
@@ -686,6 +687,17 @@ def inv_008(ctx: Context) -> List[Finding]:
     base, change = found.get("base"), found.get("change")
     if not isinstance(base, dict) or base.get("status") != "failure":
         return [Finding(code, "test tái hiện không hỏng (`failure`) ở điểm xuất phát", evidence.REPRODUCTION_FILE)]
+    # the starting point of the work moved since (`aw sync`): what was run at the old one says nothing about this one
+    was = base.get("commit")
+    if ctx.base is not None and was != ctx.base:
+        return [
+            Finding(
+                code,
+                "test tái hiện chạy ở điểm xuất phát cũ `%s`; điểm xuất phát hiện thời của việc là `%s`: chạy lại `aw repro %s`"
+                % (str(was)[:12] if was else "không rõ", ctx.base[:12], found.get("test", "test:<file>::<tên>")),
+                evidence.REPRODUCTION_FILE,
+            )
+        ]
     if not isinstance(change, dict) or change.get("change_version") != evidence.current_version(ctx):
         return [Finding(code, "chưa có kết quả của test tái hiện trên phiên bản thay đổi hiện tại: gọi `aw next`", evidence.REPRODUCTION_FILE)]
     if change.get("status") != "passed":

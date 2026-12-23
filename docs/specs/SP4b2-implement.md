@@ -151,7 +151,7 @@ Cùng một khung cho nhóm `secret` và cho `Repository rules`; nhóm khác c�
 - **`INV-008` `bugfix`:** `repro test:<file>::<tên>`. File phải là file mới của thay đổi (agent tự đặt: mới hoàn toàn,
   để “chỉ thêm chính test đó” đúng nghĩa). Máy dựng worktree tạm ở điểm xuất phát, chép đúng file đó vào, chạy các
   dòng `test`; test phải có trong báo cáo với `failure` (không tính `error`, vắng). Trên thay đổi, lượt cuối có test đó
-  `passed`. Ghi `reproduction.json`.
+  `passed`. Ghi `reproduction.json`. Điểm xuất phát ở đây là điểm xuất phát hiện thời của việc: bản ghi ghi commit nó chạy; điểm xuất phát đổi (sau `aw sync`) thì INV-008 đòi chạy lại `aw repro` ở điểm xuất phát mới (D-203).
 - **`INV-009` `refactor`, `perf`:** mỗi `REQ` giữ hành vi có dòng `## Tests` trỏ tới test có trong báo cáo ở điểm xuất
   phát. Phần cảnh báo ở `require` đã có.
 - **`INV-010` `refactor`, `perf`:** test của báo cáo ở điểm xuất phát vắng trên thay đổi là bị xoá, trừ khi

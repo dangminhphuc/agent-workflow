@@ -53,7 +53,7 @@ Luật nối nhiều stage, luôn do máy kiểm. Mỗi luật có các trườn
 - Why: báo cáo chỉ phủ một phần yêu cầu thì "nên merge" chỉ đúng với phần đó; người duyệt xác nhận mà không biết có chỗ chưa ai nhìn.
 
 ### INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa
-- Rule: `reproduction-evidence` ghi một test mà máy đã chạy trên mã chưa sửa — điểm xuất phát, chỉ thêm chính test đó — và không đạt; và cùng test đó máy chạy trên phiên bản hiện tại của thay đổi và đạt.
+- Rule: `reproduction-evidence` ghi một test mà máy đã chạy trên mã chưa sửa — điểm xuất phát hiện thời của việc, chỉ thêm chính test đó — và không đạt; và cùng test đó máy chạy trên phiên bản hiện tại của thay đổi và đạt. Điểm xuất phát của việc đổi (sau aw sync) thì máy chạy lại aw repro ở điểm xuất phát mới.
 - Checked at: implement
 - Only for: bugfix
 - Fail example: test tái hiện được viết sau khi đã sửa mã, nên chưa từng được máy chạy trên mã chưa sửa.

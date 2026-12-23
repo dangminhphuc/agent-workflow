@@ -103,6 +103,7 @@ Máy kiểm `git merge-base --is-ancestor <đầu T> HEAD` ở hai chỗ, sau `g
 - ở cổng `CAP-deploy-01` (§5.2.1 bước 4).
 
 Không đạt → bước kế là `aw sync`. Fetch hỏng (mất mạng) → dùng ref đã có, kèm lời báo thời điểm fetch cuối; không chặn vì mạng.
+- Việc `bugfix` sau `sync`: điểm xuất phát mới đòi chạy lại `aw repro` ở điểm xuất phát hiện thời (INV-008, D-203).
 
 ### 5.4 `sync` (SP3b §5.12)
 1. `aw sync`: cây làm việc phải sạch; `git fetch origin <Target>`, rồi `git merge --no-ff --no-edit origin/<Target>` vào nhánh việc.
