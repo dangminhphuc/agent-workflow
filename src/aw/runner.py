@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from aw import judge, junit
+from aw import junit, process
 from aw.console import Refused
 from aw.declaration import Command, _matching, find_program, is_tracked, split_command
 from aw.git import Git
@@ -189,8 +189,8 @@ def execute(
         code: Optional[int] = proc.wait(timeout)
         problem = None
     except subprocess.TimeoutExpired:
-        judge._kill(proc)
-        judge._reap(proc)
+        process.kill(proc)
+        process.reap(proc)
         code, problem = None, "chạy quá %g giây" % timeout
     reader.join(5)
     output = _shown(bytes(box), masking)

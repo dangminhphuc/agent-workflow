@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from aw import judge, runner, sarif
+from aw import process, runner, sarif
 from aw.checks import Context
 from aw.declaration import find_program, split_command
 from aw.git import Git
@@ -169,8 +169,8 @@ def rule_hits(root: Path, name: str, command: str, timeout: float) -> Tuple[List
     try:
         proc.wait(timeout)
     except subprocess.TimeoutExpired:
-        judge._kill(proc)  # the rule and everything it started
-        judge._reap(proc)
+        process.kill(proc)  # the rule and everything it started
+        process.reap(proc)
         return [], "chạy quá %g giây" % timeout
     reader.join(5)
     raw = bytes(box)

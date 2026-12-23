@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import signal
 import subprocess
 import sys
 import threading
@@ -23,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import knowledge
+from aw import knowledge, process
 from aw.checks import Context, Finding, need
 from aw.checks import invariants as inv
 from aw.checks.design import DESIGN_FILE, code_patterns, is_high
@@ -662,32 +661,6 @@ def _program(ctx: Context, command: str) -> Tuple[Optional[List[str]], str]:
     return [program, *argv[1:]], ""
 
 
-def _kill(proc: "subprocess.Popen[bytes]") -> None:
-    """Kill the command and everything it started (its own process group / tree). Called only before
-    the command is reaped, so that its id cannot have gone to another process."""
-    if sys.platform == "win32":
-        system = os.environ.get("SystemRoot") or r"C:\Windows"
-        try:
-            subprocess.run(
-                [os.path.join(system, "System32", "taskkill.exe"), "/F", "/T", "/PID", str(proc.pid)],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=30,
-            )
-        except (OSError, subprocess.SubprocessError):
-            pass
-    else:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            pass
-    try:
-        proc.kill()
-    except OSError:
-        pass
-
-
 def _feed(stream: IO[bytes], data: bytes) -> None:
     try:
         stream.write(data)
@@ -754,35 +727,22 @@ def execute(
     threading.Thread(target=_drain, args=(proc.stdout, box, done, limit), daemon=True).start()
     deadline = time.monotonic() + timeout
     if not done.wait(timeout):
-        _kill(proc)
-        _reap(proc)
+        process.kill(proc)
+        process.reap(proc)
         return None, "lệnh chấm chạy quá %g giây" % timeout
     if sum(len(c) for c in box) > limit:
-        _kill(proc)
-        _reap(proc)
+        process.kill(proc)
+        process.reap(proc)
         return None, "lệnh chấm in quá %d byte" % limit
     try:
         code = proc.wait(max(0.0, deadline - time.monotonic()))
     except subprocess.TimeoutExpired:
-        _kill(proc)
-        _reap(proc)
+        process.kill(proc)
+        process.reap(proc)
         return None, "lệnh chấm chạy quá %g giây" % timeout
     if code != 0:
         return None, "lệnh chấm thoát với mã %d" % code
     return b"".join(box), ""
-
-
-def _reap(proc: "subprocess.Popen[bytes]") -> None:
-    try:
-        proc.wait(5)
-    except subprocess.TimeoutExpired:
-        pass
-    for stream in (proc.stdout,):
-        if stream is not None:
-            try:
-                stream.close()
-            except OSError:
-                pass
 
 
 def _no_links(root: Path, path: Path) -> bool:
