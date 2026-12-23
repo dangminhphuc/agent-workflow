@@ -1,0 +1,37 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Có một task (TSK-1) gồm test trước rồi sửa checker inv_008, và Proof chạy các file test liên quan. Ghi chú: Proof không liệt kê tests/engine/test_e2e.py dù REQ-2 nêu kịch bản bugfix_repro; nên ghi rõ kịch bản này nằm trong nhóm máy chạy trước khi rời implement.",
+      "pointers": [
+        "TSK-1",
+        "REQ-1",
+        "artifact:task-plan"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Thiết kế bị bỏ qua có lý do ghi rõ: cách sửa là một (so base.commit với điểm xuất phát rồi báo lỗi kèm lệnh chạy lại). TSK-1 chỉ làm theo cách đó, không đưa vào lựa chọn kỹ thuật mới nào.",
+      "pointers": [
+        "artifact:requirements",
+        "REQ-1",
+        "TSK-1"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+    "task-plan": "sha256:318d1d3d06e65e084e8c85edb34581663ea702da13cfe6af0b215a97cac412bb",
+    "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+  }
+}
