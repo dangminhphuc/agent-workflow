@@ -155,6 +155,12 @@ def _reviewed(ctx: Context, result: Any) -> Optional[Context]:
     return ctx.at(str(entry["commit"]))
 
 
+def _no_fail(result: Mapping[str, Any]) -> bool:
+    """Whether no capability of `result` is `fail` (as `judge._no_fail`)."""
+    capabilities = result.get("capabilities")
+    return isinstance(capabilities, list) and not any(isinstance(c, Mapping) and c.get("verdict") == "fail" for c in capabilities)
+
+
 def inv_016(ctx: Context) -> List[Finding]:
     """Over `judgements/*.json`: each judgement still current has every `pass` resolved."""
     findings: List[Finding] = []
@@ -177,7 +183,10 @@ def inv_016(ctx: Context) -> List[Finding]:
         if result.get("stage") == "verify":
             at = _reviewed(ctx, result)
             if at is not None:
-                findings += unresolved_passes(at, result, rel)
+                lost = unresolved_passes(at, result, rel)
+                if lost and _no_fail(result):
+                    continue  # no verdict that counts (D-205, as D-197): the round is judged again, nothing here to fix
+                findings += lost
         elif current(ctx, result):
             from aw import judge  # here: `judge` imports this module
 

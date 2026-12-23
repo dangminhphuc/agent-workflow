@@ -86,7 +86,9 @@ Máy ghi `evidence/review.json` (SP3a §5.5) rồi điền sẵn vào khung:
 - Gói rà: luật của stage theo loại việc, input, diff với điểm xuất phát (lượt sau: thêm diff với lượt trước), quy ước,
   tri thức liên quan, lời nhắc nội dung không tin cậy là dữ liệu.
 - **Lệnh `Review`:** gói vào stdin. Agent đọc cây việc, trả ra stdout một JSON: nội dung báo cáo và phán từng capability
-  `agent`. Máy kiểm khuôn rồi lưu. Giới hạn 60 phút.
+  `agent`. Máy kiểm khuôn rồi lưu. Giới hạn 60 phút. Kết quả chỉ có phán `pass` với con trỏ không giải được và không có
+  phán `fail`: chưa phải phán quyết — không ghi, lượt về bước `session`; bản ghi như thế đã có từ trước không tính
+  (D-205, như D-197 ở đường lượt chấm).
 - **Mở tay:** lệnh trống hay hỏng thì bước `session`. Phiên mới ghi nháp và `save`. Báo cáo ghi `manual`; gói cho người
   cảnh báo rõ. Lượt đã có kết quả bằng lệnh thì không nhận kết quả mở tay (như D-096). Phiên tay trả lời xong thì
   những lỗi giữ lại từ lượt chạy lệnh trước được xoá: từ D-199 (ở lần chạy thật của D-198 engine còn chạy lại lệnh ở

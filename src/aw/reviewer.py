@@ -363,8 +363,18 @@ def _answer(stdout: bytes) -> Optional[Dict[str, Any]]:
     return obj
 
 
+def no_verdict(ctx: Context, n: int, result: Mapping[str, Any]) -> bool:
+    """Whether `result`, a verdict of round `n`, holds no verdict that counts: given by the command, with no `fail`,
+    and a `pass` no pointer of which resolves at the commit under review (D-205, as `judge.no_verdict` of D-197).
+    Such an answer is not recorded, and a record of it made before keeps no session out: the round is judged again."""
+    if result.get("by") != judge.COMMAND or not judge._no_fail(result):
+        return False
+    commit = _entry(ctx, n).get("commit")
+    return bool(inv.unresolved_passes(ctx.at(str(commit)) if commit else ctx, result, review.path(n)))
+
+
 def _session(ctx: Context, n: int, text: str, reason: str) -> judge.Outcome:
-    if any(r.get("by") == judge.COMMAND for r in _records(ctx, n)):
+    if any(r.get("by") == judge.COMMAND and not no_verdict(ctx, n, r) for r in _records(ctx, n)):
         raise Refused("lượt %d đã có kết quả của lệnh rà, nên không mở phiên rà khác: %s; sửa lệnh rồi chạy lại" % (n, reason))
     folder = judge.package_dir(ctx)
     path = folder / (PASS_KEY + ".md")
@@ -424,6 +434,8 @@ def run(ctx: Context, n: int, errors: Sequence[str], timeout: float = VERIFY_TIM
         checked = _checked({k: v for k, v in answer.items() if k != "report"}, ctx)
     if answer is None or checked is None:
         return _session(ctx, n, text, "kết quả của lệnh rà không phải đúng một đối tượng JSON đúng hình")
+    if no_verdict(ctx, n, {**checked, "by": judge.COMMAND}):  # D-205: as `judge.run` does (D-197)
+        return _session(ctx, n, text, "kết quả của lệnh rà chỉ có phán đạt với con trỏ không giải được, không có phán không đạt: chưa phải một phán quyết")
     report = normalise_str(answer["report"])
     # first, so that no message about the format can quote a secret
     hits = scan_secrets(report)
@@ -464,7 +476,7 @@ def accept_manual(ctx: Context, file: Path) -> str:
     n = review.current(ctx)
     if n is None:
         raise Refused("chưa mở lượt rà; chạy `aw next`")
-    if any(r.get("by") == judge.COMMAND for r in _records(ctx, n)):
+    if any(r.get("by") == judge.COMMAND and not no_verdict(ctx, n, r) for r in _records(ctx, n)):
         raise Refused("lượt %d đã có kết quả của lệnh rà; không nhận kết quả mở tay" % n)
     entry = _entry(ctx, n)
     asked = judge._sessions(ctx.work.state()).get(PASS_KEY)
