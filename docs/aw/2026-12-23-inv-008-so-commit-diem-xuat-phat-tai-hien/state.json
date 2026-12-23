@@ -254,6 +254,7 @@
     "evidence/test.json": "sha256:3f172d9db327733595d4c933e463faa791a94faf6b1d6c02de53902c3c9ca35f",
     "judgements/breakdown-1.json": "sha256:cd8f6cd3de5ecea305b703f84e07a8571cb5684357be128bb5eec14d38091ce0",
     "judgements/breakdown-2.json": "sha256:8f510f73610e72b92a6204e4d4a2f27975b4c78883a791643b0728b0d216cc8f",
+    "judgements/breakdown-3.json": "sha256:fd42ed57d0898789454763ee97802b03714e3dcc981a7f0654ed8a2b71d4b903",
     "judgements/plan-1.json": "sha256:e06e68f548e4f07a6a847b98a595c37847ad4d4b82e32a1027a0408c9f862a90",
     "judgements/require-1.json": "sha256:4a847396167ec2d6593d35606e2622511c65c6fe460af12327e37e50d8c2320f",
     "judgements/require-2.json": "sha256:7ec7ea7a8a367c166c0e0b6e9230deda26a9e8e2bfab1d58f1fae86bb02e88d1",

@@ -1,0 +1,37 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "Thứ tự đúng: TSK-1 (test trước, rồi sửa inv_008 và tài liệu) đứng trước TSK-2 (mục D-203, đổi tên test, và FIND-17 chỉ thêm test trên hành vi đã có ở TSK-1) và TSK-3 (test đường aw sync cần fix của TSK-1). Lưu ý nhẹ: TSK-1 gom ba REQ và nhiều file, và phần còn lại của bộ test implement được giao cho máy chạy thay vì nêu trong Proof của task; cả hai là cách làm đã thống nhất, không làm task hỏng.",
+      "pointers": [
+        "artifact:task-plan",
+        "REQ-1",
+        "REQ-2",
+        "REQ-3"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Stage design được bỏ với lý do rõ (cách sửa là một phép so base.commit với điểm xuất phát, không có lựa chọn kỹ thuật đáng thành quyết định). Các task không đưa vào lựa chọn kỹ thuật mới: TSK-2 và TSK-3 ghi rõ 'không lựa chọn kỹ thuật mới', và D-203 chỉ ghi lại quyết định đã có.",
+      "pointers": [
+        "artifact:requirements",
+        "artifact:task-plan"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 3,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+    "task-plan": "sha256:d6d38f5d486bed4cfa8b544c0dc2eb1da8f183f41c4b34af2048029a7e7d8dd3",
+    "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+  }
+}
