@@ -1,0 +1,10 @@
+{
+  "base": {
+    "commit": "32e6c5c1a4f198b89d6fac8b5f60e7012dbb55bb",
+    "status": "failure"
+  },
+  "change": null,
+  "format": 1,
+  "test": "test:tests/engine/test_repro_base_commit.py::test_after_the_starting_point_moved_the_reproduction_is_asked_again",
+  "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
+}
