@@ -844,6 +844,10 @@ def _visible(text: str) -> str:
     return visible(_quote(text.replace("<!--", "<\\!--")))
 
 
+# the form `_save_sources` writes, at the start of a draft: the text was packed by hand, and would be quoted twice
+_PACKED = re.compile(r"\s*(?:# Source [0-9]+[ \t]*\n\s*)?## P[0-9]+[ \t]*\n\s*>")
+
+
 def _quote(text: str) -> str:
     return "\n".join("> " + line if line else ">" for line in text.split("\n"))
 
@@ -947,6 +951,10 @@ def _save_sources(
         chunks = _join_keys(_split(normalise_str(raw)))
         if not chunks:
             problems.append(Problem(rel, 0, "nguồn rỗng"))
+            continue
+        if person is None and _PACKED.match(normalise_str(raw)):  # what a person typed is kept as typed
+            packed = "nháp nguồn phải là chữ thô của nguồn: bỏ tiêu đề `# Source`, `## P<số>` và dấu `>`, máy tự chia đoạn và trích"
+            problems.append(Problem(rel, 0, packed))
             continue
         out = ["# Source %d" % number]
         for m, chunk in enumerate(chunks, start=1):

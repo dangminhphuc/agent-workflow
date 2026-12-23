@@ -342,6 +342,20 @@ def test_source_blocks_each_get_a_paragraph(work: WorkDir) -> None:
     )
 
 
+@pytest.mark.parametrize("packed", ["# Source 1\n\n## P1\n> Một câu.\n\n## P2\n> Câu hai.\n", "\n## P1\n\n> Một câu.\n", "# Source 1\r\n## P1\r\n>\r\n"])
+def test_a_source_draft_already_packed_is_refused(work: WorkDir, packed: str) -> None:
+    """D-206 (a): a draft written in the form of a saved source was quoted once more, and nothing said so."""
+    result = save_sources(work, {1: packed}, MASK_ON)
+    assert not result.ok
+    assert result.problems[0].path == "sources/1.md" and "chữ thô" in result.problems[0].message
+    assert files_under(work.path) == []
+
+
+def test_a_source_that_only_mentions_the_saved_form_is_kept(work: WorkDir) -> None:
+    for number, text in enumerate(("# Source 1\n\nmột đoạn\n", "Lỗi ở file này:\n\n# Source 1\n\n## P1\n> a\n", "> trích\n\n## P1\n\nchữ\n"), start=1):
+        assert save_sources(work, {number: text}, MASK_ON).ok, text
+
+
 def test_source_masks_pii_and_marks(work: WorkDir) -> None:
     text = "gọi 0912345678 hoặc {{pii: anh Nam}}\n"
     assert save_sources(work, {1: text}, MASK_ON).ok
