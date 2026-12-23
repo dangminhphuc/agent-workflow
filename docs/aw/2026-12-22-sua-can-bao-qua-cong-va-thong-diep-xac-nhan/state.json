@@ -140,7 +140,7 @@
         "FIND-26": "sha256:85da756087b9e6d980f41f36a39dfbf35696a6c6d609bb0b6388c27ba6b04ebb",
         "FIND-29": "sha256:bdebdaa061954b1bee440bc3138c5f7b128e163d5f009c66fe1d1a761c49e3ad",
         "FIND-30": "sha256:de0a363bdfe2dbb9562130508a9fc6a20448fdeb71b1300ae49b2f6ed3772bf1",
-        "Machine results": "sha256:381deabb4e2e61440a109f9292a28bb775a121fa0d8672c3de7dfa279a2da7ae",
+        "Machine results": "sha256:c1c5244892f32ccbdfc70ddbf06e96666116093e34a33417c8129f3120a31a52",
         "Not kept": "sha256:b8362069cf13b3116373e13c6097648c4f725709a802e540fac5b5706390be74",
         "Performance impact": "sha256:faa905203f2a81741f96e7713f540bca4c337d08b2e213d76d532355138afcfd",
         "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
@@ -149,7 +149,7 @@
         "Verdicts": "sha256:7828b4ba2ac7d82069a6f669d310f5a2c53556ac16f4ce798fa5f060cdf1d96f",
         "head": "sha256:2de4e36d02cf95fdaee0272f21c890103969b212c535ee19a0a5d7eab724f975"
       },
-      "version": "sha256:17e8c5a7e946c84afd56c9da8923d152dd8421821de598135c109b6cf96a455c"
+      "version": "sha256:f9189eccffa7405eba0479a623baf02abc885135aedc6e954df17d1997e339c3"
     },
     "task-plan": {
       "built_from": {
@@ -271,7 +271,7 @@
     "review/1.md": "sha256:9254d95f9c8b4c83786e49ef3ee4014c2795742344e9ba97655f29c640a96d0e",
     "review/2.md": "sha256:b6e36c23088c2823567ebc0ff451a299e0ca75860e33454650cd111e544ecd3b",
     "review/3.md": "sha256:ee9af0f66e5f8b8892da3b2e305965ddccef024699bc31f2a8cf2131164bf79b",
-    "review/4.md": "sha256:17e8c5a7e946c84afd56c9da8923d152dd8421821de598135c109b6cf96a455c",
+    "review/4.md": "sha256:f9189eccffa7405eba0479a623baf02abc885135aedc6e954df17d1997e339c3",
     "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
     "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded",
     "task-plan.md": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
