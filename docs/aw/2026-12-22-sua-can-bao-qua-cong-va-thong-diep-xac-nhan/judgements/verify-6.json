@@ -1,0 +1,90 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Đọc mã và test (không chạy test: chỉ có lệnh đọc). REQ-1 và REQ-2 đạt: mỗi tiêu chí có test trong file mới; các test giữ hành vi cũ (đầu nhánh chưa đi tiếp, không nhánh, Release no) có mặt.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "test:tests/engine/test_merge_and_release_messages.py::test_the_merge_named_is_the_one_the_branch_had_when_it_was_merged",
+    "test:tests/engine/test_merge_and_release_messages.py::test_the_commit_of_confirm_rollback_says_there_is_a_release"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "open-questions.md không có câu trả lời nào; không yêu cầu nào trỏ tới câu hỏi đã trả lời, nên không có chỗ lệch.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Tài liệu đã đọc: spec SP4c2 §5.2.2 (0) khớp thứ tự chọn commit của _held; trang sau-khi-merge khớp chữ engine in ở điểm gate; spec SP5b và D-200 khớp mục kiểm khung của wrapper. Knowledge là none, không có tài liệu nào buộc con trỏ doc:. Quy ước: không khai. Chỗ tắt tại chỗ: không có. Luật máy gợi ý đã ghi ở FIND-29.",
+   "pointers": [
+    "code:docs/specs/SP4c2-deploy-sync-comment-import.md#L93-L93",
+    "code:docs/guide/sau-khi-merge.md#L114-L120",
+    "code:tools/agent/claude.py#L84-L91",
+    "code:src/aw/merged.py#L44-L56"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Ba hành vi quan sát được đổi, mỗi cái có con trỏ tới chỗ định nghĩa trước (D-191 phát hiện 2 và 3 ở docs/decisions.md, REQ-1 và REQ-2 đã duyệt): cảnh báo qua cổng, dòng Merge commit của delivery-result.md, chủ đề commit của aw confirm rollback. Không hành vi nào khác đổi: phiên bản, cách nhận ra merge, nội dung dấu xác nhận, cổng. Đổi ở tools/agent/claude.py là lệnh rà, không phải hành vi của sản phẩm.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "code:docs/decisions.md#L2021-L2022",
+    "code:src/aw/loop.py#L805-L817"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Điểm đã xem: không điểm vào mới; không đọc dữ liệu vào mới (word chỉ là yes hoặc no sau khi khuôn kiểm); chỗ ghi commit: chủ đề chỉ nội suy từ hai xâu cố định; kiểm quyền không đổi (terminal tương tác, gõ yes). Rủi ro của việc là normal, không cần đi danh mục bảo mật. Không phát hiện bảo mật.",
+   "pointers": [
+    "code:src/aw/commands.py#L514-L534",
+    "code:src/aw/merged.py#L44-L70",
+    "code:src/aw/checks/__init__.py#L296-L307",
+    "code:src/aw/formats/delivery.py#L15-L22"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-19",
+   "kept_from": "none",
+   "note": "Lời chấp nhận lượt 2 được giữ: các dòng mã được trỏ ở mục giữ (commands.py, merged.py, checks/__init__.py) khớp số dòng ở báo cáo lượt 2 nên không đổi kể từ lượt đó; phần đổi sau lượt 2 là docstring của _held và trang hướng dẫn, không đổi hành vi quan sát được. Không có lý do bỏ giữ.",
+   "pointers": [
+    "code:src/aw/commands.py#L533-L534",
+    "code:src/aw/merged.py#L44-L70",
+    "REQ-1",
+    "REQ-2"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:6abc3aa59c7c037905215442385eca68704ce81f0e50a99117900be39bc3f405",
+ "findings": [],
+ "format": 1,
+ "number": 6,
+ "pass": "review",
+ "report": "sha256:71cc4e6cfd2d0ba18079deb12d327812c6c48bd71ceaaaa979596e5889f06a73",
+ "round": 4,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:1da32e7d8bc5b8e1be90c0802538ebc27050ccbd3cd475e5d5330b5fd2e4d593",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+  "task-plan": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
+  "work-item": "sha256:4357bb9c7cb8f5a42f168ad895d146d03a1f9ddfab8afd728a888b3e7c03364f"
+ }
+}
