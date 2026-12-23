@@ -262,7 +262,7 @@
   "reopen": [],
   "review_loop": {
     "errors": [],
-    "tries": 1
+    "tries": 2
   },
   "target": "v2",
   "tasks": {
