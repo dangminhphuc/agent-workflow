@@ -319,3 +319,33 @@ def test_next_says_what_made_the_round_stale(at_verify: VerifyFlow) -> None:
             break
     assert "change.md" in said and "hết hiệu lực" in said, "\n=====\n".join(seen)
     assert "change.md" in said and "hết hiệu lực" in said, said
+
+
+def test_a_command_review_whose_passes_point_nowhere_is_no_verdict(at_verify: VerifyFlow) -> None:
+    """D-205 (the real run of D-203): the review command answered `pass` all through, with a pointer that resolves
+    nowhere and no `fail`. The engine saved that as the report and the verdict; INV-016 then blocked every stage from
+    `plan` on, and no session could be opened because the round "had the command's verdict". As `judge.run` since
+    D-197: it is no verdict — nothing is recorded, the round is judged again, here by a session."""
+    from aw.checks import invariants as inv
+
+    at_verify.say(pointers=["REQ-9"])
+    found = at_verify.next()
+    assert found["step"] == "session", found
+    assert not list((at_verify.flow.work.path / "judgements").glob("verify-*.json"))
+    assert inv.inv_016(ctx(at_verify)) == []  # nothing blocks any stage
+    assert loop.peek(commands.factory(at_verify.flow.work)).stage == "verify"
+    at_verify.say()  # a session answers as the command would have, with pointers that resolve
+    folder = at_verify.flow.git.root / ".aw" / "judge" / at_verify.flow.work.name
+    done = subprocess.run(
+        [sys.executable, str(at_verify.folder / "fake_reviewer.py")],
+        input=(folder / "verify-review.md").read_bytes(),
+        capture_output=True,
+        check=True,
+    )
+    answer = json.loads(done.stdout.decode("utf-8").strip().strip("`").lstrip("json\n"))
+    at_verify.flow.draft("review/1.md", answer["report"])
+    at_verify.flow.ok("save", "review/1.md")
+    result = folder / "verify-review.result.json"
+    result.write_text(json.dumps({k: v for k, v in answer.items() if k != "report"}), encoding="utf-8")
+    reviewer.accept_manual(ctx(at_verify), result)  # not "đã có kết quả của lệnh rà"
+    assert at_verify.next()["step"] == "human"
