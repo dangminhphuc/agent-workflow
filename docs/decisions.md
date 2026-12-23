@@ -2184,3 +2184,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Backlog từ việc này (engine):** (1) nguồn trong nháp phải là chữ thô — engine nên báo khi chữ nguồn chứa tiêu đề/dấu trích dẫn lồng hai lần, hoặc `aw save work-item.md` in bản chữ nguồn sẽ lưu để người đọc trước khi duyệt; (2) CAP-require-06 đếm cả đoạn của nguồn đã bị thay (trái CAP-plan-09); (3) khi một phiên tay đang mở, `aw next` có hành động vẫn chạy lại lệnh và bỏ phiên nếu lệnh trả lời được — nên `aw next` dừng ở bước `session` cho tới khi phiên nộp hoặc người bảo chạy tiếp; (4) lệnh rà không chạy được test nên phán `met` dựa vào đọc `evidence/test.json` — báo cáo nên nói rõ căn cứ đó.
 - **Gộp:** `fix/review-no-verdict` (D-205) và `fix/review-pointer-rules` (D-204) gộp vào `v2` ngay sau việc này (nhánh `integ/review-fixes`; CI xanh cho đúng commit); checkout chính về lại `v2`.
 - Thay thế: không.
+
+### D-207 — FIND-20 của lượt rà 2 việc INV-008: con trỏ của dòng "bản ghi có base.commit là None" là REQ-1 và test khoá hành vi, không phải `evidence.py` (2026-12-23)
+
+- Việc `2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien` đã merge (D-206). Bảng `Behaviour changes` trong `review/2.md` (bản đã duyệt, khớp `state.json`) có dòng "bản ghi có base.commit là None: INV-008 báo lỗi thay vì đi tiếp" với con trỏ `code:src/aw/evidence.py#L418-L419`. Con trỏ đó là chỗ `aw repro` từ chối khi không có điểm xuất phát, nên không chứng minh hành vi của INV-008. Đúng hơn là REQ-1 (so sánh `base.commit` với điểm xuất phát hiện thời) và test `test_a_record_without_a_commit_is_asked_again` (`tests/engine/test_repro_base_commit.py`), test này khoá chữ "không rõ".
+- Không sửa `review/2.md`: đó là bản rà đã duyệt, `state.json` ghi băm của nó, và việc đã đóng. Sửa tại chỗ sẽ làm lệch băm đã duyệt. Đính chính đặt ở đây; `review/1.md` giữ như lịch sử.
+- Ghi chú cho lần sau: REQ-1 không nói rõ chữ "không rõ"; hành vi này hiện chỉ được khoá bởi test. Nếu muốn nó là yêu cầu, thêm một REQ vào việc kế tiếp chạm INV-008.
+- Thay thế: không. (Bổ sung cho D-206, mục backlog FIND-20.)
