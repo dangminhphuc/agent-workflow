@@ -1,0 +1,75 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Đọc thay đổi (implement.py inv_008, test mới, hai spec, invariants.md) và cho phán cho cả ba yêu cầu. REQ-2 để pending: agent này không chạy pytest nên không xác nhận được lượt chạy đạt của test giữ hành vi cũ; xem phát hiện chặn.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "code:src/aw/checks/implement.py#L680-L705"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "open-questions.md không có câu trả lời nào để đối chiếu; không có chỗ lệch.",
+   "pointers": [
+    "artifact:open-questions",
+    "REQ-1"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Đã đọc spec SP4b2 §5.7 (dòng INV-008), spec SP4c2 §5.3 (dòng thêm), câu Rule của INV-008. Các tài liệu khớp mã sau thay đổi. Thiếu D-203 trong docs/decisions.md (FIND-13, đã có trong khung). Không có quy ước repo (Conventions none) và không có chỗ tắt tại chỗ.",
+   "pointers": [
+    "doc:docs/specs/SP4b2-implement.md#5. Thiết kế",
+    "doc:docs/specs/SP4c2-deploy-sync-comment-import.md#5. Thiết kế",
+    "doc:interface/invariants.md#Invariants",
+    "code:src/aw/checks/implement.py#L680-L705"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Thay đổi hành vi duy nhất: aw next ở implement khi base.commit khác điểm xuất phát. Hành vi đúng được định nghĩa trước ở REQ-1 đã duyệt; có con trỏ, không phải phát hiện chặn.",
+   "pointers": [
+    "REQ-1",
+    "doc:interface/invariants.md#Invariants",
+    "code:src/aw/checks/implement.py#L692-L700"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Điểm đã xem: đọc base.commit từ reproduction.json (đã qua quét bí mật khi lưu), so với điểm xuất phát hiện thời, ghi log thông điệp chứa mã commit rút gọn và con trỏ test lấy từ bản ghi đã lưu. Không có đầu vào mới, lệnh mới, điểm vào mới hay kiểm quyền thay đổi. Rủi ro việc là normal, không có hạng mục high. Không có phát hiện bảo mật.",
+   "pointers": [
+    "code:src/aw/checks/implement.py#L691-L700",
+    "code:src/aw/checks/implement.py#L680-L682"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:ab7904d8ee2557253a34601282947732233e313f0f8410e7d8189f9c0b3c6b7b",
+ "findings": [],
+ "format": 1,
+ "number": 3,
+ "pass": "review",
+ "report": "sha256:b83539e5a44d9431e5775979fc85897817e484c976b6f4c9d8582a2306774f0d",
+ "round": 1,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+  "task-plan": "sha256:318d1d3d06e65e084e8c85edb34581663ea702da13cfe6af0b215a97cac412bb",
+  "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+ }
+}
