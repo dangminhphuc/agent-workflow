@@ -495,6 +495,23 @@
       },
       "signature": null,
       "target": "review-report"
+    },
+    {
+      "artifact": "delivery",
+      "at": "2026-12-23T03:38:29.043275Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:e31245bdb34ec301fd89fad184b8603378f7a08e8c8d80c787768005652738cc",
+      "kind": "set",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:head",
+      "values": {
+        "head.Release": "no: bản sửa nhỏ của engine, không cần phát hành; gắn thẻ và ghim dòng Engine làm việc riêng của người"
+      }
     }
   ],
   "work": "2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan"

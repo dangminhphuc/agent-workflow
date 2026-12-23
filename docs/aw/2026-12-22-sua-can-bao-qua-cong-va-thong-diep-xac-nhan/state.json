@@ -85,9 +85,9 @@
       },
       "parts": {
         "Rollback": "sha256:4265e5b5b619e7ad079172b517067a01518067fe5b1ffe3e4e087b1bce2dcc91",
-        "head": "sha256:ffa6c082998cce566a2ca694a3fc1f69e552a2c321b55dfa47c84b26a12f39d6"
+        "head": "sha256:e31245bdb34ec301fd89fad184b8603378f7a08e8c8d80c787768005652738cc"
       },
-      "version": "sha256:2144434038eda720c0be6516789ca26c0872aca1e26b68db87d8a784c4371f68"
+      "version": "sha256:e6881487315a4cf9a2499600508057d4af6a62134f9cc42b4d5da0cb099a9457"
     },
     "open-questions": {
       "built_from": {
@@ -272,7 +272,7 @@
   "failures": {},
   "files": {
     "change.md": "sha256:1da32e7d8bc5b8e1be90c0802538ebc27050ccbd3cd475e5d5330b5fd2e4d593",
-    "delivery.md": "sha256:2144434038eda720c0be6516789ca26c0872aca1e26b68db87d8a784c4371f68",
+    "delivery.md": "sha256:e6881487315a4cf9a2499600508057d4af6a62134f9cc42b4d5da0cb099a9457",
     "evidence/commands.json": "sha256:78c13377d248b6d0c661f6fb06d26677faac2dc4cb17a0a748605be15e999264",
     "evidence/reproduction.json": "sha256:12cd3580e72e5a177811a1bd3db14aeb1655a767165a807654b3ebee27416aec",
     "evidence/review.json": "sha256:874a8769aaf245eef91fa1c71ccf2d5c9320d0b0c0fa3170d710973d6c8ae688",
