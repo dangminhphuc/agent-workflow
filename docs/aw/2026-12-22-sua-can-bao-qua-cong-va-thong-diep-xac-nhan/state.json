@@ -218,14 +218,7 @@
       "version": "sha256:4357bb9c7cb8f5a42f168ad895d146d03a1f9ddfab8afd728a888b3e7c03364f"
     }
   },
-  "failures": {
-    "CAP-verify-05": {
-      "count": 1,
-      "phase": "judge",
-      "seen": "sha256:7eb2ad48a3cc5122655eaf68f5b1cbb1aeb78aee08cf0eedf03a28955c59dedf",
-      "stage": "verify"
-    }
-  },
+  "failures": {},
   "files": {
     "change.md": "sha256:1da32e7d8bc5b8e1be90c0802538ebc27050ccbd3cd475e5d5330b5fd2e4d593",
     "evidence/commands.json": "sha256:78c13377d248b6d0c661f6fb06d26677faac2dc4cb17a0a748605be15e999264",
@@ -299,10 +292,6 @@
   "proposed_base": "2cbc9375879f333c74c1cd4f222e9826f2cabecb",
   "redo": [],
   "reopen": [],
-  "review_loop": {
-    "errors": [],
-    "tries": 4
-  },
   "sync": {
     "merge": "fe6ea852474d5fb5717e1124851cf12a4294e403",
     "target_head": "2cbc9375879f333c74c1cd4f222e9826f2cabecb"
