@@ -27,10 +27,7 @@ engine (như D-193 với lệnh `signals`).
 
 ## Còn mở
 
-- **Thiết kế lại chế độ `review` (D-199):** mô hình không tái tạo được văn bản khung trong `report` dưới `--json-schema`
-  (thử thật: bốn lần hỏi trên một khung rỗng, không lần nào đúng). Đề xuất: schema của `review` nhận phần điền (phán
-  merge, phát hiện mới, từng dòng bảng theo từng phần, văn xuôi), wrapper lắp vào khung rồi mới kiểm; engine không đổi.
-  Việc `src/`/`tools/`, qua vòng engine. Cho tới đó mỗi lượt rà đi: lệnh thoát 1 → phiên tay.
+- **Thiết kế lại chế độ `review` — xong (2026-12-23, D-201):** mô hình trả phần điền dạng cấu trúc, wrapper lắp vào khung; năm lần chạy thật, bốn lần nhận (ba lần ở lần hỏi đầu); một việc engine thật đi trọn với lệnh rà mới vẫn là phép thử còn nợ.
 - **Phép thử trong vòng engine — xong (2026-12-23, D-198):** việc `2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan` đi trọn tới `done`. Lượt chấm qua lệnh dùng được sau D-197 (20–60 giây một lượt; phán không ổn định giữa hai lần chạy trên cùng artifact). Lượt rà qua lệnh: ba lượt đầu không qua (D-199, D-200), lượt 4 đi trọn bằng lệnh ở lần chạy thứ ba. Kết luận và backlog ở D-198.
 - **Đăng nhập không cần người:** người chạy `claude setup-token` (Claude Code cảnh báo đăng nhập nhập tay có thể hết hạn
   quanh 2026-12-23); chưa có thì lệnh có thể gãy giữa chừng và `aw next` quay lại bảo mở phiên.

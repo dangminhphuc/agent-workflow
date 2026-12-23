@@ -55,10 +55,19 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
   `findings[{pointer, note}]`; `review` thêm `report`), không nhận thuộc tính thêm; script tự kiểm lại bằng `check`,
   không tin cờ của một phiên bản CLI nào. Từ D-197: `check` còn kiểm dạng con trỏ theo ngữ pháp của engine và "phán
   `pass` phải có con trỏ"; sai thì hỏi lại một lần kèm lý do, với `doc:` kể ra đúng các tiêu đề khớp; ghi chú gửi mô
-  hình nói sẵn các dạng. Engine vẫn quyết con trỏ có giải được không. Từ D-199: ở `review`, script còn kiểm báo cáo
-  giữ được khung của gói không (đúng dòng tiêu đề, đúng các dòng `- Tên: giá trị` ở đầu, nguyên văn mục `By: machine`
-  và dòng của ba bảng máy, đủ mọi phần, không phần lạ ngoài các mục `## FIND-n` và phần văn xuôi `## Performance impact` — D-200) rồi mới trả; ghi chú gửi mô hình nói rõ `report` là khung đã
-  điền. Engine vẫn kiểm khuôn như trước.
+  hình nói sẵn các dạng. Engine vẫn quyết con trỏ có giải được không.
+  Từ D-201: ở `review`, mô hình **không** viết báo cáo (D-198, D-199: bảy lần hỏi thật trước đó không lần nào engine nhận
+  được báo cáo mô hình viết lại từ khung). `--json-schema` của `review` nhận phần điền: `merge`, `findings_new[{title,
+  level, location, requirement, items, text}]`, `tables{<tên bảng>: "<các dòng | a | b |>"}` cho năm bảng không phải của
+  máy, `prose{"Performance impact"}`. Script lắp vào khung của gói bằng `fill`: giữ tiêu đề, các dòng đầu (chỉ đổi `Merge
+  verdict`), mọi mục `## FIND-n` và ba bảng của máy; mục mới đánh số kế tiếp, đặt trước `## Verdicts`; `## Performance
+  impact` viết cuối; engine nhận đúng đối tượng cũ (`format`, `report`, `capabilities`, `findings`). `fill` kiểm: mỗi dòng
+  đúng số cột của tiêu đề; `Verdicts` mỗi `REQ-n` đúng một dòng với `met`/`partial`/`not-met`/`pending`; dòng được giữ
+  (`Kept from` ≠ `none`) còn nguyên hoặc nằm ở `Not kept` kèm lý do, không dòng nào khác tự khai `Kept from`; phán `merge`
+  thì không có `block`, mọi yêu cầu `met` hay `pending`, và có `Performance impact`. Chuẩn hoá thay mô hình: bỏ backtick
+  và khoảng trắng quanh con trỏ, bỏ dấu cách sau `#` của neo `doc:`, lấy mã mục từ `requirement` viết tự do; `Not kept`
+  chỉ giữ dòng của bốn bảng của agent. `frame_problem` vẫn chạy trên báo cáo đã lắp, làm hàng rào. Sai thì hỏi lại một
+  lần kèm lý do, và in ra stderr lý do lần 1 bị bỏ. Engine vẫn kiểm khuôn như trước.
 - **Hai lần tối đa:** lần đầu quá 60% ngân sách hoặc sai khuôn thì hỏi lại một lần, kèm lý do. Ngân sách: 540 giây cho
   lượt chấm (engine chờ 600), 3300 giây cho lượt rà (engine chờ 3600). Quá giờ, sập, hay sai khuôn hai lần: không in gì
   ra stdout, lý do ra stderr, thoát 1; engine quay về bước `session` như khi không khai lệnh.
