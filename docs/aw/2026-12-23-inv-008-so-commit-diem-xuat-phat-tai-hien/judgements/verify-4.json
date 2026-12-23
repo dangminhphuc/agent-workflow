@@ -1,0 +1,77 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Agent rà đọc thay đổi ở commit fe97c15 trong phiên riêng; không chạy pytest. REQ-1 và REQ-3 đạt theo đọc test và mã; REQ-2 pending vì chưa có lượt chạy đạt của bốn tham số. FIND-15 là chặn.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "open-questions.md không có câu hỏi mở nào và không có câu trả lời nào để đối chiếu với yêu cầu; không có chỗ lệch.",
+   "pointers": [
+    "artifact:open-questions",
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Ba tài liệu thay đổi khớp mã sau thay đổi. Knowledge là none, Conventions là none. Lệch duy nhất là D-203 được trích mà docs/decisions.md chưa có (FIND-13, FIND-16); ghi ở phát hiện, không đổi phán quyết.",
+   "pointers": [
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "doc:docs/specs/SP4b2-implement.md#5.7 Luật theo loại việc",
+    "doc:docs/specs/SP4c2-deploy-sync-comment-import.md#5.3 Nhánh việc chứa đầu nhánh đích (D-080)",
+    "code:src/aw/checks/implement.py#L680-L700",
+    "test:tests/engine/test_repro_base_commit.py::test_the_rule_names_the_starting_point_the_work_has_now"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Thay đổi hành vi duy nhất (INV-008 chặn khi base.commit khác điểm xuất phát) có con trỏ tới REQ-1 đã duyệt và luật INV-008. Phát hiện mức nên sửa về trường hợp không có base.commit (new_findings).",
+   "pointers": [
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "REQ-1",
+    "code:src/aw/checks/implement.py#L690-L700"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Thay đổi chỉ so commit trong bản ghi đã đọc với ctx.base và in mã rút gọn cùng con trỏ test. Không có điểm vào, quyền hay lệnh mới; không có dữ liệu bí mật được in ra.",
+   "pointers": [
+    "code:src/aw/checks/implement.py#L690-L700",
+    "code:src/aw/evidence.py#L445"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:ab7904d8ee2557253a34601282947732233e313f0f8410e7d8189f9c0b3c6b7b",
+ "findings": [],
+ "format": 1,
+ "number": 4,
+ "pass": "review",
+ "report": "sha256:f97983d5dc07f71c5f12f48fe974db1a5e98645d3b586e70daf0c9a4b1c34a47",
+ "round": 1,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+  "task-plan": "sha256:318d1d3d06e65e084e8c85edb34581663ea702da13cfe6af0b215a97cac412bb",
+  "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+ }
+}
