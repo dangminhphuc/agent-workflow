@@ -3,7 +3,7 @@
     "change": {
       "built_from": {
         "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
-        "task-plan": "sha256:318d1d3d06e65e084e8c85edb34581663ea702da13cfe6af0b215a97cac412bb",
+        "task-plan": "sha256:d6d38f5d486bed4cfa8b544c0dc2eb1da8f183f41c4b34af2048029a7e7d8dd3",
         "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
       },
       "built_parts": {
@@ -19,6 +19,8 @@
         },
         "task-plan": {
           "TSK-1": "sha256:1095529d10444e4de8fb637057cf544320e62f56e83d38a90ea0ca43c3531802",
+          "TSK-2": "sha256:463dd888fd79c2e9c1955558f57abf86403178784608d5485670849f70d67b79",
+          "TSK-3": "sha256:fda661b2e64f148f644b2159c39b3481394b2340533426b98e1d832eab9ae556",
           "head": "sha256:277147bfceabd313316725a3e1081a9e696a6528ab82fee990a6894f88b9f5e1"
         },
         "work-item": {
@@ -31,14 +33,14 @@
       "parts": {
         "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
         "Library versions": "sha256:333ae7b7b30563b18de2b7390f86d60c0434e23e4e15678661794a79eef52dd0",
-        "Modified tests": "sha256:32c221ef18df5c358b8707b42aa8bfcbd22d5b708600ee04c6564c95201762f0",
+        "Modified tests": "sha256:6d9cf76e49add3024ae36425468483d890eec8a0e07a99d9e444bdf2316ad1be",
         "New dependencies": "sha256:8bfe819efb935d1c7366edf25697dbcfc1338054f013268760530f43e62aebe8",
         "Outside plan": "sha256:b85f095eba6c28918c9206c3763a7551a0739d18a186b14f5e00caec66b516ce",
         "Suppressions": "sha256:52d3742427d3fe9f1eac3d6f18fc3c65e3cf69ff2d3cedb3620a53b1ad1ced0d",
-        "Tests": "sha256:4c1d5fe503d823948096cfc2dba9143cc7dcff14f9f56d1cb954eb8ab40b6286",
+        "Tests": "sha256:dd93905a75a57cc8c9aed8e30d4767142e348b6ce9734e91a741ea386ba959c9",
         "head": "sha256:4caabe2c271995444e8f36395e0cc0b3b30c52548005a2bf148e799dd890ee00"
       },
-      "version": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8"
+      "version": "sha256:9e1437527f3c9b90ac5cee23c1b071f4baa1e03f298e25ac7c18b94bad9dbc53"
     },
     "open-questions": {
       "built_from": {
@@ -232,7 +234,7 @@
   },
   "failures": {},
   "files": {
-    "change.md": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8",
+    "change.md": "sha256:9e1437527f3c9b90ac5cee23c1b071f4baa1e03f298e25ac7c18b94bad9dbc53",
     "evidence/commands.json": "sha256:2f62c45635531e242c43bdd55f033102e352cad944a4e23af46c303da55c35e0",
     "evidence/reproduction.json": "sha256:f3a8fcdd4965e7ec86d043af40ed8e42f5a61306c642c21338ddc9ff8b66cac5",
     "evidence/review.json": "sha256:960d8039f3d471bbedfb7763022b05cc4b53367531099d5eb3864acff92408c7",
