@@ -45,6 +45,8 @@ Mặc định mỗi lượt chấm và mỗi lượt rà chờ bạn mở một 
   (mục "Hook chặn gì"), hook vẫn chạy cho các lượt này.
 - Lệnh hỏng (sập, quá giờ, kết quả sai khuôn hai lần) thì `aw next` dừng ở bước `session` như khi chưa khai lệnh: bạn
   vẫn mở phiên tay được. Một lượt đã có kết quả bằng lệnh thì không nhận kết quả mở tay nữa.
+  Từ bản engine sau `v2.0.0.dev10`, `aw next` chờ phiên đó và không tự chạy lại lệnh; nếu lệnh chỉ hỏng nhất thời (hết
+  hạn đăng nhập, quá giờ) thì sửa xong bạn chạy `aw continue` để lệnh được chạy lại (D-209).
 
 ## Những chỗ dễ dính lần đầu
 
