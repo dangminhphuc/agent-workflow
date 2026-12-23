@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "records": [
+    {
+      "at": "2026-12-23T06:40:40.181474Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Sources": "sha256:510b2ca274accf3a97b84c9b7005e84cd008367ccecb76df59b44ee082940936",
+        "head": "sha256:b7007ba010df7392cba8597891ec53b688d914dcb5fbcbd41eb1c78ebe8690b8",
+        "sources/1.md": "sha256:e5bae9ac0431a518e86a850793bbab7ab3febe981b54cdf4b3b7bb89c0b4a7a6",
+        "sources/2.md": "sha256:6411f3984446c4253f199d39c5ba25c62edde638f47211fb06c0e575223fbb30"
+      },
+      "signature": null,
+      "target": "work-item"
+    }
+  ],
+  "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
+}
