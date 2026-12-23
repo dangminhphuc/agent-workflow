@@ -302,8 +302,10 @@
   },
   "tasks_seen": {
     "items": {
-      "TSK-1": "sha256:f264ecda56d5f04c2a7f53d5750862f32b0d64ffed5d68f008d18a329ea4d178"
+      "TSK-1": "sha256:f264ecda56d5f04c2a7f53d5750862f32b0d64ffed5d68f008d18a329ea4d178",
+      "TSK-2": "sha256:49a4476e34114bb08cac75f8427fad98a0a6d94a0e88a33b11520d57b52c2d30",
+      "TSK-3": "sha256:05348c6eae7ef20e5289438c5ce6bd8a2f6e35f8b796e3459c2e730868966cf4"
     },
-    "plan": "sha256:318d1d3d06e65e084e8c85edb34581663ea702da13cfe6af0b215a97cac412bb"
+    "plan": "sha256:d6d38f5d486bed4cfa8b544c0dc2eb1da8f183f41c4b34af2048029a7e7d8dd3"
   }
 }
