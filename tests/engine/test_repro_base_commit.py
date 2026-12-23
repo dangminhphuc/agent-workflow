@@ -10,7 +10,7 @@ from typing import Any, List
 
 import pytest
 
-from aw import evidence
+from aw import commands, evidence
 from aw.checks import implement, registry
 
 from .flow_data import Flow
@@ -107,11 +107,9 @@ def test_a_record_without_a_commit_is_asked_again(bugfix: Flow) -> None:
     assert len(found) == 1 and "không rõ" in found[0].message and "aw repro %s" % POINTER in found[0].message, found
 
 
-def test_after_a_real_sync_the_reproduction_is_asked_again(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The path the bug slipped through (finding 14 of the first review): the target goes on, the person syncs the
-    work, the starting point is set again by hand and approved, the machine runs at the new starting point and on
-    the change; at `implement` INV-008 asks for the test to be run at the starting point the work has now. The flow
-    was opened as a `feature`; INV-008, only for a `bugfix`, is switched on for it by hand."""
+def _synced_to_fix(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """A `bugfix` whose starting point moved by a real `aw sync`, run on to `implement` `fix` (where INV-008 is asked).
+    Returns (flow, found, the new starting point)."""
     from aw import sync
 
     flow = bugfix
@@ -143,10 +141,28 @@ def test_after_a_real_sync_the_reproduction_is_asked_again(bugfix: Flow, tmp_pat
                     flow.draft(name, str(flow.work.read(name)))
                     flow.ok("save", name)
     assert (found["stage"], found["step"]) == ("implement", "fix"), seen
+    return flow, found, ctx, moved
+
+
+def test_after_a_real_sync_the_reproduction_is_asked_again(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The path the bug slipped through (finding 14 of the first review): the target goes on, the person syncs the
+    work, the starting point is set again by hand and approved, the machine runs at the new starting point and on
+    the change; at `implement` INV-008 asks for the test to be run at the starting point the work has now."""
+    _, found, ctx, moved = _synced_to_fix(bugfix, tmp_path, monkeypatch)
     mine = [i for i in found["items"] if str(i).startswith("INV-008: evidence/reproduction.json")]
     assert len(mine) == 1, found["items"]
     said = str(mine[0])
     assert ctx.base[:12] in said and moved[:12] in said and "aw repro %s" % POINTER in said, said
+
+
+def test_aw_repro_at_the_new_starting_point_meets_inv_008(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """FIND-21 of D-206: the real `aw repro` at the starting point the work has now, not a record written by hand. The
+    record must name the new commit, and INV-008 must then be met."""
+    flow, _, _, moved = _synced_to_fix(bugfix, tmp_path, monkeypatch)
+    flow.ok("repro", POINTER)
+    saved = evidence.load(commands.build(flow.work), "reproduction")
+    assert saved is not None and saved["base"] == {"status": "failure", "commit": moved}, saved
+    assert implement.inv_008(commands.build(flow.work)) == []
 
 
 def _rule() -> str:
