@@ -279,6 +279,10 @@
       "review-report": "sha256:3c20b0822cb297a3ac48fb7c70aeec10431bf39289bff067f1d3898987623847",
       "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
     },
+    "deploy": {
+      "change": "sha256:246d6af099d6ec20e61752f3409751560df9b29159fa81db83d921e30d6d8e08",
+      "review-report": "sha256:02e24b913d1ae0fff47a23c6b51a45fc13cc4fd325b6c58076071cffcc28d9ef"
+    },
     "implement": {
       "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
       "task-plan": "sha256:d6d38f5d486bed4cfa8b544c0dc2eb1da8f183f41c4b34af2048029a7e7d8dd3",
