@@ -40,6 +40,19 @@
       },
       "signature": null,
       "target": "requirements"
+    },
+    {
+      "at": "2026-12-23T12:24:49.834803Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:08505407a4aa4c03d3ea0df1e66570be50406046aabb73ae31bae0b5546c2c19",
+      "kind": "reject",
+      "note": "phán merge sai: còn phát hiện block FIND-15 nên Merge verdict phải là do-not-merge; REQ-2 không kiểm được thì phán partial (không phải met, không phải pending vì không có câu hỏi nào đang chờ), giữ FIND-15 làm lý do; con trỏ test tham số hoá không giải được, không dùng nó làm căn cứ met",
+      "parts": null,
+      "signature": null,
+      "target": "review-report"
     }
   ],
   "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
