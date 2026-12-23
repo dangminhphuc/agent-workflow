@@ -257,6 +257,7 @@
     "judgements/require-5.json": "sha256:8d189c4b1bf6a552cdebb0916efb99762711295904ee6610a78e1c132c446eec",
     "judgements/require-6.json": "sha256:5f8b3add599db735ff164fd4e72c277ac6b1efcaeb567f15124c93f5e5fefeea",
     "judgements/require-7.json": "sha256:9517d4b913b761cfb20e2ac6d670233919ae6f7d284c6625845065349276f1cc",
+    "judgements/require-8.json": "sha256:d5ddd393926ee42bce3a10af564ea14574cf9c0a5c75db1ba72e5c5b47aaee27",
     "judgements/verify-1.json": "sha256:6eede42756c1c4ab2e30e3cf01747d0380ab45149331fe377477cc82ad81a267",
     "judgements/verify-2.json": "sha256:423b99faf4041d8515d181f25df55337e5d1fbd8962aa910b027e7818103f967",
     "judgements/verify-3.json": "sha256:015476610b04099b8687615a10547a2bf44e174edf0404a1c783358519626e09",
