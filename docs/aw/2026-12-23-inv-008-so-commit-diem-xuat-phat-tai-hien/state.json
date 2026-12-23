@@ -121,7 +121,12 @@
   "redo": [],
   "reopen": [],
   "target": "v2",
-  "tasks": {},
+  "tasks": {
+    "TSK-1": {
+      "last": null,
+      "status": "open"
+    }
+  },
   "tasks_seen": {
     "items": {
       "TSK-1": "sha256:f264ecda56d5f04c2a7f53d5750862f32b0d64ffed5d68f008d18a329ea4d178"
