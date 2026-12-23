@@ -911,19 +911,24 @@ def reopen(console: Console, work: WorkDir, stage: str, because: str, reason: st
 
 
 def continue_(console: Console, work: WorkDir) -> str:
-    """`aw continue`: the person lets the agent try again after `stuck` (spec SP3b §5.8)."""
+    """`aw continue`: the person lets the agent try again after `stuck` (spec SP3b §5.8), or ends the wait for a
+    session, so that the command is run again (D-209)."""
     require_human(console)
     ctx = _build(work)
     counted = ctx.state.failures
-    if not counted:
-        return "không có bộ đếm lỗi nào"
+    asked = judge._sessions(ctx.state)
+    if not counted and not asked:
+        return "không có bộ đếm lỗi nào, cũng không chờ phiên nào"
     for code, entry in sorted(counted.items()):
         count = entry.get("count") if isinstance(entry, dict) else "?"
         console.write("- %s: %s lần" % (shown(code), count))
-    if console.ask("Gõ yes để đặt lại bộ đếm lỗi và cho agent thử tiếp: ") != "yes":
+    for key in sorted(asked):
+        console.write("- lượt `%s` đang giao cho phiên khác: thôi chờ thì kết quả của phiên đó không còn được nhận" % shown(key))
+    if console.ask("Gõ yes để đặt lại bộ đếm lỗi, thôi chờ phiên khác và cho agent thử tiếp: ") != "yes":
         raise Refused("không đặt lại: câu trả lời không phải `yes`")
     loop.reset_failures(ctx)
-    return "đã đặt lại bộ đếm lỗi; agent gọi `aw next`"
+    done = (["đã đặt lại bộ đếm lỗi"] if counted else []) + (["đã thôi chờ phiên khác"] if asked else [])
+    return "%s; agent gọi `aw next`" % ", ".join(done)
 
 
 def run_command(work: WorkDir, argv: List[str]) -> Tuple[int, str]:

@@ -299,6 +299,25 @@ def test_e2e_with_no_result_waits_on_person_then_runs_again(at_verify: VerifyFlo
     assert machine(at_verify)["blocking"] == {}
 
 
+def test_an_open_review_session_is_waited_for(at_verify: VerifyFlow) -> None:
+    """D-209: as for a judge; also between the report the session saves and its result, and past the failure limit."""
+    flow = at_verify.flow
+    at_verify.say(mode="exit")
+    assert at_verify.next()["step"] == "session"
+    at_verify.say()  # the command could answer now: it must not be asked
+    (at_verify.folder / "stdin.txt").unlink()
+    for _ in range(4):
+        found = at_verify.next()
+        assert (found["stage"], found["step"]) == ("verify", "session"), found
+    flow.draft("review/1.md", str(flow.work.read("review/1.md")))  # the session saves its report first
+    flow.ok("save", "review/1.md")
+    assert at_verify.next()["step"] == "session"
+    assert not (at_verify.folder / "stdin.txt").exists()
+    flow.ok("continue", answers=["yes"])
+    assert at_verify.next()["step"] == "human"
+    assert (at_verify.folder / "stdin.txt").exists()
+
+
 def test_next_says_what_made_the_round_stale(at_verify: VerifyFlow) -> None:
     """TSK-7 (D-151 phát hiện 8): đổi `change.md` sau lượt rà → gói nêu artifact và lượt rà hết hiệu lực."""
     flow = at_verify

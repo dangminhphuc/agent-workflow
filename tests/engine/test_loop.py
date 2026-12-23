@@ -235,6 +235,37 @@ def test_judge_without_command_result_is_a_session(flow: Flow) -> None:
     assert "plan-stage.result.json" in out and "aw save" in out
 
 
+def test_an_open_session_is_waited_for_until_the_person_says_go_on(flow: Flow) -> None:
+    """D-209 (seen in D-206): with a session asked for, every `aw next` ran the command again, and an answer of it
+    threw away what the session was doing. Now the step stays `session`; `aw continue` gives the pass back."""
+    flow.judge.broken = True
+    flow.to_plan_saved()
+    assert flow.next()["step"] == "session"
+    flow.judge.broken = False  # from now on the command could answer
+    asked = list(flow.judge.calls)
+    for _ in range(2):
+        step = flow.next()
+        assert (step["step"], step["items"]) == ("session", ["plan-stage"]), step
+    assert flow.judge.calls == asked
+    out = flow.ok("next")
+    assert "plan-stage.result.json" in out and "aw continue" in out
+    assert flow.run("continue", answers=[], interactive=False)[0] == 1  # only the person
+    assert flow.run("continue", answers=["no"])[0] == 1
+    assert flow.next()["step"] == "session"
+    flow.ok("continue", answers=["yes"])
+    assert (flow.next()["step"], len(flow.judge.calls)) == ("human", len(asked) + 1)
+
+
+def test_a_session_asked_about_an_older_version_is_not_waited_for(flow: Flow) -> None:
+    flow.judge.broken = True
+    flow.to_plan_saved()
+    assert flow.next()["step"] == "session"
+    flow.judge.broken = False
+    flow.draft("work-item.md", str(flow.work.read("work-item.md")).replace("- Job type: feature", "- Job type: docs"))
+    flow.ok("save", "work-item.md")
+    assert flow.next()["step"] != "session"
+
+
 def test_approve_refused_when_checks_fail(flow: Flow) -> None:
     assert flow.next()["step"] == "work"
     good = flow.item_draft()

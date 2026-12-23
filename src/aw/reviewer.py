@@ -23,7 +23,7 @@ from aw.formats.review import MACHINE_TABLES
 from aw.git import GitError
 from aw.pointers import shown
 from aw.secrets import scan_secrets
-from aw.state import State, write_atomic
+from aw.state import State, StateError, write_atomic
 from aw.store import artifact_of, save_files, save_json, save_state
 from aw.text import digest, nfc, normalise, normalise_str
 
@@ -396,6 +396,20 @@ def _session(ctx: Context, n: int, text: str, reason: str) -> judge.Outcome:
     if not saved.ok:
         raise Refused("không ghi được bước rà vào state.json:\n%s" % "\n".join(saved.messages()))
     return judge.Outcome(judge.SESSION, reason, path)
+
+
+def waiting(ctx: Context, n: int) -> bool:
+    """Whether round `n` was asked of a session that has not answered (as `judge.waiting`). The package is not
+    compared: the report the session saves before its result changes the frame in it."""
+    try:
+        asked = judge._sessions(ctx.work.state()).get(PASS_KEY)
+    except StateError:
+        return False
+    if asked != {"round": n, "change_version": _entry(ctx, n)["change_version"]}:
+        return False
+    if any(r.get("by") == judge.COMMAND and not no_verdict(ctx, n, r) for r in _records(ctx, n)):
+        return False
+    return (judge.package_dir(ctx) / (PASS_KEY + ".md")).is_file()
 
 
 def run(ctx: Context, n: int, errors: Sequence[str], timeout: float = VERIFY_TIMEOUT) -> judge.Outcome:

@@ -793,6 +793,20 @@ def _session(ctx: Context, p: Pass, text: str, versions: Mapping[str, str], reas
     return Outcome(SESSION, reason, path)
 
 
+def waiting(ctx: Context, p: Pass) -> bool:
+    """Whether `p` was asked of a session whose answer `save_result` would still take: these versions, this package,
+    still on disk, and no verdict in its way. While it is, the command is not run again: an answer of it would throw
+    away what the session is doing (D-209). The person ends the wait with `aw continue`."""
+    try:
+        asked = _sessions(ctx.work.state()).get(p.key)
+        if not isinstance(asked, dict) or asked.get("versions") != _versions(ctx, p) or _standing(ctx, p) is not None:
+            return False
+        text = package(ctx, p)
+        return asked.get("package") == digest(text) and (package_dir(ctx) / ("%s.md" % p.key)).read_bytes() == text.encode("utf-8")
+    except (Refused, StateError, OSError):
+        return False
+
+
 def _auto_pass(ctx: Context, p: Pass) -> Outcome:
     result = {
         "format": FORMAT,

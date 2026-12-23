@@ -640,6 +640,10 @@ def _questions_waited(ctx: Context, n: int) -> List[str]:
     return list(dict.fromkeys(q for q in named if q in waiting_ids))
 
 
+# how a wait for a session ends without its answer (D-209)
+_OR_CONTINUE = "Muốn thôi chờ và chạy lại lệnh thì người chạy `aw continue`. Dừng ở đây."
+
+
 def _review(run: _Run, ctx: Context, n: int) -> Tuple[Optional[Step], Context]:
     """Steps 2 and 3: one run of the review agent when it has not reviewed or has something to fix.
     None once the report stands."""
@@ -658,6 +662,13 @@ def _review(run: _Run, ctx: Context, n: int) -> Tuple[Optional[Step], Context]:
         tried = ", ".join("`%s` %d lần" % pair for pair in over)
         text = "đã thử %s mà vẫn không đạt (trần lỗi %d). Người xem rồi chạy `aw continue` để cho thử tiếp" % (tried, limit)
         return Step(stage, "stuck", errors, text), ctx
+    result = "%s/%s/%s" % (judge.PACKAGES, ctx.work.name, reviewer.RESULT_NAME)
+    if reviewer.waiting(ctx, n):
+        text = (
+            "lượt rà %d đã giao cho một phiên agent khác và chưa có kết quả: phiên đó làm gói `%s/%s/%s.md`, lưu báo cáo, ghi "
+            "kết quả vào `%s` rồi chạy `aw save %s`. %s" % (n, judge.PACKAGES, ctx.work.name, reviewer.PASS_KEY, result, result, _OR_CONTINUE)
+        )
+        return Step(stage, "session", errors, text), ctx
     if not run.act:
         return Step(stage, "work", errors, "chờ agent rà: agent gọi `aw next`"), ctx
     before = _tree_mark(ctx)
@@ -677,7 +688,6 @@ def _review(run: _Run, ctx: Context, n: int) -> Tuple[Optional[Step], Context]:
         return Step(stage, "human", [why], "không rà được; người xem lời trên và xử lý, rồi nhắn “tiếp”"), ctx
     if outcome.kind == judge.SESSION:
         ctx = run.factory()
-        result = "%s/%s/%s" % (judge.PACKAGES, ctx.work.name, reviewer.RESULT_NAME)
         text = (
             "lượt rà %d cần một phiên agent khác (%s). Bảo người mở phiên mới và đưa gói `%s`; phiên đó lưu báo cáo, "
             "ghi kết quả vào `%s` rồi chạy `aw save %s`. Dừng ở đây." % (n, outcome.reason, outcome.package_path, result, result)
@@ -1072,6 +1082,13 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
     for p in judge.passes(ctx, stage):
         current = judge.current(ctx, p)
         if current is None:
+            result = "%s/%s/%s%s" % (judge.PACKAGES, ctx.work.name, p.key, judge.RESULT_SUFFIX)
+            if judge.waiting(ctx, p):
+                text = (
+                    "lượt chấm `%s` đã giao cho một phiên agent khác và chưa có kết quả: phiên đó làm gói `%s/%s/%s.md`, ghi kết quả vào "
+                    "`%s` rồi chạy `aw save %s`. %s" % (p.key, judge.PACKAGES, ctx.work.name, p.key, result, result, _OR_CONTINUE)
+                )
+                return Step(stage, "session", [p.key], text, warnings), ctx
             if not run.act:
                 return Step(stage, "work", [p.key], "chờ chấm lượt `%s`: agent gọi `aw next`" % p.key, warnings), ctx
             try:
@@ -1080,7 +1097,6 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
                 return Step(stage, "fix", [str(e)], "bước chấm không chạy được; làm theo lời trên rồi gọi `aw next`", warnings), ctx
             if outcome.kind == judge.SESSION:
                 where = outcome.package_path
-                result = "%s/%s/%s%s" % (judge.PACKAGES, ctx.work.name, p.key, judge.RESULT_SUFFIX)
                 text = (
                     "lượt chấm `%s` cần một phiên agent khác (%s). Bảo người mở phiên mới và đưa gói `%s`; phiên đó "
                     "ghi kết quả vào `%s` rồi chạy `aw save %s`. Dừng ở đây." % (p.key, outcome.reason, where, result, result)
@@ -1253,13 +1269,14 @@ def add_reopen(ctx: Context, stage: str, because: str, reason: str, by: str) -> 
 
 
 def reset_failures(ctx: Context) -> Mapping[str, object]:
-    """`aw continue`: forget every count. Returns what was counted."""
+    """`aw continue`: forget every count, and every session still waited for (D-209). Returns what was counted."""
     before = dict(ctx.state.failures)
 
     def change(state: State) -> None:
         state.failures.clear()
+        state.other.pop(judge.SESSIONS, None)
 
-    _change(ctx, change, "aw: người cho chạy tiếp, đặt lại bộ đếm lỗi")
+    _change(ctx, change, "aw: người cho chạy tiếp, đặt lại bộ đếm lỗi và thôi chờ phiên khác")
     return before
 
 

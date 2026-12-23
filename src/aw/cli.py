@@ -98,7 +98,7 @@ def _parser() -> argparse.ArgumentParser:
     reopen.add_argument("stage")
     reopen.add_argument("--because", required=True, metavar="<mã>")
     reopen.add_argument("reason", nargs="+", metavar="<lý do>")
-    commands.add_parser("continue", help="cho agent thử tiếp sau trần lỗi (chỉ người)")
+    commands.add_parser("continue", help="cho agent thử tiếp sau trần lỗi, hay thôi chờ phiên khác (chỉ người)")
     commands.add_parser("accept", help="ghi lời chấp nhận của người yêu cầu (chỉ người)")
     comment = commands.add_parser("comment", help="đưa một góp ý PR vào việc (chỉ người)")
     comment.add_argument("file", nargs="?", help="file chứa góp ý; bỏ trống thì dán vào terminal rồi Ctrl-D")
