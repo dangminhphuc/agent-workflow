@@ -289,7 +289,7 @@
     "implement": {
       "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
       "task-plan": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
-      "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+      "work-item": "sha256:4357bb9c7cb8f5a42f168ad895d146d03a1f9ddfab8afd728a888b3e7c03364f"
     },
     "plan": {},
     "require": {
