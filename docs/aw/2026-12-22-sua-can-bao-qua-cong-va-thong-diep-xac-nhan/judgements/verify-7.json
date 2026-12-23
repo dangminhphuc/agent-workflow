@@ -1,0 +1,93 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "REQ-1 và REQ-2 đạt: test của cả hai (evidence/test.json, phần change) đều đạt; đọc _held và find ở src/aw/merged.py: đầu nhánh việc còn giữ trên đường first-parent thì commit đó được chọn, không thì reviewed; commands.py chọn chủ đề theo Release. Không chạy lại test trong phiên này.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "test:tests/engine/test_merge_and_release_messages.py::test_the_merge_named_is_the_one_the_branch_had_when_it_was_merged",
+    "test:tests/engine/test_merge_and_release_messages.py::test_the_commit_of_confirm_rollback_says_there_is_a_release",
+    "code:src/aw/merged.py#L62-L74",
+    "code:src/aw/commands.py#L533-L534"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "open-questions.md không có câu trả lời nào để đối chiếu (file chỉ có tiêu đề), nên không có chỗ lệch nào để ghi.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Đã đọc tài liệu thay đổi: SP4c2 §5.2.2 (0) khớp với _held; trang sau-khi-merge mục 4 khớp với commit merge ghi trong delivery-result.md; D-191 phát hiện 2 và 3 là lịch sử, không phải tài liệu sai. Knowledge và Conventions đều none; diff không thêm chỗ tắt nào (không noqa, không type: ignore).",
+   "pointers": [
+    "code:src/aw/merged.py#L62-L74",
+    "code:src/aw/commands.py#L509-L534",
+    "code:docs/decisions.md#L2021-L2022",
+    "code:docs/guide/sau-khi-merge.md#L114-L123"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Ba thay đổi hành vi quan sát được (cảnh báo qua cổng, dòng Merge commit, chủ đề commit của confirm rollback) đều có con trỏ tới REQ-1 hoặc REQ-2 đã duyệt. Không thấy thay đổi hành vi nào khác.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "code:src/aw/merged.py#L62-L74",
+    "code:src/aw/commands.py#L533-L534"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Đã xem các điểm: chủ đề commit chỉ nối hai xâu cố định; cổng xác nhận vẫn yêu cầu terminal và yes; _held không đọc đầu vào mới ngoài git của chính repo. Không có phát hiện bảo mật.",
+   "pointers": [
+    "code:src/aw/commands.py#L509-L511",
+    "code:src/aw/commands.py#L533-L534",
+    "code:src/aw/commands.py#L514-L534",
+    "code:src/aw/merged.py#L62-L74",
+    "code:src/aw/loop.py#L805-L817",
+    "code:src/aw/checks/__init__.py#L256-L293"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-19",
+   "kept_from": "none",
+   "note": "Lời chấp nhận lượt 2 được giữ. Từ lượt 2 đến nay chỉ đổi docstring của _held và trang hướng dẫn (TSK-2) và phần wrapper rà (D-199, D-200, không thuộc engine). Không hành vi quan sát được nào của engine đổi.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "code:src/aw/merged.py#L62-L74"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:6abc3aa59c7c037905215442385eca68704ce81f0e50a99117900be39bc3f405",
+ "findings": [],
+ "format": 1,
+ "number": 7,
+ "pass": "review",
+ "report": "sha256:19662f566d36048fd6af97d816a672c8a68b724cd5d7ba5b73e6622f1d78a144",
+ "round": 4,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:1da32e7d8bc5b8e1be90c0802538ebc27050ccbd3cd475e5d5330b5fd2e4d593",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+  "task-plan": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
+  "work-item": "sha256:4357bb9c7cb8f5a42f168ad895d146d03a1f9ddfab8afd728a888b3e7c03364f"
+ }
+}
