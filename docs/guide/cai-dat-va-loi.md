@@ -1,6 +1,6 @@
 # Cài đặt `aw` và xử lý lỗi thường gặp
 
-Trang này dành cho người dùng `aw` trong repo của mình. Bản đang viết: `v2.0.0.dev9`.
+Trang này dành cho người dùng `aw` trong repo của mình. Bản đang viết: `v2.0.0.dev10`.
 
 ## Yêu cầu
 
@@ -12,7 +12,7 @@ Trang này dành cho người dùng `aw` trong repo của mình. Bản đang vi�
 
 Làm một lần cho mỗi repo, ở thư mục gốc của repo đích:
 
-1. Tải `aw.pyz` và `aw.pyz.sha256` của thẻ `v2.0.0.dev9` từ trang Release của repo engine, rồi đặt cả hai vào thư mục gốc của repo đích.
+1. Tải `aw.pyz` và `aw.pyz.sha256` của thẻ `v2.0.0.dev10` từ trang Release của repo engine, rồi đặt cả hai vào thư mục gốc của repo đích.
 2. Kiểm file vừa tải:
 
    ```bash
@@ -36,7 +36,7 @@ Từ đây, mọi lệnh engine trong repo là `python3 aw/aw.py <lệnh>`.
 
 ## Dự phòng: tải tay
 
-Chỉ cần khi `aw/aw.py` không tải được bản engine (máy không tới được trang Release). Đặt file `aw.pyz` đã tải vào thư mục đệm, đổi tên thành `aw-2.0.0.dev9-<hex>.pyz`. Ở đây `<hex>` là sha256 của file. Wrapper chỉ dùng file này sau khi kiểm sha256 khớp dòng `- Engine:`. Thư mục đệm là `$AW_CACHE` nếu có; nếu không thì `$XDG_CACHE_HOME/aw` nếu có; nếu không thì `~/.cache/aw`.
+Chỉ cần khi `aw/aw.py` không tải được bản engine (máy không tới được trang Release). Đặt file `aw.pyz` đã tải vào thư mục đệm, đổi tên thành `aw-2.0.0.dev10-<hex>.pyz`. Ở đây `<hex>` là sha256 của file. Wrapper chỉ dùng file này sau khi kiểm sha256 khớp dòng `- Engine:`. Thư mục đệm là `$AW_CACHE` nếu có; nếu không thì `$XDG_CACHE_HOME/aw` nếu có; nếu không thì `~/.cache/aw`.
 
 Nếu file đệm không khớp sha256, wrapper xoá nó và tải lại.
 
@@ -46,7 +46,7 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 
 | Thông báo | Việc cần làm |
 |---|---|
-| `aw.py: aw/repo.md không có dòng` | Thêm dòng `- Engine: 2.0.0.dev9 sha256:<hex>` vào `aw/repo.md`, `<hex>` là `sha256sum aw.pyz`. |
+| `aw.py: aw/repo.md không có dòng` | Thêm dòng `- Engine: 2.0.0.dev10 sha256:<hex>` vào `aw/repo.md`, `<hex>` là `sha256sum aw.pyz`. |
 | `ở aw/repo.md chưa khai hay sai dạng` | Dòng `- Engine:` phải có dạng `<phiên bản> sha256:<64 chữ số hex>`. Không để `TODO`. |
 | `khác bản đã ghim` | File tải về không khớp sha256 trong `- Engine:`. Kiểm lại cả hai: đúng phiên bản, và `<hex>` là kết quả `sha256sum aw.pyz` của đúng file trên Release. |
 | `không tải được` | Máy không tới được trang Release và chưa có bản đệm. Đặt `AW_CACHE` tới thư mục có sẵn file theo mục dự phòng, hoặc thử lại khi có mạng. |
