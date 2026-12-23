@@ -86,7 +86,7 @@
         "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
         "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
         "task-plan": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
-        "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+        "work-item": "sha256:4357bb9c7cb8f5a42f168ad895d146d03a1f9ddfab8afd728a888b3e7c03364f"
       },
       "built_parts": {
         "change": {
@@ -118,14 +118,14 @@
         },
         "work-item": {
           "Sources": "sha256:77973c481f599963152f5d2e0bac981bffb31efcd412fdc0f36863804d5ebe9d",
-          "head": "sha256:19aa9822d7c1477d7b8992b4965b9cde801e74df10b1e904c6f4d8abe395e4c5",
+          "head": "sha256:e4fd0eedd4e0a26e5d0806bad254f93c90301c5b8f19913e53bd3e0f4fa419ac",
           "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
           "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded"
         }
       },
       "parts": {
         "Acceptance": "sha256:235a94d79a99c064d609dc24ffb3ba9a0f7924e7a0a5f9740793b447f9d4e5cc",
-        "Behaviour changes": "sha256:e29ca16726ada2f2621ac1b96dc0eb9a997efe60a9cf975d1bb02842aadc81be",
+        "Behaviour changes": "sha256:28cf63e7d44c4518cb4fc72ca45c9c7eadeb8bf461c10484dc597186af6858af",
         "FIND-15": "sha256:7047a2d60143d4830c41909110daf4fc5c104ba800e7d1d90c9982b46689bc64",
         "FIND-16": "sha256:9a647814ff42e5989b66982a91fea659047d43fa9c918a4e52298e7dec687ba4",
         "FIND-17": "sha256:a8e7e2db58f34d89ee0dadb24a70de12aec1875f2ab04ce0df016e3de26d6e64",
@@ -139,17 +139,15 @@
         "FIND-25": "sha256:9d7246a29b02d9b7ba1f59fd135c9fe5980165e53c257653d98eebe4d3a19984",
         "FIND-26": "sha256:85da756087b9e6d980f41f36a39dfbf35696a6c6d609bb0b6388c27ba6b04ebb",
         "FIND-29": "sha256:998f5d6b8d133187f94c2e660a6aac8d302ba1e0fcf86931e67034e77a644057",
-        "FIND-30": "sha256:dbba87be708446ea4a114bb53273d097c59b6ac0c4c188fe3b9dd7b6e5209574",
-        "FIND-31": "sha256:5fc881f4ceac77335eaf1914d7992f723d2c0badc0d5f118f3308fe8fb0b9ba1",
-        "Machine results": "sha256:c1c5244892f32ccbdfc70ddbf06e96666116093e34a33417c8129f3120a31a52",
+        "Machine results": "sha256:381deabb4e2e61440a109f9292a28bb775a121fa0d8672c3de7dfa279a2da7ae",
         "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
         "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
         "Security points": "sha256:377871654ebf8fe7e622e176313a2bdf18e772a7f96069d9415666fa04fbb73a",
         "Sensitive code readers": "sha256:a1ba33e05c9aec86102396c93727aa2fe47a7725c1974c0599d326eb0522dd7c",
-        "Verdicts": "sha256:7ec198c1ee5ef1a1e050179be820409e4b3478df06506403ba25c34009a7730b",
-        "head": "sha256:8a58497bcda42be4d25fa5f8e06f878024c2d79d8aa778a454ce9a33391cb6ee"
+        "Verdicts": "sha256:6fa9884e49584fbb3e3e3a656f74bd41834eae6b6584e28f2884b056565832fe",
+        "head": "sha256:a8c7c270b8d7b4ca5aa8ed6b187de60a2afb4d73e49055dc77a8cddd86ffabe1"
       },
-      "version": "sha256:ee9af0f66e5f8b8892da3b2e305965ddccef024699bc31f2a8cf2131164bf79b"
+      "version": "sha256:6730f91264927be4206cbcda230ade0dec9fb9dc3f5659b29875231423336d86"
     },
     "task-plan": {
       "built_from": {
@@ -269,6 +267,7 @@
     "review/1.md": "sha256:9254d95f9c8b4c83786e49ef3ee4014c2795742344e9ba97655f29c640a96d0e",
     "review/2.md": "sha256:b6e36c23088c2823567ebc0ff451a299e0ca75860e33454650cd111e544ecd3b",
     "review/3.md": "sha256:ee9af0f66e5f8b8892da3b2e305965ddccef024699bc31f2a8cf2131164bf79b",
+    "review/4.md": "sha256:6730f91264927be4206cbcda230ade0dec9fb9dc3f5659b29875231423336d86",
     "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
     "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded",
     "task-plan.md": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
