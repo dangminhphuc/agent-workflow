@@ -296,10 +296,8 @@
   "redo": [],
   "reopen": [],
   "review_loop": {
-    "errors": [
-      "review/3.md:143: trường `Choice` của `FIND-30` chỉ người ghi, bằng lệnh `aw`; chưa có bản ghi của người nên phải để `none`"
-    ],
-    "tries": 2
+    "errors": [],
+    "tries": 3
   },
   "sync": {
     "merge": "48c20cc6e519ea18c11608e5b6c8b098fb529b06",
