@@ -384,6 +384,19 @@
       },
       "signature": null,
       "target": "review-report"
+    },
+    {
+      "at": "2026-12-23T13:42:14.888743Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:cd9148fcf7bf8e0043901a1ed731819051e9eb4f1aa9a2a3a90f0cd479c50518",
+      "kind": "confirm",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "EXC-1"
     }
   ],
   "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
