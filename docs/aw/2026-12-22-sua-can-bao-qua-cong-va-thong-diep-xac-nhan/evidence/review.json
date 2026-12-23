@@ -133,6 +133,128 @@
         "REQ-1": "sha256:d56007018b71193045b64ae6989c879fc57f44698fa0441a0582b0f3e4a006ca",
         "REQ-2": "sha256:68e2147636f479c7d359d53720c4f42e0d7aa154f39f98ffcc32b9df2d6f443d"
       }
+    },
+    "3": {
+      "change_version": "sha256:6601281493cfb52b69cc343207391757c24d1996e6251d301fcec957cfec411e",
+      "commit": "c2f5893a2d2ce2dbba7cbf0dac33f0f6e4fbe4c5",
+      "inputs": {
+        "change": "sha256:1da32e7d8bc5b8e1be90c0802538ebc27050ccbd3cd475e5d5330b5fd2e4d593",
+        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+        "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+        "task-plan": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
+        "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+      },
+      "kept": [
+        {
+          "key": "Chỗ ghi log và thông điệp — chủ đề commit của `aw confirm rollback` chỉ nội suy một trong hai xâu cố định chọn theo từ đầu của `Release` (khuôn `delivery.md` chỉ nhận `yes` hay `no`; `none` bị từ chối trước đó), không chữ của người; cảnh báo qua cổng vẫn chỉ in 12 ký tự của mã commit và `detected` từ tập cố định",
+          "round": 2,
+          "row": [
+            "Chỗ ghi log và thông điệp — chủ đề commit của `aw confirm rollback` chỉ nội suy một trong hai xâu cố định chọn theo từ đầu của `Release` (khuôn `delivery.md` chỉ nhận `yes` hay `no`; `none` bị từ chối trước đó), không chữ của người; cảnh báo qua cổng vẫn chỉ in 12 ký tự của mã commit và `detected` từ tập cố định",
+            "code:src/aw/commands.py#L509-L511, code:src/aw/commands.py#L533-L534, code:src/aw/formats/delivery.py#L15-L22, code:src/aw/checks/__init__.py#L296-L307",
+            "2"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "Chỗ kiểm quyền — `aw confirm rollback` không đổi cổng: vẫn cần terminal tương tác và gõ `yes` (`approvals.confirm`), digest của `delivery.md` so lại sau lời hỏi, nội dung dấu (đích, digest, người xác nhận, thời điểm) như cũ cho cả `yes` và `no`",
+          "round": 2,
+          "row": [
+            "Chỗ kiểm quyền — `aw confirm rollback` không đổi cổng: vẫn cần terminal tương tác và gõ `yes` (`approvals.confirm`), digest của `delivery.md` so lại sau lời hỏi, nội dung dấu (đích, digest, người xác nhận, thời điểm) như cũ cho cả `yes` và `no`",
+            "code:src/aw/commands.py#L514-L534",
+            "2"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "Điều kiện đi qua cổng lời khai đóng — không đổi: lượt rà đã duyệt, phiên bản ở đầu nhánh việc trùng phiên bản đã rà, thấy merge mà không lệch phiên bản; thay đổi chỉ đổi commit được nêu trong lý do, không đổi việc cổng mở hay đóng (góc còn lại ở FIND-27)",
+          "round": 2,
+          "row": [
+            "Điều kiện đi qua cổng lời khai đóng — không đổi: lượt rà đã duyệt, phiên bản ở đầu nhánh việc trùng phiên bản đã rà, thấy merge mà không lệch phiên bản; thay đổi chỉ đổi commit được nêu trong lý do, không đổi việc cổng mở hay đóng (góc còn lại ở FIND-27)",
+            "code:src/aw/checks/__init__.py#L256-L293",
+            "2"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "Bản ghi máy — `delivery-result.md` vẫn do máy ghi với cùng các trường; `Merge commit` nay là commit đích nhận từ nhánh; không dữ liệu mới được giữ hay in; lượt quét secret của thay đổi: 0 mục mới, 0 mục chặn",
+          "round": 2,
+          "row": [
+            "Bản ghi máy — `delivery-result.md` vẫn do máy ghi với cùng các trường; `Merge commit` nay là commit đích nhận từ nhánh; không dữ liệu mới được giữ hay in; lượt quét secret của thay đổi: 0 mục mới, 0 mục chặn",
+            "code:src/aw/loop.py#L805-L817",
+            "2"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "Cảnh báo qua cổng lời khai đóng (dòng dưới \"Báo sớm (chưa chặn)\" của `aw next`, khóa `warnings` của bản JSON): khi đầu nhánh việc đã đi tiếp sau merge fast-forward, nêu 12 ký tự đầu của commit merge mà `delivery-result.md` ghi thay cho commit đã rà; đầu nhánh chưa đi tiếp hay nhánh việc không còn đọc được thì như cũ",
+          "round": 2,
+          "row": [
+            "Cảnh báo qua cổng lời khai đóng (dòng dưới \"Báo sớm (chưa chặn)\" của `aw next`, khóa `warnings` của bản JSON): khi đầu nhánh việc đã đi tiếp sau merge fast-forward, nêu 12 ký tự đầu của commit merge mà `delivery-result.md` ghi thay cho commit đã rà; đầu nhánh chưa đi tiếp hay nhánh việc không còn đọc được thì như cũ",
+            "REQ-1, src:2.7, code:src/aw/checks/__init__.py#L282-L293, code:src/aw/checks/__init__.py#L296-L307",
+            "2"
+          ],
+          "section": "Behaviour changes"
+        },
+        {
+          "key": "Chủ đề commit ghi dấu của `aw confirm rollback`: `Release: yes` cho `aw: người xác nhận phát hành và đường lui`; `Release: no` giữ `aw: người xác nhận không phát hành và đường lui`; nội dung dấu không đổi theo `Release`",
+          "round": 2,
+          "row": [
+            "Chủ đề commit ghi dấu của `aw confirm rollback`: `Release: yes` cho `aw: người xác nhận phát hành và đường lui`; `Release: no` giữ `aw: người xác nhận không phát hành và đường lui`; nội dung dấu không đổi theo `Release`",
+            "REQ-2, src:1.3, src:2.7, code:src/aw/commands.py#L533-L534",
+            "2"
+          ],
+          "section": "Behaviour changes"
+        },
+        {
+          "key": "Đặng Minh Phúc (agent gõ theo uỷ quyền D-196)",
+          "round": 2,
+          "row": [
+            "Đặng Minh Phúc (agent gõ theo uỷ quyền D-196)",
+            "Chấp nhận thay đổi so với REQ-1 và REQ-2: cả hai đạt theo báo cáo rà lượt 2; FIND-27 và FIND-28 chọn sửa trước khi merge, FIND-29 bỏ qua (việc kế của engine); mười hai phát hiện quét có sẵn bỏ qua như việc D-186.",
+            "2"
+          ],
+          "section": "Acceptance"
+        }
+      ],
+      "parts": {
+        "change": {
+          "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
+          "Library versions": "sha256:333ae7b7b30563b18de2b7390f86d60c0434e23e4e15678661794a79eef52dd0",
+          "Modified tests": "sha256:173fdf164ce5e3494686c8d2c44c03f04d731384643e383fd94509ad3feac094",
+          "New dependencies": "sha256:8bfe819efb935d1c7366edf25697dbcfc1338054f013268760530f43e62aebe8",
+          "Outside plan": "sha256:b85f095eba6c28918c9206c3763a7551a0739d18a186b14f5e00caec66b516ce",
+          "Suppressions": "sha256:38115e04d7bf6bdfc41bae879cac0e81f564029a978a600a37e328dbeb2e4ad1",
+          "Tests": "sha256:e00f881cdc4d931cf66c19e93580bf17d2211113b090ce02e497df76c4051761",
+          "head": "sha256:4caabe2c271995444e8f36395e0cc0b3b30c52548005a2bf148e799dd890ee00"
+        },
+        "open-questions": {
+          "head": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+        },
+        "requirements": {
+          "Escaped defect": "sha256:1a658d7faf07590b55cffb06f70ddd4365ebb69d53d4762af2afdb45a9a12b19",
+          "No abuse cases": "sha256:e1c708d878a1b797f1058fadba83fa58db83e13bd65ff27705518683e4ef08c0",
+          "Out of scope": "sha256:ab1cee85bd6a2b35fa1c51a3a4ed921bccf561f1108d1244e90ed71c06f85cb4",
+          "REQ-1": "sha256:d56007018b71193045b64ae6989c879fc57f44698fa0441a0582b0f3e4a006ca",
+          "REQ-2": "sha256:68e2147636f479c7d359d53720c4f42e0d7aa154f39f98ffcc32b9df2d6f443d",
+          "Skipped stages": "sha256:dddf53c02364e5cf63f869e399f16416360cae0a43d553503808c747025febcf",
+          "head": "sha256:cb784d455428dbdafa52f53f4909fcabafd1bbef611105afce95cb0243099c3b"
+        },
+        "task-plan": {
+          "TSK-1": "sha256:11e79ec138751c65af559caa60dc7e6e7fa4e6f42af19bc9be5d82ea24b00bba",
+          "TSK-2": "sha256:02daa7b546699df39f624cc93949a9a99fae802ca3ae7c7347b15ef5614de3ab",
+          "head": "sha256:277147bfceabd313316725a3e1081a9e696a6528ab82fee990a6894f88b9f5e1"
+        },
+        "work-item": {
+          "Sources": "sha256:77973c481f599963152f5d2e0bac981bffb31efcd412fdc0f36863804d5ebe9d",
+          "head": "sha256:19aa9822d7c1477d7b8992b4965b9cde801e74df10b1e904c6f4d8abe395e4c5",
+          "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
+          "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded"
+        }
+      },
+      "requirements": {
+        "REQ-1": "sha256:d56007018b71193045b64ae6989c879fc57f44698fa0441a0582b0f3e4a006ca",
+        "REQ-2": "sha256:68e2147636f479c7d359d53720c4f42e0d7aa154f39f98ffcc32b9df2d6f443d"
+      }
     }
   },
   "work": "2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan"
