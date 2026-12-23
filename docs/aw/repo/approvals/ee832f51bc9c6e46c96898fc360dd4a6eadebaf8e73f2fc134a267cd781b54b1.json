@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-23T06:29:03.077940Z",
+  "by": {
+    "email": "dangminhphuc@users.noreply.github.com",
+    "name": "Đặng Minh Phúc"
+  },
+  "digest": "sha256:5e741a74dd3cd404cca4a2864327dcadbec25db7140cf278401d02fdc1c77d2e",
+  "kind": "approve",
+  "note": null,
+  "parts": null,
+  "signature": null,
+  "target": "declaration:head"
+}
