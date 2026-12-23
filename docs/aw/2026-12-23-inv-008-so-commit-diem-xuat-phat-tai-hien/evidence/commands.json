@@ -109,6 +109,24 @@
       "at": "2026-12-23T07:28:15Z",
       "exit_code": 0,
       "stage": "implement"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "pytest",
+        "-o",
+        "pythonpath=src",
+        "tests/engine/test_loop_deploy.py",
+        "--junitxml=.aw/junit-1.xml",
+        "tests/engine/test_repro_base_commit.py",
+        "tests/engine/test_repro.py",
+        "tests/engine/test_evidence.py",
+        "tests/compiler/test_real_interface.py"
+      ],
+      "at": "2026-12-23T07:38:28Z",
+      "exit_code": 0,
+      "stage": "implement"
     }
   ],
   "format": 1,
