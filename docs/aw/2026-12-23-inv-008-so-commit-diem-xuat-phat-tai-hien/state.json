@@ -147,7 +147,7 @@
         "FIND-7": "sha256:2fed1cfbdb0f74aed3e506ab6285e8237b764e3d0c5a825c3637d78a1d425520",
         "FIND-8": "sha256:e6ec4477d354b1f5c34fa0cde08859d57b63f5bc969ead5f0c3ecf31f6357ac1",
         "FIND-9": "sha256:42e7bc0d5c216e15f97747bfd6bea9117753bc37aaddbc6c3da021e3be3adcb9",
-        "Machine results": "sha256:381deabb4e2e61440a109f9292a28bb775a121fa0d8672c3de7dfa279a2da7ae",
+        "Machine results": "sha256:c1c5244892f32ccbdfc70ddbf06e96666116093e34a33417c8129f3120a31a52",
         "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
         "Performance impact": "sha256:dfc641a8b400c9a05e8fa788936761885015e68b3e77a4b3fb3806562c6470cf",
         "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
@@ -156,7 +156,7 @@
         "Verdicts": "sha256:9f9782c1a360be2b6cff1cd579522caf78c64d9049f72eafe482891fee14affc",
         "head": "sha256:aec859693cf1781bb8e30cbaa47c334d071b261c17f46e9a3a10ef2637e133b0"
       },
-      "version": "sha256:960d11733e0f3d4870ca81e6f2a10d32cd1ed4459a99a178a0820ee18e42d508"
+      "version": "sha256:a2f16d89aedb48649c546abfb96230b33bc1c4b6f78ec97b4029d876f0d85976"
     },
     "task-plan": {
       "built_from": {
@@ -267,7 +267,7 @@
     "open-questions.md": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
     "requirements.md": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
     "review/1.md": "sha256:3c20b0822cb297a3ac48fb7c70aeec10431bf39289bff067f1d3898987623847",
-    "review/2.md": "sha256:960d11733e0f3d4870ca81e6f2a10d32cd1ed4459a99a178a0820ee18e42d508",
+    "review/2.md": "sha256:a2f16d89aedb48649c546abfb96230b33bc1c4b6f78ec97b4029d876f0d85976",
     "sources/1.md": "sha256:e5bae9ac0431a518e86a850793bbab7ab3febe981b54cdf4b3b7bb89c0b4a7a6",
     "sources/2.md": "sha256:6411f3984446c4253f199d39c5ba25c62edde638f47211fb06c0e575223fbb30",
     "task-plan.md": "sha256:d6d38f5d486bed4cfa8b544c0dc2eb1da8f183f41c4b34af2048029a7e7d8dd3",
