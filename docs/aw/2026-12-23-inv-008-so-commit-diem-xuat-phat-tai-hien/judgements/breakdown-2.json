@@ -1,0 +1,36 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-breakdown-02",
+      "kept_from": "none",
+      "note": "TSK-2 mục (3) yêu cầu INV-008 báo \"không rõ\" khi bản ghi không có base.commit, nhưng inv_008 ở commit 32e6c5c chưa có nhánh này, TSK-1 chỉ nói so base.commit với ctx.base, và TSK-2 không liệt kê src/aw/checks/implement.py. Không task nào đứng trước TSK-2 tạo kết quả đó, nên test không làm được theo thứ tự; cần gán việc này cho một task đứng trước hoặc ghi rõ nó thuộc TSK-1.",
+      "pointers": [
+        "TSK-2",
+        "artifact:task-plan"
+      ],
+      "verdict": "fail"
+    },
+    {
+      "id": "CAP-breakdown-03",
+      "kept_from": "none",
+      "note": "Thiết kế đã bỏ với lý do không có lựa chọn kỹ thuật đáng thành quyết định, nhưng TSK-2 mục (3) thêm một hành vi mới cho bản ghi thiếu base.commit (\"không rõ\", chặn stage) mà requirements không có. Đây là lựa chọn chính sách có hệ quả với các việc bugfix đã có bản ghi cũ, nên cần nêu trong thiết kế hoặc bỏ khỏi kế hoạch.",
+      "pointers": [
+        "TSK-2",
+        "REQ-1",
+        "artifact:task-plan"
+      ],
+      "verdict": "fail"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 2,
+  "pass": "stage",
+  "stage": "breakdown",
+  "versions": {
+    "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+    "task-plan": "sha256:84ab4a886753e1e1eb5fbb1c889a9745e0f05464007d15fc007338f6f4722231",
+    "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+  }
+}
