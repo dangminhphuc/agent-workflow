@@ -57,7 +57,7 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
   `pass` phải có con trỏ"; sai thì hỏi lại một lần kèm lý do, với `doc:` kể ra đúng các tiêu đề khớp; ghi chú gửi mô
   hình nói sẵn các dạng. Engine vẫn quyết con trỏ có giải được không. Từ D-199: ở `review`, script còn kiểm báo cáo
   giữ được khung của gói không (đúng dòng tiêu đề, đúng các dòng `- Tên: giá trị` ở đầu, nguyên văn mục `By: machine`
-  và dòng của ba bảng máy, đủ mọi phần, không phần lạ) rồi mới trả; ghi chú gửi mô hình nói rõ `report` là khung đã
+  và dòng của ba bảng máy, đủ mọi phần, không phần lạ ngoài các mục `## FIND-n` và phần văn xuôi `## Performance impact` — D-200) rồi mới trả; ghi chú gửi mô hình nói rõ `report` là khung đã
   điền. Engine vẫn kiểm khuôn như trước.
 - **Hai lần tối đa:** lần đầu quá 60% ngân sách hoặc sai khuôn thì hỏi lại một lần, kèm lý do. Ngân sách: 540 giây cho
   lượt chấm (engine chờ 600), 3300 giây cho lượt rà (engine chờ 3600). Quá giờ, sập, hay sai khuôn hai lần: không in gì

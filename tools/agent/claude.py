@@ -85,7 +85,9 @@ REVIEW_NOTE = (
     " `report` là chính khung ở `## Frame` đã được điền: mở bằng đúng dòng tiêu đề của khung, rồi đúng các dòng"
     " `- Tên: giá trị` của khung (chỉ được đổi giá trị của `Merge verdict`), rồi mọi phần của khung theo đúng tên;"
     " giữ nguyên văn mọi mục có `By: machine` và mọi dòng bảng máy đã ghi; phát hiện mới thêm thành mục"
-    " `## FIND-<số kế>` đặt ngay trước `## Verdicts`; không thêm phần nào ngoài các phần của khung và các mục `## FIND-n`."
+    " `## FIND-<số kế>` đặt ngay trước `## Verdicts`; không thêm phần nào ngoài các phần của khung, các mục `## FIND-n`"
+    " và phần `## Performance impact` (phần văn xuôi của khuôn, khung thường để trống): khi không yêu cầu nào có"
+    " `Target` mà phán là `merge`, phần này phải có, ghi `none`, lý do, và một con trỏ `code:` giải được."
 )
 _FRAME = re.compile(r"^BEGIN frame (\S+)\n(`{3,})\n(.*?)\n\2\nEND frame \1$", re.MULTILINE | re.DOTALL)
 _PARTS = re.compile(r"(?m)^(?=## )")
@@ -93,6 +95,9 @@ _FIELD = re.compile(r"- ([^:\n]+):")
 _FIND = re.compile(r"## FIND-[0-9]+")
 # the tables only the engine writes (`formats.review.MACHINE_TABLES`): the others the reviewer fills
 _MACHINE_SECTIONS = ("## Machine results", "## Sensitive code readers", "## Acceptance")
+# the one prose part of a report (`formats.review`: `ProseSpec("Performance impact", required=False)`): the frame
+# of the engine has no room for prose, and CAP-verify-05 asks for it when the report says `merge` (D-200)
+_OPTIONAL_SECTIONS = ("## Performance impact",)
 
 _CAPABILITY = {
     "type": "object",
@@ -281,8 +286,9 @@ def frame_problem(package: str, report: str) -> Optional[str]:
                 if _squash(row) not in kept:
                     return "dòng bảng do máy ghi ở `%s` phải giữ nguyên" % heading
     known = {_squash(heading) for heading, _ in want[1:]}
+    allowed = {_squash(h) for h in _OPTIONAL_SECTIONS}
     for heading, _ in got[1:]:
-        if _squash(heading) not in known and not _FIND.match(heading):
+        if _squash(heading) not in known and not _FIND.match(heading) and _squash(heading) not in allowed:
             return "phần lạ `%s`: chỉ được có các phần của khung và các mục `## FIND-n`" % heading
     return None
 
