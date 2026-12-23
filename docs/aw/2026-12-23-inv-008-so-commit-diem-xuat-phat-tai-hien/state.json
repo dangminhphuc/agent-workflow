@@ -197,9 +197,9 @@
   },
   "failures": {
     "CAP-verify-01": {
-      "count": 2,
+      "count": 3,
       "phase": "pre",
-      "seen": "sha256:0720eeba1e2959045971041227f427f5414bf5cd6f8c076c5a0cd7bcea83c84d",
+      "seen": "sha256:7f73c65528478dc4ac4b86bf4ce7146d2733f3750aa490df4b66d1b7eb49fec4",
       "stage": "verify"
     }
   },
