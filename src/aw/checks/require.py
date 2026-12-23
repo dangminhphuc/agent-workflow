@@ -210,10 +210,13 @@ def require_06(ctx: Context) -> List[Finding]:
             findings.append(Finding(code, "đoạn %s ngoài phạm vi mà không có lý do" % pointer, REQUIREMENTS_FILE))
         else:
             covered.add(pointer)
+    replaced = {row.get("Replaces", "") for row in item.tables.get("Sources", [])}  # CAP-plan-09: history, not checked
     for row in item.tables.get("Sources", []):
         number = row.get("Source", "")
         if not _NUMBER.fullmatch(number):
             continue  # CAP-plan-04 reports it
+        if number in replaced:
+            continue
         source, found = need(ctx, source_path(int(number)), code)
         findings += found
         for paragraph in source.items if source is not None else []:

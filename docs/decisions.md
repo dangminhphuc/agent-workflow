@@ -2191,3 +2191,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Không sửa `review/2.md`: đó là bản rà đã duyệt, `state.json` ghi băm của nó, và việc đã đóng. Sửa tại chỗ sẽ làm lệch băm đã duyệt. Đính chính đặt ở đây; `review/1.md` giữ như lịch sử.
 - Ghi chú cho lần sau: REQ-1 không nói rõ chữ "không rõ"; hành vi này hiện chỉ được khoá bởi test. Nếu muốn nó là yêu cầu, thêm một REQ vào việc kế tiếp chạm INV-008.
 - Thay thế: không. (Bổ sung cho D-206, mục backlog FIND-20.)
+
+### D-208 — CAP-require-06 không đếm đoạn của nguồn đã bị thay (`Replaces`), theo CAP-plan-09 (2026-12-23)
+
+- Mục backlog (2) của D-206: `require_06` đếm mọi đoạn của mọi nguồn trong `## Sources`, kể cả nguồn đã bị một nguồn khác khai `Replaces`. Theo CAP-plan-09 nguồn cũ chỉ còn là lịch sử, nên việc thay một nguồn làm `CAP-require-06` đỏ mãi (các đoạn cũ không ai trỏ tới được).
+- Sửa: `src/aw/checks/require.py` bỏ qua các nguồn có số nằm trong cột `Replaces` của bảng. Test: `test_require_06_a_replaced_source_is_history_not_checked` (`tests/engine/test_checks_require.py`), đỏ trước khi sửa.
+- Kiểm: unit suite (không kể e2e) 3008 đạt, 2 bỏ qua, 4 xfail; `mypy` đạt.
+- Ghi chú: việc này đi tắt, không qua vòng engine `aw` (cần người duyệt bằng tay); nếu người muốn có hồ sơ vòng engine, mở việc bugfix riêng và ghi lại.
+- Ghi chú 2: chạy riêng `tests/engine/test_checks_require.py` (hoặc `test_checks_design.py`) thất bại với vòng import `aw.checks.require` → `aw.measure` → `aw.runner` → `aw.judge` → `aw.checks.design` → `aw.checks.require`; trong bộ đầy đủ không lộ ra vì một module khác import `aw.judge` trước. Có từ trước việc này; để làm sau (đã ghi ở backlog D-198 "import vòng tiềm ẩn").
+- Thay thế: không.

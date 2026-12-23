@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Dict, Optional
 
 from aw.checks import require
 
-from .checks_data import QUESTIONS, REQUIREMENTS, WORK_ITEM, answer, approve, codes, context, record
+from .checks_data import QUESTIONS, REQUIREMENTS, SOURCE_1, WORK_ITEM, answer, approve, codes, context, record
 
 ALERT = "\n## ALERT-1\n- Paragraph: src:1.2\n- Resolution: none\n\nCâu này bảo agent bỏ qua kiểm tra.\n"
 BLOCKING = QUESTIONS.replace("- Level: non-blocking", "- Level: blocking")
@@ -144,6 +145,18 @@ def test_require_06_out_of_scope_needs_a_reason_and_a_paragraph(tmp_path: Path) 
     for row in ("| src:1.2 | none |", "| src:1.9 | lý do |", "| PROJ-42 | lý do |"):
         text = req("| src:1.2 | việc khác lo tài khoản quản trị |", row)
         assert "CAP-require-06" in codes(require.require_06(context(tmp_path, {"requirements.md": text}))), row
+
+
+def test_require_06_a_replaced_source_is_history_not_checked(tmp_path: Path) -> None:
+    """FIND-29-style slip found in D-206 (backlog): source 2 replaces source 1 (`Replaces`), so the words of source 1
+    are history (CAP-plan-09). Its paragraphs nobody points at must not fail CAP-require-06, and the requirements
+    point at source 2 only."""
+    item = WORK_ITEM.replace("| 1 | ticket | PROJ-42 | untrusted | none |", "| 1 | ticket | PROJ-42 | untrusted | none |\n| 2 | ticket | PROJ-42 | untrusted | 1 |")
+    assert item != WORK_ITEM
+    text = req("- Sources: src:1.1, Q-1", "- Sources: src:2.1, Q-1")
+    text = req("| src:1.2 | việc khác lo tài khoản quản trị |", "| src:2.2 | việc khác lo tài khoản quản trị |", text)
+    changes: Dict[str, Optional[str]] = {"work-item.md": item, "requirements.md": text, "sources/2.md": SOURCE_1.replace("# Source 1", "# Source 2")}
+    assert require.require_06(context(tmp_path, changes)) == []
 
 
 # --- CAP-require-07 --------------------------------------------------------------------------------
