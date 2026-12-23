@@ -305,7 +305,7 @@
   "reopen": [],
   "review_loop": {
     "errors": [],
-    "tries": 1
+    "tries": 2
   },
   "sync": {
     "merge": "fe6ea852474d5fb5717e1124851cf12a4294e403",
