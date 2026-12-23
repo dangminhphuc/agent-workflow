@@ -1,0 +1,77 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Phiên rà đọc lại diff a4622d3 và mã ở điểm xuất phát bằng công cụ đọc, không chạy pytest/mypy (không có quyền chạy lệnh ngoài git đọc). REQ-1: inv_008 so base.commit với ctx.base, thông điệp có hai commit và `aw repro test:`; test sync đi qua vòng lặp tới bước fix. REQ-2: bốn lời từ chối giữ nguyên chữ, có test riêng cho từng nhánh; test_repro.py::test_inv_008_needs_green_on_change không sửa. REQ-3: câu Rule chứa 'điểm xuất phát hiện thời' và 'aw repro'; spec §5.7 và §5.3 có câu tương ứng. Phán đạt dựa trên mã và test đọc được, chưa được chạy.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "code:src/aw/checks/implement.py#L680-L700",
+    "test:tests/engine/test_repro_base_commit.py::test_after_a_real_sync_the_reproduction_is_asked_again"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "Ba yêu cầu không trỏ tới câu hỏi mở nào đã trả lời (cột Questions: none); không có chỗ lệch để ghi.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Phần Knowledge trống. Đã đọc: câu Rule của INV-008 trong interface/invariants.md (qua test đọc file), §5.7 và §5.3 của hai spec (qua test), và lý do tắt trong D-203 (không có chỗ tắt mới). Bản ghi base.commit được ghi ở evidence.py L445, đúng với chỗ inv_008 đọc. Không còn tài liệu nào mô tả 'phiên bản bảo tồn commit' sai sau thay đổi. generated/overview.md không chứa câu Rule nên không cần dựng lại.",
+   "pointers": [
+    "code:src/aw/checks/implement.py#L680-L700",
+    "test:tests/engine/test_repro_base_commit.py::test_the_rule_names_the_starting_point_the_work_has_now",
+    "test:tests/engine/test_repro_base_commit.py::test_the_specs_say_it_too",
+    "code:src/aw/evidence.py#L445"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Hai thay đổi hành vi đều có bảng Behaviour changes. Thay đổi thứ nhất có con trỏ REQ-1 tới yêu cầu đã duyệt. Thay đổi thứ hai (bản ghi không có commit) có con trỏ tới chỗ từ chối aw repro, chưa phải định nghĩa hành vi; xem phát hiện nên sửa. Không có thay đổi hành vi nào khác: bốn lời từ chối giữ nguyên chữ, bản ghi trùng điểm xuất phát vẫn đạt.",
+   "pointers": [
+    "REQ-1",
+    "src:2.3",
+    "code:src/aw/evidence.py#L418-L419"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Rủi ro của việc là normal, nên không cần đi qua danh mục bảo mật. Điểm đã xem: base.commit đọc từ reproduction.json (chỉ so chuỗi, không dùng làm lệnh hay đường dẫn); thông điệp chỉ in mã commit rút gọn và con trỏ test, không có giá trị bí mật. Không có điểm vào, quyền hay lệnh mới.",
+   "pointers": [
+    "code:src/aw/checks/implement.py#L691-L692",
+    "code:src/aw/checks/implement.py#L693-L700"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:43629e9f465ea690199be275f142ffaaaf61342c656abad401f38d2dec37303a",
+ "findings": [],
+ "format": 1,
+ "number": 10,
+ "pass": "review",
+ "report": "sha256:ba58986bfcdddae807ca291905415d8ffe42ef8a614451bdb2017d50262d141b",
+ "round": 2,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:246d6af099d6ec20e61752f3409751560df9b29159fa81db83d921e30d6d8e08",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+  "task-plan": "sha256:d6d38f5d486bed4cfa8b544c0dc2eb1da8f183f41c4b34af2048029a7e7d8dd3",
+  "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+ }
+}
