@@ -85,6 +85,7 @@
   "failures": {},
   "files": {
     "evidence/commands.json": "sha256:5f92a894ac0e4acfdc8fd552f65fb1a4a2250f983b954f03b963b72ad47bd7cf",
+    "evidence/task.json": "sha256:b5f8fe380f0069259e4836200af1320b7fd0d36aaec2b7974fe361ee1757d1ee",
     "evidence/test.json": "sha256:aa95133d536970ed56486ed6d7265d7171e931555cf03512ec72706d19e4e42e",
     "judgements/breakdown-1.json": "sha256:cd8f6cd3de5ecea305b703f84e07a8571cb5684357be128bb5eec14d38091ce0",
     "judgements/plan-1.json": "sha256:e06e68f548e4f07a6a847b98a595c37847ad4d4b82e32a1027a0408c9f862a90",
@@ -124,8 +125,10 @@
   "target": "v2",
   "tasks": {
     "TSK-1": {
+      "change_version": "sha256:ab7904d8ee2557253a34601282947732233e313f0f8410e7d8189f9c0b3c6b7b",
+      "commit": "88f1447d5455623afbb7b5784f762daa4b776377",
       "last": null,
-      "status": "open"
+      "status": "done"
     }
   },
   "tasks_seen": {
