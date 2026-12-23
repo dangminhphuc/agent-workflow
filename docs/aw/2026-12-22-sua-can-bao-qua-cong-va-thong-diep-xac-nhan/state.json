@@ -294,10 +294,9 @@
   "reopen": [],
   "review_loop": {
     "errors": [
-      "review/3.md:138: giá trị trường `Level` ngoài tập: phải là một trong `block`, `should-fix`",
-      "review/3.md:164: nội dung lạ ở `## Verdicts`: chỉ được có bảng"
+      "review/3.md:143: trường `Choice` của `FIND-30` chỉ người ghi, bằng lệnh `aw`; chưa có bản ghi của người nên phải để `none`"
     ],
-    "tries": 1
+    "tries": 2
   },
   "sync": {
     "merge": "48c20cc6e519ea18c11608e5b6c8b098fb529b06",
