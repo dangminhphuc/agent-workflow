@@ -1,0 +1,45 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "Mỗi tiêu chí nêu commit cụ thể (`merged.find` trả `commit`, `detected`, `mismatch`), chuỗi 12 ký tự của cảnh báo qua cổng, dòng `- Merge commit:`, và chủ đề commit đúng từng chữ, nên ai quan sát cũng kết luận được đạt hay không.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "File open-questions.md không có câu hỏi mở nào nên không có giả định tạm nào để so với câu trả lời; quy tắc không bị vi phạm.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "Lời khai ghi `Sensitive code: none`, nên mức `normal` đề xuất là đúng; phần sửa chỉ đổi một câu cảnh báo và chủ đề một commit, không đụng mã nhạy cảm nào.",
+      "pointers": [
+        "artifact:requirements",
+        "REQ-1",
+        "REQ-2"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 7,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+    "work-item": "sha256:4357bb9c7cb8f5a42f168ad895d146d03a1f9ddfab8afd728a888b3e7c03364f"
+  }
+}
