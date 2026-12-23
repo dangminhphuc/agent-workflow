@@ -160,7 +160,7 @@ output đổi phiên bản và stage xong (D-100).
   không tự commit.
 - Phiên mới gọi `next`. Task đang mở mà cây làm việc còn sửa dở thì gói nêu các file đó.
 - Cùng một chỗ (cách chứng minh của một task, một kiểm của máy, một capability chấm) không đạt **3 lần liên tiếp** thì
-  `stuck`. `aw continue` của người đặt lại bộ đếm. Số 3 là mặc định, lời khai đổi được (`Failure limit`), agent không đổi được.
+  `stuck`. `aw continue` của người đặt lại bộ đếm, và thôi chờ phiên khác ở bước `session` (D-209). Số 3 là mặc định, lời khai đổi được (`Failure limit`), agent không đổi được.
 
 ### 5.9 Quyền (`INV-017`)
 - Lệnh của dự án đi qua `aw run`: ngoài danh sách của stage thì từ chối; mọi lệnh chạy ghi vào `evidence/commands.json`.

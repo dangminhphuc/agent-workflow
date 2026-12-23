@@ -92,7 +92,10 @@ Máy ghi `evidence/review.json` (SP3a §5.5) rồi điền sẵn vào khung:
 - **Mở tay:** lệnh trống hay hỏng thì bước `session`. Phiên mới ghi nháp và `save`. Báo cáo ghi `manual`; gói cho người
   cảnh báo rõ. Lượt đã có kết quả bằng lệnh thì không nhận kết quả mở tay (như D-096). Phiên tay trả lời xong thì
   những lỗi giữ lại từ lượt chạy lệnh trước được xoá: từ D-199 (ở lần chạy thật của D-198 engine còn chạy lại lệnh ở
-  mỗi `aw next` dù phiên đã phán, tới khi việc `stuck`).
+  mỗi `aw next` dù phiên đã phán, tới khi việc `stuck`). Trong lúc chờ phiên, `aw next` không chạy lại lệnh rà; người
+  thôi chờ bằng `aw continue` (D-209).
+- Gói cho người nói căn cứ của phán `met`: test đạt trong lượt máy chạy (`evidence/test.json`) hay bản ghi kiểm tay; máy
+  không có bằng chứng agent rà tự chạy test (D-209).
 - Cả hai đường: cây mã và `HEAD` phải y nguyên sau khi agent rà chạy; khác thì kết quả bị bỏ, người xử lý.
 - Phán `agent` ghi vào `judgements/verify-<n>.json`; `pass` cần con trỏ giải được (`INV-016`). `CAP-verify-09` theo
   từng tài liệu (SP3c §5.8).

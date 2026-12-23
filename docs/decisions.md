@@ -2200,3 +2200,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Ghi chú: việc này đi tắt, không qua vòng engine `aw` (cần người duyệt bằng tay); nếu người muốn có hồ sơ vòng engine, mở việc bugfix riêng và ghi lại.
 - Ghi chú 2: chạy riêng `tests/engine/test_checks_require.py` (hoặc `test_checks_design.py`) thất bại với vòng import `aw.checks.require` → `aw.measure` → `aw.runner` → `aw.judge` → `aw.checks.design` → `aw.checks.require`; trong bộ đầy đủ không lộ ra vì một module khác import `aw.judge` trước. Có từ trước việc này; để làm sau (đã ghi ở backlog D-198 "import vòng tiềm ẩn").
 - Thay thế: không.
+
+### D-209 — Ba mục engine còn lại của backlog D-206 và vòng import: nháp nguồn đã đóng gói, chờ phiên đang mở, căn cứ của `met` (2026-12-23)
+
+- **Người chọn (trong phiên):** "Làm lần lượt" các mục còn lại của backlog D-206 và vòng import ghi ở D-208. Làm trên nhánh `fix/backlog-d206`, qua CI rồi gộp; không qua vòng engine, nên không có lượt rà độc lập (như D-197).
+- **Vòng import (D-198, D-208):** `aw.runner` và `aw.scan` chỉ cần `aw.judge` để dừng tiến trình; hai hàm đó dời sang `aw.process`, module không nhập gì của engine. `tests/engine/test_imports.py` bỏ bốn ngoại lệ `xfail`.
+- **Mục (1), chữ nguồn:** nháp nguồn mở đầu bằng dạng máy ghi (`# Source n` nếu có, `## Pn`, rồi `>`) bị từ chối. Chọn từ chối thay vì cảnh báo, vì nguồn đã duyệt thì không sửa được nữa. Chữ người gõ bằng `aw source add` không bị kiểm. Nguồn chỉ nhắc tới dạng đó ở giữa bài vẫn lưu được.
+- **Mục (3), phiên đang mở:** khi một lượt chấm hay lượt rà đã giao cho phiên khác và chưa có kết quả, `aw next` trả lại bước `session`, không chạy lệnh. Lượt chấm hết chờ khi phiên bản artifact hay gói đổi; lượt rà hết chờ khi sang lượt mới hay phiên bản thay đổi đổi (không so gói, vì phiên lưu báo cáo trước khi nộp phán làm khung trong gói đổi). Người thôi chờ bằng `aw continue`. **Cái giá:** lệnh hỏng nhất thời (quá giờ, hết hạn đăng nhập) trước đây chỉ cần gọi lại `aw next`, nay cần người chạy `aw continue`.
+- **Mục (4), căn cứ của `met`:** `aw show` ở `verify` ghi rằng `met` dựa vào test đạt trong lượt máy chạy hay bản ghi kiểm tay, và máy không có bằng chứng agent rà tự chạy test. Chưa ghi vào chính `review/<n>.md`: khuôn báo cáo không có chỗ, và thêm mục mới thì engine đang ghim (`v2.0.0.dev10`) sẽ từ chối báo cáo của wrapper.
+- **Đính chính D-208:** câu "`CAP-require-06` đỏ mãi" nói quá; trước bản sửa vẫn qua được bằng cách ghi từng đoạn cũ ở `Out of scope` kèm lý do.
+- Thay thế: không.

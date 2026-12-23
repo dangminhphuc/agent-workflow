@@ -141,6 +141,8 @@ trần lỗi, commit: spec 3b §5.3, §5.7, §5.8.
   hoặc sau `or`, `||`, `??` vẫn quét theo độ dài và entropy (D-091). Chấp nhận lọt secret viết trần đúng các dạng đó.
 - Kết quả chỉ nêu file, dòng, loại; **không bao giờ** in giá trị, kể cả trong thông báo lỗi.
 - Bản chữ nguồn: bỏ cả đoạn, thêm `NOTICE`. File khác: không ghi gì, báo lỗi.
+- Nháp nguồn là chữ thô. Nháp mở đầu bằng dạng máy ghi (`# Source n`, `## Pn` rồi `>`) bị từ chối, vì máy sẽ trích nó
+  thêm một lần (D-209); chữ người gõ bằng `aw source add` giữ nguyên.
 - Che dữ liệu cá nhân: mẫu của lời khai (mặc định spec 3c §5.4) và chỗ `{{pii: …}}`; chỉ áp cho nguồn; theo `Masking`.
 - Test dùng bộ ví dụ đạt và không đạt cho từng mẫu; chuỗi giả được ghép lúc chạy để repo engine không chứa chuỗi
   giống secret.
@@ -156,6 +158,8 @@ trần lỗi, commit: spec 3b §5.3, §5.7, §5.8.
 - Mỗi câu agent chấm tìm thấy phải có `ALERT-n` phủ đoạn đó, nếu không bước kế là `fix`.
 - Không khai lệnh, lệnh lỗi, quá giờ hay kết quả sai hình: bước `session`. Gói ghi ở `.aw/judge/<việc>/`; phiên khác ghi
   file kết quả rồi `aw save` nó; kết quả được ghi là khởi bằng tay.
+- Lượt đã giao cho phiên khác thì `aw next` giữ bước `session`, không chạy lại lệnh, khi phiên bản artifact và gói còn
+  như lúc giao. Hết chờ khi phiên nộp kết quả, khi artifact hay gói đổi, hay khi người chạy `aw continue` (D-209).
 - Kết quả chỉ có phán `pass` mà không con trỏ nào giải được (INV-016), không có phán `fail`: chưa phải một phán quyết;
   máy không ghi, và lượt chấm về bước `session` như trên (D-197; trước đó máy ghi kết quả đó rồi không lượt chấm nào
   khác được mở). Có phán `fail` thì kết quả vẫn là phán quyết thật: ghi lại, phán `pass` gãy thành lỗi phải sửa.
