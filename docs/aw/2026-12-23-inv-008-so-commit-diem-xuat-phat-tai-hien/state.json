@@ -235,6 +235,7 @@
   "pending": {
     "breakdown": {
       "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+      "review-report": "sha256:3c20b0822cb297a3ac48fb7c70aeec10431bf39289bff067f1d3898987623847",
       "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
     },
     "implement": {
