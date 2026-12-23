@@ -4,7 +4,7 @@
     "status": "failure"
   },
   "change": {
-    "change_version": "sha256:6601281493cfb52b69cc343207391757c24d1996e6251d301fcec957cfec411e",
+    "change_version": "sha256:6abc3aa59c7c037905215442385eca68704ce81f0e50a99117900be39bc3f405",
     "status": "passed"
   },
   "format": 1,
