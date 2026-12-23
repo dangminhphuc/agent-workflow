@@ -204,7 +204,7 @@ PARTS: Dict[str, Any] = {
         {"title": "của agent rà", "level": "should-fix", "location": "a.py", "requirement": "REQ-1", "items": "none", "text": "Nên sửa."}
     ],
     "tables": {
-        "Verdicts": "| REQ-1 | met | code:a.py#L1-L1 | none | none |",
+        "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | none |",
         "Security points": "| điểm vào | code:a.py#L1-L1 | none |",
         "Security catalogue": "none",
         "Behaviour changes": "none",
@@ -242,7 +242,7 @@ Nên sửa.
 
 | Requirement | Verdict | Pointers | Questions | Kept from |
 |---|---|---|---|---|
-| REQ-1 | met | code:a.py#L1-L1 | none | none |
+| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | none |
 
 ## Security points
 
@@ -386,10 +386,10 @@ def test_what_the_model_puts_round_a_pointer_is_taken_off_and_free_words_do_not_
     words in `requirement`; the engine resolves none of them. The pointer is kept, the rest is not."""
     api = _module()
     finding = {"title": "của agent rà", "level": "should-fix", "location": "a.py", "requirement": "REQ-1 và REQ-2 (chính)", "items": "none", "text": "Nên sửa."}
-    tables = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | `code:a.py#L1-L1`, `doc:docs/x.md# 5. Engine` | none | none |"}
+    tables = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | `test:tests/x.py::test_a`, `code:a.py#L1-L1`, `doc:docs/x.md# 5. Engine` | none | none |"}
     report, problem = api.fill(FRAME, {**PARTS, "new_findings": [finding], "tables": tables})
     assert problem is None
-    assert "- Requirement: REQ-1, REQ-2" in report and "| REQ-1 | met | code:a.py#L1-L1, doc:docs/x.md#5. Engine | none | none |" in report
+    assert "- Requirement: REQ-1, REQ-2" in report and "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1, doc:docs/x.md#5. Engine | none | none |" in report
     assert api._tidy("`REQ-1`") == "REQ-1" and api._tidy("`doc:a.md#D-196 — Người uỷ quyền`") == "doc:a.md#D-196 — Người uỷ quyền"
     assert api._tidy("chỉ là lời, không con trỏ") == "chỉ là lời, không con trỏ"
 
@@ -574,15 +574,15 @@ def test_a_mode_that_does_not_exist_is_refused_before_anything_runs() -> None:
 
 
 # a round after one whose conclusions still hold: the frame carries them with the round that made them (`CAP-verify-18`)
-KEPT_FRAME = FRAME.replace("| REQ-1 | pending | none | none | none |", "| REQ-1 | met | code:a.py#L1-L1 | none | 4 |")
-KEPT_ROW = "| REQ-1 | met | code:a.py#L1-L1 | none | 4 |"
+KEPT_FRAME = FRAME.replace("| REQ-1 | pending | none | none | none |", "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | 4 |")
+KEPT_ROW = "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | 4 |"
 
 
 def test_a_kept_row_is_left_as_it_is_or_dropped_with_a_reason() -> None:
     api = _module()
     report, problem = api.fill(KEPT_FRAME, _with(tables={**PARTS["tables"], "Verdicts": KEPT_ROW}))
     assert problem is None and KEPT_ROW in report
-    again = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | code:a.py#L2-L2 | none | none |", "Not kept": "| Verdicts: REQ-1 | 4 | mã đã đổi |"}
+    again = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L2-L2 | none | none |", "Not kept": "| Verdicts: REQ-1 | 4 | mã đã đổi |"}
     report, problem = api.fill(KEPT_FRAME, _with(tables=again))
     assert problem is None and "code:a.py#L2-L2 | none | none |" in report and "| Verdicts: REQ-1 | 4 | mã đã đổi |" in report
     noise = {**again, "Not kept": again["Not kept"] + "\n| Acceptance: Lan | 2 | không cần nữa |"}
@@ -593,12 +593,40 @@ def test_a_kept_row_is_left_as_it_is_or_dropped_with_a_reason() -> None:
 @pytest.mark.parametrize(
     ("tables", "said"),
     [
-        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | code:a.py#L1-L1 | none | none |"}, "dòng được giữ `Verdicts: REQ-1` (lượt 4) phải còn nguyên"),
-        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | none | none | none |", "Not kept": "| Verdicts: REQ-1 | 4 | none |"}, "phải còn nguyên"),  # no reason: not dropped
-        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | none | none | none |", "Not kept": "| Verdicts: REQ-9 | 4 | lý do |"}, "phải còn nguyên"),
-        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | code:a.py#L1-L1 | none | 4 |", "Security points": "| điểm vào | code:a.py#L1-L1 | 3 |"}, "ghi `Kept from` mà không có trong danh sách được giữ"),
+        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | none |"}, "dòng được giữ `Verdicts: REQ-1` (lượt 4) phải còn nguyên"),
+        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a | none | none |", "Not kept": "| Verdicts: REQ-1 | 4 | none |"}, "phải còn nguyên"),  # no reason: not dropped
+        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a | none | none |", "Not kept": "| Verdicts: REQ-9 | 4 | lý do |"}, "phải còn nguyên"),
+        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | 4 |", "Security points": "| điểm vào | code:a.py#L1-L1 | 3 |"}, "ghi `Kept from` mà không có trong danh sách được giữ"),
     ],
 )
 def test_what_the_engine_refuses_about_kept_rows(tables: Dict[str, str], said: str) -> None:
     report, problem = _module().fill(KEPT_FRAME, _with(tables=tables))
     assert report == "" and problem is not None and said in problem, problem
+
+
+@pytest.mark.parametrize(
+    ("tables", "said"),
+    [
+        ({"Verdicts": "| REQ-1 | met | code:a.py#L1-L1 | none | none |"}, "phán `met` cần ít nhất một con trỏ `test:"),
+        ({"Verdicts": "| REQ-1 | pending | none | none | không có mã câu hỏi |"}, "`REQ-1` phán `pending` phải nêu mã câu hỏi"),
+        ({"Verdicts": "| REQ-1 | pending | none | none | none |"}, "phán `pending` phải nêu mã câu hỏi"),
+        ({"Behaviour changes": "| đổi cách chọn commit | none | none |"}, "mỗi dòng cần con trỏ"),
+        ({"Behaviour changes": "| đổi cách chọn commit |  | none |"}, "mỗi dòng cần con trỏ"),
+    ],
+)
+def test_what_the_engine_refuses_in_a_verdict_or_a_change_row(tables: Dict[str, str], said: str) -> None:
+    """CAP-verify-01 and CAP-verify-11, said by the wrapper first: in the real run of D-203 three asks were spent on
+    a `pending` without a question and a `met` without a test."""
+    parts = {**PARTS, "merge": "do-not-merge", "new_findings": [], "prose": {"Performance impact": ""}, "tables": {**PARTS["tables"], **tables}}
+    report, problem = _module().fill(FRAME, parts)
+    assert report == "" and problem is not None and said in problem, problem
+
+
+def test_a_pending_with_a_question_and_a_semicolon_between_pointers_are_understood() -> None:
+    api = _module()
+    tables = {**PARTS["tables"], "Verdicts": "| REQ-1 | pending | none | Q-1 | none |"}
+    report, problem = api.fill(FRAME, {**PARTS, "merge": "do-not-merge", "prose": {"Performance impact": ""}, "tables": tables})
+    assert problem is None and "| REQ-1 | pending | none | Q-1 | none |" in report
+    tables = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a; code:a.py#L1-L1 | none | none |"}
+    report, problem = api.fill(FRAME, {**PARTS, "tables": tables})
+    assert problem is None and "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | none |" in report  # `;` was the model's

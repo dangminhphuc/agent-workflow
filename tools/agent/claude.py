@@ -99,11 +99,17 @@ REVIEW_NOTE = (
     " `code:` giải được. Dòng được giữ: một dòng của khung mà ô `Kept from` khác `none` là kết luận lượt trước còn"
     " đúng — hoặc chép lại nguyên dòng kể cả ô `Kept from`, hoặc bỏ nó và ghi ở bảng `Not kept` một dòng"
     " `| <Tên bảng>: <ô đầu của dòng> | <số ở Kept from> | <lý do> |`; không dòng nào khác được ghi `Kept from`;"
-    " `Not kept` chỉ nhận dòng của bốn bảng đó, không nhận dòng về người đọc mã hay lời chấp nhận."
+    " `Not kept` chỉ nhận dòng của bốn bảng đó, không nhận dòng về người đọc mã hay lời chấp nhận. Ba luật máy của"
+    " engine về báo cáo, wrapper kiểm trước khi trả: phán `met` cần ít nhất một con trỏ `test:` trong dòng đó; phán"
+    " `pending` cần mã câu hỏi (`Q-n`) ở cột `Questions`; mỗi dòng `Behaviour changes` cần con trỏ."
 )
 REVIEWER_TABLES = ("Verdicts", "Security points", "Security catalogue", "Behaviour changes", "Not kept")
 # the tables whose rows can be kept from the round before (`keep.AGENT_TABLES`): `Kept from` is their last column
 _KEPT_TABLES = ("Verdicts", "Security points", "Security catalogue", "Behaviour changes")
+# the columns that hold pointers, by table (`formats.review`: where `Kept from` is not the last column, nothing
+# else does): the engine splits them on commas, so a `;` the model put between two is taken for part of a pointer
+_POINTER_COLUMN = {"Verdicts": 2, "Security points": 1, "Behaviour changes": 1}
+_QUESTION = re.compile(r"Q-[1-9][0-9]{0,8}")
 PROSE = "Performance impact"
 _VERDICTS = ("met", "partial", "not-met", "pending")
 _LEVELS = ("block", "should-fix")
@@ -414,6 +420,24 @@ def _kept_problem(section: str, frame: List[List[str]], rows: List[List[str]], d
     return None
 
 
+def _joined(cells: List[str]) -> str:
+    return "| " + " | ".join(cells) + " |"
+
+
+def _verdict_problem(row: List[str]) -> Optional[str]:
+    """What CAP-verify-01 refuses in a row of `Verdicts`, as far as it can be told here: a `met` without a `test:`
+    pointer has nothing that passed; a `pending` without the id of a question names nothing that waits (the engine
+    looks the test and the question up)."""
+    if len(row) < 4:
+        return None
+    req, verdict, pointers, questions = row[0], row[1], row[2], row[3]
+    if verdict == "met" and not any(p.strip().startswith("test:") for p in pointers.split(",")):
+        return "bảng `Verdicts`: `%s` phán `met` cần ít nhất một con trỏ `test:<file>::<tên>` của test đạt ở lượt cuối; không có thì phán `partial` hay `not-met` kèm phát hiện" % req
+    if verdict == "pending" and not _QUESTION.search(questions):
+        return "bảng `Verdicts`: `%s` phán `pending` phải nêu mã câu hỏi mở đang chờ ở cột `Questions` (như `Q-1`); không có câu hỏi nào đang chờ thì phán `partial` hay `not-met` kèm phát hiện" % req
+    return None
+
+
 def fill(frame: str, parts: Dict[str, Any]) -> Tuple[str, Optional[str]]:
     """The report the engine reads: `frame` with `parts` put where they belong (D-201). The title, the fields (but
     `Merge verdict`), every item of the frame and the machine's tables stay as they are; what the model wrote goes
@@ -454,6 +478,10 @@ def fill(frame: str, parts: Dict[str, Any]) -> Tuple[str, Optional[str]]:
                         name, row[:40], row.count("|") - 1, lines[0].count("|") - 1,
                     )
             cells = [_cells(row) for row in rows]
+            if name in _POINTER_COLUMN:  # `;` between two pointers is the model's, not the engine's separator
+                at = _POINTER_COLUMN[name]
+                rows = [_joined([c.replace(";", ",") if n == at else c for n, c in enumerate(cells_row)]) for cells_row in cells]
+                cells = [_cells(joined) for joined in rows]
             if name == "Verdicts":
                 for req in [_cells(row)[0] for row in _rows(part)]:
                     mine = [row for row in cells if row[0] == req]
@@ -461,7 +489,13 @@ def fill(frame: str, parts: Dict[str, Any]) -> Tuple[str, Optional[str]]:
                         return "", "bảng `Verdicts`: `%s` cần đúng một dòng" % req
                     if mine[0][1] not in _VERDICTS:
                         return "", "bảng `Verdicts`: phán của `%s` phải là một trong %s" % (req, ", ".join(_VERDICTS))
-                verdicts = [row[1] for row in cells]
+                for cells_row in cells:
+                    why = _verdict_problem(cells_row)
+                    if why is not None:
+                        return "", why
+                verdicts = [cells_row[1] for cells_row in cells]
+            if name == "Behaviour changes" and any(len(c) > 1 and c[1].strip().lower() in ("", "none") for c in cells):
+                return "", "bảng `Behaviour changes`: mỗi dòng cần con trỏ tới chỗ hành vi đó đã được định nghĩa (`code:…`, `doc:…`, `test:…`), không để `none`"
             if name in _KEPT_TABLES:
                 why = _kept_problem(name, [_cells(row) for row in _rows(part)], cells, dropped)
                 if why is not None:
