@@ -52,6 +52,121 @@
         "REQ-2": "sha256:238a3e786919470c605495c526acbed1b7b7a8cfa66d12ffc50705ac7697fc79",
         "REQ-3": "sha256:f600e1097bc425f32ae8477e087bbc512f46e30bad289b8baf0e13daf7f49174"
       }
+    },
+    "2": {
+      "change_version": "sha256:43629e9f465ea690199be275f142ffaaaf61342c656abad401f38d2dec37303a",
+      "commit": "a4622d347a19d7d222032cfadd77d75eac35c697",
+      "inputs": {
+        "change": "sha256:246d6af099d6ec20e61752f3409751560df9b29159fa81db83d921e30d6d8e08",
+        "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+        "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+        "task-plan": "sha256:d6d38f5d486bed4cfa8b544c0dc2eb1da8f183f41c4b34af2048029a7e7d8dd3",
+        "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+      },
+      "kept": [
+        {
+          "key": "đọc base.commit của reproduction.json",
+          "round": 1,
+          "row": [
+            "đọc base.commit của reproduction.json",
+            "code:src/aw/checks/implement.py#L691",
+            "1"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "so với điểm xuất phát hiện thời của việc",
+          "round": 1,
+          "row": [
+            "so với điểm xuất phát hiện thời của việc",
+            "code:src/aw/checks/implement.py#L692",
+            "1"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "ghi log: thông điệp INV-008 (mã commit rút gọn, con trỏ test)",
+          "round": 1,
+          "row": [
+            "ghi log: thông điệp INV-008 (mã commit rút gọn, con trỏ test)",
+            "code:src/aw/checks/implement.py#L693-L700",
+            "1"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "điểm vào mới, quyền, lệnh mới",
+          "round": 1,
+          "row": [
+            "điểm vào mới, quyền, lệnh mới",
+            "code:src/aw/checks/implement.py#L680-L700",
+            "1"
+          ],
+          "section": "Security points"
+        },
+        {
+          "key": "aw next ở implement, việc bugfix: base.commit của bản ghi khác điểm xuất phát thì bước fix với thông điệp INV-008 (trước đây đạt)",
+          "round": 1,
+          "row": [
+            "aw next ở implement, việc bugfix: base.commit của bản ghi khác điểm xuất phát thì bước fix với thông điệp INV-008 (trước đây đạt)",
+            "REQ-1, src:2.3",
+            "1"
+          ],
+          "section": "Behaviour changes"
+        },
+        {
+          "key": "bản ghi có base.commit là None: INV-008 báo lỗi thay vì đi tiếp (trước đây đạt)",
+          "round": 1,
+          "row": [
+            "bản ghi có base.commit là None: INV-008 báo lỗi thay vì đi tiếp (trước đây đạt)",
+            "code:src/aw/evidence.py#L418-L419",
+            "1"
+          ],
+          "section": "Behaviour changes"
+        }
+      ],
+      "parts": {
+        "change": {
+          "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
+          "Library versions": "sha256:333ae7b7b30563b18de2b7390f86d60c0434e23e4e15678661794a79eef52dd0",
+          "Modified tests": "sha256:4211803dc1736004e129df423ffa9add9ce5d8bc218c0ada0f6196627ec6158b",
+          "New dependencies": "sha256:8bfe819efb935d1c7366edf25697dbcfc1338054f013268760530f43e62aebe8",
+          "Outside plan": "sha256:b85f095eba6c28918c9206c3763a7551a0739d18a186b14f5e00caec66b516ce",
+          "Suppressions": "sha256:52d3742427d3fe9f1eac3d6f18fc3c65e3cf69ff2d3cedb3620a53b1ad1ced0d",
+          "Tests": "sha256:6498bcb9effa8901cdbb12f5642d97e2cac4b086032dcd241628cc4674ef55c3",
+          "head": "sha256:4caabe2c271995444e8f36395e0cc0b3b30c52548005a2bf148e799dd890ee00"
+        },
+        "open-questions": {
+          "head": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d"
+        },
+        "requirements": {
+          "Escaped defect": "sha256:f253287a3b0b74a40418689b7965c1365af271ec32cd9b98b3fe2b70f63131e4",
+          "No abuse cases": "sha256:8cdda6717e8acd2a4bc77a3fd1a4d77d011cedc579f9c7d05302658e956badc8",
+          "Out of scope": "sha256:08ea92f76f91a739a4e02650270e703373e8f2fd75b20c2bbb2c2bbec1f95d18",
+          "REQ-1": "sha256:5fbff8fba663beb97254ad82ea7101f6bd74189762d07b62b82322e1960fb2c3",
+          "REQ-2": "sha256:238a3e786919470c605495c526acbed1b7b7a8cfa66d12ffc50705ac7697fc79",
+          "REQ-3": "sha256:f600e1097bc425f32ae8477e087bbc512f46e30bad289b8baf0e13daf7f49174",
+          "Skipped stages": "sha256:e637574d2bd1e091c4a79411358cf7e99c8beca6e4319adac2f060865ec32d01",
+          "head": "sha256:1286c004b7a9388db82956bcd365246fb540c931f4f7728af9bfe59ebbba7484"
+        },
+        "task-plan": {
+          "TSK-1": "sha256:1095529d10444e4de8fb637057cf544320e62f56e83d38a90ea0ca43c3531802",
+          "TSK-2": "sha256:463dd888fd79c2e9c1955558f57abf86403178784608d5485670849f70d67b79",
+          "TSK-3": "sha256:fda661b2e64f148f644b2159c39b3481394b2340533426b98e1d832eab9ae556",
+          "head": "sha256:277147bfceabd313316725a3e1081a9e696a6528ab82fee990a6894f88b9f5e1"
+        },
+        "work-item": {
+          "Sources": "sha256:510b2ca274accf3a97b84c9b7005e84cd008367ccecb76df59b44ee082940936",
+          "head": "sha256:b7007ba010df7392cba8597891ec53b688d914dcb5fbcbd41eb1c78ebe8690b8",
+          "sources/1.md": "sha256:e5bae9ac0431a518e86a850793bbab7ab3febe981b54cdf4b3b7bb89c0b4a7a6",
+          "sources/2.md": "sha256:6411f3984446c4253f199d39c5ba25c62edde638f47211fb06c0e575223fbb30"
+        }
+      },
+      "requirements": {
+        "REQ-1": "sha256:5fbff8fba663beb97254ad82ea7101f6bd74189762d07b62b82322e1960fb2c3",
+        "REQ-2": "sha256:238a3e786919470c605495c526acbed1b7b7a8cfa66d12ffc50705ac7697fc79",
+        "REQ-3": "sha256:f600e1097bc425f32ae8477e087bbc512f46e30bad289b8baf0e13daf7f49174"
+      }
     }
   },
   "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
