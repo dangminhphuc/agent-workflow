@@ -285,6 +285,13 @@
   "proposed_base": "b064bbea8320bae1c6a6b9dde24ed7ae9ad727b5",
   "redo": [],
   "reopen": [],
+  "review_loop": {
+    "errors": [
+      "review/3.md:138: giá trị trường `Level` ngoài tập: phải là một trong `block`, `should-fix`",
+      "review/3.md:164: nội dung lạ ở `## Verdicts`: chỉ được có bảng"
+    ],
+    "tries": 1
+  },
   "sync": {
     "merge": "48c20cc6e519ea18c11608e5b6c8b098fb529b06",
     "target_head": "b064bbea8320bae1c6a6b9dde24ed7ae9ad727b5"
