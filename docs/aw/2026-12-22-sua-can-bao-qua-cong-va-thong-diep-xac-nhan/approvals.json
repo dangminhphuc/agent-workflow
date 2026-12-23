@@ -409,6 +409,19 @@
       },
       "signature": null,
       "target": "review-report"
+    },
+    {
+      "at": "2026-12-23T01:39:32.519719Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2",
+      "kind": "reject",
+      "note": "aw sync kéo v2 về (điểm xuất phát mới 2cbc937, bản sửa D-200 của wrapper); mở lại work-item để đặt Base mới như engine bảo — nội dung việc không đổi (gõ theo uỷ quyền D-196)",
+      "parts": null,
+      "signature": null,
+      "target": "work-item"
     }
   ],
   "work": "2026-12-22-sua-can-bao-qua-cong-va-thong-diep-xac-nhan"
