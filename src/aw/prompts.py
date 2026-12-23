@@ -24,7 +24,7 @@ PROMPTS: Dict[str, Tuple[str, ...]] = {
     "set": (YES,),
     "answer": ("Câu trả lời của bạn (một dòng): ", "Khác giả định? (yes/no): ", YES),
     "choose": ("Phương án bạn chọn (<chữ>): ", "lý do> ", YES),
-    "continue": ("Gõ yes để đặt lại bộ đếm lỗi và cho agent thử tiếp: ",),
+    "continue": ("Gõ yes để đặt lại bộ đếm lỗi, thôi chờ phiên khác và cho agent thử tiếp: ",),
     "accept": ("Tên người yêu cầu thay đổi: ", "Lời chấp nhận (dòng trống để kết thúc): ", YES),
     "comment": ("Dán một góp ý, rồi Ctrl-D (Windows: Ctrl-Z, Enter):",),
     "import": (YES,),

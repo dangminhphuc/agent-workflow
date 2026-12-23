@@ -89,7 +89,7 @@ Package mới `src/aw/`, cạnh `aw_compiler` (E7). Mỗi thành phần thử đ
 | người | `source add <việc>` | gõ lời người duyệt; máy quét, che và ghi thành nguồn `Kind: person` |
 | người | `show`, `approve`, `answer`, `confirm`, `set`, `reject` | spec 3a §5.7, 3b §5.5 |
 | người, agent | `reopen` | agent chỉ xin quay về trước |
-| người | `continue` | đặt lại bộ đếm lỗi |
+| người | `continue` | đặt lại bộ đếm lỗi; thôi chờ phiên khác (D-209) |
 | ai cũng được | `status` | đọc nhánh đích và `aw/*` |
 
 - Dòng đầu của `next`, `show`, `status` cố định: `step: <loại>` (`status` in một khối mỗi việc). `--json` cho `next`,
