@@ -212,8 +212,8 @@
     "INV-016": {
       "count": 1,
       "phase": "pre",
-      "seen": "sha256:15fe3bc54204879d4b4fa0e52003f6aa9b1f3b79cb21f030ee8fa77876c3efbb",
-      "stage": "verify"
+      "seen": "sha256:953df7e7b2dd83988495d8d0fbf4e9c4928887412f53480f0a1e7d4f2e5cef29",
+      "stage": "plan"
     }
   },
   "files": {
