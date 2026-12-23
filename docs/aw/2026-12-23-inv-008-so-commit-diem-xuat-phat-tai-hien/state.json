@@ -122,14 +122,7 @@
       "version": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
     }
   },
-  "failures": {
-    "CAP-implement-07": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:1431488c51453ad72e92baf300b3011727a7c7c9277569064dfcd002e1d09591",
-      "stage": "implement"
-    }
-  },
+  "failures": {},
   "files": {
     "change.md": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8",
     "evidence/commands.json": "sha256:5f92a894ac0e4acfdc8fd552f65fb1a4a2250f983b954f03b963b72ad47bd7cf",
