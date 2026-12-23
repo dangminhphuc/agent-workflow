@@ -239,6 +239,9 @@ def test_a_report_may_fill_the_frame_change_the_verdict_and_add_findings() -> No
     assert api.frame_problem(FRAME_PACKAGE, KEPT) is None
     kept_spaces = KEPT.replace("## Verdicts\n", "## Verdicts\n\n\n").replace("| REQ-1 | met |", "|  REQ-1  |  met  |")
     assert api.frame_problem(FRAME_PACKAGE, kept_spaces) is None  # whitespace is not what keeps a frame
+    impact = KEPT + "\n## Performance impact\n\nnone — chỉ đổi cách chọn commit. code:a.py#L1-L1\n"
+    assert api.frame_problem(FRAME_PACKAGE, impact) is None  # D-200: the prose part of the format, though the frame has none
+    assert "Performance impact" in api.REVIEW_NOTE
     assert api.frame_problem(PACKAGE, REVIEW["report"]) is None  # a package without a frame: nothing to keep
     assert "chính khung" in api.REVIEW_NOTE
 
