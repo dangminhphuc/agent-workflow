@@ -2210,3 +2210,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Mục (4), căn cứ của `met`:** `aw show` ở `verify` ghi rằng `met` dựa vào test đạt trong lượt máy chạy hay bản ghi kiểm tay, và máy không có bằng chứng agent rà tự chạy test. Chưa ghi vào chính `review/<n>.md`: khuôn báo cáo không có chỗ, và thêm mục mới thì engine đang ghim (`v2.0.0.dev10`) sẽ từ chối báo cáo của wrapper.
 - **Đính chính D-208:** câu "`CAP-require-06` đỏ mãi" nói quá; trước bản sửa vẫn qua được bằng cách ghi từng đoạn cũ ở `Out of scope` kèm lý do.
 - Thay thế: không.
+
+### D-210 — Phát hành `v2.0.0.dev11` (2026-12-23)
+
+- **Người chọn (trong phiên):** "Phát hành", trả lời câu hỏi phát hành trước hay làm tiếp backlog D-198.
+- Nội dung so với `v2.0.0.dev10`: việc INV-008 (D-203, D-206), D-205, D-208, D-209 (D-204 nằm ở wrapper `tools/agent/claude.py`, ngoài `.pyz`).
+- `aw/repo.md` ghim bản này trong cùng commit nâng phiên bản, như `dev9`, `dev10`. Lời khai vì thế đổi: người chạy `aw approve declaration` trên `v2` trước khi mở việc engine kế; agent không gõ lệnh đó, vì các uỷ quyền trước đã hết.
+- Thay thế: không.
