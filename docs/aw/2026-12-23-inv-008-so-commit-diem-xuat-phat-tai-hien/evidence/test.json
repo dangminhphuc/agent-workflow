@@ -6076,7 +6076,7 @@
   },
   "change": {
     "broken": false,
-    "change_version": "sha256:ab7904d8ee2557253a34601282947732233e313f0f8410e7d8189f9c0b3c6b7b",
+    "change_version": "sha256:43629e9f465ea690199be275f142ffaaaf61342c656abad401f38d2dec37303a",
     "commands": [
       {
         "argv": [
@@ -6088,10 +6088,10 @@
           "tests/engine/test_loop_deploy.py",
           "--junitxml=.aw/junit-1.xml"
         ],
-        "at": "2026-12-23T11:29:20Z",
+        "at": "2026-12-23T13:14:32Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 38 items\n\ntests/engine/test_loop_deploy.py ......................................  [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-1.xml -\n======================== 38 passed in 474.31s (0:07:54) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 38 items\n\ntests/engine/test_loop_deploy.py ......................................  [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-1.xml -\n======================== 38 passed in 471.06s (0:07:51) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_deploy::test_a_release_result_that_did_not_get_pushed_is_pushed_next_time": "passed",
@@ -6144,10 +6144,10 @@
           "tests/engine/test_loop_verify.py",
           "--junitxml=.aw/junit-2.xml"
         ],
-        "at": "2026-12-23T11:33:06Z",
+        "at": "2026-12-23T13:18:13Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 22 items\n\ntests/engine/test_loop_verify.py ......................                  [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-2.xml -\n======================== 22 passed in 222.63s (0:03:42) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 22 items\n\ntests/engine/test_loop_verify.py ......................                  [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-2.xml -\n======================== 22 passed in 220.24s (0:03:40) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_verify::test_a_session_that_answered_ends_the_errors_of_the_command": "passed",
@@ -6186,10 +6186,10 @@
           "tests/engine/test_exceptions.py",
           "--junitxml=.aw/junit-3.xml"
         ],
-        "at": "2026-12-23T11:36:42Z",
+        "at": "2026-12-23T13:21:29Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 37 items\n\ntests/engine/test_sync.py ..............                                 [ 37%]\ntests/engine/test_tasks.py ...............                               [ 78%]\ntests/engine/test_exceptions.py ........                                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-3.xml -\n======================== 37 passed in 193.50s (0:03:13) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 37 items\n\ntests/engine/test_sync.py ..............                                 [ 37%]\ntests/engine/test_tasks.py ...............                               [ 78%]\ntests/engine/test_exceptions.py ........                                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-3.xml -\n======================== 37 passed in 193.45s (0:03:13) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_exceptions::test_add_only_blocking_item": "passed",
@@ -6244,10 +6244,10 @@
           "tests/engine/test_repro.py",
           "--junitxml=.aw/junit-4.xml"
         ],
-        "at": "2026-12-23T11:40:18Z",
+        "at": "2026-12-23T13:25:06Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 55 items\n\ntests/engine/test_loop_implement.py .............                        [ 23%]\ntests/engine/test_target.py .........                                    [ 40%]\ntests/engine/test_loop_design.py ......................                  [ 80%]\ntests/engine/test_repro.py ...........                                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-4.xml -\n======================== 55 passed in 214.03s (0:03:34) ========================\n",
+        "output": "============================= test session starts ==============================\nplatform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.7.0\nrootdir: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien\nconfigfile: pyproject.toml\nplugins: xdist-3.8.0\ncollected 55 items\n\ntests/engine/test_loop_implement.py .............                        [ 23%]\ntests/engine/test_target.py .........                                    [ 40%]\ntests/engine/test_loop_design.py ......................                  [ 80%]\ntests/engine/test_repro.py ...........                                   [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-4.xml -\n======================== 55 passed in 215.59s (0:03:35) ========================\n",
         "problem": null,
         "tests": {
           "tests.engine.test_loop_design::test_a_high_decision_the_person_cannot_act_on_goes_back_to_the_agent[- Serves: REQ-1\\n- Chosen-- Serves: REQ-9\\n- Chosen]": "passed",
@@ -6327,10 +6327,10 @@
           "--ignore=tests/engine/test_repro.py",
           "--junitxml=.aw/junit-5.xml"
         ],
-        "at": "2026-12-23T11:55:17Z",
+        "at": "2026-12-23T13:40:41Z",
         "exit_code": 0,
         "kind": "test",
-        "output": "              [ 57%]\ntests/engine/test_loop_operate.py ................                       [ 57%]\ntests/engine/test_machine_runs.py .................                      [ 58%]\ntests/engine/test_markdown.py .......                                    [ 58%]\ntests/engine/test_measure.py ................................            [ 59%]\ntests/engine/test_merge_and_release_messages.py .......                  [ 59%]\ntests/engine/test_merged.py ..............                               [ 60%]\ntests/engine/test_minors.py ........                                     [ 60%]\ntests/engine/test_operate.py ........................                    [ 61%]\ntests/engine/test_operate_people.py ................                     [ 62%]\ntests/engine/test_packages.py ........                                   [ 62%]\ntests/engine/test_people.py .............                                [ 62%]\ntests/engine/test_pointers.py ..............                             [ 63%]\ntests/engine/test_prompts.py ........                                    [ 63%]\ntests/engine/test_pydeps.py .......                                      [ 63%]\ntests/engine/test_records.py ..........                                  [ 64%]\ntests/engine/test_redo.py .........                                      [ 64%]\ntests/engine/test_registry.py ........................                   [ 65%]\ntests/engine/test_release.py ..........................                  [ 66%]\ntests/engine/test_release_check.py ....                                  [ 66%]\ntests/engine/test_release_scripts.py ........................            [ 67%]\ntests/engine/test_repro_base_commit.py .........                         [ 67%]\ntests/engine/test_reputation.py .................................        [ 68%]\ntests/engine/test_review.py ...............                              [ 69%]\ntests/engine/test_review_draft.py .                                      [ 69%]\ntests/engine/test_review_fixes.py ............                           [ 69%]\ntests/engine/test_reviewer.py .............                              [ 70%]\ntests/engine/test_runner.py .......................                      [ 70%]\ntests/engine/test_sarif.py .................                             [ 71%]\ntests/engine/test_scan.py ..............                                 [ 72%]\ntests/engine/test_scan_groups.py ..............                          [ 72%]\ntests/engine/test_secrets.py ........................................... [ 74%]\n........................................................................ [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 86%]\n......                                                                   [ 86%]\ntests/engine/test_signals.py ..................                          [ 87%]\ntests/engine/test_signals_tools.py ......................                [ 88%]\ntests/engine/test_store.py ............................................. [ 89%]\n...................................................................      [ 92%]\ntests/engine/test_streams.py ..................                          [ 92%]\ntests/engine/test_text.py ......                                         [ 93%]\ntests/engine/test_work.py .............................................. [ 94%]\n........................................................................ [ 97%]\n.................................................                        [ 99%]\ntests/engine/test_wrapper.py ...........................                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-5.xml -\n==== 2831 passed, 2 skipped, 12 deselected, 4 xfailed in 897.75s (0:14:57) =====\n",
+        "output": "              [ 57%]\ntests/engine/test_loop_operate.py ................                       [ 57%]\ntests/engine/test_machine_runs.py .................                      [ 58%]\ntests/engine/test_markdown.py .......                                    [ 58%]\ntests/engine/test_measure.py ................................            [ 59%]\ntests/engine/test_merge_and_release_messages.py .......                  [ 59%]\ntests/engine/test_merged.py ..............                               [ 60%]\ntests/engine/test_minors.py ........                                     [ 60%]\ntests/engine/test_operate.py ........................                    [ 61%]\ntests/engine/test_operate_people.py ................                     [ 62%]\ntests/engine/test_packages.py ........                                   [ 62%]\ntests/engine/test_people.py .............                                [ 62%]\ntests/engine/test_pointers.py ..............                             [ 63%]\ntests/engine/test_prompts.py ........                                    [ 63%]\ntests/engine/test_pydeps.py .......                                      [ 63%]\ntests/engine/test_records.py ..........                                  [ 64%]\ntests/engine/test_redo.py .........                                      [ 64%]\ntests/engine/test_registry.py ........................                   [ 65%]\ntests/engine/test_release.py ..........................                  [ 66%]\ntests/engine/test_release_check.py ....                                  [ 66%]\ntests/engine/test_release_scripts.py ........................            [ 67%]\ntests/engine/test_repro_base_commit.py ..........                        [ 67%]\ntests/engine/test_reputation.py .................................        [ 68%]\ntests/engine/test_review.py ...............                              [ 69%]\ntests/engine/test_review_draft.py .                                      [ 69%]\ntests/engine/test_review_fixes.py ............                           [ 69%]\ntests/engine/test_reviewer.py .............                              [ 70%]\ntests/engine/test_runner.py .......................                      [ 70%]\ntests/engine/test_sarif.py .................                             [ 71%]\ntests/engine/test_scan.py ..............                                 [ 72%]\ntests/engine/test_scan_groups.py ..............                          [ 72%]\ntests/engine/test_secrets.py ........................................... [ 74%]\n........................................................................ [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 86%]\n......                                                                   [ 86%]\ntests/engine/test_signals.py ..................                          [ 87%]\ntests/engine/test_signals_tools.py ......................                [ 88%]\ntests/engine/test_store.py ............................................. [ 89%]\n...................................................................      [ 92%]\ntests/engine/test_streams.py ..................                          [ 92%]\ntests/engine/test_text.py ......                                         [ 93%]\ntests/engine/test_work.py .............................................. [ 94%]\n........................................................................ [ 97%]\n.................................................                        [ 99%]\ntests/engine/test_wrapper.py ...........................                 [100%]\n\n- generated xml file: /home/dangminhphuc/github/agent-workflow.aw/2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien/.aw/junit-5.xml -\n==== 2832 passed, 2 skipped, 12 deselected, 4 xfailed in 932.45s (0:15:32) =====\n",
         "problem": null,
         "tests": {
           "tests.compiler.test_checks_flow::test_added_consumed_input_required_yes": "passed",
@@ -8240,15 +8240,16 @@
           "tests.engine.test_release_scripts::test_without_a_release_the_workflow_decides[success-pending]": "passed",
           "tests.engine.test_release_scripts::test_without_a_release_the_workflow_decides[timed_out-failed]": "passed",
           "tests.engine.test_release_scripts::test_wrong_arguments": "passed",
+          "tests.engine.test_repro_base_commit::test_a_record_without_a_commit_is_asked_again": "passed",
+          "tests.engine.test_repro_base_commit::test_after_a_real_sync_the_reproduction_is_asked_again": "passed",
           "tests.engine.test_repro_base_commit::test_after_the_starting_point_moved_the_reproduction_is_asked_again": "passed",
           "tests.engine.test_repro_base_commit::test_at_the_new_starting_point_a_fresh_reproduction_is_met": "passed",
-          "tests.engine.test_repro_base_commit::test_the_loop_says_it_as_something_to_fix": "passed",
-          "tests.engine.test_repro_base_commit::test_the_old_refusals_keep_their_words_at_the_same_starting_point[failed-ch\\u01b0a `passed`]": "passed",
-          "tests.engine.test_repro_base_commit::test_the_old_refusals_keep_their_words_at_the_same_starting_point[gone-ch\\u01b0a khai test t\\xe1i hi\\u1ec7n]": "passed",
-          "tests.engine.test_repro_base_commit::test_the_old_refusals_keep_their_words_at_the_same_starting_point[no change-ch\\u01b0a c\\xf3 k\\u1ebft qu\\u1ea3]": "passed",
-          "tests.engine.test_repro_base_commit::test_the_old_refusals_keep_their_words_at_the_same_starting_point[status-kh\\xf4ng h\\u1ecfng]": "passed",
           "tests.engine.test_repro_base_commit::test_the_rule_names_the_starting_point_the_work_has_now": "passed",
           "tests.engine.test_repro_base_commit::test_the_specs_say_it_too": "passed",
+          "tests.engine.test_repro_base_commit::test_when_the_base_did_not_fail_the_record_is_refused": "passed",
+          "tests.engine.test_repro_base_commit::test_when_the_change_did_not_pass_the_record_is_refused": "passed",
+          "tests.engine.test_repro_base_commit::test_without_a_record_the_test_is_asked_for": "passed",
+          "tests.engine.test_repro_base_commit::test_without_a_result_on_the_change_the_record_is_refused": "passed",
           "tests.engine.test_reputation::test_a_changed_dependency_is_only_asked_about_malice": "passed",
           "tests.engine.test_reputation::test_a_check_command_that_breaks_blocks": "passed",
           "tests.engine.test_reputation::test_a_check_command_without_the_star_cannot_take_the_list": "passed",
@@ -9173,7 +9174,7 @@
         }
       }
     ],
-    "commit": "9281512987ebb26c9a03e2a7ba39143a9300a223",
+    "commit": "95215fa084a88e2a72eaec284ba27cbebf4cb982",
     "problem": null,
     "tests": {
       "tests.compiler.test_checks_flow::test_added_consumed_input_required_yes": "passed",
@@ -11197,15 +11198,16 @@
       "tests.engine.test_repro::test_repro_only_for_bugfix": "passed",
       "tests.engine.test_repro::test_repro_red_on_base": "passed",
       "tests.engine.test_repro::test_repro_says_the_base_run_takes_long": "passed",
+      "tests.engine.test_repro_base_commit::test_a_record_without_a_commit_is_asked_again": "passed",
+      "tests.engine.test_repro_base_commit::test_after_a_real_sync_the_reproduction_is_asked_again": "passed",
       "tests.engine.test_repro_base_commit::test_after_the_starting_point_moved_the_reproduction_is_asked_again": "passed",
       "tests.engine.test_repro_base_commit::test_at_the_new_starting_point_a_fresh_reproduction_is_met": "passed",
-      "tests.engine.test_repro_base_commit::test_the_loop_says_it_as_something_to_fix": "passed",
-      "tests.engine.test_repro_base_commit::test_the_old_refusals_keep_their_words_at_the_same_starting_point[failed-ch\\u01b0a `passed`]": "passed",
-      "tests.engine.test_repro_base_commit::test_the_old_refusals_keep_their_words_at_the_same_starting_point[gone-ch\\u01b0a khai test t\\xe1i hi\\u1ec7n]": "passed",
-      "tests.engine.test_repro_base_commit::test_the_old_refusals_keep_their_words_at_the_same_starting_point[no change-ch\\u01b0a c\\xf3 k\\u1ebft qu\\u1ea3]": "passed",
-      "tests.engine.test_repro_base_commit::test_the_old_refusals_keep_their_words_at_the_same_starting_point[status-kh\\xf4ng h\\u1ecfng]": "passed",
       "tests.engine.test_repro_base_commit::test_the_rule_names_the_starting_point_the_work_has_now": "passed",
       "tests.engine.test_repro_base_commit::test_the_specs_say_it_too": "passed",
+      "tests.engine.test_repro_base_commit::test_when_the_base_did_not_fail_the_record_is_refused": "passed",
+      "tests.engine.test_repro_base_commit::test_when_the_change_did_not_pass_the_record_is_refused": "passed",
+      "tests.engine.test_repro_base_commit::test_without_a_record_the_test_is_asked_for": "passed",
+      "tests.engine.test_repro_base_commit::test_without_a_result_on_the_change_the_record_is_refused": "passed",
       "tests.engine.test_reputation::test_a_changed_dependency_is_only_asked_about_malice": "passed",
       "tests.engine.test_reputation::test_a_check_command_that_breaks_blocks": "passed",
       "tests.engine.test_reputation::test_a_check_command_without_the_star_cannot_take_the_list": "passed",
