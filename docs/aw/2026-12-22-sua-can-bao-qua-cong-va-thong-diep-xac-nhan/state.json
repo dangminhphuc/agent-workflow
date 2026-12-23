@@ -141,7 +141,7 @@
         "FIND-29": "sha256:998f5d6b8d133187f94c2e660a6aac8d302ba1e0fcf86931e67034e77a644057",
         "FIND-30": "sha256:dbba87be708446ea4a114bb53273d097c59b6ac0c4c188fe3b9dd7b6e5209574",
         "FIND-31": "sha256:5fc881f4ceac77335eaf1914d7992f723d2c0badc0d5f118f3308fe8fb0b9ba1",
-        "Machine results": "sha256:381deabb4e2e61440a109f9292a28bb775a121fa0d8672c3de7dfa279a2da7ae",
+        "Machine results": "sha256:3f61b44b263237a3b49ede9dbd5a3c718f43f03bf419dbad4f16b2577d19c149",
         "Not kept": "sha256:a4087f0ed6e5a34bcb4c1cfb739c2aaa1cd8789db519806573d9e68d84d56505",
         "Security catalogue": "sha256:2a3ef4116e81f4dc1af4393bc9c404989a1662e971b637313a7e1c7cdeeedb11",
         "Security points": "sha256:377871654ebf8fe7e622e176313a2bdf18e772a7f96069d9415666fa04fbb73a",
@@ -149,7 +149,7 @@
         "Verdicts": "sha256:7ec198c1ee5ef1a1e050179be820409e4b3478df06506403ba25c34009a7730b",
         "head": "sha256:8a58497bcda42be4d25fa5f8e06f878024c2d79d8aa778a454ce9a33391cb6ee"
       },
-      "version": "sha256:3032f3a9a2f8f82fdf4a6a0dd8dff311d2c55505d12c52f6201e4496ec83f1c5"
+      "version": "sha256:bbe4409dbaf434478dbb878eb3af75c44b6e329164631abae6bd00bc723d2132"
     },
     "task-plan": {
       "built_from": {
@@ -270,7 +270,7 @@
     "requirements.md": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
     "review/1.md": "sha256:9254d95f9c8b4c83786e49ef3ee4014c2795742344e9ba97655f29c640a96d0e",
     "review/2.md": "sha256:b6e36c23088c2823567ebc0ff451a299e0ca75860e33454650cd111e544ecd3b",
-    "review/3.md": "sha256:3032f3a9a2f8f82fdf4a6a0dd8dff311d2c55505d12c52f6201e4496ec83f1c5",
+    "review/3.md": "sha256:bbe4409dbaf434478dbb878eb3af75c44b6e329164631abae6bd00bc723d2132",
     "sources/1.md": "sha256:2b5375b396f48ef5eb0a175f7f586b6a271c6872a9bc1d3d9790edc8881c0f0b",
     "sources/2.md": "sha256:3c353bddc371425c1482f30c71d2a26b3cf823638f47ab9f049bb3b8d03bfded",
     "task-plan.md": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
