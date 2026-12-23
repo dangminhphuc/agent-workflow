@@ -15,6 +15,8 @@
 
 | Location | Reason |
 |---|---|
+| `code:tests/engine/test_repro_base_commit.py#L17` | fixture `at_implement` chỉ cần nằm trong không gian tên của module test để fixture `bugfix` (nhập cùng dòng 19) chạy được; pytest nhìn fixture qua tên đã nhập, mypy không thấy tên nào dùng nó — như `test_repro.py` dòng 21 vẫn làm |
+| `code:tests/engine/test_repro_base_commit.py#L19` | fixture `bugfix` và các hàm trợ giúp nhập từ `test_repro.py`; fixture không được gọi theo tên trong file nên trình kiểm tên chưa dùng báo thừa, trong khi pytest cần thấy nó ở đây |
 
 ## New dependencies
 
