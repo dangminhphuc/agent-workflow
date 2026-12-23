@@ -1,0 +1,70 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Agent rà ở phiên riêng đọc thay đổi và cho phán cho cả ba yêu cầu. REQ-1 và REQ-3 đạt theo test đã trỏ. REQ-2 pending vì không có lượt chạy pytest đạt nào (agent này không chạy test). Phát hiện đã ghi trong khung (FIND-13 đến FIND-17).",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "open-questions.md trống, chưa có câu hỏi mở nào có câu trả lời để đối chiếu với yêu cầu.",
+   "pointers": [
+    "artifact:open-questions",
+    "REQ-1"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Đã đọc câu Rule của INV-008 đã sửa và inv_008 sau thay đổi. Không có mục Knowledge và không có quy ước. Tài liệu SP4b2 §5.7 và SP4c2 §5.3 cùng docstring inv_008 trích D-203, nhưng docs/decisions.md kết thúc ở D-202 (đã kiểm bằng git grep ở fe97c15); phát hiện này đã có ở FIND-13 và gợi ý luật ở FIND-16.",
+   "pointers": [
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "code:src/aw/checks/implement.py#L680-L705"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Việc bugfix. Hành vi thay đổi duy nhất là aw next ở implement báo fix khi base.commit khác điểm xuất phát. Con trỏ tới định nghĩa INV-008 trước thay đổi (ở 32e6c5c) và REQ-1 đã duyệt. Không có thay đổi hành vi nào khác được quan sát.",
+   "pointers": [
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "REQ-1"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Rủi ro của việc là normal. Đã đọc đường so base.commit với điểm xuất phát, không có điểm vào, quyền hay lệnh mới. Thông điệp chỉ chứa mã commit rút gọn và con trỏ test từ bản ghi, không có giá trị bí mật.",
+   "pointers": [
+    "code:src/aw/checks/implement.py#L690-L700"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:ab7904d8ee2557253a34601282947732233e313f0f8410e7d8189f9c0b3c6b7b",
+ "findings": [],
+ "format": 1,
+ "number": 5,
+ "pass": "review",
+ "report": "sha256:991debe64be86005aa4d32feb54048040df77fda094bd2b26196bfb0996cd8af",
+ "round": 1,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+  "task-plan": "sha256:318d1d3d06e65e084e8c85edb34581663ea702da13cfe6af0b215a97cac412bb",
+  "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+ }
+}
