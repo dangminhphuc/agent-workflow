@@ -195,21 +195,9 @@
   },
   "failures": {
     "CAP-verify-01": {
-      "count": 1,
+      "count": 2,
       "phase": "pre",
-      "seen": "sha256:91f54077e8e22f04ce816bee2f529179501038106127949df3455d74216b43e3",
-      "stage": "verify"
-    },
-    "CAP-verify-11": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:91f54077e8e22f04ce816bee2f529179501038106127949df3455d74216b43e3",
-      "stage": "verify"
-    },
-    "CAP-verify-12": {
-      "count": 1,
-      "phase": "pre",
-      "seen": "sha256:91f54077e8e22f04ce816bee2f529179501038106127949df3455d74216b43e3",
+      "seen": "sha256:0720eeba1e2959045971041227f427f5414bf5cd6f8c076c5a0cd7bcea83c84d",
       "stage": "verify"
     }
   },
