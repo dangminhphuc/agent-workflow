@@ -67,7 +67,10 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
   thì không có `block`, mọi yêu cầu `met` hay `pending`, và có `Performance impact`. Chuẩn hoá thay mô hình: bỏ backtick
   và khoảng trắng quanh con trỏ, bỏ dấu cách sau `#` của neo `doc:`, lấy mã mục từ `requirement` viết tự do; `Not kept`
   chỉ giữ dòng của bốn bảng của agent. `frame_problem` vẫn chạy trên báo cáo đã lắp, làm hàng rào. Sai thì hỏi lại một
-  lần kèm lý do, và in ra stderr lý do lần 1 bị bỏ. Engine vẫn kiểm khuôn như trước.
+  lần kèm lý do, và in ra stderr lý do lần 1 bị bỏ. Từ D-204: `fill` còn kiểm ba luật máy của `verify` trước khi
+  trả — phán `met` cần con trỏ `test:`, phán `pending` cần mã `Q-n` ở cột `Questions`, mỗi dòng `Behaviour changes`
+  cần con trỏ — và đổi `;` giữa hai con trỏ thành `,` (engine chỉ cắt theo dấu phẩy). Engine vẫn kiểm khuôn như
+  trước.
 - **Hai lần tối đa:** lần đầu quá 60% ngân sách hoặc sai khuôn thì hỏi lại một lần, kèm lý do. Ngân sách: 540 giây cho
   lượt chấm (engine chờ 600), 3300 giây cho lượt rà (engine chờ 3600). Quá giờ, sập, hay sai khuôn hai lần: không in gì
   ra stdout, lý do ra stderr, thoát 1; engine quay về bước `session` như khi không khai lệnh.
