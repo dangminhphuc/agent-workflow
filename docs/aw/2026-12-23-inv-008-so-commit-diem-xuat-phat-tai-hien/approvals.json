@@ -461,6 +461,20 @@
       "values": {
         "FIND-21.Choice": "skip"
       }
+    },
+    {
+      "at": "2026-12-23T15:28:46.085575Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:d38ec38f044c56b0d9e0fb78c7184b2485c4dc18056711979bf57eee46167137",
+      "kind": "set",
+      "name": "Đặng Minh Phúc (agent gõ theo uỷ quyền D-202)",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "acceptance:2"
     }
   ],
   "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
