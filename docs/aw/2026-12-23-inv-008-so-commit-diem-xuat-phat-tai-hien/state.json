@@ -266,7 +266,7 @@
   "reopen": [],
   "review_loop": {
     "errors": [],
-    "tries": 7
+    "tries": 8
   },
   "target": "v2",
   "tasks": {
