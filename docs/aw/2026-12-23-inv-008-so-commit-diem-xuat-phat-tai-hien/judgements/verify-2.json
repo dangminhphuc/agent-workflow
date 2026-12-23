@@ -1,0 +1,80 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Phán theo đọc mã ở commit fe97c15 (không chạy test ở đây). Mỗi REQ có một test trỏ tới đúng tên hàm đã kiểm trong file ở commit được rà; REQ-1 và REQ-2 đi qua inv_008 với cả hai điểm xuất phát, REQ-3 kiểm câu Rule. Phát hiện FIND-13 (D-203 không có trong docs/decisions.md) và FIND-14 (vòng lặp đổi điểm xuất phát bằng monkeypatch) đã có trong khung.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "test:tests/engine/test_repro_base_commit.py::test_after_the_starting_point_moved_the_reproduction_is_asked_again",
+    "test:tests/engine/test_repro_base_commit.py::test_the_old_refusals_keep_their_words_at_the_same_starting_point",
+    "test:tests/engine/test_repro_base_commit.py::test_the_rule_names_the_starting_point_the_work_has_now",
+    "code:src/aw/checks/implement.py#L690-L700"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "docs/aw/.../open-questions.md ở commit fe97c15 không có câu hỏi nào (chỉ tiêu đề), nên không có câu trả lời để đối chiếu; yêu cầu không trỏ tới câu hỏi mở nào.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Ba tài liệu được thay đổi đều còn khớp với mã: câu Rule của INV-008, mục 5.7 của SP4b2 và mục 5.3 của SP4c2 đều nói điểm xuất phát hiện thời. Không có quy ước repo nào (Conventions: none) bị trái. Trích D-203 không có mục tương ứng — đã ghi thành FIND-13 trong khung.",
+   "pointers": [
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "doc:docs/specs/SP4b2-implement.md#5.7 Luật theo loại việc",
+    "doc:docs/specs/SP4c2-deploy-sync-comment-import.md#5.3 Nhánh việc chứa đầu nhánh đích (D-080)",
+    "code:src/aw/checks/implement.py#L681-L700"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Thay đổi hành vi duy nhất (bugfix sau aw sync: base.commit khác điểm xuất phát thì bước fix) có con trỏ tới REQ-1 đã duyệt; tiêu đề INV-008 ở interface/invariants.md có sẵn từ trước với vế điểm xuất phát, nên hành vi đúng đã được định nghĩa.",
+   "pointers": [
+    "REQ-1",
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "code:src/aw/checks/implement.py#L690-L700"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Thay đổi chỉ đọc base.commit đã lưu và so với ctx.base; thông điệp chỉ in mã commit rút gọn và con trỏ test, không có secret, không có điểm vào, quyền hay lệnh mới. Mức rủi ro của việc là normal, nên không cần đi qua danh mục bảo mật.",
+   "pointers": [
+    "code:src/aw/checks/implement.py#L691",
+    "code:src/aw/checks/implement.py#L692",
+    "code:src/aw/checks/implement.py#L693-L700"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:ab7904d8ee2557253a34601282947732233e313f0f8410e7d8189f9c0b3c6b7b",
+ "findings": [],
+ "format": 1,
+ "number": 2,
+ "pass": "review",
+ "report": "sha256:e6a40c69f6c101bac1427c65a26bdc5c5e0ba4efd45421299b4e553ac5f49060",
+ "round": 1,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+  "task-plan": "sha256:318d1d3d06e65e084e8c85edb34581663ea702da13cfe6af0b215a97cac412bb",
+  "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+ }
+}
