@@ -532,6 +532,19 @@
       "values": {
         "head.Release": "no: bản sửa nhỏ của engine, không cần phát hành; gắn thẻ và ghim là việc riêng của người"
       }
+    },
+    {
+      "at": "2026-12-23T15:29:54.617608Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:e3a273284425a0c905e0086a4c79959e5bbdb424571e1010ef878fb3c0a6c967",
+      "kind": "confirm",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "delivery:rollback"
     }
   ],
   "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
