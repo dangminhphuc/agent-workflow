@@ -221,10 +221,16 @@
     }
   },
   "failures": {
-    "verify:report": {
-      "count": 2,
+    "CAP-verify-02": {
+      "count": 1,
       "phase": "pre",
-      "seen": "sha256:aaa029ead2be5db4fa96ef31430f6579f9041e0729196c461ea3f9f06f5334f5",
+      "seen": "sha256:df71fffe67c62f4e6500e2b5c7480a7584e409440b533f3c02a70a1e5baccbe3",
+      "stage": "verify"
+    },
+    "INV-007": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:df71fffe67c62f4e6500e2b5c7480a7584e409440b533f3c02a70a1e5baccbe3",
       "stage": "verify"
     }
   },
