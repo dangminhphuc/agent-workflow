@@ -15,7 +15,7 @@ from aw.checks import implement, registry
 
 from .flow_data import Flow
 from .implement_data import at_implement  # noqa: F401
-from .test_git import commit_files
+from .test_git import commit_files, with_origin
 from .test_repro import POINTER, bugfix, ctx_of, with_new_test, write  # noqa: F401
 
 REPO = Path(__file__).resolve().parents[2]
@@ -107,27 +107,44 @@ def test_a_record_without_a_commit_is_asked_again(bugfix: Flow) -> None:
     assert len(found) == 1 and "không rõ" in found[0].message and "aw repro %s" % POINTER in found[0].message, found
 
 
-def test_the_loop_says_it_as_something_to_fix(bugfix: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
-    """`aw next` at `implement`, once the base of the work is another commit than the one the record names. The flow
-    here was opened as a `feature`; INV-008, only for a `bugfix`, is switched on for it by hand."""
-    ctx = standing(bugfix)
-    assert ctx.base is not None
-    moved = commit_files(bugfix.repo, {"nhánh-đích.txt": b"x\n"}, "đích đi tiếp")  # the target went on, as after `aw sync`
-    import aw.checks as checks
+def test_after_a_real_sync_the_reproduction_is_asked_again(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The path the bug slipped through (finding 14 of the first review): the target goes on, the person syncs the
+    work, the starting point is set again by hand and approved, the machine runs at the new starting point and on
+    the change; at `implement` INV-008 asks for the test to be run at the starting point the work has now. The flow
+    was opened as a `feature`; INV-008, only for a `bugfix`, is switched on for it by hand."""
+    from aw import sync
 
-    monkeypatch.setattr(checks, "base_of", lambda git, value: (moved, None))
+    flow = bugfix
+    ctx = standing(flow)
+    assert ctx.base is not None
+    with_origin(flow.repo, tmp_path)
+    moved = commit_files(flow.repo, {"nhánh-đích.txt": b"x\n"}, "nhánh đích đi tiếp")
+    assert flow.repo.push("refs/heads/main", "refs/heads/main") is None
     real_applies = registry._applies
-    monkeypatch.setattr(registry, "_applies", lambda ctx, code: True if code == "INV-008" else real_applies(ctx, code))
+    monkeypatch.setattr(registry, "_applies", lambda c, code: True if code == "INV-008" else real_applies(c, code))
+    assert "plan" in sync.start(flow.work)
+    flow.ok("reject", "work-item", "điểm xuất phát mới sau sync", answers=["yes"])
     seen: List[Any] = []
-    for _ in range(8):
-        found = bugfix.next()
-        seen.append(found)
-        if found["step"] in ("fix", "stuck", "human"):
+    for _ in range(16):
+        found = flow.next()
+        seen.append((found["stage"], found["step"], [str(i)[:40] for i in found["items"]][:3]))
+        if found["step"] == "fix":
             break
-    last = seen[-1]
-    assert (last["stage"], last["step"]) == ("implement", "fix"), seen
-    mine = [i for i in last["items"] if str(i).startswith("INV-008: evidence/reproduction.json")]
-    assert len(mine) == 1, last["items"]
+        if found["step"] == "human" and "work-item" in found["items"]:
+            flow.ok("approve", "work-item", answers=["yes"])
+        elif found["stage"] == "plan" and found["step"] == "work":  # the work item, with the starting point set again
+            item = flow.work.read("work-item.md")
+            assert item is not None
+            flow.draft("work-item.md", re.sub(r"(?m)^- Base: .*$", "- Base: %s" % moved, item))
+            flow.ok("save", "work-item.md")
+        elif found["step"] == "work":  # an artifact built from the old work item, saved again as it is; or a run of the machine
+            for name in ("requirements.md", "open-questions.md", "design.md", "task-plan.md", "change.md"):
+                if any(name[:-3] in str(i) for i in found["items"]) and flow.work.read(name) is not None:  # said without `.md`
+                    flow.draft(name, str(flow.work.read(name)))
+                    flow.ok("save", name)
+    assert (found["stage"], found["step"]) == ("implement", "fix"), seen
+    mine = [i for i in found["items"] if str(i).startswith("INV-008: evidence/reproduction.json")]
+    assert len(mine) == 1, found["items"]
     said = str(mine[0])
     assert ctx.base[:12] in said and moved[:12] in said and "aw repro %s" % POINTER in said, said
 
