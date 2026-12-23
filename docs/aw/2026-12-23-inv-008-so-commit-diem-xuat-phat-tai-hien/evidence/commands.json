@@ -1,0 +1,27 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "pytest",
+        "-o",
+        "pythonpath=src",
+        "tests/engine/test_loop_deploy.py",
+        "--junitxml=.aw/junit-1.xml",
+        "tests/engine/test_repro_base_commit.py",
+        "tests/engine/test_repro.py",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "-k",
+        "test_repro_base_commit"
+      ],
+      "at": "2026-12-23T07:18:33Z",
+      "exit_code": 1,
+      "stage": "implement"
+    }
+  ],
+  "format": 1,
+  "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
+}
