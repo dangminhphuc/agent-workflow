@@ -1,0 +1,92 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Phiên rà mới đọc thay đổi (merged.py, commands.py, test mới). Cả REQ-1 và REQ-2 đạt: các test kiểm commit merge và chủ đề commit của confirm rollback.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "code:src/aw/merged.py#L44-L59",
+    "code:src/aw/commands.py#L509-L511",
+    "test:tests/engine/test_merge_and_release_messages.py::test_the_merge_named_is_the_one_the_branch_had_when_it_was_merged",
+    "test:tests/engine/test_merge_and_release_messages.py::test_the_commit_of_confirm_rollback_says_there_is_a_release"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "Yêu cầu không trỏ tới câu hỏi mở nào có câu trả lời (Questions: none); không có phát hiện đối chiếu.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Đọc docstring của _held và find khớp với mã; D-198 nêu trong docstring không có mục trong docs/decisions.md (FIND-30); bản ghi máy và cảnh báo khớp tài liệu đã sửa. Knowledge: none.",
+   "pointers": [
+    "code:src/aw/merged.py#L44-L59",
+    "code:src/aw/merged.py#L71-L72",
+    "code:src/aw/commands.py#L533-L534",
+    "code:src/aw/loop.py#L805-L817",
+    "code:src/aw/checks/__init__.py#L282-L293"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Hai thay đổi hành vi quan sát được (cảnh báo qua cổng, chủ đề commit confirm rollback) đều trỏ tới REQ-1 và REQ-2 đã duyệt. Dòng Merge commit của delivery-result.md chưa nêu trong bảng (FIND-31, không chặn).",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "code:src/aw/checks/__init__.py#L282-L293",
+    "code:src/aw/commands.py#L533-L534"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Các điểm đã xem: ghi log và chủ đề commit (xâu cố định), kiểm quyền (approvals.confirm không đổi), cổng lời khai đóng (điều kiện không đổi), bản ghi máy (cùng trường). Không phát hiện bảo mật nào mới.",
+   "pointers": [
+    "code:src/aw/commands.py#L509-L511",
+    "code:src/aw/commands.py#L514-L534",
+    "code:src/aw/checks/__init__.py#L256-L293",
+    "code:src/aw/loop.py#L805-L817"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-19",
+   "kept_from": "none",
+   "note": "Từ lượt 2 tới lượt 3, mã merged.py chỉ đổi docstring; tài liệu hướng dẫn đổi ví dụ và cụm mã commit merge. Không hành vi quan sát được nào đổi, nên lời chấp nhận lượt 2 được giữ.",
+   "pointers": [
+    "code:src/aw/merged.py#L44-L59",
+    "code:src/aw/merged.py#L71-L72",
+    "test:tests/engine/test_merge_and_release_messages.py::test_the_guide_no_longer_prints_the_reviewed_commit"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:6601281493cfb52b69cc343207391757c24d1996e6251d301fcec957cfec411e",
+ "findings": [],
+ "format": 1,
+ "number": 5,
+ "pass": "review",
+ "report": "sha256:3dd7a0e658a92a65b246431ca98ecaf0ba34433853a7e72cfb1e5825309054fa",
+ "round": 3,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:1da32e7d8bc5b8e1be90c0802538ebc27050ccbd3cd475e5d5330b5fd2e4d593",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+  "task-plan": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
+  "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+ }
+}
