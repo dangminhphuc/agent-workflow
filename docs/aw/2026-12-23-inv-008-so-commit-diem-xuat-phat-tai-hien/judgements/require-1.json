@@ -1,0 +1,44 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-require-02",
+      "kept_from": "none",
+      "note": "Mọi tiêu chí chấp nhận nêu hành vi hoặc con số kiểm được: thông điệp chứa hai commit và `aw repro test:`, bốn trường từ chối giữ nguyên chữ, câu Rule chứa cụm cố định, và lệnh `aw_compiler check` đạt.",
+      "pointers": [
+        "REQ-1",
+        "REQ-2",
+        "REQ-3"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-05",
+      "kept_from": "none",
+      "note": "`open-questions.md` không có câu hỏi mở nào nên không có câu trả lời nào khác giả định; không có yêu cầu nào phải sửa theo điều này.",
+      "pointers": [
+        "artifact:open-questions"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-require-08",
+      "kept_from": "none",
+      "note": "`aw/repo.md` ở commit 32e6c5c khai `## Sensitive code` là `none`, nên việc này không đụng mã nhạy cảm và mức `normal` đề xuất đúng.",
+      "pointers": [
+        "artifact:requirements"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 1,
+  "pass": "stage",
+  "stage": "require",
+  "versions": {
+    "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+    "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+    "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+  }
+}
