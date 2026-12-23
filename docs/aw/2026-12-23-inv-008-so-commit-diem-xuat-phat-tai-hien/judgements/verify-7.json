@@ -1,0 +1,79 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Ba yêu cầu đều có test đạt: evidence/test.json ghi passed cho chín test của file mới, gồm bốn tham số của test giữ hành vi cũ. Vì vậy FIND-15 (block, REQ-2 pending) đã đóng; REQ-2 nay met. FIND-14 (test vòng lặp dùng monkeypatch) vẫn là mức nên sửa.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3",
+    "test:tests/engine/test_repro_base_commit.py::test_after_the_starting_point_moved_the_reproduction_is_asked_again",
+    "test:tests/engine/test_repro_base_commit.py::test_the_loop_says_it_as_something_to_fix",
+    "test:tests/engine/test_repro_base_commit.py::test_the_old_refusals_keep_their_words_at_the_same_starting_point[gone-chưa khai test tái hiện]",
+    "test:tests/engine/test_repro_base_commit.py::test_the_rule_names_the_starting_point_the_work_has_now"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "open-questions.md trống; không yêu cầu nào trỏ tới câu hỏi mở đã trả lời, nên không có chỗ khác nhau để ghi.",
+   "pointers": [
+    "artifact:open-questions",
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Đã đọc câu Rule của INV-008, mục 5.7 của SP4b2 (dòng INV-008) và dòng thêm ở mục 5.3 của SP4c2, đều khớp với checker. Lệch duy nhất: ba chỗ trích D-203 mà docs/decisions.md chưa có (kết thúc ở D-202): FIND-13 và FIND-16, mức nên sửa.",
+   "pointers": [
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "doc:docs/specs/SP4b2-implement.md#5. Thiết kế",
+    "doc:docs/specs/SP4c2-deploy-sync-comment-import.md#5. Thiết kế",
+    "code:src/aw/checks/implement.py#L680-L700"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Việc là bugfix. Hành vi người dùng thấy được thay đổi là aw next ở implement khi base.commit của bản ghi khác điểm xuất phát; con trỏ tới REQ-1, nơi định nghĩa hành vi đúng. Trường hợp base.commit là None chỉ đến được khi sửa tay bản ghi (aw repro từ chối khi không có điểm xuất phát, src/aw/evidence.py#L418-L419), nên là mức nên sửa, không chặn; đã ghi vào bảng hành vi.",
+   "pointers": [
+    "REQ-1",
+    "code:src/aw/checks/implement.py#L690-L700"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Thay đổi đụng mã production (src/aw/checks/implement.py). Rủi ro việc là normal nên không cần đi danh mục bảo mật. Điểm đã xem: đọc base.commit từ reproduction.json, so với ctx.base, thông điệp chỉ chứa mã commit rút gọn và tên test đã được lưu. Không có điểm vào, quyền hay lệnh mới; không có lỗi bảo mật.",
+   "pointers": [
+    "code:src/aw/checks/implement.py#L684-L692",
+    "code:src/aw/checks/implement.py#L693-L700"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:ab7904d8ee2557253a34601282947732233e313f0f8410e7d8189f9c0b3c6b7b",
+ "findings": [],
+ "format": 1,
+ "number": 7,
+ "pass": "review",
+ "report": "sha256:6ff2360973c2d3993fb22d112f9bbae67d13846d4f44b97efe8a3b8c4579bd3d",
+ "round": 1,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+  "task-plan": "sha256:318d1d3d06e65e084e8c85edb34581663ea702da13cfe6af0b215a97cac412bb",
+  "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+ }
+}
