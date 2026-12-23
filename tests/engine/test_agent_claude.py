@@ -22,7 +22,11 @@ WRAPPER = REPO / "tools" / "agent" / "claude.py"
 CAPABILITY = "CAP-operate-02"
 PACKAGE = "# Judge package\n- Format: 1\n- Stage: operate\n- Pass: stage\n\n## Result\n\n…\n"
 GOOD: Dict[str, Any] = {"format": 1, "capabilities": [{"id": CAPABILITY, "verdict": "pass", "pointers": ["code:sample.py#L1-L2"], "note": "đúng"}], "findings": []}
-REVIEW: Dict[str, Any] = {**GOOD, "report": "# Review 1\n\n- Merge verdict: merge\n"}
+REVIEW: Dict[str, Any] = {  # the parts of a review a `claude` of the tests gives by default (D-201)
+    "format": 1, "merge": "do-not-merge", "capabilities": GOOD["capabilities"], "findings": [], "new_findings": [],
+    "tables": {name: "" for name in ("Verdicts", "Security points", "Security catalogue", "Behaviour changes", "Not kept")},
+    "prose": {"Performance impact": ""},
+}
 _ERROR = json.dumps({"type": "result", "subtype": "success", "is_error": True, "result": "hết giờ ở phía Claude Code"})
 
 # stands in for `claude`: keeps what it was asked (argv, stdin, the CLAUDE* variables it sees) in `calls.log`, and
@@ -123,13 +127,15 @@ def test_the_judge_command_gives_the_engine_the_one_block_it_reads(fake: Fake, t
 
 
 def test_the_review_command_gives_the_engine_the_object_with_the_report(fake: Fake, tmp_path: Path) -> None:
-    out, why = judge.execute([sys.executable, str(WRAPPER), "review"], tmp_path, PACKAGE.encode("utf-8"), 90)
+    fake.answer(1, _parts(PARTS))
+    out, why = judge.execute([sys.executable, str(WRAPPER), "review"], tmp_path, FRAME_PACKAGE.encode("utf-8"), 90)
     assert out is not None, why
     found = reviewer._answer(out)
-    assert found is not None and found["report"] == REVIEW["report"], out
+    assert found is not None and found["report"] == FILLED, out
+    assert found["capabilities"] == PARTS["capabilities"] and found["findings"] == []
 
 
-# a review package with its frame (D-199): what the engine refuses in a report is said by the wrapper first
+# a review package with its frame (D-201): the model gives the parts, the report is made here from the frame
 FRAME_PACKAGE = """# Review package
 - Work: x
 
@@ -160,6 +166,26 @@ Phát hiện quét có sẵn.
 |---|---|---|---|---|
 | REQ-1 | pending | none | none | none |
 
+## Security points
+
+| Kind | Pointers | Kept from |
+|---|---|---|
+
+## Security catalogue
+
+| Category | Result | Pointers or reason | Kept from |
+|---|---|---|---|
+
+## Behaviour changes
+
+| Change | Pointers | Kept from |
+|---|---|---|
+
+## Not kept
+
+| Conclusion | Round | Reason |
+|---|---|---|
+
 ## Machine results
 
 | Kind | Result | Detail |
@@ -169,15 +195,86 @@ Phát hiện quét có sẵn.
 END frame sha256:0
 """
 FRAME = FRAME_PACKAGE.split("```\n", 1)[1].split("\n```\nEND frame", 1)[0] + "\n"
-KEPT = (
-    FRAME.replace("Merge verdict: do-not-merge", "Merge verdict: merge")
-    .replace("| REQ-1 | pending | none | none | none |", "| REQ-1 | met | code:a.py#L1-L1 | none | none |")
-    .replace(
-        "## Verdicts",
-        "## FIND-2 — của agent rà\n- Level: should-fix\n- Location: a.py\n- Requirement: REQ-1\n- By: agent\n"
-        "- Items: none\n- Choice: none\n\nNên sửa.\n\n## Verdicts",
-    )
-)
+PARTS: Dict[str, Any] = {
+    "format": 1,
+    "merge": "merge",
+    "capabilities": GOOD["capabilities"],
+    "findings": [],
+    "new_findings": [
+        {"title": "của agent rà", "level": "should-fix", "location": "a.py", "requirement": "REQ-1", "items": "none", "text": "Nên sửa."}
+    ],
+    "tables": {
+        "Verdicts": "| REQ-1 | met | code:a.py#L1-L1 | none | none |",
+        "Security points": "| điểm vào | code:a.py#L1-L1 | none |",
+        "Security catalogue": "none",
+        "Behaviour changes": "none",
+        "Not kept": "none",
+    },
+    "prose": {"Performance impact": "none — chỉ thêm hằng số. code:a.py#L1-L1"},
+}
+FILLED = """# Review 1
+
+- Change version: sha256:1
+- Base: 2
+- Merge verdict: merge
+
+## FIND-1 — có sẵn
+- Level: should-fix
+- Location: a.py
+- Requirement: none
+- By: machine
+- Items: none
+- Choice: none
+
+Phát hiện quét có sẵn.
+
+## FIND-2 — của agent rà
+- Level: should-fix
+- Location: a.py
+- Requirement: REQ-1
+- By: agent
+- Items: none
+- Choice: none
+
+Nên sửa.
+
+## Verdicts
+
+| Requirement | Verdict | Pointers | Questions | Kept from |
+|---|---|---|---|---|
+| REQ-1 | met | code:a.py#L1-L1 | none | none |
+
+## Security points
+
+| Kind | Pointers | Kept from |
+|---|---|---|
+| điểm vào | code:a.py#L1-L1 | none |
+
+## Security catalogue
+
+| Category | Result | Pointers or reason | Kept from |
+|---|---|---|---|
+
+## Behaviour changes
+
+| Change | Pointers | Kept from |
+|---|---|---|
+
+## Not kept
+
+| Conclusion | Round | Reason |
+|---|---|---|
+
+## Machine results
+
+| Kind | Result | Detail |
+|---|---|---|
+| e2e-1 | passed | 12 test |
+
+## Performance impact
+
+none — chỉ thêm hằng số. code:a.py#L1-L1
+"""
 
 
 def _review(fake: Fake, tmp_path: Path, *answers: str) -> "subprocess.CompletedProcess[bytes]":
@@ -188,68 +285,131 @@ def _review(fake: Fake, tmp_path: Path, *answers: str) -> "subprocess.CompletedP
     )
 
 
-def _kept(report: str) -> str:
-    return envelope({**GOOD, "report": report})
+def _parts(parts: Dict[str, Any]) -> str:
+    return envelope(parts)
 
 
-def test_a_review_that_keeps_the_frame_is_taken_at_once(fake: Fake, tmp_path: Path) -> None:
-    out = _review(fake, tmp_path, _kept(KEPT))
+def test_a_review_that_gives_the_parts_is_taken_at_once(fake: Fake, tmp_path: Path) -> None:
+    """D-201: the model is not asked for the report, which it wrote in shapes of its own (D-198, D-199), but for the
+    parts it fills in; the machine's parts of the frame are never retyped."""
+    out = _review(fake, tmp_path, _parts(PARTS))
     assert out.returncode == 0, out.stderr.decode("utf-8")
     found = reviewer._answer(out.stdout)
-    assert found is not None and found["report"] == KEPT
+    assert found is not None and found["report"] == FILLED
     assert len(fake.calls()) == 1
-    assert "chính khung ở `## Frame`" in fake.calls()[0]["stdin"]  # the note tells the model what `report` is
+    asked = fake.calls()[0]
+    assert "Bạn KHÔNG viết lại báo cáo" in asked["stdin"] and "findings_new" in asked["stdin"]
+    given = json.loads(_value(asked["argv"], "--json-schema"))
+    assert set(given["properties"]) == {"format", "merge", "capabilities", "findings", "new_findings", "tables", "prose"}
+    assert "report" not in given["properties"]  # nothing in the shape lets the model write the report itself
 
 
-def test_a_review_in_a_shape_of_its_own_is_asked_for_again_with_the_reason(fake: Fake, tmp_path: Path) -> None:
-    out = _review(fake, tmp_path, _kept(REVIEW["report"]), _kept(KEPT))
+def test_the_machine_parts_stay_and_a_new_finding_comes_before_the_verdicts(fake: Fake, tmp_path: Path) -> None:
+    out = _review(fake, tmp_path, _parts(PARTS))
+    found = reviewer._answer(out.stdout)
+    assert found is not None
+    report = found["report"]
+    assert "## FIND-1 — có sẵn\n- Level: should-fix\n- Location: a.py\n- Requirement: none\n- By: machine\n- Items: none\n- Choice: none\n" in report
+    assert "| e2e-1 | passed | 12 test |" in report and "| REQ-1 | pending |" not in report
+    assert report.index("## FIND-2 — của agent rà") < report.index("## Verdicts") and "- By: agent" in report
+    assert report.rstrip("\n").endswith("## Performance impact\n\nnone — chỉ thêm hằng số. code:a.py#L1-L1")
+
+
+def test_parts_that_do_not_fit_are_asked_for_again_with_the_reason(fake: Fake, tmp_path: Path) -> None:
+    short = {**PARTS, "tables": {**PARTS["tables"], "Verdicts": "| REQ-1 | met | code:a.py#L1-L1 |"}}
+    out = _review(fake, tmp_path, _parts(short), _parts(PARTS))
     assert out.returncode == 0, out.stderr.decode("utf-8")
     calls = fake.calls()
     assert len(calls) == 2 and "LẦN TRƯỚC RA KẾT QUẢ KHÔNG DÙNG ĐƯỢC" in calls[1]["stdin"]
-    assert "các dòng ở đầu báo cáo phải đúng các dòng của khung" in calls[1]["stdin"]
-    assert "`- Change version:`" in calls[1]["stdin"] and "`- Base:`" in calls[1]["stdin"]
+    assert "bảng `Verdicts`: dòng `| REQ-1 | met | code:a.py#L1-L1 |` có 3 cột, tiêu đề có 5" in calls[1]["stdin"]
+    assert reviewer._answer(out.stdout) is not None
+    assert "lần 1 không dùng được: bảng `Verdicts`" in out.stderr.decode("utf-8")  # a round that took two asks can be told
 
 
-def test_a_review_that_adds_a_part_twice_is_refused(fake: Fake, tmp_path: Path) -> None:
-    stray = KEPT + "\n## Ghi chú rà\n\nghi chú của mô hình\n"
-    out = _review(fake, tmp_path, _kept(stray), _kept(stray))
+def test_parts_that_do_not_fit_twice_leave_nothing_on_stdout(fake: Fake, tmp_path: Path) -> None:
+    wrong = {**PARTS, "tables": {**PARTS["tables"], "Verdicts": "| REQ-1 | pass | code:a.py#L1-L1 | none | none |"}}
+    out = _review(fake, tmp_path, _parts(wrong), _parts(wrong))
     assert out.returncode == 1 and out.stdout == b""
-    assert "phần lạ `## Ghi chú rà`" in out.stderr.decode("utf-8")
+    assert "phán của `REQ-1` phải là một trong" in out.stderr.decode("utf-8")
+
+
+def test_a_package_without_a_frame_cannot_be_reviewed(fake: Fake, tmp_path: Path) -> None:
+    fake.answer(1, _parts(PARTS))
+    out = run("review", tmp_path, PACKAGE.encode("utf-8"))
+    assert out.returncode == 1 and out.stdout == b""
+    assert "không có khung" in out.stderr.decode("utf-8")
+
+
+def _with(**change: Any) -> Dict[str, Any]:
+    parts = {**PARTS, **change}
+    if isinstance(change.get("tables"), dict):
+        parts["tables"] = {**PARTS["tables"], **change["tables"]}
+    return parts
 
 
 @pytest.mark.parametrize(
-    ("report", "said"),
+    ("change", "said"),
     [
-        ("# Báo cáo rà\n\n" + KEPT, "tiêu đề của khung"),
-        (FRAME.replace("- Base: 2\n", "") + "", "`- Base:`"),
-        (FRAME.replace("- Base: 2", "- Base: 2\nghích chú ở đầu", 1), "dòng lạ"),
-        (KEPT.replace("Phát hiện quét có sẵn.", "Phát hiện khác."), "do máy ghi"),
-        (KEPT.replace("| e2e-1 | passed | 12 test |\n", ""), "dòng bảng do máy ghi"),
-        (KEPT.replace("## Machine results\n\n| Kind | Result | Detail |\n|---|---|---|\n", ""), "thiếu phần `## Machine results`"),
-        (KEPT + "\n## Kết luận\n\nnên merge\n", "phần lạ `## Kết luận`"),
+        ({"tables": {"Verdicts": "| REQ-1 | met | a | none | none | thừa |"}}, "có 6 cột, tiêu đề có 5"),
+        ({"tables": {"Verdicts": "REQ-1 met"}}, "chỉ các dòng bắt đầu bằng `|`"),
+        ({"tables": {"Verdicts": ""}}, "`REQ-1` cần đúng một dòng"),
+        ({"tables": {"Verdicts": "| REQ-1 | met | a | none | none |\n| REQ-1 | met | a | none | none |"}}, "`REQ-1` cần đúng một dòng"),
+        ({"tables": {"Verdicts": "| REQ-1 | done | a | none | none |"}}, "phán của `REQ-1`"),
+        ({"tables": {"Verdicts": "| REQ-1 | partial | code:a.py#L1-L1 | none | none |"}}, "chưa `met`"),
+        ({"new_findings": [{"title": "nghiêm trọng", "level": "block", "location": "a.py", "requirement": "none", "items": "none", "text": "Phải sửa."}]}, "mức `block`"),
+        ({"prose": {"Performance impact": "  "}}, "`prose.Performance impact` rỗng"),
     ],
 )
-def test_what_keeps_a_report_from_being_the_frame(report: str, said: str) -> None:
-    problem = _module().frame_problem(FRAME_PACKAGE, report)
-    assert problem is not None and said in problem, problem
+def test_what_keeps_the_parts_from_becoming_a_report(change: Dict[str, Any], said: str) -> None:
+    report, problem = _module().fill(FRAME, _with(**change))
+    assert report == "" and problem is not None and said in problem, problem
 
 
-def test_a_report_may_fill_the_frame_change_the_verdict_and_add_findings() -> None:
+@pytest.mark.parametrize(
+    ("change", "said"),
+    [
+        ({"merge": "yes"}, "`merge` phải là"),
+        ({"new_findings": [{"title": "thiếu", "level": "should-fix", "location": "a.py", "requirement": "none", "items": "none"}]}, "đúng các khóa title"),
+        ({"new_findings": [{"title": "sai mức", "level": "note", "location": "a.py", "requirement": "none", "items": "none", "text": "…"}]}, "`level` của một phát hiện"),
+        ({"new_findings": [{"title": " ", "level": "should-fix", "location": "a.py", "requirement": "none", "items": "none", "text": "…"}]}, "không được rỗng"),
+        ({"tables": None}, "một chuỗi cho mỗi bảng"),
+        ({"prose": {}}, "một chuỗi ở `Performance impact`"),
+        ({"capabilities": GOOD["capabilities"], "report": "báo cáo tự viết"}, "cần đúng các khóa"),
+    ],
+)
+def test_the_parts_the_engine_does_not_read(change: Dict[str, Any], said: str) -> None:
+    assert said in str(_module().check(_with(**change), True)), change
+
+
+def test_what_the_model_puts_round_a_pointer_is_taken_off_and_free_words_do_not_stay() -> None:
+    """D-198, D-201: the model writes a pointer between backticks, a space after the `#` of a `doc:` anchor, and free
+    words in `requirement`; the engine resolves none of them. The pointer is kept, the rest is not."""
     api = _module()
-    assert api.frame_problem(FRAME_PACKAGE, KEPT) is None
-    kept_spaces = KEPT.replace("## Verdicts\n", "## Verdicts\n\n\n").replace("| REQ-1 | met |", "|  REQ-1  |  met  |")
-    assert api.frame_problem(FRAME_PACKAGE, kept_spaces) is None  # whitespace is not what keeps a frame
-    impact = KEPT + "\n## Performance impact\n\nnone — chỉ đổi cách chọn commit. code:a.py#L1-L1\n"
-    assert api.frame_problem(FRAME_PACKAGE, impact) is None  # D-200: the prose part of the format, though the frame has none
-    assert "Performance impact" in api.REVIEW_NOTE
-    assert api.frame_problem(PACKAGE, REVIEW["report"]) is None  # a package without a frame: nothing to keep
-    assert "chính khung" in api.REVIEW_NOTE
+    finding = {"title": "của agent rà", "level": "should-fix", "location": "a.py", "requirement": "REQ-1 và REQ-2 (chính)", "items": "none", "text": "Nên sửa."}
+    tables = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | `code:a.py#L1-L1`, `doc:docs/x.md# 5. Engine` | none | none |"}
+    report, problem = api.fill(FRAME, {**PARTS, "new_findings": [finding], "tables": tables})
+    assert problem is None
+    assert "- Requirement: REQ-1, REQ-2" in report and "| REQ-1 | met | code:a.py#L1-L1, doc:docs/x.md#5. Engine | none | none |" in report
+    assert api._tidy("`REQ-1`") == "REQ-1" and api._tidy("`doc:a.md#D-196 — Người uỷ quyền`") == "doc:a.md#D-196 — Người uỷ quyền"
+    assert api._tidy("chỉ là lời, không con trỏ") == "chỉ là lời, không con trỏ"
+
+
+def test_a_do_not_merge_needs_no_impact_and_keeps_every_block_of_the_frame() -> None:
+    api = _module()
+    report, problem = api.fill(FRAME, _with(merge="do-not-merge", prose={"Performance impact": ""}, new_findings=[]))
+    assert problem is None
+    assert "- Merge verdict: do-not-merge" in report and "Performance impact" not in report and "FIND-2" not in report
+    assert api.frame_problem(FRAME_PACKAGE, report) is None  # what was made is still the frame, kept
+    assert api.frame_problem(FRAME_PACKAGE, FILLED) is None
+    assert api.check(GOOD, False) is None and api.check(PARTS, True) is None
+    assert "đúng hình" in str(api.check(PARTS, False)) and "đúng hình" in str(api.check(GOOD, True))  # a judge and a review are not read alike
 
 
 def test_the_flags_keep_the_model_to_reading(fake: Fake, tmp_path: Path) -> None:
     api = _module()
+    fake.answer(3, _parts(PARTS))  # the review: a frame to fill (FRAME_PACKAGE below), parts as answer
     for mode in ("judge", "judge-isolated", "review"):
-        found = run(mode, tmp_path)
+        found = run(mode, tmp_path, (FRAME_PACKAGE if mode == "review" else PACKAGE).encode("utf-8"))
         assert found.returncode == 0, found.stderr
     with_tools, isolated, review = fake.argvs()
     for argv in (with_tools, isolated, review):
@@ -263,7 +423,8 @@ def test_the_flags_keep_the_model_to_reading(fake: Fake, tmp_path: Path) -> None
     assert all(p.startswith("Bash(git ") for p in api.GIT_READ)
     asked = json.loads(_value(with_tools, "--json-schema"))
     assert asked["required"] == ["format", "capabilities", "findings"] and asked["additionalProperties"] is False
-    assert "report" in json.loads(_value(review, "--json-schema"))["required"]
+    assert "merge" in json.loads(_value(review, "--json-schema"))["required"]  # the parts, not the report (D-201)
+    assert "report" not in json.loads(_value(review, "--json-schema"))["properties"]
     assert "report" not in json.loads(_value(isolated, "--json-schema"))["properties"]
 
 
@@ -412,11 +573,32 @@ def test_a_mode_that_does_not_exist_is_refused_before_anything_runs() -> None:
         assert proc.returncode == 2 and b"judge | judge-isolated | review" in proc.stderr
 
 
-def test_the_shape_the_engine_reads_is_the_only_one_taken() -> None:
+# a round after one whose conclusions still hold: the frame carries them with the round that made them (`CAP-verify-18`)
+KEPT_FRAME = FRAME.replace("| REQ-1 | pending | none | none | none |", "| REQ-1 | met | code:a.py#L1-L1 | none | 4 |")
+KEPT_ROW = "| REQ-1 | met | code:a.py#L1-L1 | none | 4 |"
+
+
+def test_a_kept_row_is_left_as_it_is_or_dropped_with_a_reason() -> None:
     api = _module()
-    assert api.check(GOOD, False) is None and api.check(REVIEW, True) is None
-    assert "report" in str(api.check(GOOD, True))  # a review without its report
-    assert "đúng hình" in str(api.check(REVIEW, False))  # a judge that tells a report
-    assert "verdict" in str(api.check({**GOOD, "capabilities": [{**GOOD["capabilities"][0], "verdict": "maybe"}]}, False))
-    assert "findings" in str(api.check({**GOOD, "findings": [{"id": "F-1"}]}, False))
-    assert "đúng hình" in str(api.check(json.dumps(GOOD), False))  # JSON text, not the object
+    report, problem = api.fill(KEPT_FRAME, _with(tables={**PARTS["tables"], "Verdicts": KEPT_ROW}))
+    assert problem is None and KEPT_ROW in report
+    again = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | code:a.py#L2-L2 | none | none |", "Not kept": "| Verdicts: REQ-1 | 4 | mã đã đổi |"}
+    report, problem = api.fill(KEPT_FRAME, _with(tables=again))
+    assert problem is None and "code:a.py#L2-L2 | none | none |" in report and "| Verdicts: REQ-1 | 4 | mã đã đổi |" in report
+    noise = {**again, "Not kept": again["Not kept"] + "\n| Acceptance: Lan | 2 | không cần nữa |"}
+    report, problem = api.fill(KEPT_FRAME, _with(tables=noise))
+    assert problem is None and "Acceptance" not in report  # a row of the machine's tables is not the model's to drop
+
+
+@pytest.mark.parametrize(
+    ("tables", "said"),
+    [
+        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | code:a.py#L1-L1 | none | none |"}, "dòng được giữ `Verdicts: REQ-1` (lượt 4) phải còn nguyên"),
+        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | none | none | none |", "Not kept": "| Verdicts: REQ-1 | 4 | none |"}, "phải còn nguyên"),  # no reason: not dropped
+        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | none | none | none |", "Not kept": "| Verdicts: REQ-9 | 4 | lý do |"}, "phải còn nguyên"),
+        ({**PARTS["tables"], "Verdicts": "| REQ-1 | met | code:a.py#L1-L1 | none | 4 |", "Security points": "| điểm vào | code:a.py#L1-L1 | 3 |"}, "ghi `Kept from` mà không có trong danh sách được giữ"),
+    ],
+)
+def test_what_the_engine_refuses_about_kept_rows(tables: Dict[str, str], said: str) -> None:
+    report, problem = _module().fill(KEPT_FRAME, _with(tables=tables))
+    assert report == "" and problem is not None and said in problem, problem

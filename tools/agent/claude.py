@@ -23,6 +23,11 @@ on stdout, the cause on stderr, exit 1. The engine then asks for a session opene
 command is declared.
 
 The model is the one Claude Code is set to use; `AW_CLAUDE` names another `claude` program.
+
+`review` does not ask for the report itself: the model gives the parts it fills in (its verdict on merging, its
+findings, the rows of each table, the prose of `Performance impact`), and this script puts them into the frame of
+the package and hands the engine the report it reads (D-201). Asked for the whole report, the model wrote it in a
+shape of its own in most of the real runs (D-198, D-199): the machine's parts of a report are not its to retype.
 """
 
 from __future__ import annotations
@@ -37,7 +42,7 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 MODES = ("judge", "judge-isolated", "review")
 # what the worktree's hook is, when `aw start` wrote one (spec SP5a §5.2)
@@ -79,16 +84,29 @@ WITH_TOOLS = (
     " `artifact:<tên>`; một phán `pass` cần ít nhất một con trỏ."
 )
 WITHOUT_TOOLS = " Bạn không có công cụ nào: mọi thứ cần đọc đã ở trong gói."
-# the review run as a command: the frame of the package, kept and filled (D-199: two of three real runs gave a report
-# of the model's own shape, which the engine refuses)
+# the review run as a command (D-201): the model fills the frame, it does not retype it. What it is told, and the
+# parts of a report it may write (`formats.review`): the tables that are not the machine's, and the one prose part
 REVIEW_NOTE = (
-    " `report` là chính khung ở `## Frame` đã được điền: mở bằng đúng dòng tiêu đề của khung, rồi đúng các dòng"
-    " `- Tên: giá trị` của khung (chỉ được đổi giá trị của `Merge verdict`), rồi mọi phần của khung theo đúng tên;"
-    " giữ nguyên văn mọi mục có `By: machine` và mọi dòng bảng máy đã ghi; phát hiện mới thêm thành mục"
-    " `## FIND-<số kế>` đặt ngay trước `## Verdicts`; không thêm phần nào ngoài các phần của khung, các mục `## FIND-n`"
-    " và phần `## Performance impact` (phần văn xuôi của khuôn, khung thường để trống): khi không yêu cầu nào có"
-    " `Target` mà phán là `merge`, phần này phải có, ghi `none`, lý do, và một con trỏ `code:` giải được."
+    " Bạn KHÔNG viết lại báo cáo. Khung ở `## Frame` đã có tiêu đề, các dòng `- Tên: giá trị`, mọi mục `## FIND-n`"
+    " và các bảng của máy; bạn chỉ trả các phần điền theo đúng hình ở `## Result`: `merge` là `merge` hay"
+    " `do-not-merge`; `findings_new` là phát hiện của bạn (mục mới do wrapper đánh số và đặt trước `## Verdicts`);"
+    " `tables` là, với mỗi bảng của khung không phải của máy, các dòng dữ liệu `| a | b |` — không viết lại dòng tiêu"
+    " đề và dòng gạch, mỗi dòng đúng số cột của tiêu đề trong khung, không ô chứa ký tự xuống dòng, con trỏ ghi"
+    " thường không bọc dấu `; ở `Verdicts` mỗi `REQ-n` đúng một dòng với `met`, `partial`, `not-met` hay `pending`"
+    " (cột `Kept from` để `none`, trừ dòng được giữ — xem dưới); bảng không có gì thì để chuỗi rỗng; `prose` là"
+    " phần văn của"
+    " `## Performance impact` — khi không yêu cầu nào có `Target` mà phán `merge`, ghi `none`, lý do, và một con trỏ"
+    " `code:` giải được. Dòng được giữ: một dòng của khung mà ô `Kept from` khác `none` là kết luận lượt trước còn"
+    " đúng — hoặc chép lại nguyên dòng kể cả ô `Kept from`, hoặc bỏ nó và ghi ở bảng `Not kept` một dòng"
+    " `| <Tên bảng>: <ô đầu của dòng> | <số ở Kept from> | <lý do> |`; không dòng nào khác được ghi `Kept from`;"
+    " `Not kept` chỉ nhận dòng của bốn bảng đó, không nhận dòng về người đọc mã hay lời chấp nhận."
 )
+REVIEWER_TABLES = ("Verdicts", "Security points", "Security catalogue", "Behaviour changes", "Not kept")
+# the tables whose rows can be kept from the round before (`keep.AGENT_TABLES`): `Kept from` is their last column
+_KEPT_TABLES = ("Verdicts", "Security points", "Security catalogue", "Behaviour changes")
+PROSE = "Performance impact"
+_VERDICTS = ("met", "partial", "not-met", "pending")
+_LEVELS = ("block", "should-fix")
 _FRAME = re.compile(r"^BEGIN frame (\S+)\n(`{3,})\n(.*?)\n\2\nEND frame \1$", re.MULTILINE | re.DOTALL)
 _PARTS = re.compile(r"(?m)^(?=## )")
 _FIELD = re.compile(r"- ([^:\n]+):")
@@ -116,12 +134,28 @@ _FINDING = {
     "required": ["pointer", "note"],
     "additionalProperties": False,
 }
+# a finding of the reviewer, as it gives it (the item of the report is written here from it)
+_NEW_FINDING = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "level": {"type": "string", "enum": ["block", "should-fix"]},
+        "location": {"type": "string"},
+        "requirement": {"type": "string"},
+        "items": {"type": "string"},
+        "text": {"type": "string"},
+    },
+    "required": ["title", "level", "location", "requirement", "items", "text"],
+    "additionalProperties": False,
+}
+REVIEW_KEYS = {"format", "merge", "capabilities", "findings", "new_findings", "tables", "prose"}
 # an item of one of the work's artifacts, as the engine's `pointers.py` knows them (the prefixes it reads)
-_ITEM = re.compile(r"(REQ|ALERT|Q|NOTICE|DEC|DES|TSK|OPS|FIND|EXC|CMT)-[1-9][0-9]{0,8}")
+_ITEM = re.compile(r"(?:REQ|ALERT|Q|NOTICE|DEC|DES|TSK|OPS|FIND|EXC|CMT)-[1-9][0-9]{0,8}")
 
 
 def schema(report: bool) -> Dict[str, Any]:
-    """What `claude` is told to answer with (`--json-schema`): the shape the engine reads, and nothing else."""
+    """What `claude` is told to answer with (`--json-schema`): for a judge the shape the engine reads; for a review
+    the parts of the frame it fills (D-201), the report is made here from them."""
     found: Dict[str, Any] = {
         "type": "object",
         "properties": {
@@ -133,8 +167,21 @@ def schema(report: bool) -> Dict[str, Any]:
         "additionalProperties": False,
     }
     if report:
-        found["properties"]["report"] = {"type": "string"}
-        found["required"] = ["format", "report", "capabilities", "findings"]
+        found["properties"]["merge"] = {"type": "string", "enum": ["merge", "do-not-merge"]}
+        found["properties"]["new_findings"] = {"type": "array", "items": _NEW_FINDING}
+        found["properties"]["tables"] = {
+            "type": "object",
+            "properties": {name: {"type": "string"} for name in REVIEWER_TABLES},
+            "required": list(REVIEWER_TABLES),
+            "additionalProperties": False,
+        }
+        found["properties"]["prose"] = {
+            "type": "object",
+            "properties": {PROSE: {"type": "string"}},
+            "required": [PROSE],
+            "additionalProperties": False,
+        }
+        found["required"] = ["format", "merge", "capabilities", "findings", "new_findings", "tables", "prose"]
     return found
 
 
@@ -194,17 +241,33 @@ def pointer_problem(pointer: str, cwd: Path) -> Optional[str]:
 
 
 def check(obj: Any, report: bool, cwd: Path = Path(".")) -> Optional[str]:
-    """Why `obj` is not an answer the engine reads; None when it is (the engine checks the rest: the capabilities
-    asked, whether the pointers resolve)."""
-    wanted = {"format", "report", "capabilities", "findings"} if report else {"format", "capabilities", "findings"}
+    """Why `obj` is not an answer the engine reads (a judge), or not the parts of a report it fills (a review, D-201);
+    None when it is (the engine checks the rest: the capabilities asked, whether the pointers resolve)."""
+    wanted = REVIEW_KEYS if report else {"format", "capabilities", "findings"}
     if not isinstance(obj, dict) or set(obj) != wanted:
         return "kết quả không đúng hình: cần đúng các khóa %s" % ", ".join(sorted(wanted))
     if obj["format"] != 1:
         return "`format` phải là 1"
-    if report and not (isinstance(obj["report"], str) and obj["report"].strip()):
-        return "`report` phải là báo cáo (Markdown), không rỗng"
     if not isinstance(obj["capabilities"], list) or not isinstance(obj["findings"], list):
         return "`capabilities` và `findings` phải là danh sách"
+    if report:
+        if obj["merge"] not in ("merge", "do-not-merge"):
+            return "`merge` phải là `merge` hay `do-not-merge`"
+        made = obj["new_findings"]
+        if not isinstance(made, list):
+            return "`new_findings` phải là danh sách"
+        for finding in made:
+            if not isinstance(finding, dict) or set(finding) != {"title", "level", "location", "requirement", "items", "text"}:
+                return "mỗi mục `new_findings` cần đúng các khóa title, level, location, requirement, items, text"
+            if finding["level"] not in _LEVELS or not all(isinstance(finding[k], str) for k in finding):
+                return "`level` của một phát hiện phải là `block` hay `should-fix`; các trường khác là chuỗi"
+            if not all(finding[k].strip() for k in ("title", "location", "text")):
+                return "phát hiện `%s`: `title`, `location` và `text` không được rỗng" % finding["title"][:40]
+        tables, prose = obj["tables"], obj["prose"]
+        if not isinstance(tables, dict) or set(tables) != set(REVIEWER_TABLES) or not all(isinstance(v, str) for v in tables.values()):
+            return "`tables` cần đúng một chuỗi cho mỗi bảng: %s" % ", ".join("`%s`" % n for n in REVIEWER_TABLES)
+        if not isinstance(prose, dict) or set(prose) != {PROSE} or not isinstance(prose[PROSE], str):
+            return "`prose` cần đúng một chuỗi ở `%s`" % PROSE
     for cap in obj["capabilities"]:
         if not isinstance(cap, dict) or set(cap) != {"id", "verdict", "pointers", "note"}:
             return "mỗi capability cần đúng các khóa id, verdict, pointers, note"
@@ -293,6 +356,134 @@ def frame_problem(package: str, report: str) -> Optional[str]:
     return None
 
 
+_POINTED = re.compile(r"`\s*((?:code|test|doc|src|sig|artifact):[^`\n]*?|[A-Z]+-[1-9][0-9]{0,8})\s*`")
+
+
+def _tidy(text: str) -> str:
+    """What the model wrote around a pointer that is not the pointer: spaces, and the backticks it likes to put
+    round one (`REQ-1`; a space after the `#` of a `doc:` anchor). The engine resolves none of those (D-198, D-201)."""
+    found = _POINTED.sub(lambda m: m.group(1).strip(), text)
+    return re.sub(r"(doc:[^#\s|,]+#)[ \t]+", r"\1", found)
+
+
+def _cells(row: str) -> List[str]:
+    return [_tidy(cell.strip()) for cell in row.strip().strip("|").split("|")]
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _item(number: int, finding: Dict[str, str]) -> str:
+    """A finding of the reviewer as an item of the report, in the shape of the frame's items."""
+    return "\n".join(
+        [
+            "## FIND-%d — %s" % (number, _one_line(finding["title"])),
+            "- Level: %s" % finding["level"],
+            "- Location: %s" % _one_line(finding["location"]),
+            "- Requirement: %s" % (", ".join(dict.fromkeys(_ITEM.findall(finding["requirement"]))) or "none"),
+            "- By: agent",
+            "- Items: %s" % _one_line(finding["items"]) if _one_line(finding["items"]) else "- Items: none",
+            "- Choice: none",
+            "",
+            finding["text"].strip(),
+        ]
+    ) + "\n"
+
+
+def _rows_of(text: str) -> List[str]:
+    return [line.strip() for line in str(text).split("\n") if line.strip().startswith("|")]
+
+
+def _kept_problem(section: str, frame: List[List[str]], rows: List[List[str]], dropped: Set[Tuple[str, str]]) -> Optional[str]:
+    """What the engine refuses about conclusions kept from the round before (`CAP-verify-18`, as `keep.check` reads
+    it): each kept row of the frame — its `Kept from` is not `none` — is there as it was, or in `Not kept` with a
+    reason; no other row says it was kept."""
+    kept = [row for row in frame if row and row[-1] != "none"]
+    given = [tuple(row) for row in rows]
+    for row in kept:
+        label = "%s: %s" % (section, row[0])
+        if tuple(row) not in given and (label, row[-1]) not in dropped:
+            return (
+                "dòng được giữ `%s` (lượt %s) phải còn nguyên — chép đúng cả ô `Kept from` — hoặc bỏ nó và ghi ở bảng"
+                " `Not kept`: `| %s | %s | <lý do> |`" % (label, row[-1], label, row[-1])
+            )
+    for row in rows:
+        if row[-1] != "none" and tuple(row) not in [tuple(k) for k in kept]:
+            return "dòng `%s: %s` ghi `Kept from` mà không có trong danh sách được giữ: để `none`" % (section, row[0])
+    return None
+
+
+def fill(frame: str, parts: Dict[str, Any]) -> Tuple[str, Optional[str]]:
+    """The report the engine reads: `frame` with `parts` put where they belong (D-201). The title, the fields (but
+    `Merge verdict`), every item of the frame and the machine's tables stay as they are; what the model wrote goes
+    into the other tables, as new `FIND` items before `## Verdicts`, and as `## Performance impact` last. `( "", why )`
+    when that cannot be done: the model is asked again with `why`, the engine never sees it."""
+    whole = _parts(frame)
+    title, _, fields = whole[0][1].partition("\n")
+    head = ["- Merge verdict: " + parts["merge"] if line.startswith("- Merge verdict:") else line for line in fields.split("\n")]
+    blocks = ["\n".join([title] + head).rstrip("\n")]
+    used = [int(n) for heading, _ in whole[1:] for n in re.findall(r"^## FIND-([0-9]+)", heading)]
+    made = "\n".join(_item(max(used, default=0) + 1 + n, finding) for n, finding in enumerate(parts["new_findings"]))
+    placed = False
+    verdicts: List[str] = []
+    dropped_cells = [_cells(row) for row in _rows_of(parts["tables"]["Not kept"])]
+    dropped = {(c[0], c[1]) for c in dropped_cells if len(c) >= 3 and c[2] not in ("", "none")}
+    for heading, part in whole[1:]:
+        name = heading[3:]
+        if made and not placed and (name == "Verdicts" or name == PROSE):
+            blocks.append(made.rstrip("\n"))
+            placed = True
+        if name == PROSE:
+            continue  # written again below, from what the model gave
+        if name in REVIEWER_TABLES:
+            lines = [line for line in part.split("\n") if line.startswith("|")]
+            if len(lines) < 2:
+                blocks.append(part.rstrip("\n"))
+                continue
+            given = [line.strip() for line in str(parts["tables"][name]).split("\n")]
+            given = [line for line in given if line and line.lower() != "none"]  # nothing to say: an empty table
+            if any(not line.startswith("|") for line in given):
+                return "", "bảng `%s`: chỉ các dòng bắt đầu bằng `|` (bảng không có gì thì để trống), không chữ nào khác" % name
+            rows = [_tidy(row) for row in given]
+            if name == "Not kept":  # only a conclusion of the agent's tables can be dropped; readers and acceptance are the machine's rows here
+                rows = [row for row in rows if _cells(row) and any(_cells(row)[0].startswith("%s: " % s) for s in _KEPT_TABLES)]
+            for row in rows:
+                if row.count("|") != lines[0].count("|"):
+                    return "", "bảng `%s`: dòng `%s` có %d cột, tiêu đề có %d" % (
+                        name, row[:40], row.count("|") - 1, lines[0].count("|") - 1,
+                    )
+            cells = [_cells(row) for row in rows]
+            if name == "Verdicts":
+                for req in [_cells(row)[0] for row in _rows(part)]:
+                    mine = [row for row in cells if row[0] == req]
+                    if len(mine) != 1:
+                        return "", "bảng `Verdicts`: `%s` cần đúng một dòng" % req
+                    if mine[0][1] not in _VERDICTS:
+                        return "", "bảng `Verdicts`: phán của `%s` phải là một trong %s" % (req, ", ".join(_VERDICTS))
+                verdicts = [row[1] for row in cells]
+            if name in _KEPT_TABLES:
+                why = _kept_problem(name, [_cells(row) for row in _rows(part)], cells, dropped)
+                if why is not None:
+                    return "", why
+            blocks.append("\n".join([heading, "", lines[0], lines[1]] + rows))
+        else:
+            blocks.append(part.rstrip("\n"))
+    if made and not placed:
+        blocks.append(made.rstrip("\n"))
+    prose = str(parts["prose"].get(PROSE, "")).strip()
+    if prose:
+        blocks.append("\n".join(["## " + PROSE, "", prose]))
+    if parts["merge"] == "merge":
+        if any(finding["level"] == "block" for finding in parts["new_findings"]):
+            return "", "phán `merge` mà có phát hiện mức `block`: hoặc đổi mức phát hiện, hoặc phán `do-not-merge`"
+        if any(said not in ("met", "pending") for said in verdicts):
+            return "", "phán `merge` mà có yêu cầu chưa `met`: phán `do-not-merge`, hoặc sửa phán của yêu cầu"
+        if not prose:
+            return "", "phán `merge` mà `prose.%s` rỗng: ghi `none`, lý do, và một con trỏ `code:`" % PROSE
+    return "\n\n".join(blocks) + "\n", None  # a blank line between the blocks
+
+
 def command(mode: Mode, cwd: Path) -> List[str]:
     """What is run, after the program: the flags that keep the model to reading."""
     found = [
@@ -344,8 +535,9 @@ def _said(text: str, limit: int = 300) -> str:
     return " ".join(text.split())[:limit] or "(trống)"
 
 
-def answer(out: "subprocess.CompletedProcess[str]", report: bool, cwd: Path = Path(".")) -> Any:
-    """The object in what `claude --output-format json` printed, or a string saying why there is none."""
+def answer(out: "subprocess.CompletedProcess[str]", mode: Mode, cwd: Path, package: str = "") -> Any:
+    """The object in what `claude --output-format json` printed, or a string saying why there is none: a judge's
+    result as it is; for a review, the object with the report made from the frame and the parts (D-201)."""
     try:
         envelope = json.loads(out.stdout)
     except ValueError:
@@ -360,8 +552,26 @@ def answer(out: "subprocess.CompletedProcess[str]", report: bool, cwd: Path = Pa
             found = json.loads(str(envelope.get("result")))
         except ValueError:
             return "claude không trả kết quả: %s" % _said(str(envelope.get("result") or out.stdout))
-    why = check(found, report, cwd)
-    return found if why is None else why
+    if isinstance(found, dict) and isinstance(found.get("capabilities"), list):
+        found["capabilities"] = [  # the pointers as the engine reads them, without what the model put round them
+            {**cap, "pointers": [_tidy(pointer).strip() for pointer in cap.get("pointers", [])]} if isinstance(cap, dict) else cap
+            for cap in found["capabilities"]
+        ]
+    why = check(found, mode.report, cwd)
+    if why is not None:
+        return why
+    if mode.report:
+        frame = _FRAME.search(package)
+        if frame is None:
+            return "gói rà không có khung (`BEGIN frame … END frame`): không có gì để điền"
+        report, why = fill(frame.group(3), found)
+        if why is not None:
+            return why
+        why = frame_problem(package, report)  # a guard on what was made, not on the model
+        if why is not None:
+            return why
+        return {"format": 1, "report": report, "capabilities": found["capabilities"], "findings": found["findings"]}
+    return found
 
 
 def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
@@ -383,13 +593,12 @@ def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
             if out.returncode != 0:
                 again = "claude thoát mã %d: %s" % (out.returncode, _said(out.stderr or out.stdout))
             else:
-                found = answer(out, mode.report, cwd)
-                if not isinstance(found, str) and mode.report:
-                    why = frame_problem(package, found["report"])
-                    found = found if why is None else why
+                found = answer(out, mode, cwd, package)
                 if not isinstance(found, str):
                     return "```json\n%s\n```\n" % json.dumps(found, ensure_ascii=False)
                 again = found
+                if attempt == 1 and mode.report:  # said, so that a round that took two asks can be told apart (D-201)
+                    sys.stderr.write("claude.py (review): lần 1 không dùng được: %s; hỏi lại một lần\n" % again)
     sys.stderr.write("claude.py (%s): không có kết quả dùng được: %s\n" % (mode.name, again or "quá giờ"))
     return None
 
