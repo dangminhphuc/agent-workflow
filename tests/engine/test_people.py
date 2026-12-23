@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -120,6 +121,17 @@ def test_accept_needs_terminal_and_name(at_verify: Work) -> None:
     assert "REQ-1" in "\n".join(console.output)
     assert at_verify.tables()["Acceptance"] == [{"Name": "Minh", "Words": "đồng ý / cả hai / dòng hai", "Kept from": "none"}]
     assert "aw accept" not in at_verify.people()
+
+
+def test_the_package_says_what_a_met_rests_on(at_verify: Work) -> None:
+    """D-206 (4): the review command runs no test; its `met` rests on the run the machine kept."""
+    at_verify.report()
+    assert "căn cứ của `met`" not in packages.human(at_verify.ctx(), "verify")  # no `met` yet
+    text = re.sub(r"(?m)^\| REQ-1 \|.*$", "| REQ-1 | met | test:status.txt::a | none | none |", at_verify.work.read(review.path(1)) or "")
+    assert save_files(at_verify.work, {review.path(1): text}, "aw: rà", keep_drafts=True).ok
+    shown = packages.human(at_verify.ctx(), "verify")
+    after = shown[shown.index("### Phán quyết từng yêu cầu"):shown.index("### Phát hiện nên sửa")]
+    assert "evidence/test.json" in after and "không có bằng chứng nó tự chạy test" in after, shown
 
 
 def test_accept_refused_for_do_not_merge(at_verify: Work) -> None:

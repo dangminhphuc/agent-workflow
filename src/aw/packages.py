@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, judge, keep, redo, review, reviewer, tasks
+from aw import approvals, decisions, evidence, judge, keep, redo, review, reviewer, tasks
 from aw.checks import Context, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
@@ -593,6 +593,12 @@ def _verify_view(ctx: Context) -> List[str]:
     out += ["", "### Phát hiện mức chặn"]
     out += [line for i in finds if i.fields.get("Level") == "block" for line in find(i)] or ["none"]
     out += ["", "### Phán quyết từng yêu cầu"] + rows("Verdicts")
+    if any(row.get("Verdict") == "met" for row in report.tables.get("Verdicts", [])):
+        # CAP-verify-01 looks the test up in the run of the machine; nothing tells that the reviewer ran it (D-209)
+        out.append(
+            "căn cứ của `met`: test ở cột con trỏ đạt trong lượt máy chạy (`%s`), hay bản ghi kiểm tay; agent rà đọc "
+            "kết quả đó, máy không có bằng chứng nó tự chạy test" % evidence.TEST_FILE
+        )
     out += ["", "### Phát hiện nên sửa"]
     for item in finds:
         if item.fields.get("Level") == "should-fix":
