@@ -230,7 +230,20 @@
       "version": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
     }
   },
-  "failures": {},
+  "failures": {
+    "CAP-breakdown-02": {
+      "count": 1,
+      "phase": "judge",
+      "seen": "sha256:3e287e6c5897aa322fd6c7152c1362bb3826836e4d599dde4d3951e3a9be41f9",
+      "stage": "breakdown"
+    },
+    "CAP-breakdown-03": {
+      "count": 1,
+      "phase": "judge",
+      "seen": "sha256:3e287e6c5897aa322fd6c7152c1362bb3826836e4d599dde4d3951e3a9be41f9",
+      "stage": "breakdown"
+    }
+  },
   "files": {
     "change.md": "sha256:c8adc7ad8fd4441b0575b4a8a5b223eac1bd9a52428229c72eea8f4c102464a8",
     "evidence/commands.json": "sha256:5f92a894ac0e4acfdc8fd552f65fb1a4a2250f983b954f03b963b72ad47bd7cf",
