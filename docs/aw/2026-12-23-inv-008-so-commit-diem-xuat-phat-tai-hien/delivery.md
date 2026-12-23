@@ -1,5 +1,5 @@
 # Delivery
-- Release: none
+- Release: no: bản sửa nhỏ của engine, không cần phát hành; gắn thẻ và ghim là việc riêng của người
 - Environment: none
 
 ## Rollback
