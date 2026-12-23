@@ -397,6 +397,19 @@
       "parts": null,
       "signature": null,
       "target": "EXC-1"
+    },
+    {
+      "at": "2026-12-23T14:20:13.433924Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:18e90eb88a0f5dacea094b6d789bc10ab613a69445760e3642761736b366d17d",
+      "kind": "reject",
+      "note": "báo cáo thiếu căn cứ: một phiên rà tay độc lập đã kiểm bản thay đổi này và xác nhận ba REQ đều đạt — 31 test của Proof đạt ở bản hiện tại, ở điểm xuất phát đúng 5 test đỏ; bốn phát hiện cần sửa của lượt 1 đều đã sửa (D-203 có ở docs/decisions.md; test vòng lặp đi đường aw sync thật; bốn test riêng không tham số hoá đều passed ở lượt cuối; test khoá hành vi không rõ) — và không có phát hiện block. Vậy Merge verdict phải là merge, mỗi REQ met, cột Pointers có con trỏ test: của test passed ở lượt cuối (đọc evidence/test.json). Nếu vẫn thấy chỗ không đạt thì ghi thành phát hiện block cụ thể, không để ba REQ partial mà không có phát hiện block.",
+      "parts": null,
+      "signature": null,
+      "target": "review-report"
     }
   ],
   "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
