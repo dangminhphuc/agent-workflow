@@ -57,21 +57,12 @@ def test_at_the_new_starting_point_a_fresh_reproduction_is_met(bugfix: Flow) -> 
     evidence.save(ctx, "reproduction", {**saved, "base": {"status": "failure", "commit": MOVED}}, "thử: chạy lại ở điểm xuất phát mới")
     assert implement.inv_008(dataclasses.replace(ctx, base=MOVED)) == []
 
-@pytest.mark.parametrize(
-    ("change", "said"),
-    [
-        ("gone", "chưa khai test tái hiện"),
-        ("status", "không hỏng"),
-        ("no change", "chưa có kết quả"),
-        ("failed", "chưa `passed`"),
-    ],
-)
-def test_the_old_refusals_keep_their_words_at_the_same_starting_point(bugfix: Flow, change: str, said: str) -> None:
-    """The behaviour from before: green at the starting point too."""
+def _refused(bugfix: Flow, change: str) -> Any:
+    """The context of a `bugfix` whose reproduction was spoiled in one of the four old ways."""
     ctx = standing(bugfix)
+    assert ctx.base is not None
     saved = evidence.load(ctx, "reproduction")
     assert saved is not None
-    now = evidence.current_version(ctx)
     if change == "gone":
         (ctx.work.path / "evidence" / "reproduction.json").unlink()
     elif change == "status":
@@ -79,9 +70,42 @@ def test_the_old_refusals_keep_their_words_at_the_same_starting_point(bugfix: Fl
     elif change == "no change":
         evidence.save(ctx, "reproduction", {**saved, "change": None}, "thử")
     else:
+        now = evidence.current_version(ctx)
         evidence.save(ctx, "reproduction", {**saved, "change": {"status": "failure", "change_version": now}}, "thử")
     found = implement.inv_008(ctx)
-    assert len(found) == 1 and said in found[0].message, found
+    assert len(found) == 1 and found[0].code == "INV-008", found
+    return found[0].message
+
+
+def test_without_a_record_the_test_is_asked_for(bugfix: Flow) -> None:
+    """The behaviour from before, green at the starting point too (one test per refusal: a pointer to a test must
+    name one test, which a parametrised one does not)."""
+    assert "chưa khai test tái hiện" in _refused(bugfix, "gone")
+
+
+def test_when_the_base_did_not_fail_the_record_is_refused(bugfix: Flow) -> None:
+    assert "không hỏng" in _refused(bugfix, "status")
+
+
+def test_without_a_result_on_the_change_the_record_is_refused(bugfix: Flow) -> None:
+    assert "chưa có kết quả" in _refused(bugfix, "no change")
+
+
+def test_when_the_change_did_not_pass_the_record_is_refused(bugfix: Flow) -> None:
+    assert "chưa `passed`" in _refused(bugfix, "failed")
+
+
+def test_a_record_without_a_commit_is_asked_again(bugfix: Flow) -> None:
+    """The edge of the same comparison, on purpose: a record that says no commit it was run at cannot be the one of
+    the starting point the work has now."""
+    ctx = standing(bugfix)
+    assert ctx.base is not None
+    saved = evidence.load(ctx, "reproduction")
+    assert saved is not None
+    evidence.save(ctx, "reproduction", {**saved, "base": {"status": "failure"}}, "thử: bản ghi không có commit")
+    found = implement.inv_008(ctx)
+    assert len(found) == 1 and "không rõ" in found[0].message and "aw repro %s" % POINTER in found[0].message, found
+
 
 def test_the_loop_says_it_as_something_to_fix(bugfix: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
     """`aw next` at `implement`, once the base of the work is another commit than the one the record names. The flow
