@@ -218,7 +218,14 @@
       "version": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
     }
   },
-  "failures": {},
+  "failures": {
+    "verify:report": {
+      "count": 1,
+      "phase": "pre",
+      "seen": "sha256:287a73b4f93f3b908a137675b804e2d7732d45d65731cc0e3ff78d8c9e6d5406",
+      "stage": "verify"
+    }
+  },
   "files": {
     "change.md": "sha256:1da32e7d8bc5b8e1be90c0802538ebc27050ccbd3cd475e5d5330b5fd2e4d593",
     "evidence/commands.json": "sha256:78c13377d248b6d0c661f6fb06d26677faac2dc4cb17a0a748605be15e999264",
