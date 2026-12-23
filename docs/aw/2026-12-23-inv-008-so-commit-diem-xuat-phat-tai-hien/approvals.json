@@ -18,6 +18,28 @@
       },
       "signature": null,
       "target": "work-item"
+    },
+    {
+      "at": "2026-12-23T06:41:34.081797Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+      "kind": "approve",
+      "note": null,
+      "parts": {
+        "Escaped defect": "sha256:f253287a3b0b74a40418689b7965c1365af271ec32cd9b98b3fe2b70f63131e4",
+        "No abuse cases": "sha256:8cdda6717e8acd2a4bc77a3fd1a4d77d011cedc579f9c7d05302658e956badc8",
+        "Out of scope": "sha256:08ea92f76f91a739a4e02650270e703373e8f2fd75b20c2bbb2c2bbec1f95d18",
+        "REQ-1": "sha256:5fbff8fba663beb97254ad82ea7101f6bd74189762d07b62b82322e1960fb2c3",
+        "REQ-2": "sha256:238a3e786919470c605495c526acbed1b7b7a8cfa66d12ffc50705ac7697fc79",
+        "REQ-3": "sha256:f600e1097bc425f32ae8477e087bbc512f46e30bad289b8baf0e13daf7f49174",
+        "Skipped stages": "sha256:e637574d2bd1e091c4a79411358cf7e99c8beca6e4319adac2f060865ec32d01",
+        "head": "sha256:1286c004b7a9388db82956bcd365246fb540c931f4f7728af9bfe59ebbba7484"
+      },
+      "signature": null,
+      "target": "requirements"
     }
   ],
   "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
