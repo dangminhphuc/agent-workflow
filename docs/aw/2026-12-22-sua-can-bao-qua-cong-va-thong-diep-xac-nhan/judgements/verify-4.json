@@ -1,0 +1,88 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Đọc toàn bộ thay đổi so với c2f5893 (đã rà); HEAD a57c14f không đổi gì trong src, tests, docs/guide, docs/specs so với c2f5893. Phán REQ-1 và REQ-2 mới ở lượt này, không giữ phán lượt 2. Không chạy lại pytest (chỉ đọc); phán dựa trên đọc mã và tên test.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "code:src/aw/merged.py#L44-L59",
+    "code:src/aw/commands.py#L533-L534"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "open-questions.md không có câu hỏi nào (chỉ tiêu đề), nên không yêu cầu nào trỏ tới câu trả lời. Nguồn src:2.7 khớp với REQ-1 (commit merge trong cảnh báo) và REQ-2 (chủ đề commit của confirm rollback).",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "artifact:open-questions"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Đã đọc đoạn (0) của §5.2.2 trong spec SP4c2 (bổ sung về commit ghi khi nhánh việc còn tồn tại): khớp với _held và phần `or reviewed` trong find. Chủ đề commit trong commands.py khớp với mô tả. Phát hiện về chú thích D-198 và bảng hành vi nằm ở FIND-30 và FIND-31 trong báo cáo.",
+   "pointers": [
+    "doc:docs/specs/SP4c2-deploy-sync-comment-import.md#5.2 `deploy`",
+    "code:src/aw/merged.py#L44-L59",
+    "code:src/aw/commands.py#L533-L534"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Hai thay đổi hành vi quan sát được (cảnh báo qua cổng; chủ đề commit của confirm rollback) đều có con trỏ tới REQ-1, REQ-2 đã duyệt. Thay đổi thứ ba (dòng Merge commit của delivery-result.md) có con trỏ REQ-1 nhưng thiếu trong bảng hành vi: FIND-31, không chặn.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "code:src/aw/loop.py#L805-L817"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Điểm đã xem: chỗ đọc Release (commands.py L509-511), chỗ kiểm quyền và xác nhận (L514-534), chỗ ghi log/chủ đề commit (xâu cố định), cổng lời khai đóng (checks/__init__.py L296-L307). Không điểm vào mới, không đọc dữ liệu vào mới. Mức rủi ro normal nên không đi qua danh mục bảo mật.",
+   "pointers": [
+    "code:src/aw/commands.py#L509-L511",
+    "code:src/aw/commands.py#L514-L534",
+    "code:src/aw/formats/delivery.py#L15-L22",
+    "code:src/aw/checks/__init__.py#L296-L307",
+    "code:src/aw/merged.py#L44-L59"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-19",
+   "kept_from": "none",
+   "note": "So với lượt 2 (db71e8e): merged.py chỉ đổi docstring, sau-khi-merge.md đổi ví dụ và một cụm chữ, test mới thêm một test chữ tài liệu; commands.py không đổi. Không hành vi quan sát được nào đổi, nên lời chấp nhận lượt 2 vẫn được giữ.",
+   "pointers": [
+    "test:tests/engine/test_merge_and_release_messages.py::test_the_guide_no_longer_prints_the_reviewed_commit",
+    "code:src/aw/merged.py#L44-L59"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:6601281493cfb52b69cc343207391757c24d1996e6251d301fcec957cfec411e",
+ "findings": [],
+ "format": 1,
+ "number": 4,
+ "pass": "review",
+ "report": "sha256:1d6bb2bd6d5f45bfa17362de3d2113da755c8d82e591968291a93bdc88e98a9b",
+ "round": 3,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:1da32e7d8bc5b8e1be90c0802538ebc27050ccbd3cd475e5d5330b5fd2e4d593",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:d77017696dd56ccba546586ed9514a5117dc795153efeab3aa53375563c36c93",
+  "task-plan": "sha256:b9b4be2514d087db55d48ab868734c102ffbe4f571cb495722d2f2856051b0c7",
+  "work-item": "sha256:fdb538bb09d8c97856474ec4c6f71890b60371b75dc11959ecf06cb473cd06d2"
+ }
+}
