@@ -427,6 +427,23 @@
       "values": {
         "FIND-19.Choice": "skip"
       }
+    },
+    {
+      "artifact": "review-report",
+      "at": "2026-12-23T15:28:40.925574Z",
+      "by": {
+        "email": "dangminhphuc@users.noreply.github.com",
+        "name": "Đặng Minh Phúc"
+      },
+      "digest": "sha256:bda94b795ceb8aea6977d39087842d4cf9972f5af3713a454a993d1c53f177de",
+      "kind": "set",
+      "note": null,
+      "parts": null,
+      "signature": null,
+      "target": "review-report:FIND-20",
+      "values": {
+        "FIND-20.Choice": "skip"
+      }
     }
   ],
   "work": "2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien"
