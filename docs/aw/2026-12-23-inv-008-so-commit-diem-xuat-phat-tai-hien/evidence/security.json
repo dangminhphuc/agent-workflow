@@ -514,7 +514,17 @@
     "sast": "engine chưa chạy nhóm này tới lát SP4d (D-097)",
     "sca": "engine chưa chạy nhóm này tới lát SP4d (D-097); `src/` chỉ dùng thư viện chuẩn"
   },
-  "exceptions": [],
+  "exceptions": [
+    {
+      "file": "docs/decisions.md",
+      "group": "secret",
+      "id": "EXC-1",
+      "kind": "assignment",
+      "line": 1126,
+      "line_hash": "sha256:24683ee16741a5e5928c532c1b77834ca7cd0a5a3aba642cc2d2b474a96bc591",
+      "reason": "dòng 1126 của docs/decisions.md là tài liệu nêu ví dụ về một phép gán trông giống secret, không phải secret; có từ trước ở điểm xuất phát, thay đổi này không đổi dòng đó, chỉ thêm mục D-203 ở cuối file"
+    }
+  ],
   "findings": [
     {
       "blocking": true,
