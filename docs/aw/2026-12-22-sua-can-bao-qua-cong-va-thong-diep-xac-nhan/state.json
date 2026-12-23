@@ -233,7 +233,7 @@
     "evidence/commands.json": "sha256:78c13377d248b6d0c661f6fb06d26677faac2dc4cb17a0a748605be15e999264",
     "evidence/reproduction.json": "sha256:d7f042743a44408ff091a4761d44aa2fef6818577334027595ef9d7e2c14373e",
     "evidence/review.json": "sha256:f6524ca49bc76ac2455f27ca138e01523ca828e339eaa763ac57a5a056b66541",
-    "evidence/security.json": "sha256:e25cbc20c9e5f496b18263a554da3a14c827dd244af265051c06e0b341891dad",
+    "evidence/security.json": "sha256:add0fec8a4f1488ec3da342987fc10ea407c355cdaa58f58c3cccf9bc74017f4",
     "evidence/task.json": "sha256:086ea13112741bf42049fef25821419c02f61d65374af1a87ff8e64c8d71c173",
     "evidence/test.json": "sha256:a91795cc08a6f6ce231a5d66e662f52efb2785c28d47c48d05f1889bce4d89c0",
     "judgements/breakdown-1.json": "sha256:8b23629ba73329fdc263658e4b5798c4985361452ff2d2747c537037e2d393fc",
