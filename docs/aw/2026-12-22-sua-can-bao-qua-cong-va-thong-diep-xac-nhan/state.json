@@ -294,6 +294,10 @@
   "proposed_base": "2cbc9375879f333c74c1cd4f222e9826f2cabecb",
   "redo": [],
   "reopen": [],
+  "review_loop": {
+    "errors": [],
+    "tries": 1
+  },
   "sync": {
     "merge": "fe6ea852474d5fb5717e1124851cf12a4294e403",
     "target_head": "2cbc9375879f333c74c1cd4f222e9826f2cabecb"
