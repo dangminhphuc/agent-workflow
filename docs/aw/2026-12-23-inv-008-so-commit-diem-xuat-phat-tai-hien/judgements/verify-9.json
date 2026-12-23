@@ -1,0 +1,75 @@
+{
+ "by": "command",
+ "capabilities": [
+  {
+   "id": "CAP-verify-01",
+   "kept_from": "none",
+   "note": "Đã phán cả ba yêu cầu. REQ-1 và REQ-2 là partial vì rà chỉ đọc, không chạy pytest nên chưa thấy test đạt; logic đọc được khớp tiêu chí. REQ-3 partial vì chưa chạy python -m aw_compiler check; phần văn bản đã đối chiếu bằng đọc.",
+   "pointers": [
+    "REQ-1",
+    "REQ-2",
+    "REQ-3"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-03",
+   "kept_from": "none",
+   "note": "open-questions.md không có câu hỏi nào; work-item và requirements không trỏ tới câu hỏi mở nào, nên không có câu trả lời để đối chiếu.",
+   "pointers": [
+    "artifact:open-questions"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-09",
+   "kept_from": "none",
+   "note": "Đã đọc câu Rule INV-008, §5.7 SP4b2 và §5.3 SP4c2; các câu thêm khớp với mã (điểm xuất phát đổi thì chạy lại aw repro). Knowledge là none. Chỗ tắt: hai dòng noqa ở test file khớp lý do trong change.md. FIND-16 không còn đúng ở lượt này, xem phát hiện mới.",
+   "pointers": [
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "doc:docs/specs/SP4b2-implement.md#5.7 Luật theo loại việc",
+    "doc:docs/specs/SP4c2-deploy-sync-comment-import.md#5.3 Nhánh việc chứa đầu nhánh đích (D-080)",
+    "code:src/aw/checks/implement.py#L680-L700",
+    "code:src/aw/evidence.py#L418-L419"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-11",
+   "kept_from": "none",
+   "note": "Hai thay đổi hành vi quan sát được (bước fix khi base.commit khác điểm xuất phát; bản ghi không có commit bị báo) đều có con trỏ tới luật đã định nghĩa trước (INV-008 và REQ-1 đã duyệt). Không thấy thay đổi hành vi nào thiếu con trỏ.",
+   "pointers": [
+    "REQ-1",
+    "doc:interface/invariants.md#INV-008 — Test tái hiện lỗi đỏ trên mã chưa sửa, xanh sau khi sửa",
+    "code:src/aw/checks/implement.py#L691-L700"
+   ],
+   "verdict": "pass"
+  },
+  {
+   "id": "CAP-verify-12",
+   "kept_from": "none",
+   "note": "Đã xem: đọc base.commit từ reproduction.json, so với điểm xuất phát hiện thời, thông điệp không lộ secret (chỉ mã commit rút gọn và con trỏ test). Không có điểm vào mới, quyền hay lệnh mới. Rủi ro normal nên không đi qua danh mục bảo mật.",
+   "pointers": [
+    "code:src/aw/checks/implement.py#L691",
+    "code:src/aw/checks/implement.py#L692",
+    "code:src/aw/checks/implement.py#L693-L700"
+   ],
+   "verdict": "pass"
+  }
+ ],
+ "change_version": "sha256:43629e9f465ea690199be275f142ffaaaf61342c656abad401f38d2dec37303a",
+ "findings": [],
+ "format": 1,
+ "number": 9,
+ "pass": "review",
+ "report": "sha256:2d26e0f465b1d68bb699ac5154bf9d1168ba46cf37d8c31818c5eca62a9a7411",
+ "round": 2,
+ "stage": "verify",
+ "versions": {
+  "change": "sha256:246d6af099d6ec20e61752f3409751560df9b29159fa81db83d921e30d6d8e08",
+  "open-questions": "sha256:dd3f82075ccef49b5c57764937103e559bb4573d27246dd7af4dbb199a1add2d",
+  "requirements": "sha256:3c108156f6aaac3a0a74d6da97bfd54b25518b344e4c2862e88f9e3987b44502",
+  "task-plan": "sha256:d6d38f5d486bed4cfa8b544c0dc2eb1da8f183f41c4b34af2048029a7e7d8dd3",
+  "work-item": "sha256:821aecf563baed9f06e3dbc28d4fdf7fff6d894df7b2bbf712e95b6e7d437eea"
+ }
+}
