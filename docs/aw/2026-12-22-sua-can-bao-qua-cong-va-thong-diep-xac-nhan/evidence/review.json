@@ -216,6 +216,51 @@
           "section": "Acceptance"
         }
       ],
+      "machine": {
+        "blocking": {
+          "e2e:1": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest",
+          "e2e:2": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest",
+          "e2e:3": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest",
+          "e2e:4": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest",
+          "e2e:5": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest"
+        },
+        "findings": {},
+        "key": null,
+        "nothing": [
+          "e2e:1",
+          "e2e:2",
+          "e2e:3",
+          "e2e:4",
+          "e2e:5"
+        ],
+        "rows": [
+          [
+            "e2e",
+            "fail",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"not verify_ and not deploy_ and not scan_and_reputation and not (two_tasks or proof_fails or file_outside or manual_task or new_secret or sast_not or dependency_with or bugfix_repro or reopen_task or chore_touches)\" --junitxml=.aw/e2e-"
+          ],
+          [
+            "e2e",
+            "fail",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"two_tasks or proof_fails or file_outside or manual_task or new_secret or sast_not or dependency_with or bugfix_repro or reopen_task or chore_touches\" --junitxml=.aw/e2e-2.xml: mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/pyth"
+          ],
+          [
+            "e2e",
+            "fail",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_1 or verify_2 or verify_3 or verify_4_target\" --junitxml=.aw/e2e-3.xml: mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest"
+          ],
+          [
+            "e2e",
+            "fail",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_4_no_target or verify_4_perf or verify_5 or verify_6 or verify_7\" --junitxml=.aw/e2e-4.xml: mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest"
+          ],
+          [
+            "e2e",
+            "fail",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_8 or verify_9 or deploy_ or scan_and_reputation\" --junitxml=.aw/e2e-5.xml: mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest"
+          ]
+        ]
+      },
       "parts": {
         "change": {
           "Knowledge": "sha256:0b3f782e434682155044902729bd1a283b53e29370225c429e91f59724d94073",
