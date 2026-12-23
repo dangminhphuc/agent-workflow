@@ -508,7 +508,7 @@
     "signature": {},
     "tools": {}
   },
-  "change_version": "sha256:ab7904d8ee2557253a34601282947732233e313f0f8410e7d8189f9c0b3c6b7b",
+  "change_version": "sha256:43629e9f465ea690199be275f142ffaaaf61342c656abad401f38d2dec37303a",
   "dependencies": {},
   "disabled": {
     "sast": "engine chưa chạy nhóm này tới lát SP4d (D-097)",
@@ -517,7 +517,7 @@
   "exceptions": [],
   "findings": [
     {
-      "blocking": false,
+      "blocking": true,
       "file": "docs/decisions.md",
       "group": "secret",
       "kind": "assignment",
