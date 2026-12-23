@@ -1,0 +1,35 @@
+{
+  "by": "command",
+  "capabilities": [
+    {
+      "id": "CAP-plan-02",
+      "kept_from": "none",
+      "note": "Cả hai nguồn là tham chiếu có định danh tới docs/decisions.md (D-196, D-191), và câu uỷ quyền \"M tự làm, tao uỷ quyền\" trong nguồn 1 chép nguyên văn từ D-196 ở commit gốc.",
+      "pointers": [
+        "src:1.2",
+        "src:2.1"
+      ],
+      "verdict": "pass"
+    },
+    {
+      "id": "CAP-plan-09",
+      "kept_from": "none",
+      "note": "Đối chiếu với docs/decisions.md ở commit 2cbc937: D-196 (nguồn 1, P1–P7) và D-191 (nguồn 2, P1–P11) khớp đủ về chữ, không có dấu che nào bị thiếu, và không có mục nào thay thế D-191 hay D-196 (cả hai đều ghi 'Thay thế: không').",
+      "pointers": [
+        "src:1.2",
+        "src:1.7",
+        "src:2.2",
+        "src:2.11"
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "findings": [],
+  "format": 1,
+  "number": 5,
+  "pass": "stage",
+  "stage": "plan",
+  "versions": {
+    "work-item": "sha256:4357bb9c7cb8f5a42f168ad895d146d03a1f9ddfab8afd728a888b3e7c03364f"
+  }
+}
