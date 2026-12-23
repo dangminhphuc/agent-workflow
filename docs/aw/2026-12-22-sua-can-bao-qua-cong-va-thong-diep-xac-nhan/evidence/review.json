@@ -217,47 +217,35 @@
         }
       ],
       "machine": {
-        "blocking": {
-          "e2e:1": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest",
-          "e2e:2": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest",
-          "e2e:3": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest",
-          "e2e:4": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest",
-          "e2e:5": "mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest"
-        },
+        "blocking": {},
         "findings": {},
-        "key": null,
-        "nothing": [
-          "e2e:1",
-          "e2e:2",
-          "e2e:3",
-          "e2e:4",
-          "e2e:5"
-        ],
+        "key": "sha256:079c55429bfb3288d13397125d0b1b9be8e6a3958e9eb6e26f2117fd6764bd0e",
+        "nothing": [],
         "rows": [
           [
             "e2e",
-            "fail",
+            "pass",
             "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"not verify_ and not deploy_ and not scan_and_reputation and not (two_tasks or proof_fails or file_outside or manual_task or new_secret or sast_not or dependency_with or bugfix_repro or reopen_task or chore_touches)\" --junitxml=.aw/e2e-"
           ],
           [
             "e2e",
-            "fail",
-            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"two_tasks or proof_fails or file_outside or manual_task or new_secret or sast_not or dependency_with or bugfix_repro or reopen_task or chore_touches\" --junitxml=.aw/e2e-2.xml: mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/pyth"
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"two_tasks or proof_fails or file_outside or manual_task or new_secret or sast_not or dependency_with or bugfix_repro or reopen_task or chore_touches\" --junitxml=.aw/e2e-2.xml: đạt, 11 test"
           ],
           [
             "e2e",
-            "fail",
-            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_1 or verify_2 or verify_3 or verify_4_target\" --junitxml=.aw/e2e-3.xml: mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest"
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_1 or verify_2 or verify_3 or verify_4_target\" --junitxml=.aw/e2e-3.xml: đạt, 9 test"
           ],
           [
             "e2e",
-            "fail",
-            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_4_no_target or verify_4_perf or verify_5 or verify_6 or verify_7\" --junitxml=.aw/e2e-4.xml: mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest"
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_4_no_target or verify_4_perf or verify_5 or verify_6 or verify_7\" --junitxml=.aw/e2e-4.xml: đạt, 9 test"
           ],
           [
             "e2e",
-            "fail",
-            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_8 or verify_9 or deploy_ or scan_and_reputation\" --junitxml=.aw/e2e-5.xml: mã thoát 1, không ghi báo cáo nào ở 'Report'; /usr/bin/python3: No module named pytest"
+            "pass",
+            "python3 -m pytest -o pythonpath=src tests/engine/test_e2e.py -k \"verify_8 or verify_9 or deploy_ or scan_and_reputation\" --junitxml=.aw/e2e-5.xml: đạt, 15 test"
           ]
         ]
       },
