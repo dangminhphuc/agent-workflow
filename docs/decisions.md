@@ -2259,3 +2259,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Rủi ro chấp nhận:** nếu lệnh gõ ở phiên tương tác không tới được hook thì phần nối vào Claude Code của SP10a phải bỏ. Phần lõi (gói, một mã) và các lệnh terminal không bị ảnh hưởng. `claude -p` đã đạt mọi phép thử tương ứng.
 - **Agent đề xuất, chờ người duyệt cùng plan:** đổi cách hiện gói ở spec SP10 §4 và §5.3. Spec cũ để engine in thẳng cho người; thử thì thấy Claude Code chèn tiền tố vào từng dòng nên khó đọc. Cách mới: agent in, engine đối chiếu nguyên văn lúc agent dừng, sai thì bắt in lại. Vẫn giữ phản mục tiêu “agent kể lại gói bằng lời của nó”.
 - Thay thế: D-213 ở câu “người thử hook ở phiên tương tác rồi mới viết plan SP10a”.
+
+### D-215 — Duyệt plan SP10a; một agent tự làm cả 8 task (2026-12-24)
+
+- **Người chọn (trong phiên):** “duyet plan SP10a, tu lam ca 8 task”.
+- Gồm: bảy chỗ plan tự đặt thêm; cách hiện gói ở D-214 (agent in, engine đối chiếu). Cách làm: agent của phiên này tự làm mọi task, cuối cùng một agent mới rà cả nhánh.
+- Giữ hai lần dừng cho người trong plan: xem màn hình sau Task 1, và gõ thật ở phiên thật tại Task 8.
+- Thay thế: không.
