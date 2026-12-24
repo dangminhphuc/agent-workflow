@@ -110,7 +110,9 @@ def _whole(text: str) -> List[str]:
     """File text over as many lines as it takes, for what must be read to the end."""
     out: List[str] = []
     for line in packages.shown_text(text).split("\n"):
-        out += textwrap.wrap(" ".join(line.split()), _WIDE)
+        words = line.split()
+        flood = any(len(w) > 2 * _WIDE for w in words)  # a path stays whole, so that it can be copied
+        out += textwrap.wrap(" ".join(words), _WIDE, break_long_words=flood, break_on_hyphens=False)
     return out
 
 
@@ -181,10 +183,11 @@ def _requirements(ctx: Context) -> Item:
     if doc is not None:
         out = len(doc.tables.get("Out of scope", []))
         lines += ["ngoài phạm vi: %d đoạn của nguồn, lý do ở %s" % (out, REQUIREMENTS_FILE)] if out else []
-        lines.append(_line("rủi ro: %s (%s)" % (effective_risk(doc) or "chưa rõ", doc.head.get("Risk reason", ""))))
+        risk = {"normal": "thường", "high": "cao"}.get(effective_risk(doc) or "", "chưa rõ")
+        lines.append(_line("rủi ro: %s (%s)" % (risk, doc.head.get("Risk reason", ""))))
     for q in _numbers(ctx.parsed(QUESTIONS_FILE).doc, "Q"):
         if _blank(q.fields.get("Answer")):
-            lines.append(_line("%s tạm giả định: %s" % (q.id, q.fields.get("Assumption", ""))))
+            lines += [_line("%s %s" % (q.id, q.body)), "  " + _line("tạm giả định: %s" % q.fields.get("Assumption", ""), _WIDE - 2)]
     lines += [_line("! " + w) for w in breakdown.skip_warnings(ctx)] + _by_hand(ctx, "require")
     return Item("requirements", "yêu cầu", _held(lines, REQUIREMENTS_FILE), ctx.work.version("requirements") or "")
 

@@ -109,7 +109,7 @@ Bước `human` hay `stuck` không khớp dòng nào thì gói chỉ có `note =
 
 `check`: ở `plan`, `require`, `design`, `breakdown` là `! git show <commit cuối đụng file của gói>`. Ở `verify` là lệnh test đầu tiên của lời khai (bỏ ` *` ở cuối) có `! ` đứng trước, rồi mỗi gạch đầu dòng của `### Criteria` là một dòng `REQ-n: …`, tối đa 12 dòng, phần dư ghi `… và <n> dòng nữa trong requirements.md`. Ở `deploy` là phiên bản đã rà và số commit nhánh đích có thêm.
 
-- [ ] **Step 1: Viết test hỏng**
+- [x] **Step 1: Viết test hỏng**
 
 ```python
 REQ = Item("requirements", "yêu cầu", ("REQ-1 Nhập số, bấm nút", "REQ-2 Chỉ nhận chữ số"), "a" * 64)
@@ -156,10 +156,10 @@ def test_code_follows_content_and_default() -> None:
 
 Thêm một test cho mỗi dòng của bảng gói, dựng bằng fixture sẵn có của stage đó (`at_verify`, `at_deploy`…): so `[i.id for i in found.items]`, `[i.id for i in found.asks]`, `found.needs_code`. Với `verify`: `["FIND-1", "accept", "review-report"]`, `FIND-1` có `default == "skip"`; thêm `touched` chưa có dấu thì gói là `["touched"]`.
 
-- [ ] **Step 2:** Run `pytest tests/engine/test_pending.py -q -n auto`. Expected: FAIL, `No module named 'aw.pending'`.
-- [ ] **Step 3:** Viết `pending.py`. `code_of` băm `json.dumps([[i.id, i.digest, i.default] for i in items])`. Mọi chữ lấy từ file của agent đi qua `packages.shown_text`.
-- [ ] **Step 4:** Chạy lại: PASS. Chạy cả suite và `mypy`.
-- [ ] **Step 5:** Commit `SP10a: gói đang chờ và màn hình của nó`.
+- [x] **Step 2:** Run `pytest tests/engine/test_pending.py -q -n auto`. Expected: FAIL, `No module named 'aw.pending'`.
+- [x] **Step 3:** Viết `pending.py`. `code_of` băm `json.dumps([[i.id, i.digest, i.default] for i in items])`. Mọi chữ lấy từ file của agent đi qua `packages.shown_text`.
+- [x] **Step 4:** Chạy lại: PASS. Chạy cả suite và `mypy`.
+- [x] **Step 5:** Commit `SP10a: gói đang chờ và màn hình của nó`.
 - [ ] **Step 6 (người, D-212):** Dựng màn hình từ **dữ liệu thật** của việc `2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien` ở `plan`, `require`, `design`, `verify`, `deploy`, cộng một gói `asks`. Đưa người xem như chạy thật; ghi vào `docs/trial/demo/<ngày>-SP10a-man-hinh.md`. **Dừng chờ người** trước Task 2: đổi màn hình lúc này rẻ nhất.
 
 ### Task 2: Duyệt cả gói bằng một mã

@@ -129,7 +129,8 @@ def test_require_is_one_package_with_its_alerts_and_assumptions(tmp_path: Path) 
     assert ids(got.items) == ["ALERT-1", "requirements"] and got.items[0].default == "not-followed"
     assert got.change == "/aw REQ-1 <điều muốn đổi>" and re.fullmatch(r"[0-9A-F]{4}", got.code)
     said = "\n".join(got.items[1].lines)
-    assert "REQ-1 Khoá sau 5 lần sai" in said and "Q-1 tạm giả định: khoá 15 phút" in said and "rủi ro: normal" in said
+    assert "REQ-1 Khoá sau 5 lần sai" in said and "rủi ro: thường (chỉ đổi luồng đăng nhập)" in said
+    assert "Q-1 Khoá bao lâu?\n  tạm giả định: khoá 15 phút" in said  # an assumption says nothing without its question
 
 
 def test_an_approval_again_marks_what_changed(tmp_path: Path) -> None:
@@ -336,6 +337,14 @@ def test_only_one_of_many_test_commands_says_so(tmp_path: Path, monkeypatch: pyt
     from aw.pending import _try_it
 
     assert _try_it(context(tmp_path))[:2] == ("! pytest a", "… và 1 lệnh test nữa ở aw/repo.md")
+
+
+def test_a_path_is_not_broken_in_the_middle() -> None:
+    from aw.pending import _whole
+
+    path = "tests/engine/test_repro_base_commit.py::test_the_old_refusals_keep_their_words_at_the_same_starting_point"
+    assert any(path in line for line in _whole("chặn: FIND-15 chưa có lượt chạy đạt của test giữ hành vi cũ (%s)" % path))
+    assert max(map(len, _whole("x" * 5000))) <= 100  # but a line of an agent cannot flood the screen
 
 
 def test_the_way_back_is_read_whole(tmp_path: Path) -> None:
