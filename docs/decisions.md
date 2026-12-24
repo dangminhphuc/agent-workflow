@@ -2238,3 +2238,16 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Chọn:** `docs/trial/QUY-TRINH-demo-phong-van.md` là quy trình; mỗi buổi có một bản ghi ở `docs/trial/demo/`, màn hình dựng nguyên văn từ bản ghi phiên. Làm trước khi viết mã cho mọi thay đổi ở thứ người dùng thấy hay phải gõ, và làm lại trước khi phát hành thay đổi đó.
 - Bản ghi đầu tiên: W-1. Dựng nó ra mới thấy vướng thứ 5 mà phần tổng kết cuối buổi bỏ sót (người tưởng agent phỏng vấn trước khi viết ra file); vướng này chờ người chọn ở spec SP10 §7.
 - Thay thế: không. `docs/trial/CHECKLIST-repo-that.md` vẫn dùng để thử engine đã có mã.
+
+### D-213 — Duyệt spec SP10 với cả năm đề xuất ở §7 (2026-12-24)
+
+- **Người chọn (trong phiên):** “duyet spec SP10 theo ca nam de xuat”.
+- **Chọn:**
+  1. Agent phỏng vấn người **trước khi** viết yêu cầu: tối đa 3 câu, chỉ hỏi điều người mới biết, hỏi một lần; `/aw cứ viết đi` thì bỏ qua.
+  2. Người gõ mã thì **engine** chạy lệnh merge, ngay trong lệnh của người, ghi tên người. Agent vẫn không merge được. Nhánh đích có bảo vệ thì dùng lệnh merge khai trong lời khai.
+  3. Luật cho mọi việc lưu ở nhánh `aw-records`, có hiệu lực ngay.
+  4. Gói riêng, mã riêng: ngoại lệ, lời khai, file hàng rào, mã nhạy cảm, merge. Mọi thứ khác gom vào một gói.
+  5. `/aw <việc mới>` làm tiếp ngay trong phiên đó nếu phép thử P3 đạt; không đạt thì mở phiên mới như hiện nay.
+- Các quyết định của agent ở spec §8 cũng được duyệt cùng spec.
+- Việc kế: người thử hook ở phiên tương tác (spec §9) rồi mới viết plan SP10a. P1 không đạt thì dừng và xem lại D-211.
+- Thay thế: không. Mục 2 sẽ sửa `CAP-deploy-02` và khái niệm “Merge” ở lát SP10d; tới lúc đó người vẫn tự merge.

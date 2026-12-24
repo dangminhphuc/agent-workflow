@@ -1,7 +1,7 @@
 # SP10 — Người quản lý: 4 lệnh, luật, và gói một mã
 
-Trạng thái: **spec chờ duyệt**. Quyết định nền: D-211, D-212; giữ D-004, D-122, D-123. Bằng chứng: bản ghi demo
-`docs/trial/demo/2026-12-24-W1-kiem-tra-sdt.md`. Năm câu cần người chọn nằm ở §7.
+Trạng thái: **đã duyệt** (D-213, 2026-12-24). Quyết định nền: D-211, D-212; giữ D-004, D-122, D-123. Bằng chứng: bản ghi demo
+`docs/trial/demo/2026-12-24-W1-kiem-tra-sdt.md`. Năm câu người đã chọn nằm ở §7.
 
 ## 1. Mục tiêu và vì sao
 
@@ -234,9 +234,9 @@ Mỗi lát có plan riêng, dùng được ngay khi xong.
 | SP10c | `/aw-rule`; sửa `interface/` | bớt lượt quyết: ước tính từ khoảng 31 còn khoảng 12 mỗi việc |
 | SP10d | merge bằng mã; mở việc trong cùng phiên; bỏ ba lệnh cũ; tài liệu; demo lại | một phiên từ đầu tới cuối |
 
-## 7. Cần người chọn
+## 7. Người đã chọn (D-213: cả năm theo cột “Chọn”)
 
-| # | Câu hỏi | Đề xuất | Cách khác |
+| # | Câu hỏi | Chọn | Đã loại |
 |---|---|---|---|
 | 1 | Agent có phỏng vấn bạn **trước khi** viết yêu cầu không? (vướng 5 của demo, chưa nằm trong bốn điểm đã chốt) | Có: tối đa 3 câu, chỉ hỏi điều người mới biết (cho ai dùng, vì sao, thế nào là đạt), hỏi một lần. Người gõ `/aw cứ viết đi` thì bỏ qua | Viết trước với giả định như W-1 |
 | 2 | Ai chạy lệnh merge sau khi bạn gõ mã? | Engine chạy, ngay trong lệnh của bạn, ghi tên bạn. Agent vẫn không merge được. Nhánh đích có bảo vệ thì dùng lệnh merge khai trong lời khai | Bạn tự merge ở git hay GitHub như hiện nay |
