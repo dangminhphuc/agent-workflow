@@ -2217,3 +2217,24 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Nội dung so với `v2.0.0.dev10`: việc INV-008 (D-203, D-206), D-205, D-208, D-209 (D-204 nằm ở wrapper `tools/agent/claude.py`, ngoài `.pyz`).
 - `aw/repo.md` ghim bản này trong cùng commit nâng phiên bản, như `dev9`, `dev10`. Lời khai vì thế đổi: người chạy `aw approve declaration` trên `v2` trước khi mở việc engine kế; agent không gõ lệnh đó, vì các uỷ quyền trước đã hết.
 - Thay thế: không.
+
+### D-211 — Lời khai của repo này chạy test song song: một lệnh unit, một lệnh e2e, ba worker (2026-12-24)
+
+- **Người chọn (trong phiên):** tạo worktree làm phần đầu của đề xuất tăng tốc — chuyển lệnh `test` và `e2e` của `aw/repo.md` sang chạy song song. Làm trên nhánh `chore/test-song-song`, không qua vòng engine.
+- Bối cảnh: mỗi vòng engine chạy lại trọn bộ test nhiều lần, năm nhóm `test` và năm nhóm `e2e` nối tiếp nhau (unit ~32 phút một lượt, e2e 37–65 phút: D-198, D-206), trong khi CI đã dùng `pytest-xdist` (D-145, D-160).
+- **Quyết định:** năm lệnh `test` gộp thành một (`-n 3 --dist worksteal`), năm lệnh `e2e` gộp thành một (`-n 3`). Tập test không đổi: gom bằng `--collect-only` trước và sau đều 3011 unit và 70 e2e, không mất không thêm. `test_console.py` vẫn bị bỏ như cũ.
+- **Đo trên máy của người dùng** (WSL2, 6 nhân, có vài phiên Claude khác đang mở; mỗi cấu hình một lượt, mọi lượt đều đạt; giờ đồng hồ của cả lệnh, là thứ engine so với trần 1800 giây):
+
+  | Cấu hình | unit | e2e |
+  |---|---|---|
+  | `-n auto` (6 worker) | 25:05 | 22:32 |
+  | `-n 3` | 30:18 (quá trần) | 13:39 |
+  | `-n 3 --dist worksteal` | **12:16** | chưa đo |
+
+- **Vì sao ba worker, không phải `auto`:** máy nghẽn ở việc tạo tiến trình, không ở tính toán: `git rev-parse` đạt 290 lần/giây với một luồng, 539 với ba, 594 với sáu. Thêm worker chỉ thêm template phải dựng.
+- **Vì sao `worksteal`:** cách chia mặc định giao test từ đầu; ở lượt `-n 3` tổng giờ test là 3014 giây nhưng lượt chạy mất 1727 giây, cuối lượt chỉ còn một worker làm việc.
+- Lợi kèm theo: lệnh unit không còn đường dẫn cố định, nên `Proof` nêu file nào chỉ chạy file đó. Trước đây `Proof` khớp nhóm 1 luôn kéo theo `test_loop_deploy.py` (gần 8 phút).
+- Giới hạn: ba worker là số đo cho máy này; CI giữ `-n auto`. Lệnh cần `pytest-xdist` trong môi trường chạy `aw` (đã có trong `requirements-dev.txt`). Bộ unit lớn lên tới gần 1800 giây thì tách lại thành hai lệnh.
+- Lời khai đổi: người chạy `aw approve declaration` trên `v2` sau khi gộp, một lần cho cả D-210 và mục này.
+- Còn để sau: `aw repro` chạy cả bộ test ở điểm xuất phát dù chỉ cần một test (D-151 #9); giảm số lần gọi git của test (D-160).
+- Thay thế: không.
