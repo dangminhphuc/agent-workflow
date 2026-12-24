@@ -2217,3 +2217,24 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Nội dung so với `v2.0.0.dev10`: việc INV-008 (D-203, D-206), D-205, D-208, D-209 (D-204 nằm ở wrapper `tools/agent/claude.py`, ngoài `.pyz`).
 - `aw/repo.md` ghim bản này trong cùng commit nâng phiên bản, như `dev9`, `dev10`. Lời khai vì thế đổi: người chạy `aw approve declaration` trên `v2` trước khi mở việc engine kế; agent không gõ lệnh đó, vì các uỷ quyền trước đã hết.
 - Thay thế: không.
+
+### D-211 — Người quản lý bằng luật và ngoại lệ, qua 4 lệnh trong phiên agent (2026-12-24)
+
+- **Người chọn (trong phiên):** “chot giai phap 6 kem 4 diem sua tren”, sau khi so sáu giải pháp và đi trọn một việc demo (`docs/trial/demo/2026-12-24-W1-kiem-tra-sdt.md`).
+- **Bối cảnh:** 5 việc gần nhất đòi người 155 lượt quyết (khoảng 31 mỗi việc), 92 lượt là quyết từng phát hiện, 81 trong đó là “bỏ qua”. Người đã 6 lần giao agent gõ thay cổng của người (D-149, D-161, D-171, D-174, D-196, D-202), vì engine không có uỷ quyền chính thức. Người muốn giữ vai quản lý, định hướng; agent chỉ là người làm giỏi việc.
+- **Chọn:**
+  1. Người dùng đúng bốn lệnh, gõ trong phiên agent: `/aw <chỉ đạo>` (giao việc, đổi ý, hỏi, dừng; mở đầu bằng mã thì là quyết định về mục đó), `/aw-rule <luật>`, `/aw-approve [mã]`, `/aw-reject <lý do>`.
+  2. Người đặt luật trước; agent tự quyết trong luật và chỉ trình ngoại lệ. Bốn giới hạn: merge, phát hành và các chặn an toàn không uỷ quyền được; uỷ quyền có phạm vi và hết hạn khi việc xong; việc agent quyết theo luật ghi là “agent, theo luật số mấy”, không ghi tên người, và liệt kê hết trong báo cáo; gặp điều luật chưa nói tới thì trình, không đoán.
+  3. Bốn điểm sửa từ demo: đầu gói ghi “một mã duyệt cả gói”; giải thích mã ở lần dùng đầu tiên; `/aw-approve` không kèm mã thì duyệt luôn khi chỉ có một thứ đang chờ và vừa hiện xong, riêng merge vẫn cần mã; mỗi lần dừng đều nêu file ở đâu và cách tự kiểm.
+- **Loại:** (1) bốn lệnh nhưng vẫn duyệt từng bước — vẫn khoảng 31 lượt; (2) menu để bấm chọn — agent soạn câu hỏi nên agent dẫn dắt; (3) chat tự do — agent tự suy ra “đã duyệt”; (4) terminal như D-124 — phải rời phiên agent; (5) agent chạy hết, người xem cuối — biết sai thì đã muộn.
+- **Cái giá đã nói với người:** tốn công nhất trong sáu cách; phải sửa cả `interface/`; luật sai thì sai hàng loạt.
+- **Chưa kiểm:** hook nhận lệnh người gõ mới thử bằng `claude -p`, chưa thử ở phiên tương tác. Agent chạy `claude -p "/aw-approve …"` ngoài worktree vẫn giả được dấu, cùng mức với giả terminal hiện nay (D-149).
+- Chi tiết và các câu còn mở: `docs/specs/SP10-nguoi-quan-ly.md` (chờ duyệt). Chưa có mã.
+- Thay thế: D-124 (mục 1 và 2), kể từ khi lát SP10a xong; tới lúc đó engine vẫn chạy theo D-124. Mục 3 và 4 của D-124 vẫn đúng. D-125 mục 1 và 2 được thay khi lát SP10d xong; tới lúc đó `/aw-start`, `/aw-next`, `/aw-approvals` vẫn chạy.
+
+### D-212 — Demo kiêm phỏng vấn người dùng, hiện ra như chạy thật (2026-12-24)
+
+- **Người chọn (trong phiên):** “Phai ghi lai quy trinh khao sat/phong van HUMAN demo viec su dung engine nay. De HUMAN co the hinh va cai thien engine. GHI NHO: phai showup nhu chay that”.
+- **Chọn:** `docs/trial/QUY-TRINH-demo-phong-van.md` là quy trình; mỗi buổi có một bản ghi ở `docs/trial/demo/`, màn hình dựng nguyên văn từ bản ghi phiên. Làm trước khi viết mã cho mọi thay đổi ở thứ người dùng thấy hay phải gõ, và làm lại trước khi phát hành thay đổi đó.
+- Bản ghi đầu tiên: W-1. Dựng nó ra mới thấy vướng thứ 5 mà phần tổng kết cuối buổi bỏ sót (người tưởng agent phỏng vấn trước khi viết ra file); vướng này chờ người chọn ở spec SP10 §7.
+- Thay thế: không. `docs/trial/CHECKLIST-repo-that.md` vẫn dùng để thử engine đã có mã.
