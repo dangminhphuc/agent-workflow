@@ -2251,3 +2251,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Các quyết định của agent ở spec §8 cũng được duyệt cùng spec.
 - Việc kế: người thử hook ở phiên tương tác (spec §9) rồi mới viết plan SP10a. P1 không đạt thì dừng và xem lại D-211.
 - Thay thế: không. Mục 2 sẽ sửa `CAP-deploy-02` và khái niệm “Merge” ở lát SP10d; tới lúc đó người vẫn tự merge.
+
+### D-214 — SP10a: bỏ qua phần thử tay trước plan; agent in gói, engine đối chiếu (2026-12-24)
+
+- **Người chọn (trong phiên):** “bo qua”, trả lời lời mời thử hook ở phiên tương tác (spec SP10 §9, P1–P4).
+- **Hiểu là:** không thử trước, đi tiếp sang plan. P1–P4 vẫn là **chưa thử**, không phải đã đạt. Chúng được thử ở task cuối của SP10a, ở phiên thật trên engine thật; SP10a chưa đóng khi chưa có kết quả.
+- **Rủi ro chấp nhận:** nếu lệnh gõ ở phiên tương tác không tới được hook thì phần nối vào Claude Code của SP10a phải bỏ. Phần lõi (gói, một mã) và các lệnh terminal không bị ảnh hưởng. `claude -p` đã đạt mọi phép thử tương ứng.
+- **Agent đề xuất, chờ người duyệt cùng plan:** đổi cách hiện gói ở spec SP10 §4 và §5.3. Spec cũ để engine in thẳng cho người; thử thì thấy Claude Code chèn tiền tố vào từng dòng nên khó đọc. Cách mới: agent in, engine đối chiếu nguyên văn lúc agent dừng, sai thì bắt in lại. Vẫn giữ phản mục tiêu “agent kể lại gói bằng lời của nó”.
+- Thay thế: D-213 ở câu “người thử hook ở phiên tương tác rồi mới viết plan SP10a”.

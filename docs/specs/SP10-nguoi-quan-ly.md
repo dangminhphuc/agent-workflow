@@ -49,7 +49,7 @@ Sáu giải pháp tổng thể và lý do loại: D-211. Các chỗ còn lại:
 | Chỗ | Chọn | Đã loại, và vì sao |
 |---|---|---|
 | Ai nhận lệnh của người | hook gọi engine, engine tự ghi dấu, agent không chen vào | agent đọc lệnh rồi gọi `aw`: agent tự ghi được dấu |
-| Ai hiện gói | engine in thẳng cho người | agent in lại: chữ có thể khác nội dung được duyệt |
+| Ai hiện gói | agent in, engine đối chiếu nguyên văn lúc agent dừng, sai thì bắt in lại (D-214) | agent in, không ai kiểm: chữ có thể khác nội dung được duyệt. Engine in thẳng: Claude Code chèn tiền tố vào từng dòng (`SP10-poc.md`) |
 | Luật viết thế nào | người nói tự nhiên; agent dịch thành một dòng có khuôn; người duyệt bản dịch | người viết đúng cú pháp: khó nhớ. Agent tự hiểu, không cần xác nhận: sai mà không ai biết |
 | Agent được quyết gì | danh sách đóng trong engine (§5.5) | luật mở được mọi trường của người: một câu mơ hồ mở cả chặn an toàn |
 
@@ -135,8 +135,9 @@ Luật của màn hình:
 4. **File và cách tự kiểm** có ở mọi lần dừng. Cách tự kiểm theo stage: `require`, `design` so với bản trước; `verify` có lệnh chạy lại test,
    cách mở sản phẩm, và bảng “nhập gì, phải thấy gì” lấy từ các yêu cầu.
 
-Engine tự hiện gói khi agent dừng (hook `Stop`, `systemMessage`). Gói dài quá thì in phần tóm tắt kèm đường dẫn. Nếu thử thấy `Stop` không hiện được cho
-người (§9, P2), thì gói hiện khi người gõ `/aw` hay `/aw-approve` lần đầu; khi đó điểm sửa 3 chỉ bớt được việc gõ mã, không bớt được lượt.
+**Gói hiện ra thế nào** (sửa theo D-214). Agent in gói ở cuối câu trả lời. Khi agent dừng, hook `Stop` đưa câu trả lời đó cho engine, và engine so với gói thật
+từng chữ. Khớp thì ghi nhận “đã hiện trong phiên này”; thiếu hay khác thì bắt agent in lại một lần; vẫn sai thì người thấy một dòng bảo gõ `/aw`. Gõ `/aw` lúc
+có gói chờ thì engine tự in gói, không qua agent.
 
 ### 5.4 Chỉ đạo: `/aw <lời>`
 
@@ -253,14 +254,15 @@ Mỗi lát có plan riêng, dùng được ngay khi xong.
 5. Báo cáo rà không uỷ quyền được: đó là chỗ người xem lại mọi thứ agent đã quyết theo luật.
 6. Mã giữ 4 ký tự: nó chống duyệt nhầm bản, không chống giả.
 
-## 9. Thử trước khi viết mã (đầu SP10a)
+## 9. Thử hook
 
-Cần người ngồi cùng, vì phiên tương tác hỏi có tin thư mục không.
+Người đã bỏ qua phần thử tay trước plan (D-214). Phần tự động (`claude -p`) đạt, kết quả ở `SP10-poc.md`. P1–P4 được thử ở phiên thật, trong task cuối của
+SP10a; SP10a chưa đóng khi chưa có kết quả đó.
 
 | # | Thử | Không đạt thì |
 |---|---|---|
 | P1 | Người gõ `/aw-approve X` ở phiên tương tác: hook nhận nguyên văn; khi chặn thì lý do hiện ra; khi cho qua thì chữ của engine vẫn hiện và agent chạy tiếp | dừng SP10, xem lại D-211 |
-| P2 | Hook `Stop` in `systemMessage` cho người mà không làm agent chạy tiếp | gói hiện khi gõ `/aw` (§5.3) |
+| P2 | Gói hiện đúng nguyên văn khi agent dừng, đọc được | gói hiện khi gõ `/aw` (§5.3) |
 | P3 | Hook ở checkout chính vẫn chạy sau khi phiên vào worktree của việc (`aw guard` cũng phải tìm việc theo `cwd`; nay nó tìm theo `CLAUDE_PROJECT_DIR`) | mỗi việc mở một phiên mới |
 | P4 | Người gõ lệnh lúc agent đang làm: hook chạy ngay hay chờ hết lượt | ghi rõ vào tài liệu; dừng gấp thì bấm Esc trước |
 | P5 | Agent trong worktree cố tự duyệt bằng bốn đường ở §5.2 | bịt đường đó rồi mới viết tiếp |
