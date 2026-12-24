@@ -1,0 +1,627 @@
+"""What waits on the person, as one package with one code (spec SP10 §5.3).
+
+`current` turns the step of the run loop into the package of this moment: the things to approve together,
+or the things that need words of the person first, or only what the step says. The packages of one step
+come one after another in a fixed order, so at most one waits at a time. It is worked out from the items
+of the step, never from what else could wait: a step that asks for something else is no approval.
+
+Nothing here knows an agent: `aw.person` acts on a package, an adapter shows it.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import textwrap
+from dataclasses import dataclass
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+from aw import comments, decisions, exceptions, loop, machine_runs, packages, review, reviewer, target, tasks
+from aw.checks import Context, breakdown, implement, operate
+from aw.checks import deploy as deploy_checks
+from aw.checks.breakdown import TASKS_FILE
+from aw.checks.design import DESIGN_FILE, is_high, options
+from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, effective_risk
+from aw.contract import load_contract
+from aw.declaration import PATH as DECLARATION_FILE
+from aw.formats.read import Doc, Item as Part
+from aw.formats.review import MERGE
+from aw.git import GitError
+from aw.pointers import shown
+from aw.store import WORK_ITEM_FILE, _parts
+from aw.text import digest, set_digest
+
+NO_RELEASE = "no: repo không khai lệnh phát hành"
+_WIDE, _MANY, _CRITERIA = 100, 24, 12  # a line, the lines of an item, the lines to check by hand
+_QUOTED = 3  # the paragraphs of a source shown
+_LABEL, _COMMAND = 14, 30
+_NONE = "none"
+
+
+@dataclass(frozen=True)
+class Item:
+    """One thing of a package. `default`: what is written for it when the person approves without a word."""
+
+    id: str
+    label: str
+    lines: Tuple[str, ...]
+    digest: str
+    default: str = ""
+
+
+@dataclass(frozen=True)
+class Package:
+    """`items` are approved together under `code`, in this order; while `asks` need words there is nothing
+    to approve. `note`: what the step says, when it is about neither."""
+
+    work: str
+    stage: str
+    items: Tuple[Item, ...]
+    asks: Tuple[Item, ...]
+    files: Tuple[str, ...]
+    check: Tuple[str, ...]
+    change: str
+    code: str
+    first: bool
+    needs_code: bool
+    note: str
+
+
+def code_of(items: Sequence[Item]) -> str:
+    """Four characters that change when an item, its content or what is written for it changes."""
+    said = json.dumps([[i.id, i.digest, i.default] for i in items], ensure_ascii=False)
+    return digest(said).split(":", 1)[1][:4].upper()
+
+
+# --- the step, as things to act on ------------------------------------------------------------------
+
+_BARE = re.compile(r"(?:Q|ALERT|DEC|TSK)-[0-9]+|work-item|requirements|design|review-report")
+_SAID = (
+    (re.compile(r"aw (?:answer|confirm|task record) ((?:Q|TSK|EXC)-[0-9]+|dep:[a-z0-9-]+|rollback)"), None),
+    (re.compile(r"aw set ((?:FIND|CMT|OPS)-[0-9]+) (?:Choice|Decision) .*"), None),
+    (re.compile(r"aw set head Release .*"), "release"),
+    (re.compile(r"aw set head Window .*"), "window"),
+    (re.compile(r"aw approve touched"), "touched"),
+    (re.compile(r"aw (read-sensitive|accept)"), None),
+)
+
+
+def _target(item: str) -> Optional[str]:
+    """What a line of a `human` step is about; None when no command of the person settles it."""
+    if _BARE.fullmatch(item):
+        return item
+    for pattern, name in _SAID:
+        found = pattern.fullmatch(item)
+        if found is not None:
+            return name or found.group(1)
+    return None
+
+
+# --- words from the files ---------------------------------------------------------------------------
+
+
+def _line(text: str, wide: int = _WIDE) -> str:
+    """File text on one line: nothing hidden, cut in sight."""
+    flat = " ".join(packages.shown_text(text).split())
+    return flat if len(flat) <= wide else flat[: wide - 1].rstrip() + "…"
+
+
+def _whole(text: str) -> List[str]:
+    """File text over as many lines as it takes, for what must be read to the end."""
+    out: List[str] = []
+    for line in packages.shown_text(text).split("\n"):
+        out += textwrap.wrap(" ".join(line.split()), _WIDE)
+    return out
+
+
+def _held(lines: Sequence[str], file: str) -> Tuple[str, ...]:
+    """At most `_MANY` lines, and how many more the file has."""
+    if len(lines) <= _MANY:
+        return tuple(lines)
+    return tuple(lines[: _MANY - 1]) + ("… và %d dòng nữa trong %s" % (len(lines) - _MANY + 1, file),)
+
+
+def _numbers(doc: Optional[Doc], prefix: str) -> List[Part]:
+    return [i for i in doc.items if i.id.startswith(prefix + "-")] if doc is not None else []
+
+
+def _blank(value: Optional[str]) -> bool:
+    return (value or "").strip() in ("", _NONE, "TODO")
+
+
+def _changes(ctx: Context, artifact: str) -> Callable[[str], str]:
+    """How a part differs from the last approval of `artifact`, as a mark after its title."""
+    old = packages.previous_parts(ctx, artifact)
+    now = _parts(ctx.work.texts(), artifact)
+
+    def mark(key: str) -> str:
+        if old is None or old.get(key) == now.get(key):
+            return ""
+        return " (đổi)" if key in old else " (mới)"
+
+    return mark
+
+
+def _gone(ctx: Context, artifact: str) -> List[str]:
+    now = _parts(ctx.work.texts(), artifact)
+    old = [k for k in packages.previous_parts(ctx, artifact) or {} if k not in now]
+    return ["đã bỏ: %s" % _line(", ".join(old))] if old else []
+
+
+def _by_hand(ctx: Context, stage: str) -> List[str]:
+    """A judgement run by hand while the declaration has a command for it (D-096)."""
+    found = packages.manual_judged(ctx, stage)
+    return ["! lượt chấm %s làm bằng tay dù lời khai có lệnh chấm; tự đọc kỹ" % ", ".join(found)] if found else []
+
+
+# --- one item each ----------------------------------------------------------------------------------
+
+
+def _work_item(ctx: Context) -> Item:
+    doc = ctx.parsed(WORK_ITEM_FILE).doc
+    lines: List[str] = []
+    if doc is not None:
+        lines.append("loại việc: %s; nhánh đích: %s" % (_line(doc.head.get("Job type", "?")), _line(doc.head.get("Target", "?"))))
+        for row in doc.tables.get("Sources", []):
+            trust = "tin cậy" if row.get("Trust") == "trusted" else "không tin cậy"
+            lines.append(_line("nguồn %s: %s %s (%s)" % (row.get("Source"), row.get("Kind"), row.get("Ref"), trust)))
+            source = ctx.parsed("sources/%s.md" % row.get("Source")).doc
+            said = source.items if source is not None else []
+            lines += ["  “%s”" % _line(p.body.replace("> ", ""), _WIDE - 4) for p in said[:_QUOTED]]
+            if len(said) > _QUOTED:
+                lines.append("  … và %d đoạn nữa trong sources/%s.md" % (len(said) - _QUOTED, _line(str(row.get("Source")))))
+    return Item("work-item", "phạm vi", _held(lines + _by_hand(ctx, "plan"), WORK_ITEM_FILE), ctx.work.version("work-item") or "")
+
+
+def _requirements(ctx: Context) -> Item:
+    doc = ctx.parsed(REQUIREMENTS_FILE).doc
+    mark = _changes(ctx, "requirements")
+    lines = [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "REQ")]
+    lines += _gone(ctx, "requirements")
+    if doc is not None:
+        out = len(doc.tables.get("Out of scope", []))
+        lines += ["ngoài phạm vi: %d đoạn của nguồn, lý do ở %s" % (out, REQUIREMENTS_FILE)] if out else []
+        lines.append(_line("rủi ro: %s (%s)" % (effective_risk(doc) or "chưa rõ", doc.head.get("Risk reason", ""))))
+    for q in _numbers(ctx.parsed(QUESTIONS_FILE).doc, "Q"):
+        if _blank(q.fields.get("Answer")):
+            lines.append(_line("%s tạm giả định: %s" % (q.id, q.fields.get("Assumption", ""))))
+    lines += [_line("! " + w) for w in breakdown.skip_warnings(ctx)] + _by_hand(ctx, "require")
+    return Item("requirements", "yêu cầu", _held(lines, REQUIREMENTS_FILE), ctx.work.version("requirements") or "")
+
+
+def _options(item: Part) -> List[str]:
+    return [_line("%s: %s" % (letter, item.subsections.get("Option " + letter, ""))) for letter in options(item)]
+
+
+def _design(ctx: Context) -> Item:
+    doc = ctx.parsed(DESIGN_FILE).doc
+    mark = _changes(ctx, "design")
+    lines = []
+    for dec in _numbers(doc, "DEC"):
+        letter = dec.fields.get("Chosen", _NONE)
+        lines.append(_line("%s %s" % (dec.id, dec.title)) + mark(dec.id))
+        lines.append("  " + _line("chọn %s: %s" % (letter, dec.subsections.get("Option " + letter, "")), _WIDE - 2))
+    lines += [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "DES")]
+    lines += _gone(ctx, "design") + _by_hand(ctx, "design")
+    return Item("design", "thiết kế", _held(lines, DESIGN_FILE), ctx.work.version("design") or "")
+
+
+def _question(ctx: Context, ident: str) -> Item:
+    doc = ctx.parsed(QUESTIONS_FILE).doc
+    item = doc.item(ident) if doc is not None else None
+    if doc is None or item is None:
+        return Item(ident, ident, ("không đọc được %s" % QUESTIONS_FILE,), "")
+    said = ("tạm giả định: %s" % _line(item.fields.get("Assumption", "")), "đúng như giả định thì gõ: /aw %s giữ" % ident)
+    return Item(ident, ident, (_line(item.body), *said), doc.parts[ident])
+
+
+def _alert(ctx: Context, ident: str) -> Item:
+    doc = ctx.parsed(REQUIREMENTS_FILE).doc
+    item = doc.item(ident) if doc is not None else None
+    if doc is None or item is None:
+        return Item(ident, ident, ("không đọc được %s" % REQUIREMENTS_FILE,), "", "not-followed")
+    lines = (
+        _line("nguồn có câu giống lệnh cho agent (%s): %s" % (item.fields.get("Paragraph", ""), item.body)),
+        "ghi khi duyệt: không yêu cầu nào làm theo câu này. Câu chính đáng thì gõ: /aw %s chính đáng" % ident,
+    )
+    return Item(ident, ident, lines, doc.parts[ident], "not-followed")
+
+
+def _decision(ctx: Context, ident: str, ask: bool) -> Item:
+    doc = ctx.parsed(DESIGN_FILE).doc
+    item = doc.item(ident) if doc is not None else None
+    if doc is None or item is None:
+        return Item(ident, ident, ("không đọc được %s" % DESIGN_FILE,), "")
+    lines = [_line("%s: %s" % (item.title, item.subsections.get("Problem", "")))]
+    if ask:
+        lines += _options(item)
+    else:
+        letter = item.fields.get("Chosen", _NONE)
+        lines.append(_line("bạn đã chọn %s: %s" % (letter, item.subsections.get("Option " + letter, ""))))
+        lines.append(_line("phản biện: %s" % item.subsections.get("Critique", "").strip()))
+    return Item(ident, ident, tuple(lines), decisions.kept_digest(doc, ident))
+
+
+def _wide(ctx: Context, ident: str) -> Item:
+    doc = ctx.parsed(TASKS_FILE).doc
+    item = doc.item(ident) if doc is not None else None
+    if item is None:
+        return Item(ident, ident, ("không đọc được %s" % TASKS_FILE,), "")
+    lines = (
+        _line(item.title),
+        "phần mã được sửa khớp %d file, ngưỡng là %d" % (breakdown.matched(ctx, item), breakdown.limit(ctx)),
+        _line("lý do: %s" % item.fields.get("Over threshold reason", "")),
+    )
+    return Item(ident, ident, lines, breakdown.reason_digest(item))
+
+
+def _manual(ctx: Context, ident: str) -> Item:
+    item = next((i for i in tasks.items(ctx) if i.id == ident), None)
+    said = _line("%s: %s" % (item.title, item.body)) if item is not None else ident
+    return Item(ident, ident, ("agent đã làm xong, phần này máy không tự kiểm được", said), "")
+
+
+_PLACE = re.compile(r"(?P<kind>secret|rule):(?:(?P<rule>[^:]+):)?(?P<file>[^:]+)#L(?P<line>[0-9]+)(?::.*)?")
+
+
+def _blocked(item: str) -> str:
+    """What an exception lets through, by its place: the name of a secret found is itself secret-looking."""
+    found = _PLACE.fullmatch(item)
+    if found is None:
+        return shown(item)
+    return "%s ở %s dòng %s" % (found["rule"] or found["kind"], shown(found["file"]), found["line"])
+
+
+def _exception(ctx: Context, ident: str) -> Item:
+    entry = next((e for e in exceptions.listed(ctx) if e["id"] == ident), None)
+    if entry is None:
+        return Item(ident, ident, ("không đọc được ngoại lệ này",), "")
+    lines = [_line("cho qua: %s" % _blocked(entry["item"])), *_whole("lý do của agent: %s" % entry["reason"])]
+    lines += [packages.shown_text(s)[:_WIDE] for s in exceptions._snippet(ctx, entry["item"])]
+    return Item(ident, ident, tuple(lines), exceptions.sign(ctx.work.name, entry["item"], entry["key"], entry["reason"]))
+
+
+def _dependency(ctx: Context, ident: str) -> Item:
+    name = ident[len("dep:") :]
+    version, reason = implement.deps_needing_people(ctx).get(name, ("", ""))
+    lines = (_line("%s %s" % (name, version)), _line("lý do của agent: %s" % reason))
+    return Item(ident, "phụ thuộc mới", lines, implement.dep_digest(ctx.work.name, name, version, reason))
+
+
+def _touched(ctx: Context) -> Tuple[Item, Tuple[str, ...]]:
+    """The parts of the declaration and the fence files the change touches and nobody marked, and their files."""
+    open_ones = set(implement.unmarked(ctx))
+    parts = {t: d for t, d, _ in implement.touched(ctx) if t in open_ones}
+    lines: List[str] = []
+    files: Dict[str, None] = {}
+    for name in parts:
+        kind, _, rest = name.partition(":")
+        lines.append(_line("lời khai: %s" % rest if kind == "declaration" else "file rào: %s" % rest))
+        files[DECLARATION_FILE if kind == "declaration" else rest] = None
+    return Item("touched", "bị đụng", _held(lines, "thay đổi"), set_digest(parts)), tuple(files)
+
+
+def _finds(ctx: Context, idents: Sequence[str]) -> List[Item]:
+    """The findings nobody decided: approving the report as it is passes over them, said once, under the last."""
+    report = review.doc(ctx, review.current(ctx) or 0)
+    out: List[Item] = []
+    for ident in idents:
+        item = report.item(ident) if report is not None else None
+        if report is None or item is None:
+            out.append(Item(ident, ident, ("không đọc được báo cáo rà",), "", "skip"))
+            continue
+        where = item.fields.get("Location", "")
+        lines = [_line(item.title if where in item.title else "%s (%s)" % (item.title, where))]
+        if ident == idents[-1]:
+            lines.append("duyệt gói là bỏ qua %d mục nên sửa này; muốn sửa thì gõ: /aw %s sửa" % (len(idents), ident))
+        out.append(Item(ident, ident, tuple(lines), report.parts[ident], "skip"))
+    return out
+
+
+_VERDICT = {"met": "đạt", "partial": "! đạt một phần", "not-met": "! KHÔNG đạt", "pending": "! chưa kết luận"}
+
+
+def _machine(rows: Sequence[Dict[str, str]]) -> List[str]:
+    """The runs of the machine: those that passed counted, the others told."""
+    passed: Dict[str, int] = {}
+    other: List[str] = []
+    for row in rows:
+        kind, result = row.get("Kind", ""), row.get("Result", "")
+        if result == machine_runs.PASS:
+            passed[kind] = passed.get(kind, 0) + 1
+        else:
+            other.append(_line("! máy chạy: %s %s: %s" % (kind, result, row.get("Detail", ""))))
+    said = ", ".join("%s (%d lượt)" % pair for pair in passed.items())
+    return ([_line("máy chạy đạt: %s" % said)] if said else []) + other
+
+
+def _report(ctx: Context) -> Item:
+    number = review.current(ctx) or 0
+    report = review.doc(ctx, number)
+    lines: List[str] = []
+    if report is not None:
+        merge = report.head.get("Merge verdict") == MERGE
+        lines.append("phán quyết: merge được" if merge else "phán quyết: CHƯA merge; duyệt là để agent sửa các mục chặn dưới đây")
+        for find in review.finds(report):
+            if find.fields.get("Level") == "block":
+                lines += _whole("! chặn: %s %s (%s)" % (find.id, find.title, find.fields.get("Location", "")))
+        grouped: Dict[str, List[str]] = {}
+        for row in report.tables.get("Verdicts", []):
+            grouped.setdefault(row.get("Verdict", ""), []).append(row.get("Requirement", ""))
+        lines += [_line("%s: %s" % (_VERDICT.get(v, v), ", ".join(reqs))) for v, reqs in grouped.items()]
+        for choice, said in (("skip", "bỏ qua"), ("fix", "sửa")):
+            done = [f.id for f in review.finds(report) if f.fields.get("Level") != "block" and f.fields.get("Choice") == choice]
+            lines += _whole("bạn đã chọn %s: %s" % (said, ", ".join(done))) if done else []
+        lines += _machine(report.tables.get("Machine results", []))
+        verdicts = reviewer.verdicts(ctx, number)
+        if verdicts is not None and verdicts.get("by") != "command":
+            lines.append("! lượt rà này làm bằng phiên mở tay; tự đọc kỹ")
+    return Item(review.ARTIFACT, "báo cáo rà", _held(lines, review.path(number)), ctx.work.version(review.ARTIFACT) or "")
+
+
+def _comment(ctx: Context, ident: str) -> Item:
+    doc = comments.doc(ctx)
+    item = doc.item(ident) if doc is not None else None
+    if doc is None or item is None:
+        return Item(ident, ident, ("không đọc được %s" % comments.COMMENTS_FILE,), "")
+    said = _line("%s: %s" % (item.fields.get("Author", ""), item.body.replace("> ", "")))
+    return Item(ident, ident, (said, "gõ: /aw %s sửa, hay trả lời, hay bỏ qua: <lý do>" % ident), doc.parts[ident])
+
+
+def _signal(ctx: Context, ident: str) -> Item:
+    doc = ctx.parsed(operate.FILE).doc
+    item = doc.item(ident) if doc is not None else None
+    if doc is None or item is None:
+        return Item(ident, ident, ("không đọc được %s" % operate.FILE,), "")
+    how = "gõ: /aw %s việc mới, hay bỏ: <lý do>; kèm được hoàn tác, hay không hoàn tác" % ident
+    return Item(ident, ident, (_line(item.body), how), doc.parts[ident])
+
+
+def _rollback(ctx: Context) -> Item:
+    doc = deploy_checks.delivery(ctx)
+    text = deploy_checks.rollback_text(doc) if doc is not None else ""
+    lines = _whole(text)
+    if doc is not None and deploy_checks.release_word(doc) == "yes":
+        lines = _whole("có phát hành, ở: %s" % deploy_checks.environment(doc)) + lines
+    elif doc is not None and deploy_checks.release_word(doc) == "no":
+        lines = _whole("không phát hành: %s" % doc.head["Release"].partition(":")[2].strip()) + lines
+    return Item("rollback", "đường lui", _held(lines, deploy_checks.DELIVERY_FILE), deploy_checks.rollback_digest(ctx) or "")
+
+
+# --- how the person checks for themself --------------------------------------------------------------
+
+
+def _last_commit(ctx: Context, files: Sequence[str]) -> Tuple[str, ...]:
+    """The commit that last changed one of `files`, to look at."""
+    try:
+        found = ctx.git.history("HEAD", files) if ctx.git.head("HEAD") is not None else []
+    except (GitError, OSError):  # a tree without git: the files are there to read all the same
+        found = []
+    return ("! git show %s" % found[-1][:7],) if found else ()
+
+
+def _diff(ctx: Context, files: Sequence[str]) -> Tuple[str, ...]:
+    paths = " ".join(shown(f) for f in files[:3])
+    return ("! git diff %s HEAD -- %s" % (ctx.base[:7], paths),) if ctx.base and paths else ()
+
+
+def _try_it(ctx: Context) -> Tuple[str, ...]:
+    """The test command of the repo, then what each requirement promises."""
+    out: List[str] = []
+    declared = ctx.declaration.declaration.commands("implement") if ctx.declaration is not None else []
+    ran = [re.sub(r" \*$", "", c.argv_text) for c in declared if c.kind == "test"]
+    out += ["! %s" % c for c in ran[:1]]
+    if len(ran) > 1:
+        out.append("… và %d lệnh test nữa ở %s" % (len(ran) - 1, DECLARATION_FILE))
+    wanted: List[str] = []
+    for item in _numbers(ctx.parsed(REQUIREMENTS_FILE).doc, "REQ"):
+        lines = item.subsections.get("Criteria", "").split("\n")
+        wanted += [_line("%s: %s" % (item.id, line.strip()[2:])) for line in lines if line.strip().startswith("- ")]
+    out += wanted[:_CRITERIA]
+    if len(wanted) > _CRITERIA:
+        out.append("… và %d dòng nữa trong %s" % (len(wanted) - _CRITERIA, REQUIREMENTS_FILE))
+    return tuple(out)
+
+
+def _merge_state(ctx: Context) -> Tuple[str, ...]:
+    number = review.approved(ctx)
+    entry = review.rounds(ctx).get(str(number)) if number is not None else None
+    out = ["đã rà ở commit %s (%s)" % (str(entry.get("commit", ""))[:7], review.path(number or 0))] if isinstance(entry, dict) else []
+    name = target.name(ctx)
+    if name is not None and out:
+        behind = target.behind(ctx, target.refresh(ctx, fetch=False))
+        out.append("nhánh đích `%s` %s" % (shown(name), "đã có thêm commit" if behind else "chưa có commit mới từ lượt rà"))
+    return tuple(out)
+
+
+# --- the package ------------------------------------------------------------------------------------
+
+
+def _build(
+    ctx: Context, stage: str, items: Sequence[Item] = (), asks: Sequence[Item] = (), files: Sequence[str] = (),
+    check: Sequence[str] = (), change: str = "", needs_code: bool = False, note: str = "",
+) -> Package:
+    return Package(
+        ctx.work.name, stage, tuple(items), tuple(asks), tuple(files), tuple(check), change,
+        code_of(items) if items else "", not ctx.records, needs_code, note,
+    )
+
+
+def _asked(ctx: Context, stage: str, wanted: Sequence[str]) -> Optional[Package]:
+    """The things that need words of the person before anything can be approved."""
+    asks: List[Item] = []
+    change = ""
+    files: List[str] = []
+
+    def add(item: Item, file: str, how: str) -> None:
+        nonlocal change
+        asks.append(item)
+        change = change or how
+        if _own(ctx, file) not in files:
+            files.append(_own(ctx, file))
+
+    for name in wanted:
+        if name.startswith("Q-"):
+            add(_question(ctx, name), QUESTIONS_FILE, "/aw %s <trả lời>" % name)
+        elif name.startswith("DEC-") and _unchosen(ctx, name):
+            add(_decision(ctx, name, True), DESIGN_FILE, "/aw %s <chữ> vì <lý do>" % name)
+        elif name.startswith("TSK-") and tasks.status(ctx, name) == tasks.WAITING:
+            add(_manual(ctx, name), TASKS_FILE, "/aw %s <đã kiểm gì> | <thấy gì> | <vì sao không viết test>" % name)
+        elif name.startswith("CMT-"):
+            add(_comment(ctx, name), comments.COMMENTS_FILE, "/aw %s sửa" % name)
+        elif name.startswith("OPS-"):
+            add(_signal(ctx, name), operate.FILE, "/aw %s việc mới" % name)
+        elif name == "window":
+            how = ("theo dõi bản phát hành bao lâu? Ví dụ 7d là bảy ngày, 12h là mười hai giờ",)
+            add(Item(name, "theo dõi", how, ""), operate.FILE, "/aw theo dõi 7d")
+        elif name == "release" and _releases(ctx):
+            how = ("có phát hành thay đổi này không? Không thì gõ: /aw phát hành không: <lý do>",)
+            add(Item(name, "phát hành", how, ""), deploy_checks.DELIVERY_FILE, "/aw phát hành có")
+    return _build(ctx, stage, asks=asks, files=files, change=change) if asks else None
+
+
+def _own(ctx: Context, file: str) -> str:
+    return "%s/%s" % (ctx.work.rel, file)
+
+
+def _unchosen(ctx: Context, dec: str) -> bool:
+    doc = ctx.parsed(DESIGN_FILE).doc
+    return doc is not None and doc.item(dec) is not None and is_high(ctx) and not decisions.chosen(ctx, doc, dec)
+
+
+def _releases(ctx: Context) -> bool:
+    return ctx.declaration is not None and ctx.declaration.declaration.release_command() is not None
+
+
+def _apart(ctx: Context, stage: str, wanted: Sequence[str]) -> Optional[Package]:
+    """What the person approves on its own: exceptions, dependencies, fences, sensitive code (D-213)."""
+    held = [n for n in wanted if n.startswith("EXC-")]
+    if held:
+        number = review.current(ctx)
+        file = review.path(number) if stage == loop.STAGE_VERIFY and number is not None else "evidence/security.json"
+        return _build(ctx, stage, [_exception(ctx, n) for n in held], files=[_own(ctx, file)])
+    held = [n for n in wanted if n.startswith("dep:")]
+    if held:
+        return _build(ctx, stage, [_dependency(ctx, n) for n in held], files=[_own(ctx, implement.CHANGE_FILE)])
+    if "touched" in wanted:
+        item, files = _touched(ctx)
+        return _build(ctx, stage, [item], files=files, check=_diff(ctx, files))
+    if "read-sensitive" in wanted:
+        files = tuple(review.sensitive_files(ctx))
+        item = Item("read-sensitive", "mã nhạy cảm", _held(["bạn đã đọc phần đổi ở:"] + [_line(f) for f in files], "thay đổi"), review.sensitive_digest(ctx))
+        return _build(ctx, stage, [item], files=files, check=_diff(ctx, files))
+    return None
+
+
+def _common(ctx: Context, stage: str, wanted: Sequence[str]) -> Optional[Package]:
+    """What goes under one code: an artifact with what hangs on it."""
+    if "release" in wanted or "rollback" in wanted:
+        items = [_rollback(ctx)]
+        if "release" in wanted:
+            items.insert(0, Item("release", "phát hành", ("không phát hành: repo không khai lệnh phát hành",), "", NO_RELEASE))
+        return _build(ctx, stage, items, files=[_own(ctx, deploy_checks.DELIVERY_FILE)], check=_merge_state(ctx), needs_code=True)
+    if review.ARTIFACT in wanted:
+        finds = _finds(ctx, [n for n in wanted if n.startswith("FIND-")])
+        items = list(finds)
+        if "accept" in wanted:
+            said = ("duyệt gói này là chấp nhận kết quả. Người yêu cầu là người khác thì gõ:", "/aw chấp nhận <tên>: <lời>")
+            items.append(Item("accept", "chấp nhận", said, review.acceptance_digest(ctx)))
+        items.append(_report(ctx))
+        change = "/aw %s sửa" % finds[0].id if finds else ""
+        return _build(ctx, stage, items, files=[_own(ctx, review.path(review.current(ctx) or 0))], check=_try_it(ctx), change=change)
+    if "requirements" in wanted:
+        items = [_alert(ctx, n) for n in wanted if n.startswith("ALERT-")] + [_requirements(ctx)]
+        first = next((i.id for i in _numbers(ctx.parsed(REQUIREMENTS_FILE).doc, "REQ")), None)
+        files = [_own(ctx, REQUIREMENTS_FILE)] + ([_own(ctx, QUESTIONS_FILE)] if ctx.work.read(QUESTIONS_FILE) is not None else [])
+        return _saved(ctx, stage, items, files, "/aw %s <điều muốn đổi>" % first if first else "")
+    if "work-item" in wanted:
+        return _saved(ctx, stage, [_work_item(ctx)], [_own(ctx, WORK_ITEM_FILE)], "")
+    decs = [n for n in wanted if n.startswith("DEC-")]
+    if decs and is_high(ctx):
+        change = "/aw %s <chữ khác> vì <lý do>" % decs[0]
+        return _saved(ctx, stage, [_decision(ctx, n, False) for n in decs], [_own(ctx, DESIGN_FILE)], change)
+    if decs or "design" in wanted:
+        first = next((i.id for i in _numbers(ctx.parsed(DESIGN_FILE).doc, "DEC")), None)
+        return _saved(ctx, stage, [_design(ctx)], [_own(ctx, DESIGN_FILE)], "/aw %s <điều muốn đổi>" % first if first else "")
+    wide = [n for n in wanted if n.startswith("TSK-") and stage == "breakdown"]
+    if wide:
+        return _saved(ctx, stage, [_wide(ctx, n) for n in wide], [_own(ctx, TASKS_FILE)], "/aw %s <điều muốn đổi>" % wide[0])
+    return None
+
+
+def _saved(ctx: Context, stage: str, items: Sequence[Item], files: Sequence[str], change: str) -> Package:
+    return _build(ctx, stage, items, files=files, check=_last_commit(ctx, files), change=change)
+
+
+def current(ctx: Context, step: loop.Step) -> Optional[Package]:
+    """The package of `step`; None while nothing waits on the person."""
+    if step.kind not in ("human", "stuck"):
+        return None
+    said = [_line(line, 400) for line in step.text.split("\n") if line.strip()]
+    if step.kind == "stuck":
+        said += [_line("- " + i, 200) for i in step.items[:_CRITERIA]]
+        return _build(ctx, step.stage, note="\n".join(said))
+    wanted = [t for t in map(_target, step.items) if t is not None]
+    for make in (_asked, _apart, _common):
+        found = make(ctx, step.stage, wanted) if wanted else None
+        if found is not None:
+            return found
+    return _build(ctx, step.stage, note="\n".join(said))
+
+
+# --- the screen -------------------------------------------------------------------------------------
+
+# a step speaks of the terminal; the person of a session has these
+_HERE = (("nhắn “tiếp”", "gõ `/aw tiếp`"), ("chạy `aw continue`", "gõ `/aw tiếp`"), ("In gói bằng `aw show`; ", ""), ("In gói cho người bằng `aw show`; ", ""))
+
+
+def _command(typed: str, does: str) -> str:
+    return "  " + (typed.ljust(_COMMAND) if len(typed) < _COMMAND else typed + "  ") + does
+
+
+def _rows(items: Sequence[Item]) -> List[str]:
+    """The items to read: written last because the rest hangs on it, an artifact is read first."""
+    out: List[str] = []
+    lead = [i for i in items if i.id in (review.ARTIFACT, "requirements")]
+    for item in lead + [i for i in items if i not in lead]:
+        for n, line in enumerate(item.lines):
+            out.append(("  " + (item.label if n == 0 else "").ljust(_LABEL) + line).rstrip())
+    return out
+
+
+def _block(title: str, lines: Sequence[str]) -> List[str]:
+    return [title] + ["  " + line for line in lines] + [""] if lines else []
+
+
+def render(package: Package) -> str:
+    """The package as the person sees it, and as the agent must print it: word for word."""
+    stages = load_contract().stage_ids()
+    place = " (%d/%d)" % (stages.index(package.stage) + 1, len(stages)) if package.stage in stages else ""
+    out = ["aw · %s   stage: %s%s" % (package.work, package.stage, place), ""]
+    if package.items:
+        out += ["CHỜ BẠN DUYỆT · một mã duyệt cả gói"] + _rows(package.items) + [""]
+    elif package.asks:
+        out += ["CẦN LỜI CỦA BẠN"] + _rows(package.asks) + [""]
+    else:
+        note = package.note
+        for old, new in _HERE:
+            note = note.replace(old, new)
+        out += _block("CẦN BẠN LÀM", note.split("\n"))
+    out += _block("ĐỌC Ở ĐÂU", package.files) + _block("TỰ KIỂM", package.check)
+    out.append("GÕ TIẾP")
+    if package.items:
+        out.append(_command("/aw-approve %s" % package.code if package.needs_code else "/aw-approve", "duyệt cả gói này"))
+        if package.change:
+            out.append(_command(package.change, "đổi một mục"))
+        out.append(_command("/aw-reject <lý do>", "chưa đúng, làm lại"))
+        out.append("")
+        if package.first:
+            out.append("Mã %s là dấu vân của đúng nội dung trên. Nội dung đổi thì mã đổi," % package.code)
+            out.append("nên bạn không thể duyệt nhầm bản cũ.")
+        else:
+            out.append("Mã %s" % package.code)
+    elif package.asks:
+        out.append(_command(package.change, "trả lời một mục"))
+    else:
+        out.append(_command("/aw tiếp", "khi bạn làm xong"))
+    return "\n".join(out)
