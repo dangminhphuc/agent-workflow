@@ -10,9 +10,15 @@ from typing import Any, Dict
 
 import pytest
 
-from aw import cli, guard
+from aw import cli, commands, guard, loop, pending
+from aw import person as person_core
 from aw.adapters import claude
+from aw.console import Console
 from aw.git import Git
+
+from .checks_data import REQUIREMENTS
+from .conftest import FakeConsole
+from .flow_data import Flow
 
 
 def call(tool: str, tool_input: Any, cwd: Path, **extra: Any) -> Dict[str, Any]:
@@ -174,3 +180,138 @@ def test_a_hook_that_exits_one_still_blocks(tmp_path: Path) -> None:  # C2: only
     assert claude.HOOK_COMMAND.endswith("|| exit 2")
     done = subprocess.run([bash, "-c", claude.HOOK_COMMAND], env={**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path)}, capture_output=True)
     assert done.returncode == 2
+
+
+# --- the two hooks through which the person speaks (spec SP10 §5.2) ---------------------------------
+
+
+@pytest.fixture
+def flow(judged_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> Flow:
+    made = Flow(judged_repo, monkeypatch, capsys)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(made.tree))
+    return made
+
+
+@pytest.fixture
+def asked(flow: Flow) -> Flow:
+    flow.to_plan_approved()
+    flow.to_require_saved()
+    assert flow.next()["step"] == "human"
+    return flow
+
+
+def spoken(cwd: Path, name: str, words: str = "", session: str = "s1") -> Dict[str, Any]:
+    event = {
+        "hook_event_name": "UserPromptExpansion",
+        "command_name": name,
+        "command_args": words,
+        "prompt": ("/%s %s" % (name, words)).strip(),
+        "session_id": session,
+        "cwd": str(cwd),
+    }
+    out: Dict[str, Any] = json.loads(claude.person(json.dumps(event)))
+    assert "\n" not in out.get("systemMessage", "")  # Claude Code puts its own prefix on every line of it
+    return out
+
+
+def stopped(cwd: Path, last: str = "", again: bool = False, session: str = "s1") -> Dict[str, Any]:
+    event = {"hook_event_name": "Stop", "last_assistant_message": last, "stop_hook_active": again, "session_id": session, "cwd": str(cwd)}
+    out: Dict[str, Any] = json.loads(claude.person(json.dumps(event)))
+    assert "\n" not in out.get("systemMessage", "")
+    return out
+
+
+def waiting_package(flow: Flow) -> pending.Package:
+    ctx = commands.build(flow.work)
+    found = pending.current(ctx, loop.peek(lambda: ctx))
+    assert found is not None
+    return found
+
+
+def test_on_the_agents_turn_the_hooks_say_nothing(flow: Flow) -> None:
+    assert spoken(flow.tree, "aw") == {} and stopped(flow.tree, "xong") == {}
+
+
+def test_a_typed_command_is_blocked_with_the_package_or_let_through_with_one_line(asked: Flow) -> None:
+    package = waiting_package(asked)
+    assert spoken(asked.tree, "aw") == {"decision": "block", "reason": pending.render(package)}
+    assert spoken(asked.tree, "aw", "khoá sau ba lần thôi") == {}
+    assert spoken(asked.tree, "aw-approve", package.code) == {"systemMessage": "aw · đã duyệt gói %s" % package.code}
+    assert commands.build(asked.work).records[-1].by["via"] == "claude"
+
+
+def test_the_end_of_a_turn_without_the_package(asked: Flow) -> None:
+    package = waiting_package(asked)
+    held = stopped(asked.tree, "xong")
+    assert held["decision"] == "block" and held["reason"].endswith(pending.render(package))
+    assert stopped(asked.tree, "xong", again=True) == {"systemMessage": "aw · gói %s đang chờ bạn; gõ /aw để xem" % package.code}
+    assert stopped(asked.tree, pending.render(package)) == {}
+
+
+def test_another_command_is_not_the_persons(asked: Flow) -> None:
+    for name in ("aw-next", "aw-approvals", "commit", ""):
+        assert spoken(asked.tree, name, "x") == {}, name
+
+
+def test_a_line_that_would_break_is_joined(asked: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(person_core, "command", lambda *a: person_core.Answer(True, "một\nhai"))
+    assert spoken(asked.tree, "aw", "x") == {"systemMessage": "một hai"}
+
+
+def test_outside_a_work_the_person_is_sent_to_it(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(judged_repo.root))
+    assert spoken(judged_repo.root, "aw") == {"decision": "block", "reason": "aw · mở phiên ở worktree của việc rồi gõ lại"}
+    assert stopped(judged_repo.root, "xong") == {}
+
+
+def test_the_work_is_the_one_of_the_project_not_of_the_cwd(asked: Flow) -> None:
+    assert spoken(asked.repo.root, "aw")["decision"] == "block"  # the agent moved; the session did not
+
+
+def test_a_broken_engine_never_holds_the_agent(asked: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*a: Any) -> Any:
+        raise RuntimeError("hỏng")
+
+    monkeypatch.setattr(person_core, "command", broken)
+    monkeypatch.setattr(person_core, "stop", broken)
+    assert stopped(asked.tree, "xong") == {}
+    out = spoken(asked.tree, "aw-approve", "D25F")
+    assert out["decision"] == "block" and out["reason"].startswith("aw · CHƯA ghi gì: engine lỗi (")
+    assert "Xem `aw show` ở terminal" in out["reason"]
+    assert json.loads(claude.person('{"hook_event_name": "Stop"')) == {}
+    assert json.loads(claude.person('{"hook_event_name": "UserPromptExpansion"'))["decision"] == "block"
+
+
+def test_the_cli_reads_the_hook_from_stdin(asked: Flow, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    event = {"hook_event_name": "UserPromptExpansion", "command_name": "aw", "command_args": "", "session_id": "s1", "cwd": str(asked.tree)}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(event)))
+    console = FakeConsole([])
+    assert cli.main(["person", "--format", "claude"], console) == 0
+    assert json.loads(console.output[-1])["decision"] == "block"
+
+
+def test_show_package_prints_what_the_stop_hook_compares(asked: Flow) -> None:
+    code, out = asked.run("show", "--package")
+    assert code == 0 and out.strip() == pending.render(waiting_package(asked))
+    assert stopped(asked.tree, out) == {}
+
+
+def test_show_package_when_nothing_waits(flow: Flow) -> None:
+    code, out = flow.run("show", "--package")
+    assert code == 0 and "không có gì chờ bạn" in out
+
+
+@pytest.mark.parametrize(
+    "tool, tool_input",
+    [
+        ("Skill", {"skill": "aw-approve", "args": "D25F"}),
+        ("Bash", {"command": "claude -p '/aw-approve D25F'"}),
+        ("Bash", {"command": "python3 aw/aw.py person --format claude"}),
+        ("Write", {"file_path": ".aw/person/x.json", "content": "{}"}),
+        ("Write", {"file_path": "docs/aw/x/approvals.json", "content": "[]"}),
+    ],
+    ids=["skill", "claude -p", "aw person", "shown record", "approvals"],
+)
+def test_every_known_way_to_forge_a_mark_is_denied(asked: Flow, tool: str, tool_input: Dict[str, str]) -> None:
+    out = call(tool, tool_input, asked.tree)
+    assert out["permissionDecision"] == "deny"

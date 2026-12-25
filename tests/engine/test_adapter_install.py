@@ -30,15 +30,16 @@ def started(repo: Git) -> Git:
 
 def test_start_writes_the_files(declared_repo: Git) -> None:
     tree = started(declared_repo)
-    for rel in (claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND):
+    written = [claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND, *claude.PERSON_COMMANDS]
+    for rel in written:
         assert (tree.root / rel).is_file(), rel
     assert tree.run("status", "--porcelain").strip() == ""  # excluded, so the tree stays clean
     record = json.loads((tree.root / ".aw" / "adapter" / (NAME + ".json")).read_text(encoding="utf-8"))
     assert record["format"] == 1
-    assert sorted(record["files"]) == sorted([claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND])
+    assert sorted(record["files"]) == sorted(written)
 
 
-def test_settings_is_one_hook_on_every_tool(declared_repo: Git) -> None:
+def test_settings_is_one_hook_on_every_tool_and_two_for_the_person(declared_repo: Git) -> None:
     tree = started(declared_repo)
     data = json.loads((tree.root / claude.SETTINGS).read_text(encoding="utf-8"))
     [entry] = data["hooks"]["PreToolUse"]
@@ -46,7 +47,22 @@ def test_settings_is_one_hook_on_every_tool(declared_repo: Git) -> None:
     [hook] = entry["hooks"]
     assert hook["type"] == "command"
     assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2'  # no pinned interpreter (D-157)
+    assert sorted(data["hooks"]) == ["PreToolUse", "Stop", "UserPromptExpansion"]
+    said = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" person --format claude'
+    [[typed], [ends]] = [e["hooks"] for event in ("UserPromptExpansion", "Stop") for e in data["hooks"][event]]
+    assert typed == {"type": "command", "command": said + " || exit 2", "timeout": 600}
+    assert ends == {"type": "command", "command": said, "timeout": 600}  # a failure here must not hold the agent
 
+
+def test_the_commands_of_the_person_are_the_loop_of_aw_next_in_a_package() -> None:
+    assert sorted(claude.PERSON_COMMANDS) == [".claude/commands/aw-approve.md", ".claude/commands/aw-reject.md", ".claude/commands/aw.md"]
+    for rel, text in claude.PERSON_COMMANDS.items():
+        head, body = text.split("\n---\n", 1)
+        assert "disable-model-invocation: true" in head, rel  # the agent cannot call it with the Skill tool
+        assert body.lstrip().startswith('Lời của người: "$ARGUMENTS"'), rel
+        assert "python3 aw/aw.py next" in body and "python3 aw/aw.py show --package" in body and "```text" in body, rel
+        assert "python3 aw/aw.py show` và in nguyên văn các lệnh" not in body, rel
+    assert claude.files()[claude.NEXT_COMMAND] == claude._NEXT  # /aw-next is as before
 
 def test_commands_name_the_worktree_wrapper_not_bare_aw(declared_repo: Git) -> None:
     """D-161 finding 1: a bare `aw` resolves on PATH — the person's machine had the v1 wrapper there —

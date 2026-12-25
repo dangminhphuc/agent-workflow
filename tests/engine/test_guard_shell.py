@@ -96,3 +96,21 @@ def _reason(command: str) -> str:
     d = shell_rule(command)
     assert isinstance(d, Deny)
     return d.reason
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "aw person --format claude",
+        "python3 aw/aw.py person --format claude",
+        "python aw/aw.py  person",
+        "aw -- person --format claude",
+    ],
+)
+def test_the_agent_cannot_speak_for_the_person(command: str) -> None:
+    found = shell_rule(command)
+    assert isinstance(found, Deny) and "chỉ hook gọi" in found.reason
+
+
+def test_other_commands_that_only_mention_it_are_free() -> None:
+    assert isinstance(shell_rule('aw redo add REQ-1 "person"'), Allow)

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, guard, loop, taskcmd, tasks
+from aw import approvals, commands, guard, loop, sync, taskcmd, tasks
 from aw.checks import implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
@@ -89,6 +89,7 @@ def approve(work: WorkDir, package: Package, typed: str) -> str:
     word for word; it is kept with each mark. A refusal half way says what was written and what was not."""
     if not package.items:
         raise Refused("không có gì để duyệt")
+    sync.refuse_while_merging(work)
     typed = commands._typed(typed, "lệnh")
     mark = {"via": VIA, "code": package.code, "words": typed}
     for n, item in enumerate(package.items):
@@ -131,6 +132,7 @@ def _sent_back(idents: List[str]) -> List[str]:
 
 def reject(work: WorkDir, package: Optional[Package], reason: str, typed: str) -> str:
     """`/aw-reject <reason>`: send back what waits, or, when nothing waits, what was approved last."""
+    sync.refuse_while_merging(work)
     mark = {"via": VIA, "words": commands._typed(unicodedata.normalize("NFC", typed or reason), "lệnh")}
     reason = unicodedata.normalize("NFC", reason)
     if package is None or not (package.items or package.asks):
@@ -295,6 +297,7 @@ def decide(work: WorkDir, words: str, typed: str) -> Optional[str]:
         act = _item(work, ident, rest) if rest and not rest.endswith("?") else None
     if act is None:
         return None
+    sync.refuse_while_merging(work)
     return act({"via": VIA, "words": commands._typed(unicodedata.normalize("NFC", typed or words), "lệnh")})
 
 

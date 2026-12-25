@@ -12,7 +12,7 @@ from typing import Dict, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, prompts, pydeps, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, pending, prompts, pydeps, sync, taskcmd, work
 from .checks import Context
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
@@ -61,7 +61,8 @@ def _parser() -> argparse.ArgumentParser:
     nxt.add_argument("--json", action="store_true", help="in JSON thay cho gói")
     save = commands.add_parser("save", help="lưu nháp, hay kết quả chấm làm tay (agent)")
     save.add_argument("file", help="file nháp, file đã lưu người sửa tay, hay <lượt>.result.json")
-    commands.add_parser("show", help="in gói đang chờ người")
+    showing = commands.add_parser("show", help="in gói đang chờ người")
+    showing.add_argument("--package", action="store_true", help="in gói một mã, đúng từng chữ engine đối chiếu lúc agent dừng")
     again = commands.add_parser("redo", help="danh sách làm lại")
     added = again.add_subparsers(dest="redo_command", metavar="<việc>", required=True).add_parser("add", help="thêm mục")
     added.add_argument("id", metavar="<mã>")
@@ -113,6 +114,8 @@ def _parser() -> argparse.ArgumentParser:
     adapter.add_parser("claude", help="ghi lại `.claude/` và dấu vân (agent và người đều chạy được)")
     guarding = commands.add_parser("guard", help="hook của agent: quyết định một lệnh gọi tool (agent không gọi)")
     guarding.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
+    speaking = commands.add_parser("person", help="hook của agent: lệnh người gõ trong phiên (agent không gọi)")
+    speaking.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     commands.add_parser("read-sensitive", help="đọc mã nhạy cảm bị đụng và ghi tên (chỉ người)")
     lister = commands.add_parser("deplist", help="liệt kê phụ thuộc trực tiếp của dự án Python ở thư mục hiện tại (`aw-deps/1`)")
     lister.add_argument("out", help="file báo cáo JSON sẽ ghi")
@@ -226,8 +229,16 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     return 0
 
 
-def _show(console: Console, git: Git) -> int:
+def _show(console: Console, git: Git, package: bool = False) -> int:
     item = work.current(git)
+    if package:
+        context = commands.build(item)
+        try:
+            found = pending.current(context, loop.peek(lambda: context))
+        except loop.NotImplementedStage:
+            found = None
+        console.write("không có gì chờ bạn" if found is None else pending.render(found))
+        return 0
     try:
         step = loop.peek(commands.factory(item))
         stage, kind = step.stage, step.kind
@@ -345,21 +356,21 @@ def _deplist(out: str) -> int:
     return 0
 
 
-def _guard(console: Console) -> int:
-    """`aw guard --format claude`: the hook's JSON in at stdin, the answer out; always exit 0."""
+def _hook(console: Console, name: str) -> int:
+    """`aw guard|person --format claude`: the hook's JSON in at stdin, the answer out; always exit 0."""
     from .adapters import claude
 
     try:
         text = sys.stdin.read()
     except Exception:  # noqa: BLE001 — answered below as a broken input
         text = ""
-    console.write(claude.handle(text))
+    console.write(claude.handle(text) if name == "guard" else claude.person(text))
     return 0
 
 
 def _run(console: Console, parsed: argparse.Namespace) -> int:
-    if parsed.command == "guard":
-        return _guard(console)
+    if parsed.command in ("guard", "person"):
+        return _hook(console, parsed.command)
     if parsed.command == "deplist":
         return _deplist(parsed.out)
     git = _repo()
@@ -387,7 +398,7 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "next":
         return _next(console, git, parsed.json)
     if parsed.command == "show":
-        return _show(console, git)
+        return _show(console, git, parsed.package)
     if parsed.command == "knowledge":
         return _knowledge(console, git, parsed.paths)
     if parsed.command == "approve" and parsed.target == "declaration":

@@ -122,6 +122,8 @@ def shell_rule(command: str) -> Decision:
         return Deny("lệnh rỗng; chạy `aw next` để biết việc kế")
     for form in AW_FORMS:
         if tuple(tokens[: len(form)]) == form:
+            if next((t for t in tokens[len(form) :] if not t.startswith("-")), "") == "person":
+                return Deny("`aw person` chỉ hook gọi: nó ghi dấu của người. Dừng lại và chờ người gõ lệnh")
             return Allow()
     if tokens[0] == "git":
         return _git(tokens)

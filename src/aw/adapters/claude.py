@@ -1,7 +1,8 @@
-"""Spec SP5a §5.1: Claude Code's `PreToolUse` hook in and out of `aw.guard`.
+"""Spec SP5a §5.1: Claude Code's `PreToolUse` hook in and out of `aw.guard`; spec SP10 §5.2: its
+`UserPromptExpansion` and `Stop` hooks in and out of `aw.person`.
 
-Only here do the tool names of Claude Code appear. `handle` never raises: anything it cannot read
-or decide becomes a denial, because a hook that crashes lets the tool run.
+Only here do the names of Claude Code appear. `handle` and `person` never raise: what `handle` cannot
+read or decide becomes a denial, because a hook that crashes lets the tool run.
 """
 
 from __future__ import annotations
@@ -12,11 +13,12 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
-from aw import guard
+from aw import guard, work
 from aw.console import Refused
-from aw.git import Git
+from aw.git import Git, GitError
 from aw.pointers import shown
 from aw.state import write_atomic
+from aw.store import WorkDir
 
 _READ = ("Read", "Grep", "Glob", "LS")
 _WRITE = ("Edit", "Write", "MultiEdit", "NotebookEdit")
@@ -99,6 +101,76 @@ def handle(stdin_text: str) -> str:
         return _broken("%s: %s" % (type(e).__name__, e))
 
 
+# --- the two hooks through which the person speaks (spec SP10 §5.2) ---------------------------------
+
+_PERSON_NAMES = ("aw", "aw-approve", "aw-reject")  # the slash commands `aw person` answers
+_ELSEWHERE = "aw · mở phiên ở worktree của việc rồi gõ lại"
+
+
+def _block(reason: str) -> str:
+    return json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False)
+
+
+def _say(text: str) -> str:
+    # one line: Claude Code puts a prefix on every line of a `systemMessage`
+    return json.dumps({"systemMessage": " ".join(text.split("\n"))}, ensure_ascii=False)
+
+
+def _work_of_session(event: Mapping[str, Any]) -> Optional[WorkDir]:
+    """The work of the project the session was opened in, as `aw guard` finds it; None outside one."""
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    base = Path(project) if project and Path(project).is_dir() else Path(str(event.get("cwd") or os.getcwd()))
+    try:
+        return work.current(Git(Path(Git(base).run("rev-parse", "--show-toplevel").rstrip("\r\n"))))
+    except (Refused, GitError, OSError):
+        return None
+
+
+def _person(event: Mapping[str, Any]) -> str:
+    from aw import person as speaking  # not for the guard, which runs on every tool call
+
+    name = event.get("hook_event_name")
+    session = str(event.get("session_id") or "")
+    if name == "UserPromptExpansion":
+        command = str(event.get("command_name") or "")
+        if command not in _PERSON_NAMES:
+            return "{}"
+        item = _work_of_session(event)
+        if item is None:
+            return _block(_ELSEWHERE)
+        words = str(event.get("command_args") or "")
+        typed = str(event.get("prompt") or "/%s %s" % (command, words)).strip()
+        found = speaking.command(item, command, words, typed, session)
+        if not found.go_on:
+            return _block(found.text)
+        return _say(found.text) if found.text else "{}"
+    if name == "Stop":
+        item = _work_of_session(event)
+        if item is None:
+            return "{}"
+        last = str(event.get("last_assistant_message") or "")
+        ends = speaking.stop(item, last, bool(event.get("stop_hook_active")), session)
+        if ends is None:
+            return "{}"
+        return _say(ends.text) if ends.go_on else _block(ends.text)
+    return "{}"
+
+
+def person(stdin_text: str) -> str:
+    """The JSON a hook of the person prints for the JSON it was given. Always a string; never raises.
+    What the person typed and cannot be handled is blocked, with why; the end of a turn is never held
+    because the engine is broken."""
+    ends = '"UserPromptExpansion"' not in stdin_text
+    try:
+        event = json.loads(stdin_text)
+        ends = event.get("hook_event_name") != "UserPromptExpansion"
+        return _person(event)
+    except Exception as e:  # noqa: BLE001 — nothing gets out as a traceback
+        if ends:
+            return "{}"
+        return _block("aw · CHƯA ghi gì: engine lỗi (%s). Xem `aw show` ở terminal." % shown("%s: %s" % (type(e).__name__, e)))
+
+
 # --- the files `aw start` writes into the worktree (spec §5.2) --------------------------------------
 
 SETTINGS = ".claude/settings.local.json"
@@ -154,15 +226,66 @@ nó in). Rồi dừng: hook của worktree chỉ nạp lúc một phiên bắt �
 # POC 5 (D-157): a hook command that cannot start makes Claude Code refuse the tool, so no interpreter is pinned
 # only exit 2 blocks a tool; any other failure (the wrapper's exit 1 when offline, say) lets it run, hence `|| exit 2`
 HOOK_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2'
+# the typed command is blocked when the engine cannot start; the end of a turn must not be
+PERSON_HOOK = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" person --format claude'
+_PERSON_TIMEOUT = 600  # approving a report runs its checks again
+
+_LOOP = _NEXT.split("\n---\n\n", 1)[1]
+for _old, _new in (
+    (
+        "3. `human`: dừng. Chạy `python3 aw/aw.py show` và in nguyên văn các lệnh người cần gõ cùng các dòng sẽ được hỏi. Không tự gõ lệnh đó.",
+        "3. `human`: dừng; in nguyên văn, trong một khối ```text ở cuối câu trả lời, những gì `python3 aw/aw.py show --package` in ra. Không tự duyệt.",
+    ),
+    ("5. `stuck`: dừng và in lý do. `done`: báo là đã xong.", "5. `stuck`: dừng, in lý do, rồi in gói như bước 3. `done`: báo là đã xong."),
+):
+    assert _old in _LOOP
+    _LOOP = _LOOP.replace(_old, _new)
+
+
+def _spoken(description: str, hint: str, told: str) -> str:
+    """A command of the person: the engine already read what was typed; the agent goes on."""
+    return '---\ndescription: %s\nargument-hint: "%s"\ndisable-model-invocation: true\n---\n\nLời của người: "$ARGUMENTS"\n\n%s\n\n%s' % (
+        description,
+        hint,
+        told,
+        _LOOP,
+    )
+
+
+PERSON_COMMANDS: Dict[str, str] = {
+    ".claude/commands/aw.md": _spoken(
+        "Xem việc đang chờ bạn, trả lời một mục, hay ra chỉ đạo",
+        "[<mã>] [lời của bạn]",
+        "Engine đã đọc lời này và ghi phần nó ghi được. Nếu lời trên không rỗng, trả lời hay làm theo trong phạm vi bước hiện tại; "
+        "việc cần dấu của người (duyệt, chọn, đổi ý về thứ đã duyệt) thì chỉ cho họ lệnh phải gõ, đừng ghi thay.",
+    ),
+    ".claude/commands/aw-approve.md": _spoken(
+        "Duyệt gói đang chờ bạn", "[mã]", "Engine đã ghi dấu duyệt của người cho gói này (lời trên là mã họ gõ, nếu có). Làm tiếp."
+    ),
+    ".claude/commands/aw-reject.md": _spoken(
+        "Từ chối gói đang chờ bạn, hay rút lần duyệt gần nhất",
+        "<lý do>",
+        "Engine đã ghi: người từ chối, với lý do trên. Sửa theo lý do đó.",
+    ),
+}
 
 
 def files() -> Dict[str, str]:
     """Relative path -> content of what `aw start` writes."""
-    settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_COMMAND}]}]}}
+    typed = {"type": "command", "command": PERSON_HOOK + " || exit 2", "timeout": _PERSON_TIMEOUT}
+    ends = {"type": "command", "command": PERSON_HOOK, "timeout": _PERSON_TIMEOUT}
+    settings = {
+        "hooks": {
+            "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_COMMAND}]}],
+            "UserPromptExpansion": [{"hooks": [typed]}],
+            "Stop": [{"hooks": [ends]}],
+        }
+    }
     return {
         SETTINGS: json.dumps(settings, indent=2, ensure_ascii=False) + "\n",
         NEXT_COMMAND: _NEXT,
         APPROVALS_COMMAND: _APPROVALS,
+        **PERSON_COMMANDS,
     }
 
 

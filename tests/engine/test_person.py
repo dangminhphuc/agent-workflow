@@ -666,3 +666,13 @@ def test_a_retold_package_is_not_the_package(asked: Flow, change: Tuple[str, str
     assert retold != render(now(asked.work))
     found = person.stop(asked.work, retold, False, "s1")
     assert found is not None and not found.go_on and remembered(asked.work) is None
+
+
+def test_nothing_is_marked_in_the_middle_of_a_merge(asked: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    code = now(asked.work).code
+    monkeypatch.setattr(Git, "merging", lambda self: True)
+    for name, words in (("aw-approve", code), ("aw-reject", "lý do"), ("aw", "rủi ro cao")):
+        found = send(asked, name, words)
+        assert not found.go_on and "aw sync --continue" in found.text, (name, found)
+    assert send(asked, "aw", "gỡ xung đột giúp tôi") == person.Answer(True, "")  # the agent can be asked
+    assert "requirements" not in approved(asked.work)

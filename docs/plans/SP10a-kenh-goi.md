@@ -381,7 +381,7 @@ Việc được tìm theo `CLAUDE_PROJECT_DIR`, như `aw guard`. Ngoài worktree
 
 Ba file lệnh có `disable-model-invocation: true`. Thân của `aw.md` là vòng lặp của `/aw-next`, mở đầu bằng `Lời của người: "$ARGUMENTS"`; bước `human` đổi thành: “dừng; in nguyên văn, trong một khối ```text ở cuối câu trả lời, những gì `python3 aw/aw.py show --package` in ra”. `aw-approve.md` và `aw-reject.md` trỏ tới cùng vòng lặp đó. `show --package` in `pending.render`.
 
-- [ ] **Step 1: Viết test hỏng.** Mỗi dòng của bảng JSON một test; `systemMessage` không bao giờ có `\n` (thử với mọi câu trả lời ở Task 4). Thêm:
+- [x] **Step 1: Viết test hỏng.** Mỗi dòng của bảng JSON một test; `systemMessage` không bao giờ có `\n` (thử với mọi câu trả lời ở Task 4). Thêm:
 
 ```python
 @pytest.mark.parametrize("command", ["aw person --format claude", "python3 aw/aw.py person --format claude", "python aw/aw.py  person"])
@@ -398,8 +398,8 @@ def test_a_broken_engine_never_holds_the_agent(monkeypatch: ...) -> None:       
     assert json.loads(claude.person(stop_event())) == {}
 ```
 
-- [ ] **Step 2–4:** FAIL → viết → PASS; suite; `mypy`. `test_settings_is_one_hook_on_every_tool` sửa thành ba hook.
-- [ ] **Step 5:** Commit `SP10a: nối vào Claude Code`.
+- [x] **Step 2–4:** FAIL → viết → PASS; suite; `mypy`. `test_settings_is_one_hook_on_every_tool` sửa thành ba hook.
+- [x] **Step 5:** Commit `SP10a: nối vào Claude Code`.
 
 ### Task 7: Đi trọn một việc trên `.pyz`, đo thời gian, tài liệu
 
