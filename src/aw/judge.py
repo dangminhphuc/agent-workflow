@@ -689,12 +689,18 @@ def _drain(stream: IO[bytes], box: List[bytes], done: threading.Event, limit: in
         done.set()
 
 
+# set for a judge or review command: whatever agent it starts has no person in front of it
+HEADLESS = "AW_JUDGE"
+
+
 def _spawn(argv: Sequence[str], cwd: Path) -> "subprocess.Popen[bytes]":
     """Start the command in a process group of its own; no shell; stderr dropped (it may hold secrets)."""
+    env = {**os.environ, HEADLESS: "1"}
     if sys.platform == "win32":
         return subprocess.Popen(
             list(argv),
             cwd=str(cwd),
+            env=env,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -703,6 +709,7 @@ def _spawn(argv: Sequence[str], cwd: Path) -> "subprocess.Popen[bytes]":
     return subprocess.Popen(
         list(argv),
         cwd=str(cwd),
+        env=env,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,

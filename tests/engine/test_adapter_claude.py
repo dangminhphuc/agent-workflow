@@ -5,12 +5,13 @@ from __future__ import annotations
 import io
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any, Dict
 
 import pytest
 
-from aw import cli, commands, guard, loop, pending
+from aw import cli, commands, guard, judge, loop, pending
 from aw import person as person_core
 from aw.adapters import claude
 from aw.console import Console
@@ -19,6 +20,9 @@ from aw.git import Git
 from .checks_data import REQUIREMENTS
 from .conftest import FakeConsole
 from .flow_data import Flow
+
+
+REAL_EXECUTE = judge.execute  # the `Flow` fixtures put a fake in its place
 
 
 def call(tool: str, tool_input: Any, cwd: Path, **extra: Any) -> Dict[str, Any]:
@@ -315,3 +319,15 @@ def test_show_package_when_nothing_waits(flow: Flow) -> None:
 def test_every_known_way_to_forge_a_mark_is_denied(asked: Flow, tool: str, tool_input: Dict[str, str]) -> None:
     out = call(tool, tool_input, asked.tree)
     assert out["permissionDecision"] == "deny"
+
+
+def test_a_judge_the_engine_started_is_not_asked_for_the_package(asked: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A judge or review command of the engine loads the hooks of the worktree; nobody reads it there,
+    and a package appended to its answer would break its result."""
+    assert stopped(asked.tree, "{}")["decision"] == "block"
+    seen = [sys.executable, "-c", "import os; print(os.environ.get('AW_JUDGE', 'none'))"]
+    out, why = REAL_EXECUTE(seen, asked.tree, b"", 60)
+    assert why == "" and out is not None and out.strip() == b"1"
+    monkeypatch.setenv("AW_JUDGE", "1")
+    assert stopped(asked.tree, "{}") == {}
+    assert spoken(asked.tree, "aw")["decision"] == "block"  # what a person types is read as ever

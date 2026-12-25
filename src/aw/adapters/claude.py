@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
-from aw import guard, work
+from aw import guard, judge, work
 from aw.console import Refused
 from aw.git import Git, GitError
 from aw.pointers import shown
@@ -145,6 +145,8 @@ def _person(event: Mapping[str, Any]) -> str:
             return _block(found.text)
         return _say(found.text) if found.text else "{}"
     if name == "Stop":
+        if os.environ.get(judge.HEADLESS):
+            return "{}"  # a judge or review run of the engine: its answer is a result, nobody reads it
         item = _work_of_session(event)
         if item is None:
             return "{}"
