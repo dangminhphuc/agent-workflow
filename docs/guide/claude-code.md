@@ -17,12 +17,138 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
 2. Ở checkout chính, mở Claude Code và gõ `/aw-start <YYYY-MM-DD-tên> --target <nhánh>`. Nó chạy `aw start` rồi dặn:
    “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” Hook chỉ nạp lúc một phiên bắt đầu, nên phải mở phiên mới.
 3. Trong phiên ở worktree, gõ `/aw-next`. Agent lặp: `python3 aw/aw.py next` → làm → `python3 aw/aw.py save`. Tới bước
-   chờ người, nó dừng và in các lệnh bạn phải gõ. Lệnh engine trong lệnh của agent luôn là
+   chờ người, nó dừng và in **gói đang chờ bạn**. Lệnh engine trong lệnh của agent luôn là
    `python3 aw/aw.py <lệnh>`: `aw` trần ở `PATH` có thể là bản engine khác.
-4. `/aw-approvals` liệt kê các việc đang chờ bạn, kèm các lệnh và **các dòng sẽ được hỏi, theo thứ tự**. Bạn gõ các lệnh
-   “chỉ người” (`aw approve …`, `aw answer …`) ở terminal của chính mình; agent không gõ thay.
+4. Bạn quyết ngay trong phiên bằng ba lệnh ở mục dưới. `/aw-approvals` liệt kê các việc đang chờ bạn. Các lệnh “chỉ người”
+   ở terminal (`aw approve …`, `aw answer …`) vẫn dùng được; agent không gõ thay.
 5. Sau khi báo cáo rà được duyệt: `deploy` (quyết phát hành, merge) rồi `operate` (theo dõi bản phát hành). Trình tự
    từng bước, thông báo của engine, và khi nào cần `aw sync`: `docs/guide/sau-khi-merge.md`.
+
+## Ba lệnh của bạn trong phiên
+
+| Gõ | Để |
+|---|---|
+| `/aw` | xem gói đang chờ bạn |
+| `/aw <mã> <lời>` | quyết một mục: `/aw Q-1 30 phút`, `/aw FIND-1 sửa`, `/aw DEC-1 B vì …`, `/aw REQ-2 chỉ nhận chữ số` (đổi yêu cầu), `/aw rủi ro cao`, `/aw phát hành không: chưa cần`, `/aw tiếp` |
+| `/aw <lời>` không mở đầu bằng mã | nói với agent; không ghi dấu nào |
+| `/aw-approve [mã]` | duyệt cả gói đang chờ |
+| `/aw-reject <lý do>` | trả gói lại; không có gói nào chờ thì rút lần duyệt gần nhất |
+
+- Chữ bạn gõ được engine đọc ngay lúc bạn bấm Enter, trước khi agent được gọi. Ghi được thì agent làm tiếp luôn; không ghi
+  được (mã sai, mã cũ, lời giống secret) thì lệnh bị chặn và bạn thấy lý do.
+- **Mã** (`D25F`) là dấu vân của đúng nội dung trong gói. Nội dung đổi thì mã đổi, nên không duyệt nhầm bản cũ.
+- `/aw-approve` không kèm mã chỉ có hiệu lực khi gói đó đã hiện trong chính phiên này và nội dung chưa đổi. Merge và đường lui
+  luôn cần gõ mã.
+- Khi có gói chờ, agent phải in nó nguyên văn ở cuối câu trả lời; engine đối chiếu từng chữ lúc agent dừng và bắt in lại một
+  lần nếu thiếu. Vẫn thiếu thì bạn thấy một dòng bảo gõ `/aw`.
+- Muốn gõ khi agent đang chạy một lệnh: nếu thấy “agent đang chạy một lệnh” thì bấm Esc rồi gõ lại.
+
+### Một phiên mẫu
+
+Các dòng `>` là bạn gõ; phần dưới là chữ engine trả, lấy từ kịch bản chạy tự động trên bản engine đóng gói (người được thay
+bằng JSON của hook).
+
+```text
+(agent dừng và in gói ở cuối câu trả lời; engine đối chiếu từng chữ)
+
+> /aw-approve
+aw · đã duyệt gói AFB7
+
+> /aw
+aw · 2026-11-30-khoa-tai-khoan   stage: require (2/8)
+
+CHỜ BẠN DUYỆT · một mã duyệt cả gói
+  yêu cầu       REQ-1 Khoá sau 5 lần sai
+                ngoài phạm vi: 1 đoạn của nguồn, lý do ở requirements.md
+                rủi ro: thường (chỉ đổi luồng đăng nhập)
+                Q-1 Khoá bao lâu?
+                  tạm giả định: khoá 15 phút
+
+ĐỌC Ở ĐÂU
+  docs/aw/2026-11-30-khoa-tai-khoan/requirements.md
+  docs/aw/2026-11-30-khoa-tai-khoan/open-questions.md
+
+TỰ KIỂM
+  ! git show c248232
+
+GÕ TIẾP
+  /aw-approve                   duyệt cả gói này
+  /aw REQ-1 <điều muốn đổi>     đổi một mục
+  /aw-reject <lý do>            chưa đúng, làm lại
+
+Mã 8B8F
+
+> /aw REQ-1 khoá sau 3 lần sai, không phải 5
+aw · đã từ chối `requirements`; agent gọi `aw next` để sửa theo lý do
+
+> /aw-approve 8B8F
+aw · CHƯA duyệt: mã 8B8F không phải của gói đang chờ
+
+…engine in lại gói mới, với yêu cầu đã đổi (“REQ-1 Khoá sau 3 lần sai”) và mã A152…
+
+> /aw-approve A152
+aw · đã duyệt gói A152
+
+…thiết kế: `/aw` rồi `/aw-approve`, cùng cách…
+
+> /aw
+aw · 2026-11-30-khoa-tai-khoan   stage: verify (6/8)
+
+CHỜ BẠN DUYỆT · một mã duyệt cả gói
+  báo cáo rà    phán quyết: merge được
+                đạt: REQ-1
+                máy chạy đạt: e2e (1 lượt)
+  FIND-1        TSK-1 khai phần mã rộng: khớp 1 file, đổi 0 (`src/app/**`)
+                duyệt gói là bỏ qua 1 mục nên sửa này; muốn sửa thì gõ: /aw FIND-1 sửa
+  chấp nhận     duyệt gói này là chấp nhận kết quả. Người yêu cầu là người khác thì gõ:
+                /aw chấp nhận <tên>: <lời>
+
+ĐỌC Ở ĐÂU
+  docs/aw/2026-11-30-khoa-tai-khoan/review/1.md
+
+TỰ KIỂM
+  ! python3 tests/run.py .aw/junit.xml
+  REQ-1: lần sai thứ 3 thì khoá
+
+GÕ TIẾP
+  /aw-approve                   duyệt cả gói này
+  /aw FIND-1 sửa                đổi một mục
+  /aw-reject <lý do>            chưa đúng, làm lại
+
+Mã CCA3
+
+…duyệt báo cáo, rồi quyết phát hành: `/aw phát hành không: chưa cần`…
+
+> /aw-approve
+aw · CHƯA duyệt: gói này luôn cần gõ mã
+(engine in lại gói ngay dưới, có mã 8BB7)
+
+> /aw-approve 8BB7
+aw · đã duyệt gói 8BB7
+```
+
+### Khi hook hỏng thì gõ ở terminal
+
+Lệnh trong phiên bị chặn với câu “engine lỗi”, hay không có chữ nào hiện ra, thì làm ở terminal của bạn, trong worktree của
+việc:
+
+| Trong phiên | Ở terminal |
+|---|---|
+| `/aw` | `python3 aw/aw.py show` (hay `show --package`) |
+| `/aw-approve` | `python3 aw/aw.py approve <artifact>`, `confirm <mục>`, `accept`, `read-sensitive`, `set <id> <trường> <giá trị>` |
+| `/aw-reject <lý do>` | `python3 aw/aw.py reject <artifact> <lý do>` |
+| `/aw Q-1 …` | `python3 aw/aw.py answer Q-1` |
+
+`show` in đúng tên lệnh và các dòng sẽ được hỏi. File hook bị mất hay sửa thì `python3 aw/aw.py adapter claude` ghi lại, rồi
+mở phiên mới.
+
+### Giới hạn chống giả
+
+Trong worktree của việc, agent không ghi được dấu của bạn: tool `Skill`, `claude -p`, `aw person` và sửa file dấu đều bị chặn.
+Ngoài worktree, hay từ mã test mà agent viết, một agent cố tình vẫn giả được; mức này ngang với giả terminal, không kém hơn,
+cũng không hơn. Chỉ chữ ký mới chặn được.
+
+Ba lệnh này đã chạy bằng JSON của hook; việc người gõ tay ở một phiên tương tác thật còn đang được thử.
 
 ## Chấm và rà bằng Claude Code, không mở phiên
 
@@ -61,8 +187,9 @@ Mặc định mỗi lượt chấm và mỗi lượt rà chờ bạn mở một 
   không hook) ghi đè nhau; quy trình chỉ bảo vệ phạm vi của việc, không bảo vệ nhánh đích. Mở Claude Code ở checkout
   chính chỉ để `/aw-start`; mọi việc làm trong phiên ở worktree.
 
-`aw start` ghi vào worktree `.claude/settings.local.json`, `.claude/commands/aw-next.md`, `.claude/commands/aw-approvals.md`
-(đã thêm vào exclude của git, nên không bị commit) và dấu vân của chúng ở `.aw/adapter/<tên>.json`. Nhánh đích chưa có
+`aw start` ghi vào worktree `.claude/settings.local.json`, `.claude/commands/aw-next.md`, `.claude/commands/aw-approvals.md`,
+`aw.md`, `aw-approve.md`, `aw-reject.md` (đã thêm vào exclude của git, nên không bị commit) và dấu vân của chúng ở `.aw/adapter/<tên>.json`.
+Việc bắt đầu bằng bản engine cũ thì chạy `python3 aw/aw.py adapter claude` để có các lệnh mới. Nhánh đích chưa có
 `aw/aw.py` thì không sinh `.claude/`; có rồi thì chạy `aw adapter claude`. File bị xoá hay sửa thì `aw next` cảnh báo
 (không chặn); `aw adapter claude` ghi lại.
 
@@ -92,7 +219,8 @@ nhánh đích) phải khai hai lệnh trong `## Commands`; thiếu một lệnh 
 
 ## Hook chặn gì
 
-`aw guard` chạy trước mọi lệnh gọi tool trong worktree của một việc.
+`aw guard` chạy trước mọi lệnh gọi tool trong worktree của một việc. Hai hook nữa (`UserPromptExpansion`, `Stop`) chỉ phục vụ
+ba lệnh của bạn; agent không gọi được `aw person`.
 
 | Tool | Luật |
 |---|---|

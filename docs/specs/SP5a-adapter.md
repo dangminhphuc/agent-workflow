@@ -193,6 +193,10 @@ D-161 phát hiện 1); đọc file bằng tool đọc của harness, chạy lệ
 `cd`, không sửa `.claude/`, `aw/`, `docs/aw/`. Một lời từ chối của hook là chỉ dẫn: làm theo, không tìm đường khác.
 Không đặt trần vòng nào ngoài `Failure limit` của lời khai.
 
+Từ SP10a (spec SP10 §5.2), `aw start` ghi thêm ba lệnh của người (`/aw`, `/aw-approve`, `/aw-reject`, đều
+`disable-model-invocation: true`, thân là vòng lặp trên với bước `human` và `stuck` in gói bằng `aw show --package`) và hai hook
+`UserPromptExpansion`, `Stop` gọi `aw person --format claude`. `aw guard` từ chối `aw person` khi agent gọi. `/aw-next` không đổi.
+
 ### 5.4 Lời khai: mục `## Agent tools` (sửa SP3c §5.2)
 
 Mục mới, không bắt buộc. Thiếu mục thì coi như bảng rỗng, nên lời khai cũ vẫn đọc được.
@@ -222,6 +226,8 @@ Mục mới, không bắt buộc. Thiếu mục thì coi như bảng rỗng, nê
 Phần engine của mục 3: mỗi lệnh “chỉ người” khai danh sách lời hỏi của nó ở một chỗ (cạnh `console.ask`). `aw show`
 in danh sách đó dưới mỗi lệnh. Ví dụ, `aw answer Q-2` in “1. câu trả lời; 2. …; 3. gõ `yes`”. Phần này cũng giải
 phát hiện 6 của D-151 cho người chạy `aw show` thẳng, không qua agent.
+
+Từ SP10a, `aw show --package` in gói một mã, đúng từng chữ mà hook `Stop` đối chiếu (spec SP10 §5.3).
 
 ### 5.6 `aw next` kiểm dấu vân (D-123 điểm 4)
 

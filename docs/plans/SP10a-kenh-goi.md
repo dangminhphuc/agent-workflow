@@ -405,10 +405,23 @@ def test_a_broken_engine_never_holds_the_agent(monkeypatch: ...) -> None:       
 
 **Files:** Modify `tests/engine/test_e2e.py`, `docs/guide/claude-code.md`, `docs/specs/SP5a-adapter.md` (§5.3, §5.5), `PROGRESS.md`, `docs/decisions.md`.
 
-- [ ] **Step 1:** Kịch bản e2e `test_e2e_person_only_by_hooks`: một việc từ `plan` tới gói đường lui ở `deploy`; mọi lời của người là JSON `UserPromptExpansion` đưa vào `aw person`, không dùng `e2e_driver.py`. Có một lần đổi yêu cầu, một mã cũ bị từ chối, một lần duyệt không mã. Khẳng định: mọi dấu có `by.via == "claude"`.
-- [ ] **Step 2:** Đo trên `.pyz`, mỗi thứ 10 lần, lấy trung vị: `Stop` khi không chờ người (đích ≤ 1 giây), `/aw` (≤ 5 giây), duyệt gói báo cáo (≤ 15 giây). Không đạt thì ghi số đo vào plan và báo người, không tự nới đích.
-- [ ] **Step 3:** `docs/guide/claude-code.md`: ba lệnh, một phiên mẫu dán từ e2e, mục “khi hook hỏng thì gõ ở terminal thế nào”, và giới hạn chống giả của spec §5.2.
-- [ ] **Step 4:** `python tools/build.py --out dist/aw.pyz`, rồi e2e với `-n auto`: PASS; hai lần dựng cùng sha256. Commit.
+- [x] **Step 1:** Kịch bản e2e `test_e2e_person_only_by_hooks`: một việc từ `plan` tới gói đường lui ở `deploy`; mọi lời của người là JSON `UserPromptExpansion` đưa vào `aw person`, không dùng `e2e_driver.py`. Có một lần đổi yêu cầu, một mã cũ bị từ chối, một lần duyệt không mã. Khẳng định: mọi dấu có `by.via == "claude"`.
+- [x] **Step 2:** Đo trên `.pyz`, mỗi thứ 10 lần, lấy trung vị: `Stop` khi không chờ người (đích ≤ 1 giây), `/aw` (≤ 5 giây), duyệt gói báo cáo (≤ 15 giây). Không đạt thì ghi số đo vào plan và báo người, không tự nới đích.
+- [x] **Step 3:** `docs/guide/claude-code.md`: ba lệnh, một phiên mẫu dán từ e2e, mục “khi hook hỏng thì gõ ở terminal thế nào”, và giới hạn chống giả của spec §5.2.
+- [x] **Step 4:** `python tools/build.py --out dist/aw.pyz`, rồi e2e với `-n auto`: PASS; hai lần dựng cùng sha256. Commit.
+
+**Số đo (2026-12-25, `.pyz`, WSL2, 6 nhân, máy rảnh, trung vị 10 lần):**
+
+| Đo | Trung vị | Đích |
+|---|---|---|
+| `Stop`, không chờ người, ngay sau lệnh `aw` (chưa có cache) | 1,73 s | ≤ 1 s — **không đạt** |
+| `Stop`, không chờ người, bước đã được `aw guard` cache | 0,59 s | ≤ 1 s |
+| `Stop`, có gói chờ và agent in đúng | 3,95 s | không đặt |
+| `/aw`, có gói chờ | 3,96 s | ≤ 5 s |
+| `/aw-approve <mã>` gói báo cáo | 5,21 s | ≤ 15 s |
+
+Đích thứ nhất chưa đạt và không được nới: chờ người quyết. Phần vượt là lúc engine phải dựng lại bước vì các lệnh `aw` không ghi cache bước của `aw guard`.
+
 
 ### Task 8: Phiên thật, người gõ
 

@@ -2273,3 +2273,15 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Gồm: bốn quyết định agent đã tự chọn khi dựng màn hình (gói đọc từ các mục của bước; báo cáo và yêu cầu đứng đầu; câu hỏi không chặn in kèm câu hỏi, phần ngoài phạm vi chỉ đếm; nhiều lệnh test thì in một lệnh và số còn lại).
 - Task 8 (phiên thật, người gõ) vẫn cần người.
 - Thay thế: không.
+
+### D-217 — SP10a Task 2–7: những chỗ agent tự quyết khi làm (2026-12-25)
+
+- **Người chọn:** chưa; người đọc lại cùng kết quả rà cả nhánh.
+- **Lời của người:** chọn một mục:
+  - Lệnh ở terminal của người giữ khoá như plan, nhưng **nhả khoá trong lúc chờ gõ** rồi lấy lại trước khi kiểm và ghi. Giữ suốt thì agent bị chặn, và hai test cũ về “agent lưu trong lúc người đọc” hỏng.
+  - Engine đặt `AW_JUDGE=1` cho lệnh chấm và lệnh rà; `aw person` bỏ qua `Stop` ở đó. Các phiên ấy nạp cả hook của worktree, gói in thêm sẽ làm hỏng kết quả chấm.
+  - `aw` không ghi dấu khi `aw sync` đang merge dở, như lệnh ở terminal; lời tự do vẫn tới agent.
+  - Lời về một mục mà kết thúc bằng `?`, hay mở đầu bằng “tại sao”, “vì sao”, “sao”, “giải thích”, thì coi là câu hỏi cho agent, không trả artifact về. Dấu hai chấm sau mã được chấp nhận; `theo dõi` chỉ là quyết định khi theo sau là số.
+  - `/aw-reject` khi thứ đang chờ chỉ là một lời nhắn (không có mục nào) thì rút lần duyệt gần nhất, và nói rút cái gì.
+  - Lệnh duyệt khai báo (`aw approve declaration`) chưa đi qua phiên: thuộc lát sau, kịch bản e2e vẫn duyệt nó ở terminal.
+- Thay thế: không.

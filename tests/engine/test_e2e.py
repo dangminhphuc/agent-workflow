@@ -1893,3 +1893,111 @@ def test_e2e_guard_time(world: World) -> None:
         guard_of(world, "Bash", {"command": "aw next"})
         spent.append(time.perf_counter() - began)
     print("aw guard: trung vị %.3fs, lớn nhất %.3fs (20 lần, .pyz, -I -S)" % (statistics.median(spent), max(spent)))
+
+
+# --- the person of a session: only the two hooks (spec SP10 §5.2) ----------------------------------
+
+
+class Typing:
+    """The person of a session on `world`: what they type reaches the engine as the `UserPromptExpansion`
+    hook sends it, the end of the agent's turn as the `Stop` hook. No terminal, nothing answered."""
+
+    def __init__(self, world: World) -> None:
+        self.world = world
+        self.said: List[str] = []  # the session as it reads, for the guide
+
+    def _hook(self, event: Dict[str, Any]) -> Dict[str, Any]:
+        data = json.dumps({"session_id": "s1", "cwd": str(self.world.tree), **event}).encode("utf-8")
+        argv = [sys.executable, "-I", "-S", str(self.world.pyz), "person", "--format", "claude"]
+        found = run_process(argv, self.world.tree, data)
+        assert found.code == 0 and not found.crashed(), found
+        out: Dict[str, Any] = json.loads(found.out.strip().splitlines()[-1])
+        return out
+
+    def types(self, name: str, words: str = "") -> Dict[str, Any]:
+        typed = ("/%s %s" % (name, words)).strip()
+        out = self._hook({"hook_event_name": "UserPromptExpansion", "command_name": name, "command_args": words, "prompt": typed})
+        self.said.append("> %s\n%s" % (typed, out.get("reason") or out.get("systemMessage") or ""))
+        return out
+
+    def ends(self, last: str, again: bool = False) -> Dict[str, Any]:
+        return self._hook({"hook_event_name": "Stop", "last_assistant_message": last, "stop_hook_active": again})
+
+    def approves(self, words: str = "") -> None:
+        code = self.package_code(self.world.ok("show", "--package").out)
+        out = self.types("aw-approve", words)
+        assert out == {"systemMessage": "aw · đã duyệt gói %s" % code}, out
+
+    @staticmethod
+    def package_code(text: str) -> str:
+        found = re.search(r"^Mã ([0-9A-F]{4})", text, re.M)
+        assert found is not None, text
+        return found.group(1)
+
+
+def test_e2e_person_only_by_hooks(verifying: Callable[..., Verifying], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """From `plan` to the gate of `deploy` with a person who only types in the session."""
+    from .test_git import with_origin
+
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    world = verifying()
+    person = Typing(world)
+
+    world.to_plan_saved()
+    assert world.next()["items"] == ["work-item"]
+    held = person.ends("Đã viết xong phiếu việc.")
+    assert held["decision"] == "block" and "CHỜ BẠN DUYỆT" in held["reason"], held
+    package = world.ok("show", "--package").out
+    assert person.ends("Đã viết xong.\n\n```text\n%s```" % package) == {}
+    person.approves()  # without a code: it was just shown
+
+    world.to_require_saved()
+    assert world.next()["items"] == ["requirements"]
+    old = person.package_code(person.types("aw")["reason"])
+    changed = person.types("aw", "REQ-1 khoá sau 3 lần sai, không phải 5")
+    assert changed["systemMessage"].startswith("aw · đã từ chối `requirements`"), changed
+    step = world.next()
+    assert step["stage"] == "require" and step["step"] in ("work", "fix"), step
+    sooner = replaced(replaced(REQUIREMENTS, "Khoá sau 5 lần", "Khoá sau 3 lần"), "Sau 5 lần", "Sau 3 lần")
+    world.draft("requirements.md", replaced(sooner, "thứ 5 thì", "thứ 3 thì"))
+    world.ok("save", "requirements.md")
+    assert world.next()["items"] == ["requirements"]
+    stale = person.types("aw-approve", old)
+    assert stale["decision"] == "block" and "không phải của gói đang chờ" in stale["reason"], stale
+    person.approves(person.package_code(stale["reason"]))
+
+    world.to_design_saved()
+    assert world.next()["step"] == "human"
+    person.approves(person.package_code(person.types("aw")["reason"]))
+
+    world.to_breakdown_saved(PLAN)
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py").code == 0
+    world.finish_implement()
+    for _ in range(4):
+        step = world.next()
+        if step["stage"] != "verify":
+            break
+        assert step["step"] == "human", step
+        person.approves(person.package_code(person.types("aw")["reason"]))
+    assert step["stage"] == "deploy", step
+
+    with_origin(world.git, tmp_path)
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("deploy", "work"), step
+    head = world.read_draft("delivery.md").partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
+    world.ok("save", "delivery.md")
+    assert world.next()["step"] == "human"
+    assert person.types("aw", "phát hành không: chưa cần")["systemMessage"].startswith("aw · ")
+    assert world.next()["items"] == ["aw confirm rollback"]
+    person.types("aw")
+    refused = person.types("aw-approve")
+    assert refused["decision"] == "block" and "gói này luôn cần gõ mã" in refused["reason"], refused
+    person.approves(person.package_code(refused["reason"]))
+    assert world.next()["items"] == ["merge"]
+
+    records = json.loads(world.saved("approvals.json"))["records"]
+    assert records and {r["by"]["via"] for r in records} == {"claude"}, records
+    assert {r["kind"] for r in records} >= {"approve", "reject", "set", "confirm"}
+    (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
