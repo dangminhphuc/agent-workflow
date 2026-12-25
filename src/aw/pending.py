@@ -47,6 +47,7 @@ class Item:
     lines: Tuple[str, ...]
     digest: str
     default: str = ""
+    also: str = ""  # a digest of what the lines show from a file `digest` does not cover, cuts and all
 
 
 @dataclass(frozen=True)
@@ -68,8 +69,9 @@ class Package:
 
 
 def code_of(items: Sequence[Item]) -> str:
-    """Four characters that change when an item, its content or what is written for it changes."""
-    said = json.dumps([[i.id, i.digest, i.default] for i in items], ensure_ascii=False)
+    """Four characters that change when an item, its content, a line shown of it or what is written for it
+    changes: a code typed names exactly what was on the screen."""
+    said = json.dumps([[i.id, i.digest, i.default, i.also, list(i.lines)] for i in items], ensure_ascii=False)
     return digest(said).split(":", 1)[1][:4].upper()
 
 
@@ -185,11 +187,15 @@ def _requirements(ctx: Context) -> Item:
         lines += ["ngoài phạm vi: %d đoạn của nguồn, lý do ở %s" % (out, REQUIREMENTS_FILE)] if out else []
         risk = {"normal": "thường", "high": "cao"}.get(effective_risk(doc) or "", "chưa rõ")
         lines.append(_line("rủi ro: %s (%s)" % (risk, doc.head.get("Risk reason", ""))))
-    for q in _numbers(ctx.parsed(QUESTIONS_FILE).doc, "Q"):
-        if _blank(q.fields.get("Answer")):
+    questions = ctx.parsed(QUESTIONS_FILE).doc
+    shown_of: Dict[str, str] = {}
+    for q in _numbers(questions, "Q"):
+        if questions is not None and _blank(q.fields.get("Answer")):
             lines += [_line("%s %s" % (q.id, q.body)), "  " + _line("tạm giả định: %s" % q.fields.get("Assumption", ""), _WIDE - 2)]
+            shown_of[q.id] = questions.parts[q.id]
     lines += [_line("! " + w) for w in breakdown.skip_warnings(ctx)] + _by_hand(ctx, "require")
-    return Item("requirements", "yêu cầu", _held(lines, REQUIREMENTS_FILE), ctx.work.version("requirements") or "")
+    version = ctx.work.version("requirements") or ""
+    return Item("requirements", "yêu cầu", _held(lines, REQUIREMENTS_FILE), version, also=set_digest(shown_of))
 
 
 def _options(item: Part) -> List[str]:

@@ -228,7 +228,7 @@ nó in). Rồi dừng: hook của worktree chỉ nạp lúc một phiên bắt �
 # POC 5 (D-157): a hook command that cannot start makes Claude Code refuse the tool, so no interpreter is pinned
 # only exit 2 blocks a tool; any other failure (the wrapper's exit 1 when offline, say) lets it run, hence `|| exit 2`
 HOOK_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2'
-# the typed command is blocked when the engine cannot start; the end of a turn must not be
+# the typed command is blocked when the engine cannot start; the end of a turn must not be, so it never exits 2
 PERSON_HOOK = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" person --format claude'
 _PERSON_TIMEOUT = 600  # approving a report runs its checks again
 
@@ -275,7 +275,7 @@ PERSON_COMMANDS: Dict[str, str] = {
 def files() -> Dict[str, str]:
     """Relative path -> content of what `aw start` writes."""
     typed = {"type": "command", "command": PERSON_HOOK + " || exit 2", "timeout": _PERSON_TIMEOUT}
-    ends = {"type": "command", "command": PERSON_HOOK, "timeout": _PERSON_TIMEOUT}
+    ends = {"type": "command", "command": PERSON_HOOK + " || exit 0", "timeout": _PERSON_TIMEOUT}
     settings = {
         "hooks": {
             "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_COMMAND}]}],

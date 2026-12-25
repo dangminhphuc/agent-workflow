@@ -355,12 +355,19 @@ def _deplist(out: str) -> int:
     return 0
 
 
+def _utf8_stdin() -> str:
+    """What a person typed, as the agent sends it: UTF-8 whatever the console speaks. A byte that is not
+    stays in the text, so that the words holding it are refused rather than written."""
+    raw = getattr(sys.stdin, "buffer", None)
+    return sys.stdin.read() if raw is None else str(raw.read(), "utf-8", "surrogateescape")
+
+
 def _hook(console: Console, name: str) -> int:
     """`aw guard|person --format claude`: the hook's JSON in at stdin, the answer out; always exit 0."""
     from .adapters import claude
 
     try:
-        text = sys.stdin.read()
+        text = sys.stdin.read() if name == "guard" else _utf8_stdin()
     except Exception:  # noqa: BLE001 — answered below as a broken input
         text = ""
     console.write(claude.handle(text) if name == "guard" else claude.person(text))

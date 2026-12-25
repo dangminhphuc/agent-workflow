@@ -249,7 +249,7 @@ def test_the_end_of_a_turn_without_the_package(asked: Flow) -> None:
     held = stopped(asked.tree, "xong")
     assert held["decision"] == "block" and held["reason"].endswith(pending.render(package))
     assert stopped(asked.tree, "xong", again=True) == {"systemMessage": "aw · gói %s đang chờ bạn; gõ /aw để xem" % package.code}
-    assert stopped(asked.tree, pending.render(package)) == {}
+    assert stopped(asked.tree, "```text\n%s\n```" % pending.render(package)) == {}
 
 
 def test_another_command_is_not_the_persons(asked: Flow) -> None:
@@ -297,7 +297,7 @@ def test_the_cli_reads_the_hook_from_stdin(asked: Flow, monkeypatch: pytest.Monk
 def test_show_package_prints_what_the_stop_hook_compares(asked: Flow) -> None:
     code, out = asked.run("show", "--package")
     assert code == 0 and out.strip() == pending.render(waiting_package(asked))
-    assert stopped(asked.tree, out) == {}
+    assert stopped(asked.tree, "```text\n%s\n```" % out.strip()) == {}
 
 
 def test_show_package_when_nothing_waits(flow: Flow) -> None:
@@ -331,3 +331,42 @@ def test_a_judge_the_engine_started_is_not_asked_for_the_package(asked: Flow, mo
     monkeypatch.setenv("AW_JUDGE", "1")
     assert stopped(asked.tree, "{}") == {}
     assert spoken(asked.tree, "aw")["decision"] == "block"  # what a person types is read as ever
+
+
+# --- review findings (SP10a, fresh reviewer) ---------------------------------------------------------
+
+
+def test_a_stop_hook_that_cannot_run_lets_the_agent_stop(tmp_path: Path) -> None:  # I7: exit 2 would block
+    import shutil
+    import subprocess
+
+    bash = shutil.which("bash")
+    if bash is None or shutil.which("python3") is None:
+        pytest.skip("needs bash and python3")
+    ends = json.loads(claude.files()[claude.SETTINGS])["hooks"]["Stop"][0]["hooks"][0]["command"]
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(tmp_path)}  # no `aw/aw.py` there: python exits 2
+    done = subprocess.run([bash, "-c", ends], env=env, stdin=subprocess.DEVNULL, capture_output=True)
+    assert done.returncode == 0
+
+
+def from_a_console_of_cp1252(monkeypatch: pytest.MonkeyPatch, raw: bytes) -> FakeConsole:
+    monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(raw), encoding="cp1252"))
+    console = FakeConsole([])
+    assert cli.main(["person", "--format", "claude"], console) == 0
+    return console
+
+
+def rejecting(tree: Path, words: str) -> bytes:
+    event = {"hook_event_name": "UserPromptExpansion", "command_name": "aw-reject", "command_args": words, "session_id": "s1", "cwd": str(tree)}
+    return json.dumps(event, ensure_ascii=False).encode("utf-8", "surrogateescape")
+
+
+def test_the_hook_is_utf8_whatever_the_console_speaks(asked: Flow, monkeypatch: pytest.MonkeyPatch) -> None:  # M4
+    from_a_console_of_cp1252(monkeypatch, rejecting(asked.tree, "Đổi cách khác"))
+    assert commands.build(asked.work).records[-1].note == "Đổi cách khác"
+
+
+def test_words_that_are_not_utf8_are_blocked_not_let_through(asked: Flow, monkeypatch: pytest.MonkeyPatch) -> None:  # M4
+    console = from_a_console_of_cp1252(monkeypatch, rejecting(asked.tree, "l\udcffi"))
+    out = json.loads(console.output[-1])
+    assert out["decision"] == "block" and out["reason"].startswith("aw · CHƯA ghi: ")

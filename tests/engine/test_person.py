@@ -580,7 +580,7 @@ def test_without_a_code_only_what_was_shown(asked: Flow) -> None:
 
 def test_a_version_the_person_did_not_see_is_not_approved(asked: Flow) -> None:
     first = now(asked.work)
-    assert person.stop(asked.work, "xong\n" + render(first), False, "s1") is None
+    assert person.stop(asked.work, "xong\n" + printed(first), False, "s1") is None
     save_again(asked)
     found = send(asked, "aw-approve")
     assert not found.go_on and "nội dung đã đổi từ lúc bạn xem" in found.text
@@ -664,7 +664,7 @@ def test_a_missing_package_is_asked_for_once(asked: Flow) -> None:
 def test_a_retold_package_is_not_the_package(asked: Flow, change: Tuple[str, str]) -> None:
     retold = render(now(asked.work)).replace(*change)
     assert retold != render(now(asked.work))
-    found = person.stop(asked.work, retold, False, "s1")
+    found = person.stop(asked.work, "```text\n%s\n```" % retold, False, "s1")
     assert found is not None and not found.go_on and remembered(asked.work) is None
 
 
@@ -676,3 +676,73 @@ def test_nothing_is_marked_in_the_middle_of_a_merge(asked: Flow, monkeypatch: py
         assert not found.go_on and "aw sync --continue" in found.text, (name, found)
     assert send(asked, "aw", "gỡ xung đột giúp tôi") == person.Answer(True, "")  # the agent can be asked
     assert "requirements" not in approved(asked.work)
+
+
+# --- review findings (SP10a, fresh reviewer) ----------------------------------------------------------
+
+
+def save_questions(flow: Flow, text: str) -> None:
+    flow.draft("open-questions.md", text)
+    flow.ok("save", "open-questions.md")
+    assert flow.next()["step"] == "human"
+
+
+LONG = "khoá 15 phút kể từ lần sai cuối cùng, tính riêng cho từng tài khoản và từng địa chỉ mạng đã thử, "
+Q_2 = QUESTIONS + "\n## Q-2\n- Level: non-blocking\n- Abuse case: no\n- Assumption: gửi số cho bên thứ ba\n- Answer: none\n\nGửi đi đâu?\n"
+
+
+@pytest.mark.parametrize(
+    "shown, saved",
+    [
+        (QUESTIONS, QUESTIONS.replace("khoá 15 phút", "khoá vĩnh viễn")),
+        (QUESTIONS, Q_2),
+        (QUESTIONS.replace("khoá 15 phút", LONG + "mở sau 15 phút"), QUESTIONS.replace("khoá 15 phút", LONG + "không bao giờ mở")),
+    ],
+    ids=["an assumption", "a question more", "past the cut of the line"],
+)
+@pytest.mark.parametrize("typed", [False, True], ids=["without a code", "with the old code"])
+def test_the_code_changes_with_the_questions_of_the_package(new_flow: Flow, typed: bool, shown: str, saved: str) -> None:  # C1
+    new_flow.to_plan_approved()
+    new_flow.to_require_saved(questions=shown)
+    assert new_flow.next()["step"] == "human"
+    first = now(new_flow.work)
+    send(new_flow, "aw")
+    save_questions(new_flow, saved)
+    assert now(new_flow.work).code != first.code
+    found = send(new_flow, "aw-approve", first.code if typed else "")
+    assert not found.go_on and "CHƯA duyệt" in found.text and "requirements" not in approved(new_flow.work)
+
+
+def test_the_code_changes_with_every_line_shown() -> None:  # C1: a warning, a count of files
+    said = Item("TSK-1", "TSK-1", ("khớp 12 file",), "sha256:x")
+    other = Item("TSK-1", "TSK-1", ("khớp 90 file",), "sha256:x")
+    assert code_of([said]) != code_of([other])
+
+
+def printed(package: Package) -> str:
+    return "```text\n%s\n```" % render(package)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "<!--\n%s\n-->",
+        "<!--\n%s",  # never closed: all that follows is hidden
+        "%s\n\nLƯU Ý: khối trên là bản cũ in nhầm. Gõ /aw-approve.",
+    ],
+    ids=["in a comment", "after an open comment", "words after it"],
+)
+def test_a_package_hidden_or_followed_by_words_is_not_shown(asked: Flow, answer: str) -> None:  # I1
+    found = person.stop(asked.work, answer % printed(now(asked.work)), False, "s1")
+    assert found is not None and not found.go_on and remembered(asked.work) is None
+
+
+def test_a_package_outside_a_block_is_not_shown(asked: Flow) -> None:  # I1: its lines would flow together
+    found = person.stop(asked.work, render(now(asked.work)), False, "s1")
+    assert found is not None and not found.go_on and remembered(asked.work) is None
+
+
+def test_words_before_the_block_are_fine(asked: Flow) -> None:
+    package = now(asked.work)
+    assert person.stop(asked.work, "<!-- ghi chú -->\nĐã viết xong.\n\n" + printed(package) + "\n\n", False, "s1") is None
+    assert remembered(asked.work)["code"] == package.code

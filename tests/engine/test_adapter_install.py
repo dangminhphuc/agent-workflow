@@ -51,7 +51,7 @@ def test_settings_is_one_hook_on_every_tool_and_two_for_the_person(declared_repo
     said = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" person --format claude'
     [[typed], [ends]] = [e["hooks"] for event in ("UserPromptExpansion", "Stop") for e in data["hooks"][event]]
     assert typed == {"type": "command", "command": said + " || exit 2", "timeout": 600}
-    assert ends == {"type": "command", "command": said, "timeout": 600}  # a failure here must not hold the agent
+    assert ends == {"type": "command", "command": said + " || exit 0", "timeout": 600}  # never exit 2: that holds the agent
 
 
 def test_the_commands_of_the_person_are_the_loop_of_aw_next_in_a_package() -> None:

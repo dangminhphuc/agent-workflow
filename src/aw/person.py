@@ -422,14 +422,25 @@ def command(work: WorkDir, name: str, words: str, typed: str, session: str) -> A
         return Answer(False, "aw · CHƯA ghi: %s" % e)
 
 
-def _lines_of(text: str) -> str:
-    """`text` as compared: whole lines, no trailing spaces."""
-    return "\n%s\n" % "\n".join(line.rstrip() for line in unicodedata.normalize("NFC", text).split("\n"))
+def _lines_of(text: str) -> List[str]:
+    """`text` as compared: whole lines, no trailing spaces, no blank lines around."""
+    lines = "\n".join(line.rstrip() for line in unicodedata.normalize("NFC", text).split("\n"))
+    return lines.strip("\n").split("\n")
+
+
+def _printed(last: str, text: str) -> bool:
+    """`last` ends with `text` word for word, in a block that nothing before it hides (spec SP10 §5.3)."""
+    got, want = _lines_of(last), _lines_of(text)
+    head, block = got[: -len(want) - 2], got[-len(want) - 2 :]
+    if block[1:-1] != want or block[0] not in ("```text", "```") or block[-1] != "```":
+        return False
+    before = "\n".join(head)
+    return before.rfind("<!--") <= before.rfind("-->")  # no comment left open
 
 
 def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer]:
     """The agent ends its turn with `last` as its answer. None: let it. While something waits on the person,
-    the answer must hold the package word for word; it is asked for once (`again`: it was already)."""
+    the answer must end with the package word for word; it is asked for once (`again`: it was already)."""
     cached = guard._cached_step(work.git, guard._cache_key(work, work.git))
     if cached is not None and not cached["waiting"]:
         return None
@@ -437,7 +448,7 @@ def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer
     if package is None:
         return None
     text = render(package)
-    if _lines_of(text) in _lines_of(last):
+    if _printed(last, text):
         _remember(work, session, package.code)
         return None
     if not again:
