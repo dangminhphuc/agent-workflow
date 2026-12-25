@@ -160,7 +160,7 @@ Thêm một test cho mỗi dòng của bảng gói, dựng bằng fixture sẵn 
 - [x] **Step 3:** Viết `pending.py`. `code_of` băm `json.dumps([[i.id, i.digest, i.default] for i in items])`. Mọi chữ lấy từ file của agent đi qua `packages.shown_text`.
 - [x] **Step 4:** Chạy lại: PASS. Chạy cả suite và `mypy`.
 - [x] **Step 5:** Commit `SP10a: gói đang chờ và màn hình của nó`.
-- [ ] **Step 6 (người, D-212):** Dựng màn hình từ **dữ liệu thật** của việc `2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien` ở `plan`, `require`, `design`, `verify`, `deploy`, cộng một gói `asks`. Đưa người xem như chạy thật; ghi vào `docs/trial/demo/<ngày>-SP10a-man-hinh.md`. **Dừng chờ người** trước Task 2: đổi màn hình lúc này rẻ nhất.
+- [x] **Step 6 (người, D-212):** Dựng màn hình từ **dữ liệu thật** của việc `2026-12-23-inv-008-so-commit-diem-xuat-phat-tai-hien` ở `plan`, `require`, `design`, `verify`, `deploy`, cộng một gói `asks`. Đưa người xem như chạy thật; ghi vào `docs/trial/demo/<ngày>-SP10a-man-hinh.md`. **Dừng chờ người** trước Task 2: đổi màn hình lúc này rẻ nhất.
 
 ### Task 2: Duyệt cả gói bằng một mã
 

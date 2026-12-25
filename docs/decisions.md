@@ -2266,3 +2266,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Gồm: bảy chỗ plan tự đặt thêm; cách hiện gói ở D-214 (agent in, engine đối chiếu). Cách làm: agent của phiên này tự làm mọi task, cuối cùng một agent mới rà cả nhánh.
 - Giữ hai lần dừng cho người trong plan: xem màn hình sau Task 1, và gõ thật ở phiên thật tại Task 8.
 - Thay thế: không.
+
+### D-216 — Duyệt các màn hình của SP10a; làm tiếp Task 2 đến Task 7 (2026-12-25)
+
+- **Người chọn (trong phiên):** “duyet man hinh, lam tiep Task 2 den Task 7”, sau khi xem ba màn hình trong phiên và `docs/trial/demo/2026-12-24-SP10a-man-hinh.md`.
+- Gồm: bốn quyết định agent đã tự chọn khi dựng màn hình (gói đọc từ các mục của bước; báo cáo và yêu cầu đứng đầu; câu hỏi không chặn in kèm câu hỏi, phần ngoài phạm vi chỉ đếm; nhiều lệnh test thì in một lệnh và số còn lại).
+- Task 8 (phiên thật, người gõ) vẫn cần người.
+- Thay thế: không.
