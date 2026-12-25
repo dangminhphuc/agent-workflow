@@ -940,7 +940,7 @@ def test_a_failure_after_some_marks_says_which(repo: Git, monkeypatch: pytest.Mo
     found = person.command(WorkDir(repo, NAME), "aw-approve", package.code, "/aw-approve " + package.code, "s1")
     assert not found.go_on and found.text.startswith("aw · CHƯA ghi hết: ")
     assert "Đã ghi: DEC-1, DEC-2. Chưa ghi: design.\n     Gõ lại lệnh để ghi phần còn lại." in found.text
-    assert "index.lock" in found.text
+    assert "index.lock" in found.text and "GitError" not in found.text
 
 
 def test_a_failure_before_any_mark_is_nothing_written(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:

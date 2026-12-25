@@ -21,6 +21,7 @@ from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
 from aw.console import Refused
 from aw.contract import load_contract
 from aw.formats.read import HEAD
+from aw.git import GitError
 from aw.pending import Item, Package, current, render
 from aw.pointers import shown
 from aw.secrets import scan_secrets
@@ -92,7 +93,10 @@ def _partly(work: WorkDir, before: int, left: Sequence[str], error: Exception) -
     written = list(dict.fromkeys(_written(r.target) for r in _records(work)[before:]))
     if not written:
         return error
-    why = str(error) if isinstance(error, Refused) else shown("%s: %s" % (type(error).__name__, error))
+    if isinstance(error, Refused):
+        why = str(error)
+    else:  # what git says reads as it is; anything else is told by its kind too
+        why = shown(str(error) if isinstance(error, GitError) else "%s: %s" % (type(error).__name__, error))
     return Partly(
         "%s. Đã ghi: %s. Chưa ghi: %s.\n     Gõ lại lệnh để ghi phần còn lại."
         % (" ".join(why.split()).rstrip("."), _named(written), _named([i for i in left if i not in written]))
