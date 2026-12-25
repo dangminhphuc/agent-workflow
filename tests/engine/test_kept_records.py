@@ -309,6 +309,7 @@ def test_only_the_known_modules_touch_the_approval_places() -> None:
         "checks/__init__.py",  # reads
         "declaration.py",  # `approve` adds record files (and removes only those it just wrote if the commit fails)
         "kept_records.py",  # reads
+        "person.py",  # reads: the marks a command wrote, to say which when it fails half way
         "loop.py",  # names the places in a message
         "store.py",  # `approvals.appended`: adds one record at the end
     }
