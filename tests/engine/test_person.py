@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+import unicodedata
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pytest
 
-from aw import approvals, commands, loop, machine_runs, person, review
+from aw import approvals, commands, loop, machine_runs, person, prompts, review
 from aw.checks import Context
 from aw.console import Refused
 from aw.git import Git
 from aw.pending import Item, Package, code_of, current
-from aw.store import APPROVALS_FILE, WorkDir, save_files
+from aw.store import APPROVALS_FILE, WorkDir, save_files, save_state
 
-from .checks_data import CONTRACT, DESIGN, NAME, REQUIREMENTS, loaded_declaration
+from .checks_data import CONTRACT, DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN, loaded_declaration
 from .conftest import FakeConsole
+from .flow_data import Flow
+from .implement_data import at_implement, built_flow, manual_plan  # noqa: F401
+from .test_checks_operate import feedback, ops
 from .test_people import FIND, TOUCHED, Work
 
 TYPED = "/aw-approve 7C91"
@@ -197,3 +201,292 @@ def test_records_from_the_terminal_are_as_before(repo: Git, monkeypatch: pytest.
     make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS})
     commands.approve(FakeConsole(["yes"]), WorkDir(repo, NAME), "requirements")
     assert set(make().records[-1].by) == {"name", "email"}
+
+
+# --- one item: `/aw <mã> <lời>` -----------------------------------------------------------------------
+
+UNCHOSEN = DESIGN.replace("- Chosen: A", "- Chosen: none")
+COMMENT = "# Comments\n\n## CMT-1\n- Author: an\n- Link: none\n- Location: none\n- Proposed: code\n- Decision: none\n\n> đổi tên hàm\n"
+SECRET = "ghp_" + "a1B2c3D4e5" * 4
+
+
+def say(work: WorkDir, words: str) -> Optional[str]:
+    return person.decide(work, words, "/aw " + words)
+
+
+def last(make: Callable[[], Context]) -> Tuple[str, str, Any]:
+    record = make().records[-1]
+    return record.kind, record.target, record.extra.get("values")
+
+
+@pytest.mark.parametrize(
+    "words, answer, differs",
+    [
+        ("Q-1 30 phút", "30 phút", "yes"),
+        ("q-1 giữ", "khoá 15 phút", "no"),
+        ("Q-1 Đúng", "khoá 15 phút", "no"),
+        ("Q-1 như giả định", "khoá 15 phút", "no"),
+        ('Q-1 khoá 3 lần, "không phải 5"', 'khoá 3 lần, "không phải 5"', "yes"),
+        ("Q-1 " + unicodedata.normalize("NFD", "khoá ba lần"), "khoá ba lần", "yes"),
+    ],
+)
+def test_an_answer_is_kept_as_typed(repo: Git, monkeypatch: pytest.MonkeyPatch, words: str, answer: str, differs: str) -> None:
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS, "open-questions.md": QUESTIONS})
+    monkeypatch.setattr(loop, "current_stage", lambda factory: "require")
+    said = say(WorkDir(repo, NAME), words)
+    assert said is not None and "Q-1" in said
+    record = make().records[-1]
+    assert (record.target, record.extra["differs"]) == ("Q-1", differs)
+    assert "- Answer: %s\n" % unicodedata.normalize("NFC", answer) in (WorkDir(repo, NAME).read("open-questions.md") or "")
+    assert record.by["via"] == "claude" and record.by["words"] == unicodedata.normalize("NFC", "/aw " + words)
+
+
+@pytest.mark.parametrize(
+    "words, name, file, line",
+    [
+        ("ALERT-1 chính đáng", "requirements", "requirements.md", "- Resolution: legitimate"),
+        ("ALERT-1 không theo", "requirements", "requirements.md", "- Resolution: not-followed"),
+        ("REQ-1 lưu bền", "requirements", "requirements.md", "- Durable: yes"),
+        ("REQ-1 không lưu bền", "requirements", "requirements.md", "- Durable: no"),
+        ("DEC-1 lưu bền", "design", "design.md", "- Durable: yes"),
+        ("rủi ro cao", "requirements", "requirements.md", "- Risk: high"),
+        ("Rủi ro thường", "requirements", "requirements.md", "- Risk: normal"),
+    ],
+)
+def test_a_field_of_the_person(repo: Git, monkeypatch: pytest.MonkeyPatch, words: str, name: str, file: str, line: str) -> None:
+    files = {"requirements.md": REQUIREMENTS.replace("## Out of scope", ALERT), "design.md": DESIGN}
+    make = saved_work(repo, monkeypatch, files)
+    assert say(WorkDir(repo, NAME), words) is not None
+    assert make().records[-1].kind == "set" and line in (WorkDir(repo, NAME).read(file) or "")
+
+
+@pytest.mark.parametrize("words, line", [("CMT-1 trả lời", "- Decision: reply"), ("CMT-1 bỏ qua: không đáng", "- Decision: skip: không đáng")])
+def test_a_comment_of_a_pull_request(repo: Git, monkeypatch: pytest.MonkeyPatch, words: str, line: str) -> None:
+    make = saved_work(repo, monkeypatch, {})
+    work = WorkDir(repo, NAME)
+    assert save_files(work, {"comments.md": COMMENT}, "aw: góp ý", engine=True).ok
+    assert say(work, words) is not None and line in (work.read("comments.md") or "") and make().records
+
+
+@pytest.mark.parametrize(
+    "words, line",
+    [
+        ("OPS-1 việc mới", "- Decision: new-work"),
+        ("OPS-1 bỏ: nhiễu", "- Decision: dismiss: nhiễu"),
+        ("OPS-1 hoàn tác", "- Rollback: yes"),
+        ("OPS-1 không hoàn tác", "- Rollback: no"),
+        ("theo dõi 7d", "- Window: 7d"),
+    ],
+)
+def test_what_production_showed(repo: Git, monkeypatch: pytest.MonkeyPatch, words: str, line: str) -> None:
+    make = saved_work(repo, monkeypatch, {"operational-feedback.md": feedback(ops(1), window="none")})
+    assert say(WorkDir(repo, NAME), words) is not None and make().records
+    assert line in (WorkDir(repo, NAME).read("operational-feedback.md") or "")
+
+
+@pytest.mark.parametrize("words, line", [("phát hành có", "- Release: yes"), ("phát hành không: chưa cần", "- Release: no: chưa cần")])
+def test_whether_to_release(repo: Git, monkeypatch: pytest.MonkeyPatch, words: str, line: str) -> None:
+    make = saved_work(repo, monkeypatch, {"delivery.md": DELIVERY})
+    assert say(WorkDir(repo, NAME), words) is not None and make().records
+    assert line in (WorkDir(repo, NAME).read("delivery.md") or "")
+
+
+def test_choosing_in_a_high_design(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS})
+    work = WorkDir(repo, NAME)
+    say(work, "rủi ro cao")
+    built = {"requirements": work.version("requirements") or ""}
+    found = save_files(work, {"design.md": UNCHOSEN}, "aw: thiết kế", built_from=built, high_records=make().records)
+    assert found.ok, found.messages()
+    with pytest.raises(Refused, match="vì <lý do>"):
+        say(work, "DEC-1 B")
+    assert say(work, "DEC-1 b vì nhanh hơn nhiều") is not None
+    assert last(make) == ("set", "DEC-1:choice", {"DEC-1.Chosen": "B", "DEC-1.Reason": "nhanh hơn nhiều"})
+
+
+def test_accepting_in_the_name_of_who_asked(at_verify: Work) -> None:
+    reported(at_verify)
+    assert say(at_verify.work, "chấp nhận chị Lan: đúng ý tôi") is not None
+    assert at_verify.tables()["Acceptance"][0] == {"Name": "chị Lan", "Words": "đúng ý tôi", "Kept from": "none"}
+
+
+@pytest.mark.parametrize("words, choice", [("FIND-1 sửa", "fix"), ("find-1 bỏ qua", "skip")])
+def test_choosing_what_to_fix(at_verify: Work, words: str, choice: str) -> None:
+    reported(at_verify, FIND % (1, "should-fix"))
+    assert say(at_verify.work, words) is not None
+    assert "- Choice: %s" % choice in (at_verify.work.read(review.path(1)) or "")
+
+
+def test_going_on_after_stuck(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = saved_work(repo, monkeypatch, {})
+    work = WorkDir(repo, NAME)
+    assert "không có bộ đếm lỗi nào" in (say(work, "tiếp") or "")
+
+    def failed(state: Any) -> None:
+        state.failures["X"] = {"count": 3, "seen": "a", "stage": "plan", "phase": "pre"}
+
+    assert save_state(work, failed, "aw: đếm").ok
+    assert "đã đặt lại bộ đếm lỗi" in (say(work, "Tiếp") or "") and make().state.failures == {}
+
+
+def test_the_record_of_a_manual_check(judged_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    from .test_tasks import start, write
+
+    flow = built_flow(judged_template, tmp_path, monkeypatch, capsys, manual_plan())
+    start(flow)
+    write(flow, "src/app/a.py", "a = 1\n")
+    flow.ok("task", "done")
+    with pytest.raises(Refused, match=r"<đã kiểm gì> \| <thấy gì>"):
+        say(flow.work, "TSK-1 mở trang đăng nhập | thấy khoá")
+    said = say(flow.work, "TSK-1 mở trang đăng nhập | thấy khoá sau 5 lần | giao diện, không có test")
+    assert said is not None and "TSK-1" in said
+    from .test_tasks import task_json, tasks_state
+
+    assert tasks_state(flow)["TSK-1"]["status"] == "done"
+    manual = task_json(flow)["tasks"]["TSK-1"]["manual"]
+    assert manual["by"]["via"] == "claude" and manual["checked"] == "mở trang đăng nhập"
+
+
+def test_changing_an_approved_requirement_goes_back_to_require(at_implement: Flow) -> None:
+    said = say(at_implement.work, "REQ-1 chỉ nhận chữ số")
+    assert said is not None and "requirements" in said
+    make = commands.factory(at_implement.work)
+    assert loop.current_stage(make) == "require"
+    assert "REQ-1: chỉ nhận chữ số" in loop.peek(make).text + " ".join(loop.peek(make).items)
+
+
+def test_reject_without_a_package_withdraws_the_newest_approval(at_implement: Flow) -> None:
+    before = commands.build(at_implement.work).records
+    newest = [r for r in before if r.kind == "approve" and r.target in commands.REJECTABLE][-1]
+    person.reject(at_implement.work, None, "đổi ý", "/aw-reject đổi ý")
+    record = commands.build(at_implement.work).records[-1]
+    assert (record.kind, record.target, record.note) == ("reject", newest.target, "đổi ý")
+    assert record.by["words"] == "/aw-reject đổi ý"
+
+
+@pytest.mark.parametrize(
+    "stage, words, sent",
+    [
+        ("breakdown", "TSK-1 tách làm hai", [("task-plan", "TSK-1: tách làm hai")]),
+        ("implement", "TSK-1 tách làm hai", []),
+        ("design", "DEC-1 dùng cách khác", [("design", "DEC-1: dùng cách khác")]),
+        ("design", "REQ-1: chỉ nhận chữ số", [("requirements", "REQ-1: chỉ nhận chữ số")]),
+    ],
+)
+def test_other_words_about_an_item_send_its_artifact_back(
+    repo: Git, monkeypatch: pytest.MonkeyPatch, stage: str, words: str, sent: List[Tuple[str, str]]
+) -> None:
+    saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS, "design.md": DESIGN, "task-plan.md": TASK_PLAN})
+    monkeypatch.setattr(loop, "current_stage", lambda factory: stage)
+    seen: List[Tuple[str, str]] = []
+
+    def note(console: Any, work: Any, target: str, reason: str) -> str:
+        seen.append((target, reason))
+        return "đã từ chối"
+
+    monkeypatch.setattr(commands, "reject", note)
+    assert (say(WorkDir(repo, NAME), words) is None) == (not sent) and seen == sent
+
+
+def test_words_are_no_decision_without_a_code(repo: Git) -> None:
+    work = WorkDir(repo, NAME)
+    for words in (
+        "khoá sau 3 lần thôi",
+        "tiếp tục viết đi",
+        "rủi ro nằm ở đâu",
+        "REQ-2",
+        "REQ-2 tại sao chỉ nhận chữ số",
+        "DEC-1 sao không dùng cách kia?",
+        "phát hành lúc nào",
+        "theo dõi log",
+        "",
+    ):
+        assert person.decide(work, words, "/aw " + words) is None, words
+
+
+def test_a_word_that_is_not_one_of_the_choices_says_which_are(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS})
+    work = WorkDir(repo, NAME)
+    for words, wanted in (("FIND-1 tạm được", "sửa"), ("ALERT-1 để sau", "chính đáng"), ("CMT-1 hử", "trả lời"), ("OPS-1 ừ", "việc mới")):
+        with pytest.raises(Refused, match=wanted):
+            say(work, words)
+    with pytest.raises(Refused, match="không có `REQ-9`; đang có REQ-1"):
+        say(work, "REQ-9 chỉ nhận chữ số")
+
+
+def test_a_secret_is_refused_and_not_repeated(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS, "open-questions.md": QUESTIONS})
+    with pytest.raises(Refused) as refused:
+        person.decide(WorkDir(repo, NAME), "Q-1 " + SECRET, "/aw Q-1 " + SECRET)
+    assert SECRET not in str(refused.value) and make().records == []
+
+
+def test_words_over_two_lines_are_refused_not_cut(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS, "open-questions.md": QUESTIONS})
+    with pytest.raises(Refused, match="ký tự điều khiển"):
+        say(WorkDir(repo, NAME), "Q-1 dòng một\ndòng hai")
+    assert make().records == []
+
+
+# --- sending a package back ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "items, targets",
+    [
+        (("work-item",), ["work-item"]),
+        (("ALERT-1", "requirements"), ["requirements"]),
+        (("design",), ["design"]),
+        (("DEC-1", "DEC-2"), ["design"]),
+        (("TSK-1", "TSK-2"), ["task-plan"]),
+        (("FIND-1", "accept", "review-report"), ["review-report"]),
+        (("read-sensitive",), ["review-report"]),
+        (("EXC-1", "EXC-2"), ["EXC-1", "EXC-2"]),
+        (("dep:requests",), ["dep:requests"]),
+    ],
+)
+def test_what_a_rejection_sends_back(repo: Git, monkeypatch: pytest.MonkeyPatch, items: Tuple[str, ...], targets: List[str]) -> None:
+    seen: List[Tuple[str, str]] = []
+
+    def note(console: Any, work: Any, target: str, reason: str) -> str:
+        seen.append((target, reason))
+        return "đã từ chối `%s`" % target
+
+    monkeypatch.setattr(commands, "reject", note)
+    held = tuple(Item(i, i, ("x",), "d") for i in items)
+    package = Package(NAME, "plan", held, (), (), (), "", code_of(held), False, False, "")
+    person.reject(WorkDir(repo, NAME), package, "chưa đúng", "/aw-reject chưa đúng")
+    assert seen == [(t, "chưa đúng") for t in targets]
+
+
+@pytest.mark.parametrize(
+    "items, asks, wanted", [(("release", "rollback"), (), "/aw phát hành không"), ((), ("Q-1",), "/aw Q-1")]
+)
+def test_what_cannot_be_rejected_says_how(repo: Git, items: Tuple[str, ...], asks: Tuple[str, ...], wanted: str) -> None:
+    held = tuple(Item(i, i, ("x",), "d") for i in items)
+    package = Package(NAME, "deploy", held, tuple(Item(i, i, ("x",), "d") for i in asks), (), (), "", code_of(held), False, bool(items), "")
+    with pytest.raises(Refused, match=wanted):
+        person.reject(WorkDir(repo, NAME), package, "không", "/aw-reject không")
+
+
+def test_rejecting_the_touched_parts(at_verify: Work) -> None:
+    reported(at_verify)
+    person.reject(at_verify.work, of_report(at_verify), "chưa muốn đổi CI", "/aw-reject chưa muốn đổi CI")
+    record = at_verify.ctx().records[-1]
+    assert (record.kind, record.target, record.note) == ("reject", "fence:" + TOUCHED, "chưa muốn đổi CI")
+    assert record.by["via"] == "claude"
+
+
+def test_nothing_approved_nothing_to_withdraw(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS})
+    with pytest.raises(Refused, match="không có gì để từ chối"):
+        person.reject(WorkDir(repo, NAME), None, "đổi ý", "/aw-reject đổi ý")
+
+
+# --- every command of the person has a way through the session ----------------------------------------
+
+
+def test_every_command_of_the_person_has_a_route() -> None:
+    later = ("import", "comment", "source add", "declaration approve", "reopen")  # SP10b and after
+    assert set(prompts.PROMPTS) == set(person.ROUTES) | set(later)
+    assert not set(person.ROUTES) & set(later)

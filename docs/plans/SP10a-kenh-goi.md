@@ -253,7 +253,7 @@ def decide(work: WorkDir, words: str, typed: str) -> Optional[str]   # None: kh�
 | `tiếp` | `commands.continue_`; không có gì để tiếp thì trả lời đúng câu của nó |
 | `REQ-1 <lời khác>`, `DEC-1 <lời khác>` (việc `normal`), `TSK-1 <lời khác>` ở `breakdown` | `reject` artifact chứa mục, lý do `REQ-1: <lời>` |
 
-- [ ] **Step 1: Viết test hỏng.** Một test tham số cho mỗi dòng của bảng, so `(kind, target, values)` của bản ghi mới nhất hay trường trong file. Và:
+- [x] **Step 1: Viết test hỏng.** Một test tham số cho mỗi dòng của bảng, so `(kind, target, values)` của bản ghi mới nhất hay trường trong file. Và:
 
 ```python
 @pytest.mark.parametrize("words", ['Q-1 khoá 3 lần, "không phải 5"', "Q-1 " + unicodedata.normalize("NFD", "khoá ba lần")])
@@ -276,8 +276,8 @@ def test_no_code_is_not_a_decision(...) -> None:
 def test_reject_without_a_package_withdraws_the_newest_approval(...) -> None: ...
 ```
 
-- [ ] **Step 2:** FAIL. **Step 3:** Viết `reject`, `decide`; mục không có trong file → `Refused` “không có `REQ-9`; đang có REQ-1 … REQ-7”. **Step 4:** PASS; suite; `mypy`.
-- [ ] **Step 5:** Thêm test canh: mỗi khoá của `prompts.PROMPTS` có đường qua `person` (bảng `ROUTES: Dict[str, str]` trong `person.py`); trừ `import`, `comment`, `source add`, `declaration approve`, `reopen`, thuộc lát sau, liệt kê rõ trong test. Commit `SP10a: từ chối và quyết từng mục`.
+- [x] **Step 2:** FAIL. **Step 3:** Viết `reject`, `decide`; mục không có trong file → `Refused` “không có `REQ-9`; đang có REQ-1 … REQ-7”. **Step 4:** PASS; suite; `mypy`.
+- [x] **Step 5:** Thêm test canh: mỗi khoá của `prompts.PROMPTS` có đường qua `person` (bảng `ROUTES: Dict[str, str]` trong `person.py`); trừ `import`, `comment`, `source add`, `declaration approve`, `reopen`, thuộc lát sau, liệt kê rõ trong test. Commit `SP10a: từ chối và quyết từng mục`.
 
 ### Task 4: Trả lời một lệnh, và kiểm gói lúc agent dừng
 

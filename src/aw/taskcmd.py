@@ -181,7 +181,7 @@ def _lines(console: Console, label: str) -> str:
 def record(console: Console, work: WorkDir, tid: str) -> str:
     """`aw task record TSK-n`: the person who checked by hand says what they checked, saw, and why no test."""
     require_human(console)
-    by = approvals.identity(work.git)
+    by = approvals.who(console, work.git)
     ctx = _ready(work)
     if status(ctx, tid) != WAITING:
         raise Refused("`%s` không chờ bản kiểm tay (task chờ: %s)" % (tid, current(ctx) or "không có"))
