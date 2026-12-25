@@ -1144,7 +1144,7 @@ def approve_touched(console: Console, work: WorkDir) -> str:
                 kind, note = "reject", _typed(console.ask("Lý do từ chối: "), "lý do")
             elif said != "yes":
                 raise Refused("không gõ yes hay no; chưa ghi gì thêm")
-            by = approvals.identity(work.git)
+            by = approvals.who(console, work.git)
         else:
             by = approvals.confirm(console, work.git, "Duyệt riêng `%s`? Gõ yes để duyệt: " % target)
         fresh = build(work)

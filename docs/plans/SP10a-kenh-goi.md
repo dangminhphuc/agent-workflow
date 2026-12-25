@@ -189,7 +189,7 @@ def who(console: Console, git: Git) -> Dict[str, str]                # identity(
 | `ALERT-n`, `FIND-n`, `release` | `commands.set_field` với `Resolution`, `Choice`, `Release` và `default` |
 | `accept`, `read-sensitive` | `commands.accept`, `commands.read_sensitive`; tên là tên git, lời là `typed` |
 
-- [ ] **Step 1: Viết test hỏng**
+- [x] **Step 1: Viết test hỏng**
 
 ```python
 def test_one_code_approves_the_report_and_its_findings(at_verify: Work, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -216,10 +216,10 @@ def test_records_from_the_terminal_are_as_before(...) -> None:   # FakeConsole k
 
 Thêm: thiết kế `normal` hai quyết định → một mã, ba dấu (`DEC-1`, `DEC-2`, `design`); gói `touched` ghi mỗi phần một dấu, `by` có `via`.
 
-- [ ] **Step 2:** Run `pytest tests/engine/test_person.py -q -n auto`. Expected: FAIL.
-- [ ] **Step 3:** Viết `Reply`, `approve`, `approvals.who`; `confirm` trả `who(console, git)`; `approve_touched` thay `approvals.identity` bằng `approvals.who` ở nhánh lượt rà.
-- [ ] **Step 4:** PASS; cả suite; `mypy`. `test_approvals.py`, `test_people.py` không phải sửa.
-- [ ] **Step 5:** Commit `SP10a: một mã duyệt cả gói`.
+- [x] **Step 2:** Run `pytest tests/engine/test_person.py -q -n auto`. Expected: FAIL.
+- [x] **Step 3:** Viết `Reply`, `approve`, `approvals.who`; `confirm` trả `who(console, git)`; `approve_touched` thay `approvals.identity` bằng `approvals.who` ở nhánh lượt rà.
+- [x] **Step 4:** PASS; cả suite; `mypy`. `test_approvals.py`, `test_people.py` không phải sửa.
+- [x] **Step 5:** Commit `SP10a: một mã duyệt cả gói`.
 
 ### Task 3: Từ chối, và quyết một mục bằng `/aw <mã> <lời>`
 

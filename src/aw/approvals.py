@@ -95,12 +95,18 @@ class Record:
 
 
 def confirm(console: Console, git: Git, prompt: str = PROMPT) -> Dict[str, str]:
-    """The person at the terminal agrees: their name and email by git. Refused otherwise."""
+    """The person at the terminal agrees: who they are (`who`). Refused otherwise."""
     require_human(console)
-    by = identity(git)
+    by = who(console, git)
     if console.ask(prompt) != "yes":
         raise Refused("không ghi dấu: câu trả lời không phải `yes`")
     return by
+
+
+def who(console: Console, git: Git) -> Dict[str, str]:
+    """The person as git names them, with how their word came when the console says so (`console.mark`:
+    typed in an agent session, the code of the package, the words)."""
+    return {**getattr(console, "mark", {}), **identity(git)}
 
 
 def identity(git: Git) -> Dict[str, str]:
