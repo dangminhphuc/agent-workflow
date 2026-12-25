@@ -10,12 +10,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
+import time
 import unicodedata
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, Iterator, List, Optional, Set, Tuple
 
 from aw import declaration
 from aw.console import NOT_UTF8, Console, Refused, require_human
@@ -293,6 +295,55 @@ def _where(git: Git, name: Optional[str]) -> str:
     if name is None:
         return "chưa có việc nào có worktree; tạo bằng `aw start`"
     return "việc `%s` không có worktree; tạo bằng `aw start`, hay `git worktree add` cho nhánh đã có" % name
+
+
+# --- one writer at a time ---------------------------------------------------------------------------
+
+LOCK_WAIT = 30.0  # seconds a command waits for another one of the same work
+_LOCK = ".aw/lock"
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _try_lock(handle: int) -> bool:
+        try:
+            msvcrt.locking(handle, msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
+
+else:
+    import fcntl
+
+    def _try_lock(handle: int) -> bool:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return False
+        return True
+
+
+class Busy(Refused):
+    """Another command of this work holds the lock."""
+
+
+@contextmanager
+def exclusive(work: WorkDir, wait: float) -> Iterator[None]:
+    """Only one command at a time writes the work of this worktree: the agent's, or the person's typed
+    while it runs. The lock is one of the system, on `.aw/lock`: it goes with the process that holds it,
+    however that ends. Waits `wait` seconds, then `Busy`. Not to be taken twice in one process."""
+    path = work.git.root / _LOCK
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        until = time.monotonic() + wait
+        while not _try_lock(handle):
+            if time.monotonic() >= until:
+                raise Busy("đang có một lệnh `aw` khác chạy ở việc này (của agent, hay của người ở terminal); đợi nó xong rồi chạy lại")
+            time.sleep(0.05)
+        yield
+    finally:
+        os.close(handle)  # closing releases the lock
 
 
 def current(git: Git, name: Optional[str] = None) -> WorkDir:

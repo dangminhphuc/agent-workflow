@@ -340,7 +340,7 @@ def test_a_retold_package_is_not_the_package(...) -> None:
 
 Khoá của hệ điều hành trên `.aw/lock` (`fcntl.flock`, `msvcrt.locking`), nên tiến trình chết thì khoá tự nhả. Lấy khoá: `next`, `save`, `task start|done|record`, `sync`, `redo`, `reopen`, `repro`, `exception`, các lệnh của người, `person`. Không lấy: `status`, `show`, `guard`, `knowledge`, `run`. Các lệnh chờ 30 giây; `person` chờ 5 giây.
 
-- [ ] **Step 1: Viết test hỏng**
+- [x] **Step 1: Viết test hỏng**
 
 ```python
 def test_the_second_waits_then_gives_up(tmp_work: WorkDir) -> None:          # giữ khoá ở một tiến trình con
@@ -357,8 +357,8 @@ def test_a_person_typing_while_the_agent_works_is_told_so(...) -> None:
 def test_reading_does_not_wait(...) -> None: ...                                # `aw show` chạy được khi khoá bị giữ
 ```
 
-- [ ] **Step 2–4:** FAIL → viết → PASS; suite; `mypy`. Kiểm thêm: không lệnh nào lấy khoá hai lần trong một tiến trình (chạy cả suite với `wait=0`).
-- [ ] **Step 5:** Commit `SP10a: khoá khi ghi`.
+- [x] **Step 2–4:** FAIL → viết → PASS; suite; `mypy`. Kiểm thêm: không lệnh nào lấy khoá hai lần trong một tiến trình (chạy cả suite với `wait=0`).
+- [x] **Step 5:** Commit `SP10a: khoá khi ghi`.
 
 ### Task 6: Nối vào Claude Code
 

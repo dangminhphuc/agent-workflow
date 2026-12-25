@@ -21,8 +21,10 @@ from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
 from aw.console import Refused
 from aw.formats.read import HEAD
 from aw.pending import Item, Package, current, render
+from aw.secrets import scan_secrets
 from aw.state import write_atomic
 from aw.store import WorkDir
+from aw.work import Busy, exclusive
 
 VIA = "claude"  # the channel a mark says it came through
 _ARTIFACTS = ("work-item", "requirements", "design", "review-report", "touched")
@@ -311,6 +313,7 @@ class Answer:
 # The package the person saw last, and in which session. Ignored by git, and `aw guard` lets the agent
 # write only its drafts.
 _SHOWN = ".aw/person/%s.json"
+WAIT = 5.0  # a person waits less than a command of the agent: they can stop the agent and type again
 _REPRINT = "In nguyên văn khối dưới đây trong một khối ```text, đặt ở cuối câu trả lời:\n\n%s"
 
 
@@ -403,11 +406,15 @@ def command(work: WorkDir, name: str, words: str, typed: str, session: str) -> A
     """`/aw`, `/aw-approve` or `/aw-reject` as the person typed it (spec SP10 §5.2)."""
     words = words.strip()
     try:
-        if name == "aw-approve":
-            return _on_approve(work, words, typed, session)
-        if name == "aw-reject":
-            return _on_reject(work, words, typed)
-        return _on_aw(work, words, typed, session)
+        with exclusive(work, WAIT):
+            if name == "aw-approve":
+                return _on_approve(work, words, typed, session)
+            if name == "aw-reject":
+                return _on_reject(work, words, typed)
+            return _on_aw(work, words, typed, session)
+    except Busy:
+        again = "lệnh vừa gõ" if scan_secrets(typed) else typed
+        return Answer(False, "aw · CHƯA ghi: agent đang chạy một lệnh. Bấm Esc rồi gõ lại: %s" % again)
     except Refused as e:
         return Answer(False, "aw · CHƯA ghi: %s" % e)
 

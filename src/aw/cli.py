@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 from pathlib import Path
@@ -205,6 +206,11 @@ def _adapter_gap(git: Git, item: WorkDir, ctx: Context, step: loop.Step) -> None
 
 def _next(console: Console, git: Git, as_json: bool) -> int:
     item = work.current(git)
+    with work.exclusive(item, work.LOCK_WAIT):
+        return _next_of(console, git, item, as_json)
+
+
+def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     sync.refuse_while_merging(item)
     try:
         step = loop.next_step(commands.factory(item))
@@ -269,6 +275,13 @@ def _knowledge(console: Console, git: Git, paths: List[str]) -> int:
 
 def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int:
     item = work.current(git)
+    # `run` writes nothing of the work and may take long
+    held = contextlib.nullcontext() if parsed.command == "run" else work.exclusive(item, work.LOCK_WAIT)
+    with held:
+        return _command_of(console, item, parsed)
+
+
+def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> int:
     command = parsed.command
     if command == "sync":
         console.write(sync.abort(item) if parsed.abort else sync.continue_(item) if parsed.continue_ else sync.start(item))
@@ -365,7 +378,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _start(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.ops)
     if parsed.command == "source":
         item = work.current(git, parsed.name)
-        number = work.add_person_source(item, console)
+        with work.exclusive(item, work.LOCK_WAIT):
+            number = work.add_person_source(item, console)
         console.write("đã ghi nguồn %d: %s/sources/%d.md" % (number, item.rel, number))
         return 0
     if parsed.command == "status":
