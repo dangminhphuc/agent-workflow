@@ -117,3 +117,22 @@ def test_reading_does_not_wait(flow: Flow, monkeypatch: pytest.MonkeyPatch, argv
     with held_by_a_child(flow.work):
         code, out = flow.run(*argv)
     assert code == 0, out
+
+
+# --- the person at a terminal: the lock is not held while they type ----------------------------------
+
+
+def test_after_typing_the_lock_is_taken_again(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    """While a person reads and types the agent goes on (test_cli.py: what it saved meanwhile is not
+    written over). What they typed is then checked and written under the lock."""
+    monkeypatch.setattr(work, "LOCK_WAIT", 0)
+    flow.to_plan_saved()
+    assert flow.next()["step"] == "human"
+    with contextlib.ExitStack() as stack:  # a holder that starts while the person types and stays
+        def hold() -> None:
+            stack.enter_context(held_by_a_child(flow.work))
+
+        code, out = flow.run("approve", "work-item", answers=["yes"], while_typing={"Gõ yes": hold})
+    assert code == 1 and "đang có một lệnh `aw` khác" in out, out
+    assert not (flow.work.path / "approvals.json").exists()
+    flow.ok("approve", "work-item", answers=["yes"])  # the holder is gone

@@ -306,11 +306,16 @@ if sys.platform == "win32":
     import msvcrt
 
     def _try_lock(handle: int) -> bool:
+        os.lseek(handle, 0, os.SEEK_SET)  # the lock is on the first byte
         try:
             msvcrt.locking(handle, msvcrt.LK_NBLCK, 1)
         except OSError:
             return False
         return True
+
+    def _unlock(handle: int) -> None:
+        os.lseek(handle, 0, os.SEEK_SET)
+        msvcrt.locking(handle, msvcrt.LK_UNLCK, 1)
 
 else:
     import fcntl
@@ -322,13 +327,60 @@ else:
             return False
         return True
 
+    def _unlock(handle: int) -> None:
+        fcntl.flock(handle, fcntl.LOCK_UN)
+
 
 class Busy(Refused):
     """Another command of this work holds the lock."""
 
 
+class Lock:
+    """The lock of a work, in the process that has it."""
+
+    def __init__(self, handle: int) -> None:
+        self._handle = handle
+
+    def take(self, wait: float) -> None:
+        until = time.monotonic() + wait
+        while not _try_lock(self._handle):
+            if time.monotonic() >= until:
+                raise Busy("đang có một lệnh `aw` khác chạy ở việc này (của agent, hay của người ở terminal); đợi nó xong rồi chạy lại")
+            time.sleep(0.05)
+
+    @contextmanager
+    def released(self, wait: float) -> Iterator[None]:
+        """Others may write while the body runs; the lock is taken again after it."""
+        _unlock(self._handle)
+        yield
+        self.take(wait)
+
+
+class Unheld:
+    """The console of a person's command at a terminal, holding `lock`: the lock is let go while they
+    type, so that the agent goes on. What they typed is then checked against the work as it is by then
+    (the commands compare it with what was shown) and written under the lock."""
+
+    def __init__(self, console: Console, lock: Lock, wait: float) -> None:
+        self._console, self._lock, self._wait = console, lock, wait
+
+    def interactive(self) -> bool:
+        return self._console.interactive()
+
+    def write(self, text: str) -> None:
+        self._console.write(text)
+
+    def ask(self, prompt: str) -> str:
+        with self._lock.released(self._wait):
+            return self._console.ask(prompt)
+
+    def read_all(self, prompt: str) -> str:
+        with self._lock.released(self._wait):
+            return self._console.read_all(prompt)
+
+
 @contextmanager
-def exclusive(work: WorkDir, wait: float) -> Iterator[None]:
+def exclusive(work: WorkDir, wait: float) -> Iterator[Lock]:
     """Only one command at a time writes the work of this worktree: the agent's, or the person's typed
     while it runs. The lock is one of the system, on `.aw/lock`: it goes with the process that holds it,
     however that ends. Waits `wait` seconds, then `Busy`. Not to be taken twice in one process."""
@@ -336,12 +388,9 @@ def exclusive(work: WorkDir, wait: float) -> Iterator[None]:
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = os.open(str(path), os.O_RDWR | os.O_CREAT, 0o644)
     try:
-        until = time.monotonic() + wait
-        while not _try_lock(handle):
-            if time.monotonic() >= until:
-                raise Busy("đang có một lệnh `aw` khác chạy ở việc này (của agent, hay của người ở terminal); đợi nó xong rồi chạy lại")
-            time.sleep(0.05)
-        yield
+        lock = Lock(handle)
+        lock.take(wait)
+        yield lock
     finally:
         os.close(handle)  # closing releases the lock
 

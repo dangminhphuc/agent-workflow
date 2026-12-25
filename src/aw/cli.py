@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import json
 import sys
 from pathlib import Path
@@ -286,10 +285,10 @@ def _knowledge(console: Console, git: Git, paths: List[str]) -> int:
 
 def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int:
     item = work.current(git)
-    # `run` writes nothing of the work and may take long
-    held = contextlib.nullcontext() if parsed.command == "run" else work.exclusive(item, work.LOCK_WAIT)
-    with held:
+    if parsed.command == "run":  # it writes nothing of the work and may take long
         return _command_of(console, item, parsed)
+    with work.exclusive(item, work.LOCK_WAIT) as lock:
+        return _command_of(work.Unheld(console, lock, work.LOCK_WAIT), item, parsed)
 
 
 def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> int:
@@ -389,8 +388,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _start(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.ops)
     if parsed.command == "source":
         item = work.current(git, parsed.name)
-        with work.exclusive(item, work.LOCK_WAIT):
-            number = work.add_person_source(item, console)
+        with work.exclusive(item, work.LOCK_WAIT) as lock:
+            number = work.add_person_source(item, work.Unheld(console, lock, work.LOCK_WAIT))
         console.write("đã ghi nguồn %d: %s/sources/%d.md" % (number, item.rel, number))
         return 0
     if parsed.command == "status":
