@@ -162,3 +162,180 @@ aw · agent in không đúng gói ····: đừng dựa vào khối nó vừa 
 ## Người xem nói gì
 
 “duyệt” — cả mười mục theo đề xuất, mục 2 theo cách A (D-218).
+
+## Sau khi có mã (2026-12-25)
+
+Theo D-212: chạy lại đúng các tình huống trên mã đã sửa (bản `38915f9`), chép đầu ra bằng script. Mỗi mục khớp bản đã duyệt. Hai chỗ
+bản duyệt không nói tới: với yêu cầu hay quyết định, câu báo ở mục 1 nói “điều muốn đổi” thay cho “câu trả lời”; và mục 4 cắt danh sách
+yêu cầu khi có 30 yêu cầu, giữ đủ 9 câu hỏi.
+
+### Mục 1: `/aw Q-1 là gì vậy`
+
+```text
+aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là câu trả lời thì gõ lại, thêm dấu chấm ở cuối.
+```
+
+### Mục 1: `/aw REQ-1 nghĩa là gì`
+
+```text
+aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là điều muốn đổi thì gõ lại, thêm dấu chấm ở cuối.
+```
+
+### Mục 1: `/aw REQ-1 ok`
+
+```text
+aw · CHƯA ghi: muốn duyệt thì gõ /aw-approve; muốn đổi `REQ-1` thì nói rõ đổi gì
+```
+
+### Mục 2, lần đầu
+
+```text
+aw · CHƯA ghi: việc đang ở implement. Đổi REQ-1 thì mất dấu duyệt yêu cầu và phải đi lại từ require; task đã xong
+     có thể phải làm lại. Chắc thì gõ lại đúng câu đó.
+```
+
+### Mục 2, gõ lại đúng câu đó
+
+```text
+aw · đã từ chối `requirements`; agent gọi `aw next` để sửa theo lý do
+```
+
+### Mục 3
+
+```text
+aw · 2026-11-30-khoa-tai-khoan   stage: require (2/8)
+
+CHỜ BẠN DUYỆT · một mã duyệt cả gói
+  yêu cầu       bỏ design: Sửa một chỗ, cách sửa tự nhiên là một nên không có lựa chọn kỹ thuật nào đáng thành quyết
+                định, và phần còn lại giữ nguyên như cũ.
+                REQ-1 Khoá sau 5 lần sai
+                ngoài phạm vi: 1 đoạn của nguồn, lý do ở requirements.md
+                rủi ro: thường (chỉ đổi luồng đăng nhập)
+                Q-1 Khoá bao lâu?
+                  tạm giả định: khoá 15 phút
+
+ĐỌC Ở ĐÂU
+  docs/aw/2026-11-30-khoa-tai-khoan/requirements.md
+  docs/aw/2026-11-30-khoa-tai-khoan/open-questions.md
+
+TỰ KIỂM
+  ! git show a970db6
+
+GÕ TIẾP
+  /aw-approve                   duyệt cả gói này
+  /aw REQ-1 <điều muốn đổi>     đổi một mục
+  /aw-reject <lý do>            chưa đúng, làm lại
+
+Mã 0DEB là dấu vân của đúng nội dung trên. Nội dung đổi thì mã đổi,
+nên bạn không thể duyệt nhầm bản cũ.
+```
+
+### Mục 4
+
+```text
+aw · 2026-11-30-khoa-tai-khoan   stage: require (2/8)
+
+CHỜ BẠN DUYỆT · một mã duyệt cả gói
+  yêu cầu       ! lượt chấm require-contextual làm bằng tay dù lời khai có lệnh chấm; tự đọc kỹ
+                REQ-1 Khoá sau 5 lần sai
+                REQ-2 Yêu cầu 2
+                REQ-3 Yêu cầu 3
+                REQ-4 Yêu cầu 4
+                REQ-5 Yêu cầu 5
+                REQ-6 Yêu cầu 6
+                REQ-7 Yêu cầu 7
+                … và 23 dòng nữa trong requirements.md
+                ngoài phạm vi: 1 đoạn của nguồn, lý do ở requirements.md
+                rủi ro: thường (chỉ đổi luồng đăng nhập)
+                Q-1 Câu hỏi 1?
+                  tạm giả định: giả định 1
+                Q-2 Câu hỏi 2?
+                  tạm giả định: giả định 2
+                Q-3 Câu hỏi 3?
+                  tạm giả định: giả định 3
+                Q-4 Câu hỏi 4?
+                  tạm giả định: giả định 4
+                Q-5 Câu hỏi 5?
+                  tạm giả định: giả định 5
+                Q-6 Câu hỏi 6?
+                  tạm giả định: giả định 6
+                Q-7 Câu hỏi 7?
+                  tạm giả định: giả định 7
+                Q-8 Câu hỏi 8?
+                  tạm giả định: giả định 8
+                Q-9 Câu hỏi 9?
+                  tạm giả định: giả định 9
+
+ĐỌC Ở ĐÂU
+  docs/aw/2026-11-30-khoa-tai-khoan/requirements.md
+  docs/aw/2026-11-30-khoa-tai-khoan/open-questions.md
+
+TỰ KIỂM
+  ! git show 4de57f5
+
+GÕ TIẾP
+  /aw-approve                   duyệt cả gói này
+  /aw REQ-1 <điều muốn đổi>     đổi một mục
+  /aw-reject <lý do>            chưa đúng, làm lại
+
+Mã C962 là dấu vân của đúng nội dung trên. Nội dung đổi thì mã đổi,
+nên bạn không thể duyệt nhầm bản cũ.
+```
+
+### Mục 5
+
+```text
+aw · CHƯA ghi hết: git commit lỗi (index.lock đã có). Đã ghi: DEC-1, DEC-2. Chưa ghi: design.
+     Gõ lại lệnh để ghi phần còn lại.
+```
+
+### Mục 6
+
+```text
+aw · 2026-11-30-khoa-tai-khoan   stage: deploy (7/8)
+
+CẦN BẠN LÀM
+  đã merge, chưa có kết quả phát hành: người phát hành (hay chờ hệ thống triển khai) rồi gõ `/aw tiếp`
+
+GÕ TIẾP
+  /aw tiếp                      khi bạn làm xong
+```
+
+### Mục 7
+
+```text
+aw · CHƯA ghi: lệnh giống một secret nên không ghi (không in lại)
+```
+
+### Mục 8 (`/aw-reject` sau khi merge)
+
+```text
+aw · CHƯA ghi: việc này đã merge. Muốn đổi thì mở việc mới.
+```
+
+### Mục 9
+
+```text
+aw · agent in không đúng gói 9715: đừng dựa vào khối nó vừa in. Gõ /aw để xem gói thật.
+```
+
+### Mục 10
+
+```text
+aw · 2026-11-30-khoa-tai-khoan   stage: implement (5/8)
+
+CHỜ BẠN DUYỆT · một mã duyệt cả gói
+  phụ thuộc mới left-pad 1.3.0
+                lý do của agent: Sửa một chỗ, cách sửa tự nhiên là một nên không có lựa chọn kỹ thuật nào đáng thành
+                quyết định, và phần còn lại giữ nguyên như cũ.
+
+ĐỌC Ở ĐÂU
+  docs/aw/2026-11-30-khoa-tai-khoan/change.md
+
+GÕ TIẾP
+  /aw-approve                   duyệt cả gói này
+  /aw-reject <lý do>            chưa đúng, làm lại
+
+Mã D1FC là dấu vân của đúng nội dung trên. Nội dung đổi thì mã đổi,
+nên bạn không thể duyệt nhầm bản cũ.
+```

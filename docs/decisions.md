@@ -2296,3 +2296,15 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   (8) Việc đã merge không mở lại bằng lệnh trong phiên. (9) Agent in sai gói thì người được báo. (10) Lý do phụ thuộc mới in trọn.
 - Thay thế: không. Bổ sung spec SP10 §5.3, §5.4.
 
+### D-219 — SP10a: những chỗ agent tự quyết khi sửa sau lượt rà (2026-12-25)
+
+- **Người chọn:** chưa; người đọc lại.
+- **Chọn:** (1) hỏi gõ lại từ `implement` trở đi, theo màn hình đã duyệt, không đợi tới khi có task xong. (2) Khuôn nói rõ (`sửa`, `bỏ:
+  <lý do>`, `B vì <lý do>`, bản ghi kiểm có `|`) thì không đoán là câu hỏi, trừ khi kết thúc bằng `?`. (3) Danh sách lời đồng ý rộng hơn
+  bốn chữ trên màn hình. (4) Trước khi từ chối vì đã merge, engine fetch nhánh đích. (5) Sửa luôn hai lỗi người rà xếp là nhỏ: chữ méo
+  trên console không phải UTF-8, lý do phụ thuộc bị cắt.
+- **Để lại:** lời quyết gõ nhiều dòng không được báo; `|` trong lời chấp nhận bị đổi thành `/`; `/aw` trơn cũng chờ khoá; `/aw tiếp` ở
+  lời nhắc merge trả lời lạc; lý do của task quá rộng vẫn bị cắt.
+- **Cần người biết:** giả định đổi **sau** khi bạn duyệt yêu cầu không làm mất dấu duyệt. Đây là luật sẵn có của engine, ngoài SP10a.
+- Thay thế: không.
+
