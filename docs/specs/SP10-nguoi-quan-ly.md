@@ -135,6 +135,11 @@ Luật của màn hình:
 4. **File và cách tự kiểm** có ở mọi lần dừng. Cách tự kiểm theo stage: `require`, `design` so với bản trước; `verify` có lệnh chạy lại test,
    cách mở sản phẩm, và bảng “nhập gì, phải thấy gì” lấy từ các yêu cầu.
 
+5. **Không cắt thứ người đang duyệt** (D-218). Cảnh báo, việc bỏ stage kèm lý do, câu hỏi còn mở kèm giả định, lý do của ngoại lệ và
+   phụ thuộc mới được in trọn. Gói dài quá thì chỉ cắt danh sách, và nói còn mấy dòng ở file nào. Mã tính cả mọi dòng đã hiện.
+6. **Bước chỉ `aw next` thấy được** (phát hành đang chờ hay đã hỏng, lượt rà không chạy được…) vẫn hiện ở `/aw`: engine giữ bước đó
+   khi các file của việc chưa đổi. Từ bước đã giữ không duyệt được gì.
+
 **Gói hiện ra thế nào** (sửa theo D-214). Agent in gói ở cuối câu trả lời. Khi agent dừng, hook `Stop` đưa câu trả lời đó cho engine, và engine so với gói thật
 từng chữ. Khớp thì ghi nhận “đã hiện trong phiên này”; thiếu hay khác thì bắt agent in lại một lần; vẫn sai thì người thấy một dòng bảo gõ `/aw`. Gõ `/aw` lúc
 có gói chờ thì engine tự in gói, không qua agent.
@@ -145,6 +150,15 @@ Lời người nói luôn được giữ nguyên văn, và **đi trước mọi 
 
 **Mở đầu bằng mã** thì engine tự hiểu, không qua agent: `/aw Q-1 30 phút` là câu trả lời, `/aw DEC-1 C vì …` là chọn phương án, `/aw FIND-2 sửa` là quyết phát
 hiện. Phần sau mã không khớp khuôn thì coi là lời muốn đổi mục đó.
+
+Bốn điều chặn việc hiểu nhầm (D-218). Khuôn nói rõ (`sửa`, `bỏ: <lý do>`, `B vì <lý do>`, bản ghi kiểm có `|`) thì không đoán; các
+lời còn lại:
+
+- **Câu hỏi thì không ghi:** kết thúc bằng `?`; hoặc bắt đầu bằng “tại sao”, “vì sao”, “sao”, “giải thích”; hoặc từ hai chữ trở lên
+  và kết thúc bằng “gì”, “vậy”, “nào”, “sao”, “không”, “chưa”, “đâu”, “đâu rồi”. Kết thúc bằng dấu chấm thì không bao giờ là câu hỏi.
+- **Lời đồng ý trên một mục** (“ok”, “duyệt”, “đúng rồi”, “giữ nguyên”…) không đổi gì; engine nhắc gõ `/aw-approve`.
+- **Từ `implement` trở đi**, đổi yêu cầu hay quyết định phải gõ lại đúng câu đó ở lệnh kế.
+- **Việc đã merge** thì không mở lại; engine fetch nhánh đích trước khi trả lời, khi đã có báo cáo rà được duyệt.
 
 **Không có mã** thì agent xếp loại, rồi engine in loại đó ra để người bắt lỗi:
 

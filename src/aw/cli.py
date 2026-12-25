@@ -219,6 +219,9 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     except loop.NotImplementedStage as e:
         print("aw: %s" % e, file=sys.stderr)
         return 1
+    from . import person
+
+    person.keep_step(item, step)
     ctx = commands.build(item)
     _adapter_gap(git, item, ctx, step)
     if as_json:
@@ -231,11 +234,9 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
 def _show(console: Console, git: Git, package: bool = False) -> int:
     item = work.current(git)
     if package:
-        context = commands.build(item)
-        try:
-            found = pending.current(context, loop.peek(lambda: context))
-        except loop.NotImplementedStage:
-            found = None
+        from . import person
+
+        found = person.waiting(item)
         console.write("không có gì chờ bạn" if found is None else pending.render(found))
         return 0
     try:

@@ -833,6 +833,24 @@ def _people_step(stage: str, found: Sequence[deploy_checks.Hold]) -> Step:
     return Step(stage, "human", items, "chờ người: %s. In gói bằng `aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”" % why)
 
 
+def _merge_of(ctx: Context, head: Optional[str], entry: object) -> Optional[merged.Merge]:
+    """The commit that brought the approved change `entry` into the target at `head`; None while none did."""
+    if head is None or not isinstance(entry, dict):
+        return None
+    return merged.find(ctx.git, head, ctx.base, str(entry.get("commit")), str(entry.get("change_version")), ctx.git.head("HEAD"))
+
+
+def is_merged(ctx: Context) -> bool:
+    """The change of the work is in its target branch. Once a review is approved the target is fetched first:
+    a person may have merged it on the server a moment ago."""
+    if records.read(ctx.git, ctx.work.name, deploy_checks.RESULT_FILE) is not None:
+        return True
+    number = review.approved(ctx)
+    if number is None:
+        return False
+    return _merge_of(ctx, target.refresh(ctx).head, review.rounds(ctx).get(str(number))) is not None
+
+
 def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     """`deploy` (spec SP4c2 §5.2, SP6a §4.5): the person sets `Release` and confirms, the gate opens, the person
     merges, the machine recognises the merge and writes its result on the records branch; with a release it then
@@ -864,9 +882,7 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     found = deploy_checks.holds(ctx)
     number = review.approved(ctx)
     entry = review.rounds(ctx).get(str(number)) if number is not None else None
-    merge = None
-    if fetched.head is not None and isinstance(entry, dict):
-        merge = merged.find(ctx.git, fetched.head, ctx.base, str(entry.get("commit")), str(entry.get("change_version")), ctx.git.head("HEAD"))
+    merge = _merge_of(ctx, fetched.head, entry)
     if merge is not None:  # the target moved because of the merge (or after it): that is not a reason to sync
         found = [h for h in found if h.items != ["aw sync"]]
     if found:

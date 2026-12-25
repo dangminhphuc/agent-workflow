@@ -42,6 +42,15 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
 - Khi có gói chờ, agent phải in nó nguyên văn ở cuối câu trả lời; engine đối chiếu từng chữ lúc agent dừng và bắt in lại một
   lần nếu thiếu. Vẫn thiếu thì bạn thấy một dòng bảo gõ `/aw`.
 - Muốn gõ khi agent đang chạy một lệnh: nếu thấy “agent đang chạy một lệnh” thì bấm Esc rồi gõ lại.
+- **Câu hỏi không bị ghi.** Sau một mã, lời kết thúc bằng `?`, bắt đầu bằng “tại sao”, “vì sao”, “sao”, “giải thích”, hay (từ hai
+  chữ trở lên) kết thúc bằng “gì”, “vậy”, “nào”, “sao”, “không”, “chưa”, “đâu”, “đâu rồi” được coi là câu hỏi: agent trả lời, không
+  ghi gì. Đúng là câu trả lời thì gõ lại, thêm dấu chấm ở cuối: `/aw Q-1 không cần gì.`
+- “ok”, “duyệt”, “đúng rồi”, “giữ nguyên” sau mã một yêu cầu hay quyết định không đổi gì: duyệt thì gõ `/aw-approve`. Chọn phương
+  án thì phải có `vì`: `/aw DEC-1 B vì <lý do>`.
+- **Từ `implement` trở đi**, đổi một yêu cầu hay quyết định làm mất dấu duyệt, nên engine hỏi trước; gõ lại đúng câu đó (ngay lệnh
+  kế, cùng phiên) thì làm.
+- Việc đã merge thì không mở lại bằng `/aw` hay `/aw-reject`; muốn đổi thì mở việc mới.
+- Lệnh ghi được một phần rồi mới lỗi thì bạn thấy `CHƯA ghi hết`, kèm mục đã ghi và mục chưa; gõ lại lệnh để ghi nốt.
 
 ### Một phiên mẫu
 

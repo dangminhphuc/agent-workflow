@@ -9,10 +9,12 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pytest
 
-from aw import approvals, commands, guard, loop, machine_runs, person, prompts, review
+from aw import approvals, commands, guard, loop, machine_runs, packages, person, prompts, review
+from aw import store
+from aw.checks import implement
 from aw.checks import Context
 from aw.console import Refused
-from aw.git import Git
+from aw.git import Git, GitError
 from aw.pending import Item, Package, code_of, current, render
 from aw.store import APPROVALS_FILE, WorkDir, save_files, save_state
 
@@ -21,7 +23,7 @@ from .conftest import FakeConsole
 from .flow_data import Flow
 from .implement_data import at_implement, built_flow, manual_plan  # noqa: F401
 from .test_checks_operate import feedback, ops
-from .test_loop_deploy import at_deploy  # noqa: F401
+from .test_loop_deploy import _merged_release, _report, at_deploy  # noqa: F401
 from .test_people import FIND, TOUCHED, Work
 
 TYPED = "/aw-approve 7C91"
@@ -109,7 +111,7 @@ def test_a_refusal_in_the_middle_names_what_was_written(at_verify: Work, monkeyp
 
     with monkeypatch.context() as broken:
         broken.setattr(commands, "accept", refuse)
-        with pytest.raises(Refused, match=r"hỏng giữa chừng\nđã ghi: `FIND-1`; chưa ghi: `accept`, `review-report`"):
+        with pytest.raises(Refused, match=r"hỏng giữa chừng\. Đã ghi: FIND-1\. Chưa ghi: accept, review-report\."):
             person.approve(at_verify.work, of_report(at_verify), TYPED)
     again = of_report(at_verify)
     assert [i.id for i in again.items] == ["accept", "review-report"]
@@ -350,7 +352,7 @@ def test_the_record_of_a_manual_check(judged_template: Path, tmp_path: Path, mon
 
 
 def test_changing_an_approved_requirement_goes_back_to_require(at_implement: Flow) -> None:
-    said = say(at_implement.work, "REQ-1 chỉ nhận chữ số")
+    said = person.decide(at_implement.work, "REQ-1 chỉ nhận chữ số", "/aw REQ-1 chỉ nhận chữ số", again=True)
     assert said is not None and "requirements" in said
     make = commands.factory(at_implement.work)
     assert loop.current_stage(make) == "require"
@@ -397,13 +399,17 @@ def test_words_are_no_decision_without_a_code(repo: Git) -> None:
         "tiếp tục viết đi",
         "rủi ro nằm ở đâu",
         "REQ-2",
-        "REQ-2 tại sao chỉ nhận chữ số",
-        "DEC-1 sao không dùng cách kia?",
         "phát hành lúc nào",
         "theo dõi log",
         "",
     ):
         assert person.decide(work, words, "/aw " + words) is None, words
+
+
+@pytest.mark.parametrize("words", ["REQ-2 tại sao chỉ nhận chữ số", "DEC-1 sao không dùng cách kia?"])
+def test_a_question_about_an_item_says_nothing_was_written(repo: Git, words: str) -> None:
+    said = "chưa ghi gì: đọc như câu hỏi, agent trả lời. Là điều muốn đổi thì gõ lại, thêm dấu chấm ở cuối."
+    assert person.decide(WorkDir(repo, NAME), words, "/aw " + words) == said
 
 
 def test_a_word_that_is_not_one_of_the_choices_says_which_are(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -746,3 +752,275 @@ def test_words_before_the_block_are_fine(asked: Flow) -> None:
     package = now(asked.work)
     assert person.stop(asked.work, "<!-- ghi chú -->\nĐã viết xong.\n\n" + printed(package) + "\n\n", False, "s1") is None
     assert remembered(asked.work)["code"] == package.code
+
+
+# --- D-218: what the person typed --------------------------------------------------------------------
+
+READ_AS_QUESTION = "chưa ghi gì: đọc như câu hỏi, agent trả lời. Là %s thì gõ lại, thêm dấu chấm ở cuối."
+
+
+def judged_work(repo: Git, monkeypatch: pytest.MonkeyPatch, stage: str = "require", **files: str) -> Callable[[], Context]:
+    make = saved_work(repo, monkeypatch, files or {"requirements.md": REQUIREMENTS, "open-questions.md": QUESTIONS})
+    monkeypatch.setattr(loop, "current_stage", lambda factory: stage)
+    return make
+
+
+@pytest.mark.parametrize(
+    "words, noun",
+    [
+        ("Q-1 là gì vậy", "câu trả lời"),
+        ("Q-1 tại sao lại hỏi câu này", "câu trả lời"),
+        ("Q-1 giải thích thêm đi", "câu trả lời"),
+        ("Q-1 sao", "câu trả lời"),
+        ("Q-1 khoá thế có được không", "câu trả lời"),
+        ("Q-1 30 phút?", "câu trả lời"),
+        ("REQ-1 nghĩa là gì", "điều muốn đổi"),
+        ("REQ-1 đang làm tới đâu rồi", "điều muốn đổi"),
+    ],
+)
+def test_words_read_as_a_question_are_not_written(repo: Git, monkeypatch: pytest.MonkeyPatch, words: str, noun: str) -> None:
+    make = judged_work(repo, monkeypatch)
+    assert say(WorkDir(repo, NAME), words) == READ_AS_QUESTION % noun
+    assert make().records == []
+
+
+@pytest.mark.parametrize("words, answer", [("Q-1 không", "không"), ("Q-1 không cần gì.", "không cần gì."), ("Q-1 30 phút", "30 phút"), ("Q-1 giữ.", "khoá 15 phút")])
+def test_words_that_say_something_are_the_answer(repo: Git, monkeypatch: pytest.MonkeyPatch, words: str, answer: str) -> None:
+    make = judged_work(repo, monkeypatch)
+    say(WorkDir(repo, NAME), words)
+    assert "- Answer: %s\n" % answer in (WorkDir(repo, NAME).read("open-questions.md") or "") and make().records
+
+
+@pytest.mark.parametrize("words", ["REQ-1 ok", "REQ-1 duyệt", "REQ-1 đúng rồi", "REQ-1 giữ nguyên", "REQ-1 đồng ý."])
+def test_words_of_agreement_send_nothing_back(repo: Git, monkeypatch: pytest.MonkeyPatch, words: str) -> None:
+    make = judged_work(repo, monkeypatch)
+    with pytest.raises(Refused, match="/aw-approve"):
+        say(WorkDir(repo, NAME), words)
+    assert make().records == []
+
+
+def test_a_choice_needs_its_reason_said_so(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = judged_work(repo, monkeypatch, "design", **{"requirements.md": REQUIREMENTS})
+    work = WorkDir(repo, NAME)
+    say(work, "rủi ro cao")
+    built = {"requirements": work.version("requirements") or ""}
+    assert save_files(work, {"design.md": UNCHOSEN}, "aw: thiết kế", built_from=built, high_records=make().records).ok
+    before = len(make().records)
+    for words in ("DEC-1 B nhanh hơn", "DEC-1 B"):
+        with pytest.raises(Refused, match="/aw DEC-1 B vì <lý do>"):
+            say(work, words)
+    for words in ("DEC-1 B có ổn không", "DEC-1 B vì sao", "DEC-1 A khác B chỗ nào"):
+        assert say(work, words) == READ_AS_QUESTION % "điều muốn đổi", words
+    assert len(make().records) == before
+    say(work, "DEC-1 B vì nhanh hơn")
+    assert "- Chosen: B" in (work.read("design.md") or "")
+
+
+def test_a_verb_said_is_not_guessed_at(at_verify: Work) -> None:
+    reported(at_verify, FIND % (1, "should-fix"))
+    person.approve(at_verify.work, of_report(at_verify), TYPED)  # the fence
+    assert say(at_verify.work, "FIND-1 là gì") == READ_AS_QUESTION % "điều muốn đổi"
+    say(at_verify.work, "FIND-1 sửa.")
+    assert "- Choice: fix" in (at_verify.work.read(review.path(1)) or "")
+
+
+def test_a_reason_after_a_verb_is_kept_however_it_ends(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    saved_work(repo, monkeypatch, {})
+    work = WorkDir(repo, NAME)
+    assert save_files(work, {"comments.md": COMMENT}, "aw: góp ý", engine=True).ok
+    say(work, "CMT-1 bỏ qua: không ảnh hưởng gì đâu")
+    assert "- Decision: skip: không ảnh hưởng gì đâu" in (work.read("comments.md") or "")
+
+
+# --- D-218: changing what was approved, once code is being written -----------------------------------
+
+
+def test_changing_a_requirement_during_implement_is_asked_twice(at_implement: Flow) -> None:
+    work = at_implement.work
+    before = len(commands.build(work).records)
+    first = send(at_implement, "aw", "REQ-1 chỉ nhận chữ số")
+    assert first == person.Answer(False, "aw · CHƯA ghi: việc đang ở implement. Đổi REQ-1 thì mất dấu duyệt yêu cầu và phải đi lại từ require; task đã xong\n     có thể phải làm lại. Chắc thì gõ lại đúng câu đó.")
+    assert len(commands.build(work).records) == before
+    second = send(at_implement, "aw", "REQ-1 chỉ nhận chữ số")
+    assert second.go_on and "đã từ chối `requirements`" in second.text
+    assert loop.current_stage(commands.factory(work)) == "require"
+
+
+@pytest.mark.parametrize(
+    "between",
+    [("aw", "", "s1"), ("aw", "REQ-1 chỉ nhận số thôi", "s1"), ("aw-approve", "0000", "s1"), ("aw", "REQ-1 chỉ nhận chữ số", "s2")],
+    ids=["a look", "other words", "another command", "another session"],
+)
+def test_only_the_same_words_again_at_once_change_it(at_implement: Flow, between: Tuple[str, str, str]) -> None:
+    before = len(commands.build(at_implement.work).records)
+    send(at_implement, "aw", "REQ-1 chỉ nhận chữ số")
+    send(at_implement, between[0], between[1], between[2])
+    found = send(at_implement, "aw", "REQ-1 chỉ nhận chữ số")
+    assert not found.go_on and "Chắc thì gõ lại" in found.text and len(commands.build(at_implement.work).records) == before
+
+
+# --- D-218: what the package shows -------------------------------------------------------------------
+
+SKIPPED = "| Stage | Reason |\n|---|---|\n"
+WHY = "Sửa một chỗ, cách sửa tự nhiên là một nên không có lựa chọn kỹ thuật nào đáng thành quyết định, và phần còn lại giữ nguyên như cũ."
+
+
+def requirements_of(count: int) -> str:
+    more = "".join("## REQ-%d — Yêu cầu %d\n- Sources: src:1.1\n- Durable: no\n\nx\n\n### Criteria\n- y\n\n" % (n, n) for n in range(2, count + 1))
+    return REQUIREMENTS.replace("## Out of scope", more + "## Out of scope")
+
+
+def questions_of(count: int) -> str:
+    return "# Open questions\n" + "".join(
+        "\n## Q-%d\n- Level: non-blocking\n- Abuse case: no\n- Assumption: giả định %d\n- Answer: none\n\nCâu hỏi %d?\n" % (n, n, n) for n in range(1, count + 1)
+    )
+
+
+def test_a_skipped_stage_is_on_the_screen_in_full(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    skipped = REQUIREMENTS.replace(SKIPPED, SKIPPED + "| `design` | %s |\n" % WHY)
+    make = saved_work(repo, monkeypatch, {"requirements.md": skipped})
+    lines = package_of(make(), "require", "requirements").items[0].lines
+    assert lines[0].startswith("bỏ design: Sửa một chỗ") and " ".join(lines[:2]).endswith("như cũ.")
+
+
+def test_a_long_package_cuts_only_the_list_of_requirements(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(packages, "manual_judged", lambda ctx, stage: ["require-contextual"])
+    make = saved_work(repo, monkeypatch, {"requirements.md": requirements_of(30), "open-questions.md": questions_of(9)})
+    lines = package_of(make(), "require", "requirements").items[0].lines
+    assert lines[0].startswith("! lượt chấm require-contextual làm bằng tay")
+    assert "… và 23 dòng nữa trong requirements.md" in lines
+    for n in range(1, 10):
+        assert "Q-%d Câu hỏi %d?" % (n, n) in lines and "  tạm giả định: giả định %d" % n in lines
+
+
+def test_an_assumption_is_never_cut_short(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    long = QUESTIONS.replace("khoá 15 phút", LONG + "mở sau mười lăm phút")
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS, "open-questions.md": long})
+    said = " ".join(line.strip() for line in package_of(make(), "require", "requirements").items[0].lines)
+    assert "mở sau mười lăm phút" in said and "…" not in said.split("Q-1")[1]
+
+
+def test_a_warning_of_a_long_report_is_not_cut(at_verify: Work, monkeypatch: pytest.MonkeyPatch) -> None:
+    at_verify.report("merge", *[FIND % (n, "block") for n in range(1, 31)])
+    at_verify.judged()
+    lines = of_report(at_verify).items[-1].lines
+    person.approve(at_verify.work, of_report(at_verify), TYPED)  # the fence first; the report item is next
+    lines = package_of(at_verify.ctx(), "verify", "review-report").items[-1].lines
+    assert any("làm bằng phiên mở tay" in line for line in lines[:3])
+
+
+def test_the_reason_of_a_new_dependency_is_shown_in_full(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS})
+    monkeypatch.setattr(implement, "deps_needing_people", lambda ctx: {"left-pad": ("1.3.0", WHY)})
+    lines = package_of(make(), "implement", "aw confirm dep:left-pad").items[0].lines
+    assert " ".join(lines[1:]) == "lý do của agent: " + WHY
+
+
+# --- D-218: what is told when a command fails, or is not to run --------------------------------------
+
+
+def breaks_after(monkeypatch: pytest.MonkeyPatch, writes: int, error: Exception) -> None:
+    real = store.save_record
+    done: List[int] = []
+
+    def save(*args: Any, **kwargs: Any) -> Any:
+        if len(done) == writes:
+            raise error
+        done.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(commands, "save_record", save)
+
+
+def test_a_failure_after_some_marks_says_which(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS, "design.md": TWO_DECISIONS})
+    package = package_of(make(), "design", "DEC-1", "DEC-2", "design")
+    monkeypatch.setattr(person, "waiting", lambda work: package)
+    breaks_after(monkeypatch, 2, GitError("git commit lỗi (index.lock đã có)"))
+    found = person.command(WorkDir(repo, NAME), "aw-approve", package.code, "/aw-approve " + package.code, "s1")
+    assert not found.go_on and found.text.startswith("aw · CHƯA ghi hết: ")
+    assert "Đã ghi: DEC-1, DEC-2. Chưa ghi: design.\n     Gõ lại lệnh để ghi phần còn lại." in found.text
+    assert "index.lock" in found.text
+
+
+def test_a_failure_before_any_mark_is_nothing_written(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS})
+    package = package_of(make(), "require", "requirements")
+    breaks_after(monkeypatch, 0, GitError("git treo"))
+    with pytest.raises(GitError, match="git treo"):
+        person.approve(WorkDir(repo, NAME), package, "/aw-approve")
+
+
+def test_a_rejection_half_done_says_which(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS})
+    done: List[str] = []
+
+    def one_then_fail(console: Any, work: Any, target: str, reason: str) -> str:
+        if done:
+            raise Refused("không ghi được dấu")
+        done.append(target)
+        assert store.save_record(work, approvals.record("reject", target, "sha256:x", approvals.who(console, work.git), note=reason), "aw: từ chối %s" % target)
+        return "đã từ chối `%s`" % target
+
+    monkeypatch.setattr(commands, "reject", one_then_fail)
+    held = (Item("EXC-1", "EXC-1", ("x",), "d"), Item("EXC-2", "EXC-2", ("x",), "d"))
+    package = Package(NAME, "implement", held, (), (), (), "", code_of(held), False, False, "")
+    with pytest.raises(person.Partly, match=r"không ghi được dấu\. Đã ghi: EXC-1\. Chưa ghi: EXC-2\."):
+        person.reject(WorkDir(repo, NAME), package, "không", "/aw-reject không")
+    assert make().records
+
+
+@pytest.mark.parametrize("words", ["khoá của tôi là %s", "Q-1 dùng %s được không?", "REQ-1 tại sao %s"])
+def test_words_holding_a_secret_never_reach_the_agent(asked: Flow, words: str) -> None:
+    found = send(asked, "aw", words % SECRET)
+    assert found == person.Answer(False, "aw · CHƯA ghi: lệnh giống một secret nên không ghi (không in lại)")
+
+
+@pytest.mark.parametrize("looked", [False, True], ids=["before the engine saw the merge", "after it"])
+def test_a_merged_work_is_not_opened_again(at_deploy: Any, looked: bool) -> None:
+    flow = at_deploy.flow
+    at_deploy.to_gate()
+    at_deploy.merge_ff()
+    if looked:
+        at_deploy.step()
+    before = len(commands.build(flow.work).records)
+    for name, words in (("aw-reject", "tên biến chưa đẹp"), ("aw", "REQ-1 đổi ý"), ("aw", "rủi ro cao")):
+        found = send(flow, name, words)
+        assert found == person.Answer(False, "aw · CHƯA ghi: việc này đã merge. Muốn đổi thì mở việc mới."), (words, found)
+    assert len(commands.build(flow.work).records) == before
+
+
+def test_a_package_printed_wrong_is_told_to_the_person(asked: Flow) -> None:
+    package = now(asked.work)
+    wrong = "```text\n%s\n```" % render(package).replace("REQ-1", "REQ-9")
+    found = person.stop(asked.work, wrong, True, "s1")
+    assert found == person.Answer(True, "aw · agent in không đúng gói %s: đừng dựa vào khối nó vừa in. Gõ /aw để xem gói thật." % package.code)
+    assert remembered(asked.work) is None
+
+
+@pytest.mark.parametrize("status, said", [("pending", "đã merge, chưa có kết quả phát hành"), ("failed", "bản phát hành v1 không đạt")])
+def test_what_only_next_finds_is_still_shown(at_deploy: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: str, said: str) -> None:
+    control = _merged_release(at_deploy, tmp_path, monkeypatch)
+    control.write_text(_report(status), encoding="utf-8")
+    flow = at_deploy.flow
+    assert at_deploy.next()[0] == 0
+    code, out = flow.run("show", "--package")
+    assert code == 0 and "CẦN BẠN LÀM" in out and said in out and "gõ `/aw tiếp`" in out
+    assert send(flow, "aw") == person.Answer(False, out.strip())
+    held = person.stop(flow.work, "Xong.", False, "s1")
+    assert held is not None and not held.go_on and out.strip() in held.text
+    assert person.stop(flow.work, "```text\n%s\n```" % out.strip(), False, "s1") is None
+    found = send(flow, "aw-approve")
+    assert not found.go_on and "không có gì chờ bạn duyệt" in found.text  # nothing is approved from what was kept
+    control.write_text(_report("success"), encoding="utf-8")
+    assert at_deploy.next()[0] == 0
+    assert said not in flow.run("show", "--package")[1]
+
+
+def test_a_merge_made_on_the_server_is_seen_before_reopening(at_deploy: Any) -> None:
+    flow = at_deploy.flow
+    at_deploy.to_gate()
+    at_deploy.repo.run("push", "-q", "origin", "aw/%s:refs/heads/theirs" % NAME)
+    at_deploy.origin.run("update-ref", "refs/heads/main", "refs/heads/theirs")  # nothing here has heard of it
+    found = send(flow, "aw-reject", "tên biến chưa đẹp")
+    assert found == person.Answer(False, "aw · CHƯA ghi: việc này đã merge. Muốn đổi thì mở việc mới.")

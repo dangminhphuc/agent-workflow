@@ -33,6 +33,7 @@ from aw.text import digest, set_digest
 
 NO_RELEASE = "no: repo không khai lệnh phát hành"
 _WIDE, _MANY, _CRITERIA = 100, 24, 12  # a line, the lines of an item, the lines to check by hand
+_LEAST = 8  # lines of a list shown however long what may not be cut is
 _QUOTED = 3  # the paragraphs of a source shown
 _LABEL, _COMMAND = 14, 30
 _NONE = "none"
@@ -118,11 +119,13 @@ def _whole(text: str) -> List[str]:
     return out
 
 
-def _held(lines: Sequence[str], file: str) -> Tuple[str, ...]:
-    """At most `_MANY` lines, and how many more the file has."""
-    if len(lines) <= _MANY:
-        return tuple(lines)
-    return tuple(lines[: _MANY - 1]) + ("… và %d dòng nữa trong %s" % (len(lines) - _MANY + 1, file),)
+def _held(lines: Sequence[str], file: str, first: Sequence[str] = (), last: Sequence[str] = ()) -> Tuple[str, ...]:
+    """`first`, then `lines`, then `last`: `_MANY` lines if `lines` can be cut that far, and how many more
+    of them the file has. What is in `first` and `last` is never cut: the person approves it too."""
+    room = max(_MANY - len(first) - len(last), _LEAST)
+    if len(lines) > room:
+        lines = [*lines[: room - 1], "… và %d dòng nữa trong %s" % (len(lines) - room + 1, file)]
+    return (*first, *lines, *last)
 
 
 def _numbers(doc: Optional[Doc], prefix: str) -> List[Part]:
@@ -174,7 +177,7 @@ def _work_item(ctx: Context) -> Item:
             lines += ["  “%s”" % _line(p.body.replace("> ", ""), _WIDE - 4) for p in said[:_QUOTED]]
             if len(said) > _QUOTED:
                 lines.append("  … và %d đoạn nữa trong sources/%s.md" % (len(said) - _QUOTED, _line(str(row.get("Source")))))
-    return Item("work-item", "phạm vi", _held(lines + _by_hand(ctx, "plan"), WORK_ITEM_FILE), ctx.work.version("work-item") or "")
+    return Item("work-item", "phạm vi", _held(lines, WORK_ITEM_FILE, first=_by_hand(ctx, "plan")), ctx.work.version("work-item") or "")
 
 
 def _requirements(ctx: Context) -> Item:
@@ -182,20 +185,25 @@ def _requirements(ctx: Context) -> Item:
     mark = _changes(ctx, "requirements")
     lines = [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "REQ")]
     lines += _gone(ctx, "requirements")
+    first = [line for w in breakdown.skip_warnings(ctx) for line in _whole("! " + w)] + _by_hand(ctx, "require")
+    last: List[str] = []
     if doc is not None:
+        for row in doc.tables.get("Skipped stages", []):
+            stage = row.get("Stage", "").strip().strip("`")
+            first += _whole("bỏ %s: %s" % (stage, row.get("Reason", ""))) if stage else []
         out = len(doc.tables.get("Out of scope", []))
-        lines += ["ngoài phạm vi: %d đoạn của nguồn, lý do ở %s" % (out, REQUIREMENTS_FILE)] if out else []
+        last += ["ngoài phạm vi: %d đoạn của nguồn, lý do ở %s" % (out, REQUIREMENTS_FILE)] if out else []
         risk = {"normal": "thường", "high": "cao"}.get(effective_risk(doc) or "", "chưa rõ")
-        lines.append(_line("rủi ro: %s (%s)" % (risk, doc.head.get("Risk reason", ""))))
+        last.append(_line("rủi ro: %s (%s)" % (risk, doc.head.get("Risk reason", ""))))
     questions = ctx.parsed(QUESTIONS_FILE).doc
     shown_of: Dict[str, str] = {}
     for q in _numbers(questions, "Q"):
         if questions is not None and _blank(q.fields.get("Answer")):
-            lines += [_line("%s %s" % (q.id, q.body)), "  " + _line("tạm giả định: %s" % q.fields.get("Assumption", ""), _WIDE - 2)]
+            last += _whole("%s %s" % (q.id, q.body))
+            last += ["  " + line for line in _whole("tạm giả định: %s" % q.fields.get("Assumption", ""))]
             shown_of[q.id] = questions.parts[q.id]
-    lines += [_line("! " + w) for w in breakdown.skip_warnings(ctx)] + _by_hand(ctx, "require")
     version = ctx.work.version("requirements") or ""
-    return Item("requirements", "yêu cầu", _held(lines, REQUIREMENTS_FILE), version, also=set_digest(shown_of))
+    return Item("requirements", "yêu cầu", _held(lines, REQUIREMENTS_FILE, first, last), version, also=set_digest(shown_of))
 
 
 def _options(item: Part) -> List[str]:
@@ -211,8 +219,8 @@ def _design(ctx: Context) -> Item:
         lines.append(_line("%s %s" % (dec.id, dec.title)) + mark(dec.id))
         lines.append("  " + _line("chọn %s: %s" % (letter, dec.subsections.get("Option " + letter, "")), _WIDE - 2))
     lines += [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "DES")]
-    lines += _gone(ctx, "design") + _by_hand(ctx, "design")
-    return Item("design", "thiết kế", _held(lines, DESIGN_FILE), ctx.work.version("design") or "")
+    lines += _gone(ctx, "design")
+    return Item("design", "thiết kế", _held(lines, DESIGN_FILE, first=_by_hand(ctx, "design")), ctx.work.version("design") or "")
 
 
 def _question(ctx: Context, ident: str) -> Item:
@@ -293,7 +301,7 @@ def _exception(ctx: Context, ident: str) -> Item:
 def _dependency(ctx: Context, ident: str) -> Item:
     name = ident[len("dep:") :]
     version, reason = implement.deps_needing_people(ctx).get(name, ("", ""))
-    lines = (_line("%s %s" % (name, version)), _line("lý do của agent: %s" % reason))
+    lines = (_line("%s %s" % (name, version)), *_whole("lý do của agent: %s" % reason))
     return Item(ident, "phụ thuộc mới", lines, implement.dep_digest(ctx.work.name, name, version, reason))
 
 
@@ -347,13 +355,17 @@ def _machine(rows: Sequence[Dict[str, str]]) -> List[str]:
 def _report(ctx: Context) -> Item:
     number = review.current(ctx) or 0
     report = review.doc(ctx, number)
+    first: List[str] = []  # the verdict, what warns and what blocks
     lines: List[str] = []
     if report is not None:
         merge = report.head.get("Merge verdict") == MERGE
-        lines.append("phán quyết: merge được" if merge else "phán quyết: CHƯA merge; duyệt là để agent sửa các mục chặn dưới đây")
+        first.append("phán quyết: merge được" if merge else "phán quyết: CHƯA merge; duyệt là để agent sửa các mục chặn dưới đây")
+        verdicts = reviewer.verdicts(ctx, number)
+        if verdicts is not None and verdicts.get("by") != "command":
+            first.append("! lượt rà này làm bằng phiên mở tay; tự đọc kỹ")
         for find in review.finds(report):
             if find.fields.get("Level") == "block":
-                lines += _whole("! chặn: %s %s (%s)" % (find.id, find.title, find.fields.get("Location", "")))
+                first += _whole("! chặn: %s %s (%s)" % (find.id, find.title, find.fields.get("Location", "")))
         grouped: Dict[str, List[str]] = {}
         for row in report.tables.get("Verdicts", []):
             grouped.setdefault(row.get("Verdict", ""), []).append(row.get("Requirement", ""))
@@ -362,10 +374,7 @@ def _report(ctx: Context) -> Item:
             done = [f.id for f in review.finds(report) if f.fields.get("Level") != "block" and f.fields.get("Choice") == choice]
             lines += _whole("bạn đã chọn %s: %s" % (said, ", ".join(done))) if done else []
         lines += _machine(report.tables.get("Machine results", []))
-        verdicts = reviewer.verdicts(ctx, number)
-        if verdicts is not None and verdicts.get("by") != "command":
-            lines.append("! lượt rà này làm bằng phiên mở tay; tự đọc kỹ")
-    return Item(review.ARTIFACT, "báo cáo rà", _held(lines, review.path(number)), ctx.work.version(review.ARTIFACT) or "")
+    return Item(review.ARTIFACT, "báo cáo rà", _held(lines, review.path(number), first=first), ctx.work.version(review.ARTIFACT) or "")
 
 
 def _comment(ctx: Context, ident: str) -> Item:
