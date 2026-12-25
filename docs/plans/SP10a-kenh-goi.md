@@ -313,7 +313,7 @@ Gói đã hiện được nhớ ở `.aw/person/<việc>.json`: `{"format": 1, "
 | Dừng, thiếu gói, `again=False` | `go_on=False`, `In nguyên văn khối dưới đây trong một khối ```text, đặt ở cuối câu trả lời:` rồi gói |
 | Dừng, thiếu gói, `again=True` | `go_on=True`, `aw · gói <mã> đang chờ bạn; gõ /aw để xem` |
 
-- [ ] **Step 1: Viết test hỏng.** Mỗi dòng của bảng một test. Ba test quan trọng nhất:
+- [x] **Step 1: Viết test hỏng.** Mỗi dòng của bảng một test. Ba test quan trọng nhất:
 
 ```python
 def test_a_version_the_person_did_not_see_is_not_approved(...) -> None:
@@ -330,7 +330,7 @@ def test_a_retold_package_is_not_the_package(...) -> None:
     assert person.stop(work, render(p).replace("REQ-2", "REQ-3"), False, "s1").go_on is False
 ```
 
-- [ ] **Step 2:** FAIL. **Step 3:** Viết. `stop` hỏi `guard._cached_step` trước, chỉ dựng `Context` khi đang chờ người. **Step 4:** PASS; suite; `mypy`. **Step 5:** Commit `SP10a: trả lời lệnh và kiểm gói lúc dừng`.
+- [x] **Step 2:** FAIL. **Step 3:** Viết. `stop` hỏi `guard._cached_step` trước, chỉ dựng `Context` khi đang chờ người. **Step 4:** PASS; suite; `mypy`. **Step 5:** Commit `SP10a: trả lời lệnh và kiểm gói lúc dừng`.
 
 ### Task 5: Hai bên không ghi đè nhau
 

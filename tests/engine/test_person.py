@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import unicodedata
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pytest
 
-from aw import approvals, commands, loop, machine_runs, person, prompts, review
+from aw import approvals, commands, guard, loop, machine_runs, person, prompts, review
 from aw.checks import Context
 from aw.console import Refused
 from aw.git import Git
-from aw.pending import Item, Package, code_of, current
+from aw.pending import Item, Package, code_of, current, render
 from aw.store import APPROVALS_FILE, WorkDir, save_files, save_state
 
 from .checks_data import CONTRACT, DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN, loaded_declaration
@@ -20,6 +21,7 @@ from .conftest import FakeConsole
 from .flow_data import Flow
 from .implement_data import at_implement, built_flow, manual_plan  # noqa: F401
 from .test_checks_operate import feedback, ops
+from .test_loop_deploy import at_deploy  # noqa: F401
 from .test_people import FIND, TOUCHED, Work
 
 TYPED = "/aw-approve 7C91"
@@ -490,3 +492,177 @@ def test_every_command_of_the_person_has_a_route() -> None:
     later = ("import", "comment", "source add", "declaration approve", "reopen")  # SP10b and after
     assert set(prompts.PROMPTS) == set(person.ROUTES) | set(later)
     assert not set(person.ROUTES) & set(later)
+
+
+# --- one command of the person, and the package at the end of a turn ------------------------------------
+
+
+@pytest.fixture
+def new_flow(judged_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> Flow:
+    return Flow(judged_repo, monkeypatch, capsys)
+
+
+@pytest.fixture
+def asked(new_flow: Flow) -> Flow:
+    """A work whose requirements wait on the person."""
+    new_flow.to_plan_approved()
+    new_flow.to_require_saved()
+    assert new_flow.next()["step"] == "human"
+    return new_flow
+
+
+def send(flow: Flow, name: str, words: str = "", session: str = "s1") -> person.Answer:
+    return person.command(flow.work, name, words, ("/%s %s" % (name, words)).strip(), session)
+
+
+def now(work: WorkDir) -> Package:
+    ctx = commands.build(work)
+    found = current(ctx, loop.peek(lambda: ctx))
+    assert found is not None
+    return found
+
+
+def remembered(work: WorkDir) -> Any:
+    path = work.git.root / ".aw" / "person" / (work.name + ".json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def approved(work: WorkDir) -> List[str]:
+    return [r.target for r in commands.build(work).records if r.kind == "approve"]
+
+
+def save_again(flow: Flow) -> None:
+    flow.draft("requirements.md", REQUIREMENTS.replace("## Out of scope", "Thêm một ý.\n\n## Out of scope"))
+    flow.ok("save", "requirements.md")
+    assert flow.next()["step"] == "human"
+
+
+def test_aw_shows_what_waits(asked: Flow) -> None:
+    package = now(asked.work)
+    assert send(asked, "aw") == person.Answer(False, render(package))
+    assert remembered(asked.work) == {"format": 1, "session": "s1", "code": package.code}
+
+
+def test_aw_on_the_agents_turn_and_free_words_go_to_the_agent(new_flow: Flow) -> None:
+    assert send(new_flow, "aw") == person.Answer(True, "")
+    new_flow.to_plan_saved()
+    new_flow.next()
+    assert send(new_flow, "aw", "khoá sau ba lần thôi\nvà ghi log") == person.Answer(True, "")
+
+
+def test_aw_with_a_code_writes_and_says_one_line(asked: Flow) -> None:
+    found = send(asked, "aw", "rủi ro cao")
+    assert found.go_on and found.text.startswith("aw · ") and "\n" not in found.text
+    assert "- Risk: high" in (asked.work.read("requirements.md") or "")
+
+
+def test_the_right_code_approves(asked: Flow) -> None:
+    code = now(asked.work).code
+    assert send(asked, "aw-approve", code.lower()) == person.Answer(True, "aw · đã duyệt gói %s" % code)
+    assert approved(asked.work)[-1] == "requirements"
+    assert commands.build(asked.work).records[-1].by["words"] == "/aw-approve %s" % code.lower()
+
+
+def test_a_wrong_code_approves_nothing(asked: Flow) -> None:
+    package = now(asked.work)
+    found = send(asked, "aw-approve", "0000")
+    assert found == person.Answer(False, "aw · CHƯA duyệt: mã 0000 không phải của gói đang chờ\n\n%s" % render(package))
+    assert "requirements" not in approved(asked.work) and remembered(asked.work)["code"] == package.code
+
+
+def test_without_a_code_only_what_was_shown(asked: Flow) -> None:
+    found = send(asked, "aw-approve")
+    assert not found.go_on and found.text.startswith("aw · CHƯA duyệt: gói này chưa hiện trong phiên này\n\n")
+    assert "requirements" not in approved(asked.work)
+    assert send(asked, "aw-approve").go_on and approved(asked.work)[-1] == "requirements"
+    assert remembered(asked.work) is None  # the next package has not been shown
+
+
+def test_a_version_the_person_did_not_see_is_not_approved(asked: Flow) -> None:
+    first = now(asked.work)
+    assert person.stop(asked.work, "xong\n" + render(first), False, "s1") is None
+    save_again(asked)
+    found = send(asked, "aw-approve")
+    assert not found.go_on and "nội dung đã đổi từ lúc bạn xem" in found.text
+    assert "requirements" not in approved(asked.work)
+    assert send(asked, "aw-approve").go_on  # this time the new one was shown
+
+
+def test_a_package_shown_in_another_session_does_not_count(asked: Flow) -> None:
+    send(asked, "aw", session="s0")
+    found = send(asked, "aw-approve", session="s1")
+    assert not found.go_on and "chưa hiện trong phiên này" in found.text and "requirements" not in approved(asked.work)
+
+
+def test_the_way_back_always_needs_its_code(at_deploy: Any) -> None:
+    flow = at_deploy.flow
+    at_deploy.step()
+    at_deploy.write_delivery()
+    at_deploy.step()
+    at_deploy.release()
+    at_deploy.step()
+    package = now(flow.work)
+    assert package.needs_code
+    send(flow, "aw")
+    found = send(flow, "aw-approve")
+    assert not found.go_on and "gói này luôn cần gõ mã" in found.text
+    assert send(flow, "aw-approve", package.code).go_on
+
+
+def test_nothing_waits_nothing_to_approve(new_flow: Flow) -> None:
+    assert send(new_flow, "aw-approve") == person.Answer(False, "aw · không có gì chờ bạn duyệt")
+
+
+def test_what_cannot_be_written_is_told_not_raised(asked: Flow) -> None:
+    found = send(asked, "aw", "REQ-9 chỉ nhận chữ số")
+    assert not found.go_on and found.text.startswith("aw · CHƯA ghi: không có `REQ-9`")
+    for name in ("aw-approve", "aw-reject"):
+        found = send(asked, name, SECRET)
+        assert not found.go_on and found.text.startswith("aw · CHƯA ghi: ") and SECRET not in found.text
+    assert send(asked, "aw-reject") == person.Answer(False, "aw · CHƯA ghi: gõ: /aw-reject <lý do>")
+
+
+def test_rejecting_lets_the_agent_go_on(asked: Flow) -> None:
+    found = send(asked, "aw-reject", "thiếu giới hạn số lần")
+    assert found.go_on and found.text.startswith("aw · đã từ chối `requirements`") and "\n" not in found.text
+    assert commands.build(asked.work).records[-1].note == "thiếu giới hạn số lần"
+
+
+def test_stop_lets_the_agent_stop_when_it_is_not_the_persons_turn(new_flow: Flow) -> None:
+    new_flow.next()
+    assert person.stop(new_flow.work, "xong", False, "s1") is None and remembered(new_flow.work) is None
+
+
+def test_stop_does_not_read_the_work_when_the_guard_knows(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    work = new_flow.work
+    guard._store_step(work.git, guard._cache_key(work, work.git), "plan", False, [], [])
+
+    def read(_: Any) -> Any:
+        raise AssertionError("dựng lại việc khi không chờ người")
+
+    monkeypatch.setattr(commands, "build", read)
+    assert person.stop(work, "xong", False, "s1") is None
+
+
+def test_the_package_printed_word_for_word_is_remembered(asked: Flow) -> None:
+    package = now(asked.work)
+    printed = "\n".join(line + "   " for line in render(package).split("\n"))
+    assert person.stop(asked.work, "Đã viết xong.\n\n```text\n%s\n```\n" % printed, False, "s1") is None
+    assert remembered(asked.work)["code"] == package.code
+
+
+def test_a_missing_package_is_asked_for_once(asked: Flow) -> None:
+    package = now(asked.work)
+    first = person.stop(asked.work, "Xong rồi.", False, "s1")
+    head = "In nguyên văn khối dưới đây trong một khối ```text, đặt ở cuối câu trả lời:\n\n"
+    assert first == person.Answer(False, head + render(package)) and remembered(asked.work) is None
+    again = person.stop(asked.work, "Xong rồi.", True, "s1")
+    assert again == person.Answer(True, "aw · gói %s đang chờ bạn; gõ /aw để xem" % package.code)
+
+
+@pytest.mark.parametrize("change", [("REQ-1", "REQ-3"), ("một mã", "một  mã")])
+def test_a_retold_package_is_not_the_package(asked: Flow, change: Tuple[str, str]) -> None:
+    retold = render(now(asked.work)).replace(*change)
+    assert retold != render(now(asked.work))
+    found = person.stop(asked.work, retold, False, "s1")
+    assert found is not None and not found.go_on and remembered(asked.work) is None

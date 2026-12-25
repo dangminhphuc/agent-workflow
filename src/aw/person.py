@@ -7,17 +7,21 @@ with the words the person typed in the session, so nothing here builds a record.
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, loop, taskcmd, tasks
+from aw import approvals, commands, guard, loop, taskcmd, tasks
 from aw.checks import implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
 from aw.console import Refused
 from aw.formats.read import HEAD
-from aw.pending import Item, Package
+from aw.pending import Item, Package, current, render
+from aw.state import write_atomic
 from aw.store import WorkDir
 
 VIA = "claude"  # the channel a mark says it came through
@@ -290,4 +294,144 @@ def decide(work: WorkDir, words: str, typed: str) -> Optional[str]:
     if act is None:
         return None
     return act({"via": VIA, "words": commands._typed(unicodedata.normalize("NFC", typed or words), "lệnh")})
+
+
+# --- one command of the person, and the package at the end of a turn ------------------------------------
+
+
+@dataclass(frozen=True)
+class Answer:
+    """`go_on`: the agent is called, and `text` (one line at most) is for the person. Otherwise what the
+    person typed, or the end of the agent's turn, is stopped and `text` says why."""
+
+    go_on: bool
+    text: str
+
+
+# The package the person saw last, and in which session. Ignored by git, and `aw guard` lets the agent
+# write only its drafts.
+_SHOWN = ".aw/person/%s.json"
+_REPRINT = "In nguyên văn khối dưới đây trong một khối ```text, đặt ở cuối câu trả lời:\n\n%s"
+
+
+def _shown_file(work: WorkDir) -> Path:
+    return work.git.root / (_SHOWN % work.name)
+
+
+def _remember(work: WorkDir, session: str, code: str) -> None:
+    write_atomic(_shown_file(work), json.dumps({"format": 1, "session": session, "code": code}) + "\n")
+
+
+def _shown(work: WorkDir) -> Optional[Tuple[str, str]]:
+    """(session, code) of the package shown last; None when nothing readable says so."""
+    try:
+        data = json.loads(_shown_file(work).read_text(encoding="utf-8"))
+        return (str(data["session"]), str(data["code"])) if data["format"] == 1 else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _forget(work: WorkDir) -> None:
+    try:
+        _shown_file(work).unlink()
+    except OSError:
+        pass
+
+
+def _pending(work: WorkDir) -> Optional[Package]:
+    ctx = commands.build(work)
+    try:
+        step = loop.peek(lambda: ctx)
+    except loop.NotImplementedStage:
+        return None
+    return current(ctx, step)
+
+
+def _show(work: WorkDir, package: Package, session: str) -> str:
+    _remember(work, session, package.code)
+    return render(package)
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split("\n"))
+
+
+def _on_approve(work: WorkDir, words: str, typed: str, session: str) -> Answer:
+    code = commands._typed(words, "mã") if words else ""
+    package = _pending(work)
+    if package is None or not package.items:
+        more = "" if package is None else "; gõ /aw để xem việc đang cần"
+        return Answer(False, "aw · không có gì chờ bạn duyệt" + more)
+    why = ""
+    if code:
+        if code.upper() != package.code:
+            why = "mã %s không phải của gói đang chờ" % code
+    else:  # without a code: only what this person has just seen
+        seen = _shown(work)
+        if seen is None or not session or seen[0] != session:
+            why = "gói này chưa hiện trong phiên này"
+        elif seen[1] != package.code:
+            why = "nội dung đã đổi từ lúc bạn xem"
+        elif package.needs_code:
+            why = "gói này luôn cần gõ mã"
+    if why:
+        return Answer(False, "aw · CHƯA duyệt: %s\n\n%s" % (why, _show(work, package, session)))
+    done = approve(work, package, typed)
+    _forget(work)  # what comes next has not been shown
+    return Answer(True, "aw · " + done)
+
+
+def _on_reject(work: WorkDir, words: str, typed: str) -> Answer:
+    if not words:
+        raise Refused("gõ: /aw-reject <lý do>")
+    done = reject(work, _pending(work), words, typed)
+    _forget(work)
+    return Answer(True, "aw · " + _one_line(done))
+
+
+def _on_aw(work: WorkDir, words: str, typed: str, session: str) -> Answer:
+    if words:
+        done = decide(work, words, typed)
+        return Answer(True, "" if done is None else "aw · " + _one_line(done))
+    package = _pending(work)
+    if package is None:
+        return Answer(True, "")
+    return Answer(False, _show(work, package, session))
+
+
+def command(work: WorkDir, name: str, words: str, typed: str, session: str) -> Answer:
+    """`/aw`, `/aw-approve` or `/aw-reject` as the person typed it (spec SP10 §5.2)."""
+    words = words.strip()
+    try:
+        if name == "aw-approve":
+            return _on_approve(work, words, typed, session)
+        if name == "aw-reject":
+            return _on_reject(work, words, typed)
+        return _on_aw(work, words, typed, session)
+    except Refused as e:
+        return Answer(False, "aw · CHƯA ghi: %s" % e)
+
+
+def _lines_of(text: str) -> str:
+    """`text` as compared: whole lines, no trailing spaces."""
+    return "\n%s\n" % "\n".join(line.rstrip() for line in unicodedata.normalize("NFC", text).split("\n"))
+
+
+def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer]:
+    """The agent ends its turn with `last` as its answer. None: let it. While something waits on the person,
+    the answer must hold the package word for word; it is asked for once (`again`: it was already)."""
+    cached = guard._cached_step(work.git, guard._cache_key(work, work.git))
+    if cached is not None and not cached["waiting"]:
+        return None
+    package = _pending(work)
+    if package is None:
+        return None
+    text = render(package)
+    if _lines_of(text) in _lines_of(last):
+        _remember(work, session, package.code)
+        return None
+    if not again:
+        return Answer(False, _REPRINT % text)
+    named = "gói %s đang chờ bạn" % package.code if package.items else "đang chờ bạn"
+    return Answer(True, "aw · %s; gõ /aw để xem" % named)
 
