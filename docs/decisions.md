@@ -2285,3 +2285,14 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   - `/aw-reject` khi thứ đang chờ chỉ là một lời nhắn (không có mục nào) thì rút lần duyệt gần nhất, và nói rút cái gì.
   - Lệnh duyệt khai báo (`aw approve declaration`) chưa đi qua phiên: thuộc lát sau, kịch bản e2e vẫn duyệt nó ở terminal.
 - Thay thế: không.
+
+### D-218 — SP10a: duyệt mười chỗ sửa sau lượt rà (2026-12-25)
+
+- **Người chọn (trong phiên):** “duyệt” — cả mười mục theo đề xuất ở `docs/trial/demo/2026-12-25-SP10a-man-hinh-sua.md`, mục 2 theo cách A.
+- **Chọn:** (1) lời đọc như câu hỏi thì không ghi, kết thúc bằng dấu chấm thì không bao giờ là câu hỏi; lời đồng ý trên một mục không
+  từ chối gì; chọn phương án cần `vì <lý do>`. (2) Từ `implement` trở đi, đổi một yêu cầu hay quyết định phải gõ lại đúng câu đó. (3) Gói
+  yêu cầu in việc bỏ stage kèm lý do. (4) Cảnh báo, việc bỏ stage và câu hỏi còn mở không bao giờ bị cắt. (5) Ghi được một phần thì nói
+  đúng phần đã ghi. (6) Bước chờ người mà chỉ `aw next` thấy được vẫn hiện ở `/aw`. (7) Lệnh giống secret bị chặn trước khi tới agent.
+  (8) Việc đã merge không mở lại bằng lệnh trong phiên. (9) Agent in sai gói thì người được báo. (10) Lý do phụ thuộc mới in trọn.
+- Thay thế: không. Bổ sung spec SP10 §5.3, §5.4.
+

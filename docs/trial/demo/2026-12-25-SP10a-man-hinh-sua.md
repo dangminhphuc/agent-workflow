@@ -161,4 +161,4 @@ aw · agent in không đúng gói ····: đừng dựa vào khối nó vừa 
 
 ## Người xem nói gì
 
-(chờ)
+“duyệt” — cả mười mục theo đề xuất, mục 2 theo cách A (D-218).
