@@ -160,6 +160,10 @@ lời còn lại:
 - **Từ `implement` trở đi**, đổi yêu cầu hay quyết định phải gõ lại đúng câu đó ở lệnh kế.
 - **Việc đã merge** thì không mở lại; engine fetch nhánh đích trước khi trả lời, khi đã có báo cáo rà được duyệt.
 
+**Không có mã, trước khi work item được duyệt** (làm ở SP10a, D-220): lời là nguồn của người. Engine ghi ngay trong hook, đúng từng
+chữ, không qua agent xếp loại. Không ghi: câu hỏi, và lời dưới ba chữ không kết thúc bằng dấu chấm. `/aw` trơn khi việc chưa có
+nguồn thì chỉ cách gõ, không gọi agent. Sau khi duyệt, lát này chỉ báo “chưa ghi” rồi gửi lời cho agent; bảng dưới là SP10b.
+
 **Không có mã** thì agent xếp loại, rồi engine in loại đó ra để người bắt lỗi:
 
 | Loại | Engine làm |

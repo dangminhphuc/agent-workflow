@@ -122,4 +122,81 @@ aw · chưa ghi: việc đã nhận, lời này chỉ gửi cho agent.
 
 Lượt chấm tự động ở stage `plan` hỏng: `claude` (2.1.358) trả kết quả theo khuôn bằng tool `StructuredOutput`, và `aw guard` chặn tool này.
 Người sẽ bị bảo mở một phiên agent khác để chấm. Sửa một dòng ở `src/aw/adapters/claude.py` (thêm `StructuredOutput` vào nhóm tool vô hại,
-vì nó không đọc, ghi hay chạy gì). Trên bản chép, có bản sửa thì lượt chấm đạt sau 23 giây. **Chưa sửa trên nhánh.**
+vì nó không đọc, ghi hay chạy gì). Trên bản chép, có bản sửa thì lượt chấm đạt sau 23 giây. Đã sửa, có test (D-220).
+
+## Sau khi có mã (2026-12-26)
+
+Người chọn A cho cả bốn điểm. Đầu ra dưới đây là thật: mỗi lệnh đi qua hook `UserPromptExpansion` vào bản engine dựng từ `9a216b7`, ở repo nháp;
+lượt chấm chạy bằng `claude` thật. Khớp màn hình đã duyệt.
+
+```text
+> /aw
+aw · việc chưa có nguồn. Gõ /aw <việc bạn muốn>: engine ghi đúng chữ bạn gõ, rồi agent làm tiếp.
+
+> /aw Hiện tên tỉnh thành khi gõ số cố định
+aw · đã ghi lời bạn thành nguồn 1, đúng từng chữ.
+
+> /aw
+aw · 2026-12-26-man-hinh   stage: plan (1/8)
+
+CHỜ BẠN DUYỆT · một mã duyệt cả gói
+  phạm vi       loại việc: feature; nhánh đích: main
+                nguồn 1: lời bạn (tin cậy)
+                  “Hiện tên tỉnh thành khi gõ số cố định”
+
+ĐỌC Ở ĐÂU
+  docs/aw/2026-12-26-man-hinh/work-item.md
+
+TỰ KIỂM
+  ! git show fa87380
+
+GÕ TIẾP
+  /aw-approve                   duyệt cả gói này
+  /aw-reject <lý do>            chưa đúng, làm lại
+
+Mã 121A là dấu vân của đúng nội dung trên. Nội dung đổi thì mã đổi,
+nên bạn không thể duyệt nhầm bản cũ.
+
+> /aw Số 02838251239 phải hiện TP Hồ Chí Minh
+aw · đã ghi thêm nguồn 2, đúng từng chữ. Gói cũ hết hiệu lực, agent trình gói mới.
+
+> /aw Số 0912345679 phải hiện Viettel hay VinaPhone
+aw · đã ghi nguồn 3, đã che dữ liệu cá nhân. Chữ đã lưu: “Số [redacted: pii] phải hiện Viettel hay VinaPhone”
+
+> /aw nguồn là gì vậy
+aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối.
+
+> /aw ok
+aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối.
+
+> /aw
+aw · 2026-12-26-man-hinh   stage: plan (1/8)
+
+CHỜ BẠN DUYỆT · một mã duyệt cả gói
+  phạm vi       loại việc: feature; nhánh đích: main
+                nguồn 1: lời bạn (tin cậy)
+                  “Hiện tên tỉnh thành khi gõ số cố định”
+                nguồn 2: lời bạn (tin cậy)
+                  “Số 02838251239 phải hiện TP Hồ Chí Minh”
+                nguồn 3: lời bạn (tin cậy)
+                  “Số [redacted: pii] phải hiện Viettel hay VinaPhone”
+
+ĐỌC Ở ĐÂU
+  docs/aw/2026-12-26-man-hinh/work-item.md
+
+TỰ KIỂM
+  ! git show 8d58c1d
+
+GÕ TIẾP
+  /aw-approve                   duyệt cả gói này
+  /aw-reject <lý do>            chưa đúng, làm lại
+
+Mã 4E07 là dấu vân của đúng nội dung trên. Nội dung đổi thì mã đổi,
+nên bạn không thể duyệt nhầm bản cũ.
+
+> /aw-approve 4E07
+aw · đã duyệt gói 4E07
+
+> /aw thêm cả nút xoá ô nhập
+aw · chưa ghi: việc đã nhận, lời này chỉ gửi cho agent.
+```

@@ -2308,3 +2308,16 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Cần người biết:** giả định đổi **sau** khi bạn duyệt yêu cầu không làm mất dấu duyệt. Đây là luật sẵn có của engine, ngoài SP10a.
 - Thay thế: không.
 
+### D-220 — SP10a: `/aw <lời>` thành nguồn của người; guard cho qua `StructuredOutput` (2026-12-26)
+
+- **Bối cảnh:** hai vướng ở buổi thử thật (Task 8). Việc mới chưa có nguồn thì người bị đẩy ra terminal gõ `aw source add`. Lượt chấm
+  tự động hỏng vì `aw guard` chặn tool `StructuredOutput` mà `claude --json-schema` dùng để trả kết quả.
+- **Người chọn:** “duyet sua guard, bon diem lay theo de xuat, viet ma”, sau khi xem
+  `docs/trial/demo/2026-12-26-SP10a-man-hinh-nguon.md`.
+- **Chọn:** (1) mọi lời không mã, tới khi duyệt work item, thành nguồn `person`, ghi ngay trong hook; (2) lời dưới ba chữ không ghi
+  trừ khi có dấu chấm; (3) sau khi duyệt work item thì báo “chưa ghi”; (4) gói ghi “lời bạn” thay `person none`; (5) thêm
+  `StructuredOutput` vào nhóm tool vô hại của adapter Claude Code, vì nó không đọc, ghi hay chạy gì.
+- **Agent tự quyết:** đang merge dở thì không ghi nguồn, như mọi lần ghi khác; work item bị trả lại thì lời lại thành nguồn; gõ mỗi mã
+  (`/aw REQ-1`) vẫn đi thẳng tới agent; đã có nguồn nháp của agent thì `/aw` trơn đi tới agent.
+- **Phạm vi:** kéo phần “thêm nguồn” của SP10b sang SP10a. Các loại lời khác (đổi ý, dừng, huỷ) vẫn ở SP10b.
+- Thay thế: không.
