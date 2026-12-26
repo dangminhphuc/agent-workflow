@@ -2321,3 +2321,18 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   (`/aw REQ-1`) vẫn đi thẳng tới agent; đã có nguồn nháp của agent thì `/aw` trơn đi tới agent.
 - **Phạm vi:** kéo phần “thêm nguồn” của SP10b sang SP10a. Các loại lời khác (đổi ý, dừng, huỷ) vẫn ở SP10b.
 - Thay thế: không.
+
+### D-221 — SP10a: trả lại phải gõ hai lần, lùi được lời từ chối của mình, và sáu điểm sau buổi thử (2026-12-26)
+
+- **Bối cảnh:** buổi thử thật (Task 8). `/aw DEC-1 approve` bị ghi thành từ chối design, và trong phiên không lùi được. `/aw Q-1 giu` bị
+  lưu nguyên chữ, khác giả định. Gói cắt câu hỏi và quyết định, không in điểm xuất phát. Lời gõ sau `/aw-next` mất mà không ai báo.
+  Agent bảo người nhắn “tiếp” sau khi đã tự chạy tiếp. `aw guard` chặn lệnh nối và `ls`, người thấy như lỗi.
+- **Người chọn:** “8 ok”, rồi “duyet, lam het theo de xuat”.
+- **Chọn:** (1) lời đổi một `REQ`/`DEC`/`TSK` qua `/aw` phải gõ lại y hệt mới trả lại; không dùng AI đoán ý, không bắt gõ từ khoá
+  `đổi:`. (2) Từ lệnh gõ không dấu vẫn hiểu. (3) File vừa bị chính người từ chối mà chưa đổi thì `/aw-approve <mã>` duyệt lại được.
+  (4) Gói in điểm xuất phát, in trọn câu hỏi và quyết định, nêu phương án không chọn. (5) Lời sau `/aw-next` được báo là không ghi.
+  (6) Bước chờ người không còn bảo agent đòi “tiếp”. (7) Lệnh trong phiên dặn agent mỗi lần một lệnh đơn.
+- **Agent tự quyết:** chữ có dấu khác là chữ khác (`dừng` không phải `đúng`); màn hình chọn của việc rủi ro cao và cảnh báo cũng in
+  trọn, vì spec đã đòi; lùi lời từ chối luôn cần mã, vì người có thể đang ở phiên khác.
+- **Biết mà chưa làm:** lý do mức rủi ro và đoạn trích nguồn trong gói vẫn bị cắt ở một dòng.
+- Thay thế: không. Mở rộng D-218: việc gõ lại nay áp cho mọi stage.

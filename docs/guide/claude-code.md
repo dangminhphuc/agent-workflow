@@ -51,8 +51,10 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
   ghi gì. Đúng là câu trả lời thì gõ lại, thêm dấu chấm ở cuối: `/aw Q-1 không cần gì.`
 - “ok”, “duyệt”, “đúng rồi”, “giữ nguyên” sau mã một yêu cầu hay quyết định không đổi gì: duyệt thì gõ `/aw-approve`. Chọn phương
   án thì phải có `vì`: `/aw DEC-1 B vì <lý do>`.
-- **Từ `implement` trở đi**, đổi một yêu cầu hay quyết định làm mất dấu duyệt, nên engine hỏi trước; gõ lại đúng câu đó (ngay lệnh
-  kế, cùng phiên) thì làm.
+- **Trả lại phải gõ hai lần.** Lời đổi một yêu cầu, quyết định hay task qua `/aw` chưa ghi ngay: engine nói sẽ trả lại gì, bạn gõ
+  lại y hệt (ngay lệnh kế, cùng phiên) thì mới làm. Từ `implement` trở đi nó còn nói sẽ mất dấu duyệt nào.
+- **Gõ không dấu cũng được** cho các từ lệnh: `/aw Q-1 giu`, `/aw FIND-1 sua`.
+- **Lỡ từ chối:** khi agent chưa sửa file, gõ `/aw-approve` để xem mã, rồi `/aw-approve <mã>` để duyệt đúng bản đó.
 - Việc đã merge thì không mở lại bằng `/aw` hay `/aw-reject`; muốn đổi thì mở việc mới.
 - Lệnh ghi được một phần rồi mới lỗi thì bạn thấy `CHƯA ghi hết`, kèm mục đã ghi và mục chưa; gõ lại lệnh để ghi nốt.
 
@@ -90,6 +92,9 @@ GÕ TIẾP
   /aw-reject <lý do>            chưa đúng, làm lại
 
 Mã 8B8F
+
+> /aw REQ-1 khoá sau 3 lần sai, không phải 5
+aw · chưa ghi gì. Lời này sẽ TRẢ LẠI requirements: “REQ-1: khoá sau 3 lần sai, không phải 5”. Đúng ý thì gõ lại y hệt; muốn duyệt thì gõ /aw-approve.
 
 > /aw REQ-1 khoá sau 3 lần sai, không phải 5
 aw · đã từ chối `requirements`; agent gọi `aw next` để sửa theo lý do

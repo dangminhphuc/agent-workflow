@@ -19,13 +19,13 @@ nguyên văn, engine so khớp và cho dừng. Đạt ở cả hai mô hình đ�
 
 **Phần P5 đã biết** (đọc luật của `aw guard`, `dev11`): `claude -p` và tool `Skill` bị chặn; `aw person` lọt, SP10a phải chặn.
 
-## Phiên tương tác, người gõ — chưa thử
+## Phiên tương tác, người gõ
 
 Người chọn bỏ qua trước khi viết plan (2026-12-24, D-214). Thử ở task cuối của SP10a, trên engine thật.
 
 | # | Kết quả |
 |---|---|
-| P1 lệnh người gõ tới hook, chữ hiện ra, agent chạy tiếp | chưa thử |
-| P2 gói tự hiện khi agent dừng, đọc được | chưa thử |
+| P1 lệnh người gõ tới hook, chữ hiện ra, agent chạy tiếp | đạt (2026-12-26, phiên thật): dòng ghi nguồn hiện ngay, agent tự chạy tiếp |
+| P2 gói tự hiện khi agent dừng, đọc được | hiện đúng (2026-12-26); đọc chưa đủ: câu hỏi và quyết định bị cắt, thiếu điểm xuất phát — sửa ở D-221, chưa thử lại bằng phiên thật |
 | P3 hook vẫn chạy sau khi vào worktree | chưa thử |
 | P4 gõ lệnh lúc agent đang làm | chưa thử |

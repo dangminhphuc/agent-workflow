@@ -136,7 +136,7 @@ Luật của màn hình:
    cách mở sản phẩm, và bảng “nhập gì, phải thấy gì” lấy từ các yêu cầu.
 
 5. **Không cắt thứ người đang duyệt** (D-218). Cảnh báo, việc bỏ stage kèm lý do, câu hỏi còn mở kèm giả định, lý do của ngoại lệ và
-   phụ thuộc mới được in trọn. Gói dài quá thì chỉ cắt danh sách, và nói còn mấy dòng ở file nào. Mã tính cả mọi dòng đã hiện.
+   phụ thuộc mới được in trọn; quyết định thiết kế cũng vậy, kèm tên phương án không chọn, và phạm vi ghi điểm xuất phát (D-221). Gói dài quá thì chỉ cắt danh sách, và nói còn mấy dòng ở file nào. Mã tính cả mọi dòng đã hiện.
 6. **Bước chỉ `aw next` thấy được** (phát hành đang chờ hay đã hỏng, lượt rà không chạy được…) vẫn hiện ở `/aw`: engine giữ bước đó
    khi các file của việc chưa đổi. Từ bước đã giữ không duyệt được gì.
 
@@ -157,7 +157,12 @@ lời còn lại:
 - **Câu hỏi thì không ghi:** kết thúc bằng `?`; hoặc bắt đầu bằng “tại sao”, “vì sao”, “sao”, “giải thích”; hoặc từ hai chữ trở lên
   và kết thúc bằng “gì”, “vậy”, “nào”, “sao”, “không”, “chưa”, “đâu”, “đâu rồi”. Kết thúc bằng dấu chấm thì không bao giờ là câu hỏi.
 - **Lời đồng ý trên một mục** (“ok”, “duyệt”, “đúng rồi”, “giữ nguyên”…) không đổi gì; engine nhắc gõ `/aw-approve`.
-- **Từ `implement` trở đi**, đổi yêu cầu hay quyết định phải gõ lại đúng câu đó ở lệnh kế.
+- **Trả lại phải gõ hai lần** (D-221): lời đổi một `REQ`, `DEC` hay `TSK` chỉ trả artifact lại khi người gõ lại y hệt ở lệnh kế.
+  Từ `implement` trở đi, câu hỏi lại còn nói sẽ mất gì. Engine không dùng AI để đoán ý. `/aw-reject` không hỏi lại.
+- **Gõ không dấu vẫn là từ lệnh** (D-221): `giu` là `giữ`, `duyet` là `duyệt`. Chữ có dấu khác thì là chữ khác.
+- **Lùi lời từ chối** (D-221): file vừa bị chính người từ chối mà chưa đổi thì `/aw-approve` nhắc lại lý do, và
+  `/aw-approve <mã>` duyệt đúng bản đó. Luôn cần mã.
+- **Lời sau `/aw-next`** không được ghi; engine nói ra điều đó.
 - **Việc đã merge** thì không mở lại; engine fetch nhánh đích trước khi trả lời, khi đã có báo cáo rà được duyệt.
 
 **Không có mã, trước khi work item được duyệt** (làm ở SP10a, D-220): lời là nguồn của người. Engine ghi ngay trong hook, đúng từng
