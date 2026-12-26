@@ -12,9 +12,9 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, guard, loop, sync, taskcmd, tasks
+from aw import approvals, commands, guard, loop, packages, sync, taskcmd, tasks
 from aw.checks import approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
@@ -223,6 +223,23 @@ _QUESTION = "chưa ghi gì: đọc như câu hỏi, agent trả lời. Là %s th
 # agreement is said by approving, not by changing an item
 _AGREE = ("ok", "oke", "okay", "duyệt", "đồng ý", "đúng", "đúng rồi", "giữ", "giữ nguyên", "được", "được rồi", "ổn", "ổn rồi", "tốt")
 _SAME = ("giữ", "đúng", "như giả định")
+_SENDS = "chưa ghi gì. Lời này sẽ TRẢ LẠI %s: “%s”. Đúng ý thì gõ lại y hệt; muốn duyệt thì gõ /aw-approve."
+
+
+def _plain(text: str) -> str:
+    """`text` as typed without the accents of Vietnamese."""
+    flat = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
+    return "".join(c for c in flat if not unicodedata.combining(c))
+
+
+def _one_of(said: str, words: Iterable[str]) -> bool:
+    """`said` is one of `words`, typed with its accents or with none. Other accents make another word."""
+    return any(said == word or said == _plain(word) for word in words)
+
+
+def _either(word: str) -> str:
+    """A pattern for `word` typed with its accents or with none."""
+    return "(?:%s|%s)" % (word, _plain(word))
 # artifact -> what the person calls it, the stage that makes it
 _MADE = {"requirements": ("yêu cầu", "require"), "design": ("thiết kế", "design")}
 # code -> (what the person says, the field, the value)
@@ -259,7 +276,7 @@ def _set(work: WorkDir, owner: str, name: str, value: str) -> Action:
 def _answer(work: WorkDir, qid: str, words: str) -> Action:
     def act(mark: Dict[str, str]) -> str:
         answer, differs = words, "yes"
-        if words.lower().rstrip(". ") in _SAME:
+        if _one_of(words.lower().rstrip(". "), _SAME):
             doc = commands.build(work).parsed(QUESTIONS_FILE).doc
             item = doc.item(qid) if doc is not None else None
             if item is not None:  # without it, `answer` says there is no such question
@@ -299,9 +316,9 @@ def _question(words: str) -> bool:
     if low.endswith("."):
         return False
     said = low.split()
-    if low.endswith("?") or low.startswith(_ASKS) or said[:1] == ["sao"]:
+    if low.endswith("?") or low.startswith(_ASKS + tuple(map(_plain, _ASKS))) or said[:1] == ["sao"]:
         return True
-    return len(said) > 1 and (said[-1] in _ASKED or said[-2:] == ["đâu", "rồi"])
+    return len(said) > 1 and (_one_of(said[-1], _ASKED) or _one_of(" ".join(said[-2:]), ("đâu rồi",)))
 
 
 def _unmerged(work: WorkDir, act: Action) -> Action:
@@ -319,16 +336,20 @@ def _ask_first(work: WorkDir, ident: str, artifact: str) -> None:
     if now in stages and stages.index(now) >= stages.index(loop.STAGE_IMPLEMENT):
         name, stage = _MADE[artifact]
         raise Unsure(
-            "việc đang ở %s. Đổi %s thì mất dấu duyệt %s và phải đi lại từ %s; task đã xong\n"
-            "     có thể phải làm lại. Chắc thì gõ lại đúng câu đó." % (now, ident, name, stage)
+            "chưa ghi gì. Việc đang ở %s. Đổi %s thì mất dấu duyệt %s và phải đi lại từ %s; task đã xong\n"
+            "     có thể phải làm lại. Chắc thì gõ lại y hệt." % (now, ident, name, stage)
         )
 
 
 def _change(work: WorkDir, ident: str, rel: str, artifact: str, words: str, again: bool) -> Action:
+    """Send `artifact` back over `words` about `ident`, once they are typed a second time: words that only agreed
+    must not end as a rejection under the person's name."""
     act = _send_back(work, ident, rel, artifact, words)  # says when there is no such item
     _refuse_merged(work)
     if not again:
-        _ask_first(work, ident, artifact)
+        if artifact in _MADE:
+            _ask_first(work, ident, artifact)  # while code is written: says what would be lost
+        raise Unsure(_SENDS % (artifact, "%s: %s" % (ident, words)))
     return act
 
 
@@ -336,21 +357,21 @@ def _said(work: WorkDir, ident: str, words: str, again: bool) -> Optional[Action
     """`words` that say what to write in so many words: nothing to guess."""
     kind, low = ident.split("-")[0], words.lower().rstrip(". ")
     if kind in _VERBS:
-        found = next(((name, value) for said, name, value in _VERBS[kind] if low == said), None)
+        found = next(((name, value) for said, name, value in _VERBS[kind] if _one_of(low, (said,))), None)
         if found is None and kind in _REASONED:
             said, name, value = _REASONED[kind]
-            reasoned = re.fullmatch("(?i)%s\\s*:\\s*(.+)" % said, words)
+            reasoned = re.fullmatch("(?i)%s\\s*:\\s*(.+)" % _either(said), words)
             found = None if reasoned is None else (name, "%s: %s" % (value, reasoned.group(1)))
         if found is None:
             return None
         act = _set(work, ident, *found)
         return act if kind == "OPS" else _unmerged(work, act)  # production is watched after the merge
-    if kind in ("REQ", "DEC") and low in ("lưu bền", "không lưu bền"):
-        return _unmerged(work, _set(work, ident, "Durable", "yes" if low == "lưu bền" else "no"))
+    if kind in ("REQ", "DEC") and _one_of(low, ("lưu bền", "không lưu bền")):
+        return _unmerged(work, _set(work, ident, "Durable", "yes" if _one_of(low, ("lưu bền",)) else "no"))
     if kind == "TSK" and "|" in words:
         return _record(work, ident, words)
-    chosen = re.fullmatch(r"(?is)([a-z])\s+vì\s+(.+)", words) if kind == "DEC" else None
-    if chosen is None or chosen.group(2).lower().strip(" .") in _ASKED or not is_high(commands.build(work)):
+    chosen = re.fullmatch(r"(?is)([a-z])\s+(?:vì|vi)\s+(.+)", words) if kind == "DEC" else None
+    if chosen is None or _one_of(chosen.group(2).lower().strip(" ."), _ASKED) or not is_high(commands.build(work)):
         return None
     _refuse_merged(work)
     if not again:
@@ -373,10 +394,10 @@ def _meant(work: WorkDir, ident: str, words: str, again: bool) -> Optional[Actio
             return _record(work, ident, words)
         if loop.current_stage(commands.factory(work)) != "breakdown":
             return None
-    if low in _AGREE:
+    if _one_of(low, _AGREE):
         raise Refused("muốn duyệt thì gõ /aw-approve; muốn đổi `%s` thì nói rõ đổi gì" % ident)
     if kind == "TSK":
-        return _unmerged(work, _send_back(work, ident, "task-plan.md", "task-plan", words))
+        return _change(work, ident, "task-plan.md", "task-plan", words, again)
     if kind == "REQ":
         return _change(work, ident, REQUIREMENTS_FILE, "requirements", words, again)
     if is_high(commands.build(work)):
@@ -389,20 +410,20 @@ def _meant(work: WorkDir, ident: str, words: str, again: bool) -> Optional[Actio
 
 def _keyword(work: WorkDir, words: str) -> Optional[Action]:
     low = words.lower()
-    if low == "tiếp":
+    if _one_of(low, ("tiếp",)):
         return lambda mark: commands.continue_(Reply([("Gõ yes để đặt lại", "yes")], mark), work)
-    risk = {"rủi ro cao": "high", "rủi ro thường": "normal"}.get(low)
-    if risk is not None:
-        return _unmerged(work, _set(work, HEAD, "Risk", risk))
-    if low == "phát hành có":
+    for said, risk in (("rủi ro cao", "high"), ("rủi ro thường", "normal")):
+        if _one_of(low, (said,)):
+            return _unmerged(work, _set(work, HEAD, "Risk", risk))
+    if _one_of(low, ("phát hành có",)):
         return _set(work, HEAD, "Release", "yes")
-    found = re.fullmatch(r"(?i)phát hành không\s*:\s*(.+)", words)
+    found = re.fullmatch(r"(?i)%s\s*:\s*(.+)" % _either("phát hành không"), words)
     if found:
         return _set(work, HEAD, "Release", "no: " + found.group(1))
-    found = re.fullmatch(r"(?i)theo dõi\s+([0-9]\S*)", words)
+    found = re.fullmatch(r"(?i)%s\s+([0-9]\S*)" % _either("theo dõi"), words)
     if found:
         return _set(work, HEAD, "Window", found.group(1))
-    found = re.fullmatch(r"(?i)chấp nhận\s+([^:]+):\s*(.+)", words)
+    found = re.fullmatch(r"(?i)%s\s+([^:]+):\s*(.+)" % _either("chấp nhận"), words)
     if found:
         answers = [("Tên người yêu cầu", found.group(1).strip()), ("> ", found.group(2)), ("> ", "")]
         return lambda mark: commands.accept(Reply(answers, mark), work)
@@ -543,10 +564,36 @@ def _one_line(text: str) -> str:
     return " ".join(text.split("\n"))
 
 
+def _returned(work: WorkDir) -> Optional[Tuple[str, str, Package]]:
+    """(artifact, reason, package) of a rejection that holds the stage while the rejected files are unchanged:
+    the person may approve that very version after all."""
+    ctx = commands.build(work)
+    stage = loop.current_stage(commands.factory(work))
+    for artifact in loop.outputs(ctx, stage):
+        if artifact not in commands.APPROVABLE:
+            continue
+        newest = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
+        if newest is not None and newest.kind == "reject" and newest.digest == ctx.work.version(artifact):
+            package = current(ctx, loop.Step(stage, "human", [artifact], ""))
+            if package is not None and package.items:
+                reason = " ".join(packages.shown_text(newest.note or "(không ghi lý do)").split())
+                return artifact, reason, package
+    return None
+
+
 def _on_approve(work: WorkDir, words: str, typed: str, session: str) -> Answer:
     code = commands._typed(words, "mã") if words else ""
     package = waiting(work)
     if package is None or not package.items:
+        returned = _returned(work)
+        if returned is not None:
+            artifact, reason, back = returned
+            if code.upper() == back.code:  # only with the code: this may be another session, or much later
+                done = approve(work, back, typed)
+                _forget(work)
+                return Answer(True, "aw · " + done)
+            said = "bạn đã trả lại %s: “%s”. Bản đó chưa đổi; vẫn muốn duyệt thì gõ /aw-approve %s"
+            return Answer(False, "aw · " + said % (artifact, reason, back.code))
         more = "" if package is None else "; gõ /aw để xem việc đang cần"
         return Answer(False, "aw · không có gì chờ bạn duyệt" + more)
     why = ""
@@ -649,6 +696,8 @@ def command(work: WorkDir, name: str, words: str, typed: str, session: str) -> A
         return Answer(False, "aw · CHƯA ghi: agent đang chạy một lệnh. Bấm Esc rồi gõ lại: %s" % typed)
     except Partly as e:
         return Answer(False, "aw · CHƯA ghi hết: %s" % e)
+    except Unsure as e:  # its message says itself that nothing was written yet
+        return Answer(False, "aw · %s" % e)
     except Refused as e:
         return Answer(False, "aw · CHƯA ghi: %s" % e)
 

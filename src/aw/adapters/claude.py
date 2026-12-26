@@ -106,6 +106,7 @@ def handle(stdin_text: str) -> str:
 
 _PERSON_NAMES = ("aw", "aw-approve", "aw-reject")  # the slash commands `aw person` answers
 _ELSEWHERE = "aw · mở phiên ở worktree của việc rồi gõ lại"
+_NOT_KEPT = "aw · chưa ghi: /aw-next chỉ chạy tiếp. Giao việc thì gõ /aw <lời>."
 
 
 def _block(reason: str) -> str:
@@ -134,6 +135,9 @@ def _person(event: Mapping[str, Any]) -> str:
     session = str(event.get("session_id") or "")
     if name == "UserPromptExpansion":
         command = str(event.get("command_name") or "")
+        if command == "aw-next" and str(event.get("command_args") or "").strip():
+            # the agent gets the words; the person must not think they were kept
+            return _say(_NOT_KEPT) if _work_of_session(event) is not None else "{}"
         if command not in _PERSON_NAMES:
             return "{}"
         item = _work_of_session(event)
@@ -197,6 +201,8 @@ Làm việc trong worktree này bằng vòng lặp sau. Hướng dẫn từng st
 
 Luật chung:
 - Đọc file bằng tool đọc của harness; chạy lệnh của dự án bằng `python3 aw/aw.py run -- <lệnh>`; không `cd`.
+- Mỗi lần gọi `Bash` một lệnh đơn: không nối (`;`, `&&`), không `|`, không chuyển hướng. Xem git chỉ bằng `git status`,
+  `diff`, `log`, `show`; xem và tìm file bằng tool đọc và tool tìm, không bằng `ls` hay `cat`.
 - Lệnh engine luôn là `python3 aw/aw.py <lệnh>`: đừng chạy `aw` trần, `PATH` có thể trỏ tới bản engine khác (D-161).
 - Không sửa `.claude/`, `aw/`, `docs/aw/`.
 - Một lời từ chối của hook là chỉ dẫn: làm theo, đừng tìm đường khác.

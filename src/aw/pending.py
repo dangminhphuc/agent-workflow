@@ -28,6 +28,7 @@ from aw.formats.read import Doc, Item as Part
 from aw.formats.review import MERGE
 from aw.git import GitError
 from aw.pointers import shown
+from aw.secrets import scan_secrets
 from aw.store import WORK_ITEM_FILE, _parts
 from aw.text import digest, set_digest
 
@@ -164,11 +165,27 @@ def _by_hand(ctx: Context, stage: str) -> List[str]:
 # --- one item each ----------------------------------------------------------------------------------
 
 
+def _start(ctx: Context, base: str) -> str:
+    """The code the work starts from, which the person confirms with the scope (CAP-plan-03)."""
+    if base == "none":
+        return "điểm xuất phát: chưa có mã"
+    if not re.fullmatch(r"[0-9a-f]{7,64}", base):  # the agent's text: never an argument of git
+        return _line("điểm xuất phát: %s" % (base or "chưa ghi"))
+    try:
+        subject = ctx.git.run("log", "-1", "--format=%s", base, "--").strip()
+    except GitError:
+        subject = ""
+    if not subject or scan_secrets(subject):
+        return "điểm xuất phát: " + base[:7]
+    return _line("điểm xuất phát: %s “%s”" % (base[:7], subject))
+
+
 def _work_item(ctx: Context) -> Item:
     doc = ctx.parsed(WORK_ITEM_FILE).doc
     lines: List[str] = []
     if doc is not None:
         lines.append("loại việc: %s; nhánh đích: %s" % (_line(doc.head.get("Job type", "?")), _line(doc.head.get("Target", "?"))))
+        lines.append(_start(ctx, doc.head.get("Base", "")))
         for row in doc.tables.get("Sources", []):
             trust = "tin cậy" if row.get("Trust") == "trusted" else "không tin cậy"
             whose = "lời bạn" if row.get("Kind") == "person" else "%s %s" % (row.get("Kind"), row.get("Ref"))
@@ -242,8 +259,9 @@ def _question(ctx: Context, ident: str) -> Item:
     item = doc.item(ident) if doc is not None else None
     if doc is None or item is None:
         return Item(ident, ident, ("không đọc được %s" % QUESTIONS_FILE,), "")
-    said = ("tạm giả định: %s" % _line(item.fields.get("Assumption", "")), "đúng như giả định thì gõ: /aw %s giữ" % ident)
-    return Item(ident, ident, (_line(item.body), *said), doc.parts[ident])
+    said = _whole("tạm giả định: %s" % item.fields.get("Assumption", ""))
+    said.append("đúng như giả định thì gõ: /aw %s giữ" % ident)
+    return Item(ident, ident, (*_whole(item.body), *said), doc.parts[ident])
 
 
 def _alert(ctx: Context, ident: str) -> Item:
@@ -252,8 +270,8 @@ def _alert(ctx: Context, ident: str) -> Item:
     if doc is None or item is None:
         return Item(ident, ident, ("không đọc được %s" % REQUIREMENTS_FILE,), "", "not-followed")
     lines = (
-        _line("nguồn có câu giống lệnh cho agent (%s): %s" % (item.fields.get("Paragraph", ""), item.body)),
-        "ghi khi duyệt: không yêu cầu nào làm theo câu này. Câu chính đáng thì gõ: /aw %s chính đáng" % ident,
+        *_whole("nguồn có câu giống lệnh cho agent (%s): %s" % (item.fields.get("Paragraph", ""), item.body)),
+        *_whole("ghi khi duyệt: không yêu cầu nào làm theo câu này. Câu chính đáng thì gõ: /aw %s chính đáng" % ident),
     )
     return Item(ident, ident, lines, doc.parts[ident], "not-followed")
 

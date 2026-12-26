@@ -773,12 +773,12 @@ def _verify_tail(run: "_Run", ctx: Context, number: int) -> Tuple[Optional[Step]
     questions = _questions_waited(ctx, number)
     if questions:
         items = ["aw answer %s" % q for q in questions]
-        return Step(stage, "human", items, "chưa kết luận được vì câu hỏi đang chờ; người trả lời rồi nhắn “tiếp”"), ctx
+        return Step(stage, "human", items, "chưa kết luận được vì câu hỏi đang chờ người trả lời; " + decisions.THEN), ctx
     people = review.people(ctx, number)
     if approval_problem(ctx, review.ARTIFACT) is not None:
         people.append(review.ARTIFACT)
     if people:
-        text = "chờ người duyệt: %s. In gói cho người bằng `aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”" % ", ".join(people)
+        text = "chờ người duyệt: %s. In gói cho người bằng `aw show`; %s" % (", ".join(people), decisions.THEN)
         return Step(stage, "human", people, text), ctx
     post = registry.run(stage, registry.POST, ctx)[0]
     if post:
@@ -830,7 +830,7 @@ def _result_text(found: merged.Merge, by: str) -> str:
 def _people_step(stage: str, found: Sequence[deploy_checks.Hold]) -> Step:
     items = [i for h in found if h.kind == "human" for i in h.items]
     why = "; ".join(h.text for h in found if h.kind == "human")
-    return Step(stage, "human", items, "chờ người: %s. In gói bằng `aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”" % why)
+    return Step(stage, "human", items, "chờ người: %s. In gói bằng `aw show`; %s" % (why, decisions.THEN))
 
 
 def _merge_of(ctx: Context, head: Optional[str], entry: object) -> Optional[merged.Merge]:
@@ -1131,7 +1131,7 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
     people = waiting(ctx, stage)
     post = registry.run(stage, registry.POST, ctx)[0]
     if people:
-        text = "chờ người duyệt: %s. In gói cho người bằng `aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”" % ", ".join(people)
+        text = "chờ người duyệt: %s. In gói cho người bằng `aw show`; %s" % (", ".join(people), decisions.THEN)
         return Step(stage, "human", people, text, warnings), ctx
     if post:
         return _fix(run, ctx, stage, POST, post, warnings), ctx

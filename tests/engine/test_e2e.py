@@ -1963,6 +1963,8 @@ def test_e2e_person_only_by_hooks(verifying: Callable[..., Verifying], tmp_path:
     world.to_require_saved()
     assert world.next()["items"] == ["requirements"]
     old = person.package_code(person.types("aw")["reason"])
+    held = person.types("aw", "REQ-1 khoá sau 3 lần sai, không phải 5")  # nothing is sent back the first time
+    assert held["decision"] == "block" and "sẽ TRẢ LẠI requirements" in held["reason"], held
     changed = person.types("aw", "REQ-1 khoá sau 3 lần sai, không phải 5")
     assert changed["systemMessage"].startswith("aw · đã từ chối `requirements`"), changed
     step = world.next()

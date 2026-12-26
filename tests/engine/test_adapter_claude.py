@@ -93,6 +93,19 @@ def test_the_tool_that_returns_a_schema_answer_is_let_through(
     assert call("BrandNewTool", {}, root)["permissionDecision"] == "deny"  # the guard does stand in this work
 
 
+def test_words_after_aw_next_are_said_not_to_be_kept(asked: Flow) -> None:
+    assert spoken(asked.tree, "aw-next", "Them ma vung 83") == {
+        "systemMessage": "aw · chưa ghi: /aw-next chỉ chạy tiếp. Giao việc thì gõ /aw <lời>."
+    }
+    assert spoken(asked.tree, "aw-next") == {}
+
+
+def test_the_commands_tell_the_agent_to_call_one_simple_command_at_a_time() -> None:
+    written = claude.files()
+    for name in ("aw", "aw-next", "aw-approve", "aw-reject"):
+        assert "Mỗi lần gọi `Bash` một lệnh đơn" in written[".claude/commands/%s.md" % name], name
+
+
 def test_the_core_names_no_claude_tool() -> None:
     text = Path(guard.__file__).read_text(encoding="utf-8")
     for name in ("Bash", "Edit", "MultiEdit", "WebFetch", "NotebookEdit", "TodoWrite"):
@@ -265,7 +278,7 @@ def test_the_end_of_a_turn_without_the_package(asked: Flow) -> None:
 
 
 def test_another_command_is_not_the_persons(asked: Flow) -> None:
-    for name in ("aw-next", "aw-approvals", "commit", ""):
+    for name in ("aw-approvals", "commit", ""):
         assert spoken(asked.tree, name, "x") == {}, name
 
 
