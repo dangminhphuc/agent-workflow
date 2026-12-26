@@ -20,7 +20,7 @@ from aw.store import APPROVALS_FILE, WorkDir, save_files, save_state
 
 from .checks_data import CONTRACT, DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN, loaded_declaration
 from .conftest import FakeConsole
-from .flow_data import Flow
+from .flow_data import SOURCE_TEXT, Flow
 from .implement_data import at_implement, built_flow, manual_plan  # noqa: F401
 from .test_checks_operate import feedback, ops
 from .test_loop_deploy import _merged_release, _report, at_deploy  # noqa: F401
@@ -495,7 +495,7 @@ def test_nothing_approved_nothing_to_withdraw(repo: Git, monkeypatch: pytest.Mon
 
 
 def test_every_command_of_the_person_has_a_route() -> None:
-    later = ("import", "comment", "source add", "declaration approve", "reopen")  # SP10b and after
+    later = ("import", "comment", "declaration approve", "reopen")  # SP10b and after
     assert set(prompts.PROMPTS) == set(person.ROUTES) | set(later)
     assert not set(person.ROUTES) & set(later)
 
@@ -549,11 +549,114 @@ def test_aw_shows_what_waits(asked: Flow) -> None:
     assert remembered(asked.work) == {"format": 1, "session": "s1", "code": package.code}
 
 
-def test_aw_on_the_agents_turn_and_free_words_go_to_the_agent(new_flow: Flow) -> None:
+def test_aw_on_the_agents_turn_goes_to_the_agent(new_flow: Flow) -> None:
+    new_flow.to_plan_approved()
     assert send(new_flow, "aw") == person.Answer(True, "")
-    new_flow.to_plan_saved()
+
+
+# --- words without a code: a source of the person until the work item is approved (D-220) -------------
+
+NO_SOURCE = "aw · việc chưa có nguồn. Gõ /aw <việc bạn muốn>: engine ghi đúng chữ bạn gõ, rồi agent làm tiếp."
+FIRST = "aw · đã ghi lời bạn thành nguồn 1, đúng từng chữ."
+ASKED_FOR_A_SOURCE = (
+    "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối."
+)
+TOO_SHORT = "aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối."
+TAKEN = "aw · chưa ghi: việc đã nhận, lời này chỉ gửi cho agent."
+
+
+def typed_sources(flow: Flow) -> List[str]:
+    return sorted(flow.work.state().person_sources)
+
+
+def test_aw_alone_says_what_to_type_while_the_work_has_no_source(new_flow: Flow) -> None:
+    assert send(new_flow, "aw") == person.Answer(False, NO_SOURCE)
     new_flow.next()
-    assert send(new_flow, "aw", "khoá sau ba lần thôi\nvà ghi log") == person.Answer(True, "")
+    assert send(new_flow, "aw") == person.Answer(False, NO_SOURCE)
+
+
+def test_aw_alone_goes_to_the_agent_once_a_source_is_drafted(new_flow: Flow) -> None:
+    new_flow.next()
+    new_flow.draft("sources/1.md", SOURCE_TEXT)
+    assert send(new_flow, "aw") == person.Answer(True, "")
+
+
+def test_words_become_a_source_of_the_person(new_flow: Flow) -> None:
+    words = "Hiện tên tỉnh thành khi gõ số cố định"
+    assert send(new_flow, "aw", words) == person.Answer(True, FIRST)
+    assert typed_sources(new_flow) == ["1"]
+    assert "> " + words in (new_flow.work.read("sources/1.md") or "")
+    assert "| 1 | person | none | trusted | none |" in new_flow.read_draft("work-item.md")
+
+
+def test_words_while_the_work_item_waits_are_one_more_source(new_flow: Flow) -> None:
+    new_flow.to_plan_saved()
+    assert new_flow.next()["step"] == "human"
+    old = now(new_flow.work).code
+    found = send(new_flow, "aw", "Tài khoản quản trị cũng phải bị khoá")
+    assert found == person.Answer(
+        True, "aw · đã ghi thêm nguồn 2, đúng từng chữ. Gói cũ hết hiệu lực, agent trình gói mới."
+    )
+    assert new_flow.next()["step"] == "human"
+    package = now(new_flow.work)
+    assert package.code != old
+    text = render(package)
+    assert "nguồn 2: lời bạn (tin cậy)" in text and "“Tài khoản quản trị cũng phải bị khoá”" in text
+    assert "nguồn 1: ticket PROJ-42 (tin cậy)" in text  # other kinds keep their name
+
+
+def test_a_second_line_before_the_agent_saved_anything_names_no_old_package(new_flow: Flow) -> None:
+    send(new_flow, "aw", "Khoá sau năm lần sai")
+    assert send(new_flow, "aw", "và ghi lại mỗi lần") == person.Answer(True, "aw · đã ghi thêm nguồn 2, đúng từng chữ.")
+
+
+def test_personal_data_in_the_words_is_masked_and_the_kept_text_shown(new_flow: Flow) -> None:
+    found = send(new_flow, "aw", "Số 0912345679 phải hiện Viettel hay VinaPhone")
+    assert found == person.Answer(
+        True,
+        "aw · đã ghi nguồn 1, đã che dữ liệu cá nhân. Chữ đã lưu: “Số [redacted: pii] phải hiện Viettel hay VinaPhone”",
+    )
+    assert "0912345679" not in (new_flow.work.read("sources/1.md") or "")
+
+
+@pytest.mark.parametrize("words", ["nguồn là gì vậy", "sao lại phải gõ?", "giải thích bước này"])
+def test_a_question_without_a_code_is_no_source(new_flow: Flow, words: str) -> None:
+    assert send(new_flow, "aw", words) == person.Answer(True, ASKED_FOR_A_SOURCE)
+    assert typed_sources(new_flow) == []
+
+
+@pytest.mark.parametrize("words", ["ok", "thêm nút"])
+def test_fewer_than_three_words_are_no_source_without_a_full_stop(new_flow: Flow, words: str) -> None:
+    assert send(new_flow, "aw", words) == person.Answer(False, TOO_SHORT)
+    assert typed_sources(new_flow) == []
+    assert send(new_flow, "aw", words + ".") == person.Answer(True, FIRST)
+
+
+def test_a_code_alone_is_no_source(new_flow: Flow) -> None:
+    assert send(new_flow, "aw", "REQ-1") == person.Answer(True, "")
+    assert typed_sources(new_flow) == []
+
+
+@pytest.mark.parametrize("words", ["thêm cả nút xoá ô nhập", "sao lại phải gõ?"])
+def test_after_the_work_item_is_approved_words_only_reach_the_agent(new_flow: Flow, words: str) -> None:
+    new_flow.to_plan_approved()
+    assert send(new_flow, "aw", words) == person.Answer(True, TAKEN)
+    assert typed_sources(new_flow) == []
+
+
+def test_a_work_item_sent_back_takes_words_again(new_flow: Flow) -> None:
+    new_flow.to_plan_approved()
+    assert send(new_flow, "aw-reject", "thiếu một ý").go_on
+    found = send(new_flow, "aw", "thêm cả nút xoá ô nhập")
+    assert found.go_on and found.text.startswith("aw · đã ghi thêm nguồn 2, đúng từng chữ."), found
+    assert typed_sources(new_flow) == ["2"]
+
+
+def test_no_source_is_written_in_the_middle_of_a_merge(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Git, "merging", lambda self: True)
+    found = send(new_flow, "aw", "thêm cả nút xoá ô nhập")
+    assert not found.go_on and "aw sync --continue" in found.text, found
+    assert typed_sources(new_flow) == []
 
 
 def test_aw_with_a_code_writes_and_says_one_line(asked: Flow) -> None:
@@ -680,7 +783,7 @@ def test_nothing_is_marked_in_the_middle_of_a_merge(asked: Flow, monkeypatch: py
     for name, words in (("aw-approve", code), ("aw-reject", "lý do"), ("aw", "rủi ro cao")):
         found = send(asked, name, words)
         assert not found.go_on and "aw sync --continue" in found.text, (name, found)
-    assert send(asked, "aw", "gỡ xung đột giúp tôi") == person.Answer(True, "")  # the agent can be asked
+    assert send(asked, "aw", "gỡ xung đột giúp tôi") == person.Answer(True, TAKEN)  # the agent can be asked
     assert "requirements" not in approved(asked.work)
 
 

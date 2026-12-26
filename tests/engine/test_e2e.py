@@ -1943,7 +1943,16 @@ def test_e2e_person_only_by_hooks(verifying: Callable[..., Verifying], tmp_path:
     world = verifying()
     person = Typing(world)
 
-    world.to_plan_saved()
+    assert world.next()["step"] == "work"
+    asked = person.types("aw")  # no source yet: said here, not at a terminal
+    assert asked == {
+        "decision": "block",
+        "reason": "aw · việc chưa có nguồn. Gõ /aw <việc bạn muốn>: engine ghi đúng chữ bạn gõ, rồi agent làm tiếp.",
+    }, asked
+    out = person.types("aw", SOURCE_TEXT.strip())
+    assert out == {"systemMessage": "aw · đã ghi lời bạn thành nguồn 1, đúng từng chữ."}, out
+    world.draft("work-item.md", fill_item(world.read_draft("work-item.md")))
+    world.ok("save", "work-item.md")
     assert world.next()["items"] == ["work-item"]
     held = person.ends("Đã viết xong phiếu việc.")
     assert held["decision"] == "block" and "CHỜ BẠN DUYỆT" in held["reason"], held

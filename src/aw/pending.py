@@ -171,7 +171,8 @@ def _work_item(ctx: Context) -> Item:
         lines.append("loại việc: %s; nhánh đích: %s" % (_line(doc.head.get("Job type", "?")), _line(doc.head.get("Target", "?"))))
         for row in doc.tables.get("Sources", []):
             trust = "tin cậy" if row.get("Trust") == "trusted" else "không tin cậy"
-            lines.append(_line("nguồn %s: %s %s (%s)" % (row.get("Source"), row.get("Kind"), row.get("Ref"), trust)))
+            whose = "lời bạn" if row.get("Kind") == "person" else "%s %s" % (row.get("Kind"), row.get("Ref"))
+            lines.append(_line("nguồn %s: %s (%s)" % (row.get("Source"), whose, trust)))
             source = ctx.parsed("sources/%s.md" % row.get("Source")).doc
             said = source.items if source is not None else []
             lines += ["  “%s”" % _line(p.body.replace("> ", ""), _WIDE - 4) for p in said[:_QUOTED]]

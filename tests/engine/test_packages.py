@@ -72,6 +72,7 @@ def test_work_package_of_plan_says_how_sources_are_written(tmp_path: Path) -> No
     text = packages.work(ctx, Step("plan", "work", ["chưa có `work-item`"], "viết"))
     assert "sources/<n>.md" in text and "aw source add" in text
     assert "aw source add %s" % NAME in text  # D-172 finding 1: the command names the work
+    assert "`/aw <việc bạn muốn>`" in text  # D-220: in a session the person types it there, not at a terminal
     assert "không có artifact đầu vào" in text
     assert "````markdown\n# Work item" in text
 

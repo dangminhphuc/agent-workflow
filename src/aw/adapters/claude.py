@@ -22,7 +22,8 @@ from aw.store import WorkDir
 
 _READ = ("Read", "Grep", "Glob", "LS")
 _WRITE = ("Edit", "Write", "MultiEdit", "NotebookEdit")
-_INERT = ("TodoWrite", "AskUserQuestion", "ToolSearch", "SubagentHandback", "ExitPlanMode", "EnterPlanMode")
+# `StructuredOutput` hands back the answer `--json-schema` asks for: the judge and review commands end with it
+_INERT = ("TodoWrite", "AskUserQuestion", "ToolSearch", "SubagentHandback", "ExitPlanMode", "EnterPlanMode", "StructuredOutput")
 
 TOOL_KINDS: Dict[str, str] = {
     **{t: "read" for t in _READ},

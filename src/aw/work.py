@@ -515,6 +515,15 @@ def _typed(console: Console) -> str:
     return text
 
 
+def has_source(work: WorkDir) -> bool:
+    """Whether the work has a source: saved, typed by a person, or drafted by the agent."""
+    state = work.state()
+    if state.person_sources or any(rel.startswith("sources/") for rel in state.files):
+        return True
+    drafted = work.draft / "sources"
+    return drafted.is_dir() and any(drafted.iterdir())
+
+
 def add_person_source(work: WorkDir, console: Console) -> int:
     """`aw source add`: the person types their own words; they are saved as a `person` source.
 
@@ -524,7 +533,7 @@ def add_person_source(work: WorkDir, console: Console) -> int:
     """
     require_human(console)
     state = work.state()
-    masking = _declaration(work, state).masking()
+    _declaration(work, state)
     # fail before the person types
     saved = _saved_item(work)
     try:
@@ -533,11 +542,17 @@ def add_person_source(work: WorkDir, console: Console) -> int:
         drafted = None  # said below, once the source is typed
     _next_number(work, state, [t for t in (saved, drafted) if t is not None])
 
-    text = _typed(console)
+    return record_person_source(work, console, _typed(console))
 
-    # read again: the files may have changed while the person typed
+
+def record_person_source(work: WorkDir, console: Console, text: str) -> int:
+    """Save `text`, a person's own words, as their next `person` source; what is left to say goes to `console`.
+    Returns the number. Two places know words are a person's: `aw source add`, typed at a terminal, and the hook
+    of an agent session that was handed what they typed after `/aw`."""
+    # everything is read here: the files may have changed while the person typed
     _no_symlinks(work.git, work.name)
     state = work.state()
+    masking = _declaration(work, state).masking()
     saved = _saved_item(work)
     draft: Optional[str] = None
     missing = False

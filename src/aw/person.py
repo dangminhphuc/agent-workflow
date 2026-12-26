@@ -15,11 +15,12 @@ from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from aw import approvals, commands, guard, loop, sync, taskcmd, tasks
-from aw.checks import implement
+from aw.checks import approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
 from aw.console import Refused
 from aw.contract import load_contract
+from aw.formats import source_path
 from aw.formats.read import HEAD
 from aw.git import GitError
 from aw.pending import Item, Package, current, render
@@ -27,7 +28,7 @@ from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import write_atomic
 from aw.store import APPROVALS_FILE, WorkDir
-from aw.work import Busy, exclusive
+from aw.work import Busy, exclusive, has_source, record_person_source
 
 VIA = "claude"  # the channel a mark says it came through
 _ARTIFACTS = ("work-item", "requirements", "design", "review-report", "touched")
@@ -247,6 +248,7 @@ ROUTES: Dict[str, str] = {
     "accept": "/aw-approve, hay /aw chấp nhận <tên>: <lời>",
     "task record": "/aw TSK-n <đã kiểm gì> | <thấy gì> | <vì sao không viết test>",
     "read-sensitive": "/aw-approve",
+    "source add": "/aw <lời>",
 }
 
 
@@ -574,6 +576,43 @@ def _on_reject(work: WorkDir, words: str, typed: str) -> Answer:
     return Answer(True, "aw · " + _one_line(done))
 
 
+_NO_SOURCE = "aw · việc chưa có nguồn. Gõ /aw <việc bạn muốn>: engine ghi đúng chữ bạn gõ, rồi agent làm tiếp."
+_NOT_ASKED = "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối."
+_TOO_SHORT = "aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối."
+_TAKEN = "aw · chưa ghi: việc đã nhận, lời này chỉ gửi cho agent."
+_SHORTEST = 3  # words; fewer are taken for chat, not for what the person wants done
+_MASKED = "[redacted: pii]"
+
+
+def _words(work: WorkDir, words: str) -> Answer:
+    """`/aw <words>` that open with no code and decide nothing: the person's own account of what they want. Until
+    the work item is approved it is kept as a source of theirs (spec SP10 §5.4, D-220)."""
+    if approval_problem(commands.build(work), "work-item") is None:
+        return Answer(True, _TAKEN)
+    words = unicodedata.normalize("NFC", words).strip()
+    if _question(words):
+        return Answer(True, _NOT_ASKED)
+    if len(words.split()) < _SHORTEST and not words.endswith("."):
+        return Answer(False, _TOO_SHORT)
+    sync.refuse_while_merging(work)
+    package = waiting(work)
+    shown_before = package is not None and bool(package.items)
+    console = Reply()
+    number = record_person_source(work, console, words)
+    if shown_before:
+        _forget(work)  # what was shown does not hold this source
+    kept = [line.lstrip("> ") for line in (work.read(source_path(number)) or "").splitlines() if line.startswith(">")]
+    stored = " ".join(kept)
+    if _MASKED in stored:
+        said = "đã ghi nguồn %d, đã che dữ liệu cá nhân. Chữ đã lưu: “%s”" % (number, stored)
+    elif number == 1:
+        said = "đã ghi lời bạn thành nguồn 1, đúng từng chữ."
+    else:
+        said = "đã ghi thêm nguồn %d, đúng từng chữ." % number
+        said += " Gói cũ hết hiệu lực, agent trình gói mới." if shown_before else ""
+    return Answer(True, _one_line(" ".join(["aw · " + said, *console.said])))
+
+
 def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[Tuple[str, str]]) -> Answer:
     if words:
         try:
@@ -582,9 +621,13 @@ def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[
             data = {"format": 1, "session": session, "typed": typed}
             write_atomic(work.git.root / (_ASKED_TWICE % work.name), json.dumps(data, ensure_ascii=False) + "\n")
             raise
+        if done is None and not _CODE_WORD.match(unicodedata.normalize("NFC", words)):
+            return _words(work, words)
         return Answer(True, "" if done is None else "aw · " + _one_line(done))
     package = waiting(work)
     if package is None:
+        if not has_source(work):
+            return Answer(False, _NO_SOURCE)
         return Answer(True, "")
     return Answer(False, _show(work, package, session))
 
