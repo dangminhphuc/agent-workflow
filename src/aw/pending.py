@@ -109,13 +109,13 @@ def _line(text: str, wide: int = _WIDE) -> str:
     return flat if len(flat) <= wide else flat[: wide - 1].rstrip() + "…"
 
 
-def _whole(text: str) -> List[str]:
+def _whole(text: str, wide: int = _WIDE) -> List[str]:
     """File text over as many lines as it takes, for what must be read to the end."""
     out: List[str] = []
     for line in packages.shown_text(text).split("\n"):
         words = line.split()
-        flood = any(len(w) > 2 * _WIDE for w in words)  # a path stays whole, so that it can be copied
-        out += textwrap.wrap(" ".join(words), _WIDE, break_long_words=flood, break_on_hyphens=False)
+        flood = any(len(w) > 2 * wide for w in words)  # a path stays whole, so that it can be copied
+        out += textwrap.wrap(" ".join(words), wide, break_long_words=flood, break_on_hyphens=False)
     return out
 
 
@@ -207,21 +207,34 @@ def _requirements(ctx: Context) -> Item:
     return Item("requirements", "yêu cầu", _held(lines, REQUIREMENTS_FILE, first, last), version, also=set_digest(shown_of))
 
 
-def _options(item: Part) -> List[str]:
-    return [_line("%s: %s" % (letter, item.subsections.get("Option " + letter, ""))) for letter in options(item)]
+def _under(text: str, head: str, indent: str) -> List[str]:
+    """`head`, then `text` to its end: its first line beside `head`, the rest under `indent`, without the
+    bullets of the file. What a person decides on is never cut (spec SP10 §5.5)."""
+    lines = [line.strip() for line in text.split("\n") if line.strip()] or [""]
+    out: List[str] = []
+    for n, line in enumerate(lines):
+        lead = indent if n else head
+        said = _whole(line[2:] if line.startswith("- ") else line, _WIDE - len(lead)) or [""]
+        out += [(lead + said[0]).rstrip(), *(indent + more for more in said[1:])]
+    return out
 
 
 def _design(ctx: Context) -> Item:
     doc = ctx.parsed(DESIGN_FILE).doc
     mark = _changes(ctx, "design")
-    lines = []
+    decided: List[str] = []
     for dec in _numbers(doc, "DEC"):
         letter = dec.fields.get("Chosen", _NONE)
-        lines.append(_line("%s %s" % (dec.id, dec.title)) + mark(dec.id))
-        lines.append("  " + _line("chọn %s: %s" % (letter, dec.subsections.get("Option " + letter, "")), _WIDE - 2))
-    lines += [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "DES")]
+        decided.append(_line("%s %s" % (dec.id, dec.title)) + mark(dec.id))
+        decided += _under(dec.subsections.get("Option " + letter, ""), "  chọn %s: " % letter, "    ")
+        for other in options(dec):
+            if other != letter:  # named by its first line, so that the person knows what was passed over
+                named = dec.subsections.get("Option " + other, "").strip().split("\n")[0]
+                decided += _under(named, "  không chọn %s: " % other, "    ")
+    lines = [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "DES")]
     lines += _gone(ctx, "design")
-    return Item("design", "thiết kế", _held(lines, DESIGN_FILE, first=_by_hand(ctx, "design")), ctx.work.version("design") or "")
+    first = [*_by_hand(ctx, "design"), *decided]
+    return Item("design", "thiết kế", _held(lines, DESIGN_FILE, first=first), ctx.work.version("design") or "")
 
 
 def _question(ctx: Context, ident: str) -> Item:
@@ -250,13 +263,14 @@ def _decision(ctx: Context, ident: str, ask: bool) -> Item:
     item = doc.item(ident) if doc is not None else None
     if doc is None or item is None:
         return Item(ident, ident, ("không đọc được %s" % DESIGN_FILE,), "")
-    lines = [_line("%s: %s" % (item.title, item.subsections.get("Problem", "")))]
+    lines = _under(item.subsections.get("Problem", ""), "%s: " % _line(item.title), "  ")
     if ask:
-        lines += _options(item)
+        for letter in options(item):
+            lines += _under(item.subsections.get("Option " + letter, ""), "%s: " % letter, "  ")
     else:
         letter = item.fields.get("Chosen", _NONE)
-        lines.append(_line("bạn đã chọn %s: %s" % (letter, item.subsections.get("Option " + letter, ""))))
-        lines.append(_line("phản biện: %s" % item.subsections.get("Critique", "").strip()))
+        lines += _under(item.subsections.get("Option " + letter, ""), "bạn đã chọn %s: " % letter, "  ")
+        lines += _under(item.subsections.get("Critique", ""), "phản biện: ", "  ")
     return Item(ident, ident, tuple(lines), decisions.kept_digest(doc, ident))
 
 
