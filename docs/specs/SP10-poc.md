@@ -25,7 +25,7 @@ Người chọn bỏ qua trước khi viết plan (2026-12-24, D-214). Thử ở
 
 | # | Kết quả |
 |---|---|
-| P1 lệnh người gõ tới hook, chữ hiện ra, agent chạy tiếp | đạt (2026-12-26, phiên thật): dòng ghi nguồn hiện ngay, agent tự chạy tiếp |
-| P2 gói tự hiện khi agent dừng, đọc được | hiện đúng (2026-12-26); đọc chưa đủ: câu hỏi và quyết định bị cắt, thiếu điểm xuất phát — sửa ở D-221, chưa thử lại bằng phiên thật |
-| P3 hook vẫn chạy sau khi vào worktree | chưa thử |
-| P4 gõ lệnh lúc agent đang làm | chưa thử |
+| P1 lệnh người gõ tới hook, chữ hiện ra, agent chạy tiếp | đạt (2026-12-26, phiên thật): dòng ghi nguồn hiện ngay, agent tự chạy tiếp. Thử lại 2026-12-27 trên `.pyz` `873a369a…`: vẫn đạt. Buổi 2026-12-27 người không ngồi gõ: agent gõ thay qua PTY (D-222), nên P1 đạt về hook nhưng Task 8 “người gõ” chưa xong |
+| P2 gói tự hiện khi agent dừng, đọc được | hiện đúng (2026-12-26); đọc chưa đủ, sửa ở D-221. Thử lại 2026-12-27: gói plan có điểm xuất phát và nguồn; Q-1 in trọn; design nêu phương án không chọn. Còn cắt lý do rủi ro một dòng (D-221) và một số dòng tiêu chí gói rà |
+| P3 hook vẫn chạy sau khi vào worktree | chưa thử đúng câu spec (phiên mở ở checkout chính rồi vào worktree). 2026-12-27: checkout chính chỉ có `/aw-start`, gõ `/aw` thì Claude báo lệnh không có; phiên mở sẵn trong worktree thì hook chạy |
+| P4 gõ lệnh lúc agent đang làm | 2026-12-27: Claude xếp lệnh (`Queued · ctrl+x ctrl+s to send now`); hook chạy sau hết lượt, không chạy ngay. Dừng gấp thì bấm Esc trước |

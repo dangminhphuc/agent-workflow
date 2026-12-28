@@ -56,6 +56,16 @@ def test_execute_reads_the_report_of_a_test_command(tmp_path: Path) -> None:
     assert runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), argv, OFF).ok
 
 
+def test_execute_creates_the_report_directory_when_it_is_missing(tmp_path: Path) -> None:
+    argv = script(
+        tmp_path,
+        "import pathlib; pathlib.Path('.aw/junit.xml').write_text('%s')" % JUNIT_OK,
+    )
+    ran = runner.execute(tmp_path, Command("implement", "test", "x", ".aw/junit.xml"), argv, OFF)
+    assert ran.ok and ran.tests == {"t::a": "passed"}
+    assert not (tmp_path / ".aw" / "junit.xml").exists()  # the report is dropped after the run
+
+
 def test_execute_no_report_is_a_problem(tmp_path: Path) -> None:
     ran = runner.execute(tmp_path, Command("implement", "test", "x", "r.xml"), script(tmp_path, "pass"), OFF)
     assert ran.problem is not None and "báo cáo" in ran.problem and not ran.ok

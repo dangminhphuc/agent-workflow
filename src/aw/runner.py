@@ -178,6 +178,12 @@ def execute(
                 path.unlink()
             except OSError as e:
                 return _failed(argv, command.kind, "không xoá được báo cáo cũ: %s" % (e.strerror or "lỗi"))
+        folder = _report_dir(root, command.report)
+        if folder is not None:
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+            except OSError as e:
+                return _failed(argv, command.kind, "không tạo được thư mục báo cáo: %s" % (e.strerror or "lỗi"))
     try:
         proc = _spawn(program, argv, root)
     except OSError as e:
@@ -206,6 +212,25 @@ def execute(
     if command.report is not None:
         _drop_reports(root, command.report, git)
     return Ran(list(argv), command.kind, code, tests, problem, output, now(), report, nothing)
+
+
+def _report_dir(root: Path, pattern: str) -> Optional[Path]:
+    """The directory a report is written into, when `pattern` names one under `root`. A clean checkout of
+    the starting commit has no untracked folder such as `.aw/`, and a command that cannot create it
+    leaves no report (Node's junit reporter exits 7 on ENOENT)."""
+    parts: List[str] = []
+    for part in Path(pattern).parts:
+        if part in ("", ".", "..") or any(ch in part for ch in "*?["):
+            break
+        parts.append(part)
+    if len(parts) < 2:
+        return None
+    folder = root.joinpath(*parts[:-1])
+    try:
+        folder.resolve().relative_to(root.resolve())
+    except ValueError:
+        return None
+    return folder
 
 
 def _drop_reports(root: Path, pattern: str, git: Optional[Git]) -> None:

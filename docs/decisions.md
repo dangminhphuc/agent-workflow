@@ -2336,3 +2336,19 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   trọn, vì spec đã đòi; lùi lời từ chối luôn cần mã, vì người có thể đang ở phiên khác.
 - **Biết mà chưa làm:** lý do mức rủi ro và đoạn trích nguồn trong gói vẫn bị cắt ở một dòng.
 - Thay thế: không. Mở rộng D-218: việc gõ lại nay áp cho mọi stage.
+
+### D-222 — SP10a Task 8: việc thử đi `done`, agent gõ thay người, SP10a chưa đóng (2026-12-27)
+
+- **Bối cảnh:** Task 8 đòi phiên thật, **người** gõ. Trong phiên Cursor, người bảo agent tự làm việc thay người. Agent gõ
+  mọi cổng người qua PTY trên repo thử `kiem_tra_sdt_sp10a`, việc `2026-12-27-ten-tinh-hien`, engine `.pyz`
+  `873a369af0bf95e4da55461645bb134c709f41dffe387e2764e0d1648675968d`.
+- **Người chọn:** chưa. Đây là bản ghi việc đã chạy, không phải duyệt đóng SP10a.
+- **Đã chạy:** việc đi `plan` → `operate` → `done`; 43 dấu `via: claude`; merge fast-forward `main` `2d21a64..77db54b`;
+  `aw-records` `b916a8b`. P1 đạt về hook. P2 đọc được hơn sau D-221. P4: lệnh xếp hàng, hook chờ hết lượt. P3 chưa thử
+  đúng câu spec. Chi tiết: `docs/specs/SP10-poc.md`, `docs/trial/demo/2026-12-27-SP10a-phien-that.md`.
+- **Không đủ để đóng SP10a:** plan Task 8 và D-215 giữ lần dừng “người gõ”. Uỷ quyền kiểu D-196 không biến lần gõ của
+  agent thành lần gõ của người. P1 không hỏng nên không mở lại D-211.
+- **Còn lại, chờ người:** (1) người tự gõ Task 8 trên một việc mới, hoặc người quyết tiêu chí khác; (2) đích `Stop` ≤ 1 giây
+  vẫn 1,73 giây, không nới khi chưa có lời người; (3) hai bản sửa engine trên cây làm việc (gói `plan`, thư mục báo cáo)
+  chưa commit; (4) các vướng 6–14 của bản ghi demo.
+- Thay thế: không.
