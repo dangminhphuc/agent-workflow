@@ -88,6 +88,10 @@ def _decide(event: Any) -> str:
         if not isinstance(value, str):
             raise ValueError("tool_input của %s thiếu `%s`" % (tool, field))
         payload[_NAMES[kind]] = value
+    if os.environ.get(judge.HEADLESS):
+        refused = guard.reads_only(kind, str(payload.get("command", "")))
+        if refused is not None:
+            return _answer("deny", permissionDecisionReason=refused.reason)
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     if project and Path(project).is_dir():
         decision = guard.decide(kind, tool, payload, Path(raw_cwd), root=Path(project))
@@ -156,7 +160,7 @@ def _work_of_session(event: Mapping[str, Any]) -> Optional[WorkDir]:
 
 def _person(event: Mapping[str, Any]) -> str:
     name = event.get("hook_event_name")
-    if name in ("UserPromptSubmit", "UserPromptExpansion"):
+    if name in ("UserPromptSubmit", "UserPromptExpansion") and not os.environ.get(judge.HEADLESS):
         said = _pasted(str(event.get("prompt") or ""))
         if said is not None and _work_of_session(event) is not None:
             return said

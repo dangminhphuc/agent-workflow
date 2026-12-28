@@ -439,6 +439,25 @@ def test_a_judge_the_engine_started_is_not_asked_for_the_package(asked: Flow, mo
     assert spoken(asked.tree, "aw")["decision"] == "block"  # what a person types is read as ever
 
 
+@pytest.mark.parametrize(
+    "tool, tool_input",
+    [
+        ("Bash", {"command": "python3 aw/aw.py save x.json"}),
+        ("Bash", {"command": "python3 aw/aw.py run -- pytest"}),
+        ("Bash", {"command": "aw next"}),
+        ("Write", {"file_path": ".aw/draft/x/requirements.md"}),
+        ("Agent", {"prompt": "x"}),
+    ],
+)
+def test_a_judge_the_engine_started_only_reads(flow: Flow, monkeypatch: pytest.MonkeyPatch, tool: str, tool_input: Dict[str, str]) -> None:
+    """Its settings are those of the worktree, whose `permissions` let the writing session run `aw …` unasked."""
+    monkeypatch.setenv("AW_JUDGE", "1")
+    out = call(tool, tool_input, flow.tree)
+    assert out["permissionDecision"] == "deny" and "chỉ đọc" in out["permissionDecisionReason"], out
+    for name, given in (("Bash", {"command": "git status"}), ("Bash", {"command": "cat a.py"}), ("Read", {"file_path": "a.py"})):
+        assert json.loads(claude.handle(json.dumps({"tool_name": name, "tool_input": given, "cwd": str(flow.tree)}))) == {}
+
+
 # --- review findings (SP10a, fresh reviewer) ---------------------------------------------------------
 
 

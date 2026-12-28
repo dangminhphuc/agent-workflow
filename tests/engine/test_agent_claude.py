@@ -1,9 +1,8 @@
-"""`tools/agent/claude.py` (spec SP5b): the three commands of a declaration that make Claude Code the judge and the
+"""`aw agent claude` (spec SP5b, D-225), also run as `tools/agent/claude.py`: the three commands of a declaration that make Claude Code the judge and the
 reviewer, run as the engine runs them, against a `claude` that answers as the test tells it to."""
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import re
 import stat
@@ -16,6 +15,9 @@ from typing import Any, Dict, List
 import pytest
 
 from aw import judge, reviewer
+from aw.adapters import claude_agent
+
+from .test_build import pyz  # noqa: F401  (the built archive)
 
 REPO = Path(__file__).resolve().parents[2]
 WRAPPER = REPO / "tools" / "agent" / "claude.py"
@@ -97,12 +99,7 @@ def _values(argv: List[str], flag: str) -> List[str]:
 
 
 def _module() -> Any:
-    spec = importlib.util.spec_from_file_location("aw_tools_agent_claude", WRAPPER)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module  # `dataclass` looks the class up here to read its annotations
-    spec.loader.exec_module(module)
-    return module
+    return claude_agent
 
 
 @pytest.fixture
@@ -565,6 +562,25 @@ def test_the_forms_of_pointers_the_engine_resolves(tmp_path: Path) -> None:
     assert api._slug("D-196 — Người uỷ quyền") == "d-196--người-uỷ-quyền"  # as `pointers.slug` of the engine
     said = str(api.pointer_problem("doc:docs/x.md# SP4c2 — Engine", tmp_path))
     assert "`Tài liệu` | `5. Engine tự kiểm sha256`" in said and "neo GitHub" in said, said
+
+
+def test_the_engine_itself_is_the_command(tmp_path: Path, fake: Fake, pyz: Path) -> None:  # noqa: F811
+    """`Judge: python3 aw/aw.py agent claude judge`: nothing to copy into a repo that uses `aw` (D-225)."""
+    argv = [sys.executable, "-I", "-S", str(pyz), "agent", "claude", "judge"]
+    out, why = judge.execute(argv, tmp_path, PACKAGE.encode("utf-8"), 90)
+    assert why == "" and out is not None and b"CAP-operate-02" in out, why
+    assert out == run("judge", tmp_path).stdout
+
+
+def test_the_lines_for_a_declaration_are_only_offered_where_claude_is(tmp_path: Path, fake: Fake, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert claude_agent.declared() == {
+        "Judge": "python3 aw/aw.py agent claude judge",
+        "Judge isolated": "python3 aw/aw.py agent claude judge-isolated",
+        "Review": "python3 aw/aw.py agent claude review",
+    }
+    monkeypatch.delenv("AW_CLAUDE")
+    monkeypatch.setenv("PATH", str(tmp_path / "không có gì"))
+    assert claude_agent.declared() == {}
 
 
 def test_a_mode_that_does_not_exist_is_refused_before_anything_runs() -> None:

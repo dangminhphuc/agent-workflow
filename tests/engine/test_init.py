@@ -10,6 +10,7 @@ import pytest
 
 import aw
 from aw import declaration, init
+from aw.adapters import claude_agent
 from aw.cli import main
 from aw.console import Refused
 from aw.declaration import approve, parse_declaration
@@ -19,6 +20,12 @@ from aw.secrets import scan_secrets
 
 from .conftest import FakeConsole, init_repo
 from .test_build import pyz, run_python  # noqa: F401  (the built archive)
+
+
+@pytest.fixture(autouse=True)
+def no_claude(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The machine that runs the tests may have Claude Code; a test that wants it says so."""
+    monkeypatch.setattr(claude_agent, "declared", lambda: {})
 
 
 def read(git: Git) -> str:
@@ -76,6 +83,19 @@ def test_init_output_with_todo_cannot_be_approved(repo: Git) -> None:
     with pytest.raises(Refused, match="TODO"):
         approve(console, repo)
     assert console.output == [] and not (repo.root / "docs").exists()
+
+
+def test_init_declares_claude_as_the_judge_where_there_is_one(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    said = init.run(repo)
+    assert "- Judge: none\n- Judge isolated: none\n- Review: none\n" in read(repo)
+    assert any("Judge" in line and "/aw-judge" in line for line in said), said
+    (repo.root / "aw" / "repo.md").unlink()
+    monkeypatch.setattr(claude_agent, "declared", lambda: {"Judge": "python3 aw/aw.py agent claude judge", "Review": "python3 aw/aw.py agent claude review"})
+    said = init.run(repo)
+    text = read(repo)
+    assert "- Judge: `python3 aw/aw.py agent claude judge`\n- Judge isolated: none\n- Review: `python3 aw/aw.py agent claude review`\n" in text
+    assert not any("/aw-judge" in line for line in said), said
+    assert all("TODO" in p.message for p in parse_declaration(text)[1])
 
 
 def test_init_without_python(repo: Git) -> None:

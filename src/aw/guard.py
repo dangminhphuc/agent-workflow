@@ -286,6 +286,16 @@ def _inside(path: Path, root: Path) -> bool:
     return True
 
 
+def reads_only(kind: str, command: str) -> Optional[Deny]:
+    """Why a judge or review the engine started may not make this call; None when it only reads. It runs under the
+    settings of the worktree, which let the session that writes run `aw …` without asking (D-225)."""
+    if kind in ("read", "inert"):
+        return None
+    if kind == "shell" and not _is_aw(command) and not isinstance(shell_rule(command), Deny):
+        return None
+    return Deny("phiên chấm do engine gọi chỉ đọc: tool đọc, `git status`, `diff`, `log`, `show`; trả kết quả ở câu trả lời")
+
+
 _CACHE = ".aw/guard-step.json"
 
 

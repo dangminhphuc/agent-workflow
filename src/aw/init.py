@@ -10,7 +10,7 @@ import fnmatch
 import os
 import pkgutil
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence
 
 import aw
 from aw import enginepin
@@ -90,8 +90,21 @@ def hints(root: Path) -> List[str]:
     return out
 
 
+def _agent_commands() -> Dict[str, str]:
+    from aw.adapters import claude_agent
+
+    return claude_agent.declared()
+
+
+_NO_JUDGE = (
+    "không thấy `claude` trong PATH nên `Judge`, `Judge isolated`, `Review` để `none`: mỗi lượt chấm sẽ cần bạn mở một phiên "
+    "mới và gõ `/aw-judge`; cài Claude Code CLI rồi khai `python3 aw/aw.py agent claude judge` (`judge-isolated`, `review`) để engine tự gọi"
+)
+
+
 def draft(root: Path) -> str:
     """The text of a first declaration for the repo at `root`."""
+    agents = _agent_commands()
     python = _python_files(root)
     production = "- `src/**`" if python and (root / "src").is_dir() else TODO
     test = _TEST_COMMAND if any(map(_mentions_pytest, python)) else "| implement | test | TODO | TODO |"
@@ -109,7 +122,7 @@ def draft(root: Path) -> str:
         "Sensitive code": "none",
         "Fence files": "\n".join("- `%s`" % p for p in fences) or "none",
         "Commands": commands,
-        "Agent commands": "\n".join("- %s: none" % name for name in fmt.AGENT_COMMANDS),
+        "Agent commands": "\n".join("- %s: %s" % (name, "`%s`" % agents[name] if name in agents else "none") for name in fmt.AGENT_COMMANDS),
         "Limits": "\n".join("- %s: default (%s)" % pair for pair in fmt.LIMITS.items()),
         "Inline suppressions": "default",
         "PII masking": "default",
@@ -237,6 +250,7 @@ def run(git: Git) -> List[str]:
         "chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)",
         "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
         *hints(git.root),
+        *([] if _agent_commands() else [_NO_JUDGE]),
         "muốn `Release: yes`: khai thêm lệnh `release` (stage `deploy`) và `signals` (stage `operate`) trong `## Commands`, `Report` đuôi `.json`",
         "mẫu lệnh `signals` (health check, Prometheus) ở `tools/signals/` của repo engine; cách khai và quy ước ở `docs/guide/signals.md`",
         "kiểm: `aw declaration check` (thêm `--run` để chạy thử lệnh test, e2e)",

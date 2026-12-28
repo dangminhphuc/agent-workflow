@@ -113,6 +113,12 @@ def _parser() -> argparse.ArgumentParser:
         dest="agent", metavar="claude", required=True
     )
     adapter.add_parser("claude", help="ghi lại `.claude/` và dấu vân (agent và người đều chạy được)")
+    asking = commands.add_parser("agent", help="lệnh chấm và rà cho `## Agent commands` của lời khai (engine gọi)").add_subparsers(
+        dest="agent", metavar="claude", required=True
+    )
+    asking.add_parser("claude", help="Claude Code chấm hay rà; gói ở stdin, kết quả ở stdout").add_argument(
+        "mode", choices=["judge", "judge-isolated", "review"]
+    )
     guarding = commands.add_parser("guard", help="hook của agent: quyết định một lệnh gọi tool (agent không gọi)")
     guarding.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     speaking = commands.add_parser("person", help="hook của agent: lệnh người gõ trong phiên (agent không gọi)")
@@ -382,6 +388,10 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _hook(console, parsed.command)
     if parsed.command == "deplist":
         return _deplist(parsed.out)
+    if parsed.command == "agent":
+        from .adapters import claude_agent
+
+        return claude_agent.main([parsed.mode])
     git = _repo()
     if parsed.command == "adapter":
         from .adapters import claude
