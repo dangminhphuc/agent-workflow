@@ -2427,6 +2427,7 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Thử bằng `claude -p` thật (2.1.358, repo tạm, 2026-12-28).** (a) Mở phiên trong worktree thì Claude Code nạp **cả** `settings.local.json` của checkout chính: hook của hai nơi cùng chạy, một lời
   `/aw` thành hai nguồn. Sửa: hook của checkout chính gọi `aw person … --home` và im lặng khi phiên đứng ở nhánh của một việc; e2e nay chạy hook của cả hai file như Claude Code làm. File lệnh thì không
   lẫn: worktree dùng bản của nó. (b) Hai lệnh dán chung bị `UserPromptSubmit` chặn, không gọi mô hình. Lệnh nằm dưới một câu khác thì không ai đọc: nay có báo `chưa ghi`, kể cả khi có nhiều lệnh.
-  (c) Ở chế độ quyền mặc định, một lượt `/aw <lời>` tới bước chấm (12 lượt) không bị hỏi quyền lần nào. Chưa thử: gõ tay trong màn hình tương tác; file lệnh mới ghi giữa phiên.
+  (c) Ở chế độ quyền mặc định, ba lượt `/aw <lời>`, `/aw-approve <mã>` đi hết `plan` và `require` (36 lần gọi mô hình) không bị
+  hỏi quyền lần nào; `aw agent claude judge` chấm `plan`, `require` ngay trong phiên, không phải mở phiên khác. Chưa thử: gõ tay trong màn hình tương tác; file lệnh mới ghi giữa phiên.
 - Thay thế: D-213 ở điểm “`/aw-reject` khi không có gói nào chờ thì rút lần duyệt gần nhất” (spec SP10 §7.2); D-183 phát hiện 3 ở câu bảo người `aw reject work-item` sau `aw sync`; D-195 ở việc chép
   `tools/agent/claude.py` vào repo đích.

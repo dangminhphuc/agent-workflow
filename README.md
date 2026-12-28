@@ -6,12 +6,22 @@ Mọi kết quả là file trong repo, mọi quyết định của người đư
 
 ## Trạng thái
 
-**Bản dev `2.0.0.dev11`.** Chưa có bản ổn định `2.0.0`.
+**Bản dev `2.0.0.dev12`.** Chưa có bản ổn định `2.0.0`.
 
 - CI kiểm trên Linux với Python 3.x mới nhất. Python cũ hơn và macOS chưa được kiểm.
 - Windows chưa được hỗ trợ.
 
 ## Bắt đầu
+
+Tải engine và chạy `init` một lần ở terminal; sau đó bạn chỉ gõ lệnh gạch chéo trong phiên Claude Code:
+
+| Gõ | Ở đâu | Để |
+|---|---|---|
+| `/aw-setup` | checkout chính | agent điền lời khai của repo, bạn đọc và duyệt |
+| `/aw-start <tên> --target <nhánh>` | checkout chính | mở một việc |
+| `/aw <lời>` | worktree của việc | giao việc, trả lời, đổi ý |
+| `/aw` | cả hai | xem đang ở đâu, tới lượt ai, gói nào chờ bạn |
+| `/aw-approve [mã]`, `/aw-reject <lý do>` | cả hai; worktree của việc | duyệt; trả lại |
 
 - Cài đặt, xử lý lỗi thường gặp: [`docs/guide/cai-dat-va-loi.md`](docs/guide/cai-dat-va-loi.md)
 - Một việc đi trọn luồng trong phiên Claude Code: [`docs/guide/claude-code.md`](docs/guide/claude-code.md)

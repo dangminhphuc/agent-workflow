@@ -1,6 +1,6 @@
 # Cài đặt `aw` và xử lý lỗi thường gặp
 
-Trang này dành cho người dùng `aw` trong repo của mình. Bản đang viết: `v2.0.0.dev11`.
+Trang này dành cho người dùng `aw` trong repo của mình. Bản đang viết: `v2.0.0.dev12`.
 
 ## Yêu cầu
 
@@ -10,20 +10,27 @@ Trang này dành cho người dùng `aw` trong repo của mình. Bản đang vi�
 
 ## Cài đặt
 
-Làm một lần cho mỗi repo, ở thư mục gốc của repo đích:
+Làm một lần cho mỗi repo. Hai bước đầu là lệnh terminal; từ bước 3 bạn chỉ gõ lệnh gạch chéo trong phiên Claude Code.
 
-1. Tải `aw.pyz` và `aw.pyz.sha256` của thẻ `v2.0.0.dev11` từ trang Release của repo engine, rồi đặt cả hai vào thư mục gốc của repo đích.
-2. Kiểm file vừa tải:
+1. Ở thư mục gốc của repo đích, tải `aw.pyz` và `aw.pyz.sha256` của thẻ `v2.0.0.dev12`:
+
+   ```text
+   curl -fLO https://github.com/dangminhphuc/agent-workflow/releases/download/v2.0.0.dev12/aw.pyz
+   curl -fLO https://github.com/dangminhphuc/agent-workflow/releases/download/v2.0.0.dev12/aw.pyz.sha256
+   ```
+
+   Kiểm file vừa tải; kết quả phải là `aw.pyz: OK`:
 
    ```bash
    sha256sum -c aw.pyz.sha256
    ```
 
-   Kết quả: `aw.pyz: OK`.
-
-3. Chạy `python3 aw.pyz init`. Lệnh tạo `aw/repo.md`, với dòng `- Engine:` đã điền sẵn bằng đúng bản `aw.pyz` này. Lệnh cũng commit `aw/aw.py` và `.claude/commands/aw-start.md` lên nhánh `aw/setup`.
-4. Điền mọi chỗ `TODO` trong `aw/repo.md`: phần mã sản xuất, lệnh test, lệnh kiểm e2e. Xem còn chỗ nào thiếu bằng `python3 aw/aw.py declaration check` (sau khi có `aw/aw.py`, tức sau khi nhánh `aw/setup` được merge; trước đó dùng `python3 aw.pyz declaration check`).
-5. Làm theo đúng các dòng `aw init` in ra: đẩy nhánh `aw/setup`, mở PR; người duyệt chạy `python3 aw/aw.py approve declaration` rồi merge.
+2. Chạy `python3 aw.pyz init`. Lệnh tạo nhánh `aw/setup`, commit `aw/aw.py`, `/aw-start` và `.gitattributes` lên đó, viết nháp lời khai `aw/repo.md`
+   (dòng `- Engine:` đã điền sẵn bằng đúng bản `aw.pyz` này; chỗ máy không tự dò được thì để `TODO`), và ghi các lệnh gạch chéo cho checkout này.
+3. Mở **phiên Claude Code mới** ở checkout đó, gõ `/aw-setup`. Agent điền các chỗ `TODO`, chạy thử từng lệnh, và hỏi bạn những chỗ phải chọn: phần mã nhạy cảm,
+   dùng công cụ quét nào hay tắt nhóm quét nào và vì sao.
+4. Gõ `/aw`: bạn thấy cả lời khai và một mã bốn ký tự. Đúng ý thì gõ `/aw-approve <mã>`; engine ghi dấu và commit. Chưa đúng thì gõ `/aw <điều muốn đổi>`.
+5. Agent đẩy nhánh `aw/setup` và mở PR. Bạn merge PR đó vào nhánh đích, rồi cập nhật checkout của mình (`git checkout main`, `git pull`).
 6. Kiểm cài đặt:
 
    ```bash
@@ -32,11 +39,17 @@ Làm một lần cho mỗi repo, ở thư mục gốc của repo đích:
 
    Lệnh in số phiên bản và thoát với mã 0. Khi đã có `aw/aw.py`, `aw.pyz` ở thư mục gốc không còn cần; bạn có thể xoá nó. `aw/aw.py` tự tải đúng bản engine đã ghim.
 
+Việc đầu tiên: gõ `/aw-start`, xem [Dùng với Claude Code](claude-code.md#ví-dụ-trọn-luồng). Đồng đội vừa clone repo thì chạy `python3 aw/aw.py adapter claude` một lần để có
+`/aw`, `/aw-approve`, `/aw-setup` ở checkout của họ.
+
+**Không dùng Claude Code:** thay bước 3–5 bằng cách tự điền `TODO` trong `aw/repo.md`, xem còn thiếu gì bằng `python3 aw/aw.py declaration check --run`, chạy
+`python3 aw/aw.py approve declaration` trong terminal của mình, rồi đẩy nhánh `aw/setup` và merge.
+
 Từ đây, mọi lệnh engine trong repo là `python3 aw/aw.py <lệnh>`.
 
 ## Dự phòng: tải tay
 
-Chỉ cần khi `aw/aw.py` không tải được bản engine (máy không tới được trang Release). Đặt file `aw.pyz` đã tải vào thư mục đệm, đổi tên thành `aw-2.0.0.dev11-<hex>.pyz`. Ở đây `<hex>` là sha256 của file. Wrapper chỉ dùng file này sau khi kiểm sha256 khớp dòng `- Engine:`. Thư mục đệm là `$AW_CACHE` nếu có; nếu không thì `$XDG_CACHE_HOME/aw` nếu có; nếu không thì `~/.cache/aw`.
+Chỉ cần khi `aw/aw.py` không tải được bản engine (máy không tới được trang Release). Đặt file `aw.pyz` đã tải vào thư mục đệm, đổi tên thành `aw-2.0.0.dev12-<hex>.pyz`. Ở đây `<hex>` là sha256 của file. Wrapper chỉ dùng file này sau khi kiểm sha256 khớp dòng `- Engine:`. Thư mục đệm là `$AW_CACHE` nếu có; nếu không thì `$XDG_CACHE_HOME/aw` nếu có; nếu không thì `~/.cache/aw`.
 
 Nếu file đệm không khớp sha256, wrapper xoá nó và tải lại.
 
@@ -46,8 +59,8 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 
 | Thông báo | Việc cần làm |
 |---|---|
-| `aw.py: aw/repo.md không có dòng` | Thêm dòng `- Engine: 2.0.0.dev11 sha256:<hex>` vào `aw/repo.md`, `<hex>` là `sha256sum aw.pyz`. |
+| `aw.py: aw/repo.md không có dòng` | Thêm dòng `- Engine: 2.0.0.dev12 sha256:<hex>` vào `aw/repo.md`, `<hex>` là `sha256sum aw.pyz`. |
 | `ở aw/repo.md chưa khai hay sai dạng` | Dòng `- Engine:` phải có dạng `<phiên bản> sha256:<64 chữ số hex>`. Không để `TODO`. |
 | `khác bản đã ghim` | File tải về không khớp sha256 trong `- Engine:`. Kiểm lại cả hai: đúng phiên bản, và `<hex>` là kết quả `sha256sum aw.pyz` của đúng file trên Release. |
 | `không tải được` | Máy không tới được trang Release và chưa có bản đệm. Đặt `AW_CACHE` tới thư mục có sẵn file theo mục dự phòng, hoặc thử lại khi có mạng. |
-| `không có lời khai ở điểm xuất phát` | Đây là thông báo của `aw next`, không phải của wrapper: lời khai chưa được duyệt ở nhánh đích. Làm bước 5 của mục Cài đặt: người duyệt chạy `python3 aw/aw.py approve declaration` rồi merge. |
+| `không có lời khai ở điểm xuất phát` | Đây là thông báo của `aw next`, không phải của wrapper: lời khai chưa được duyệt ở nhánh đích. Ở checkout chính, đứng ở nhánh đích, gõ `/aw` rồi `/aw-approve <mã>` (hay chạy `python3 aw/aw.py approve declaration`), rồi đẩy nhánh đích lên `origin`. |
