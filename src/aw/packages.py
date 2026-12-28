@@ -242,7 +242,8 @@ def _output_lines(ctx: Context, stage: str) -> List[str]:
                 "  Nguồn bạn tự nháp, nếu có, ở `%s/sources/<n>.md` (một file mỗi nguồn); `aw save %s` lưu cùng mọi "
                 "nguồn nháp: máy chia đoạn, bỏ đoạn có secret, che dữ liệu cá nhân (chỗ bạn bọc `{{pii: …}}`). "
                 "Lời người duyệt do chính người gõ, không do bạn ghi: trong phiên agent là `/aw <việc bạn muốn>` (việc "
-                "chưa có nguồn thì bảo người gõ lệnh này, đừng bảo ra terminal); không có phiên thì `aw source add %s`."
+                "chưa có nguồn thì bảo người gõ lệnh này, đừng bảo ra terminal); không có phiên thì `aw source add %s`. "
+                "Nguồn bạn ghi nhầm mà chưa ai duyệt thì bỏ bằng `aw source drop <n>`."
                 % (draft, rel, ctx.work.name)
             )
         out += ["  Khung trống:", "````markdown", skeleton(ARTIFACT_FILES[rel]).rstrip("\n"), "````"]

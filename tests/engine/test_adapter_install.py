@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from aw import cli, init, work
+from aw import cli, init, reviewer, runner, work
 from aw.adapters import claude
 from aw.console import Refused
 from aw.git import Git
@@ -30,7 +30,7 @@ def started(repo: Git) -> Git:
 
 def test_start_writes_the_files(declared_repo: Git) -> None:
     tree = started(declared_repo)
-    written = [claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND, *claude.PERSON_COMMANDS]
+    written = [claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND, claude.JUDGE_COMMAND, *claude.PERSON_COMMANDS]
     for rel in written:
         assert (tree.root / rel).is_file(), rel
     assert tree.run("status", "--porcelain").strip() == ""  # excluded, so the tree stays clean
@@ -39,7 +39,7 @@ def test_start_writes_the_files(declared_repo: Git) -> None:
     assert sorted(record["files"]) == sorted(written)
 
 
-def test_settings_is_one_hook_on_every_tool_and_two_for_the_person(declared_repo: Git) -> None:
+def test_settings_is_one_hook_on_every_tool_and_three_for_the_person(declared_repo: Git) -> None:
     tree = started(declared_repo)
     data = json.loads((tree.root / claude.SETTINGS).read_text(encoding="utf-8"))
     [entry] = data["hooks"]["PreToolUse"]
@@ -47,11 +47,32 @@ def test_settings_is_one_hook_on_every_tool_and_two_for_the_person(declared_repo
     [hook] = entry["hooks"]
     assert hook["type"] == "command"
     assert hook["command"] == 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" guard --format claude || exit 2'  # no pinned interpreter (D-157)
-    assert sorted(data["hooks"]) == ["PreToolUse", "Stop", "UserPromptExpansion"]
+    assert sorted(data["hooks"]) == ["PreToolUse", "Stop", "UserPromptExpansion", "UserPromptSubmit"]
     said = 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" person --format claude'
     [[typed], [ends]] = [e["hooks"] for event in ("UserPromptExpansion", "Stop") for e in data["hooks"][event]]
     assert typed == {"type": "command", "command": said + " || exit 2", "timeout": 600}
     assert ends == {"type": "command", "command": said + " || exit 0", "timeout": 600}  # never exit 2: that holds the agent
+    [sent] = data["hooks"]["UserPromptSubmit"]
+    assert sent["hooks"] == [ends]  # an engine that cannot start must not stop plain words
+
+
+def test_settings_let_a_long_step_run_and_ask_nothing_the_guard_answers(declared_repo: Git) -> None:
+    data = json.loads((started(declared_repo).root / claude.SETTINGS).read_text(encoding="utf-8"))
+    longest = 1000 * (reviewer.VERIFY_TIMEOUT + runner.RUN_TIMEOUT)  # one `aw next` may run the tests, then a review
+    assert sorted(data["env"]) == ["BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS"]
+    assert all(isinstance(v, str) and int(v) >= longest for v in data["env"].values())
+    allowed = data["permissions"]["allow"]
+    assert "Bash(python3 aw/aw.py *)" in allowed and "Edit(.aw/draft/**)" in allowed and "Write(.aw/draft/**)" in allowed
+    assert {"Bash(git %s *)" % sub for sub in ("status", "diff", "log", "show")} <= set(allowed)
+    assert sorted(data["permissions"]) == ["allow"]  # it takes nothing away and changes no mode
+
+
+def test_the_judging_command_does_one_pass_and_stops() -> None:
+    text = claude.files()[claude.JUDGE_COMMAND]
+    head, body = text.split("\n---\n", 1)
+    assert "disable-model-invocation: true" in head  # a person opens the session that judges
+    for wanted in ("python3 aw/aw.py next", "`session`", "python3 aw/aw.py save", "/aw-next", "phiên này đã viết"):
+        assert wanted in body, wanted
 
 
 def test_the_commands_of_the_person_are_the_loop_of_aw_next_in_a_package() -> None:
@@ -185,7 +206,7 @@ def test_next_warns_once_in_the_evidence(declared_repo: Git, monkeypatch: pytest
     before = next_json(tree, monkeypatch, capsys)
     (tree.root / claude.SETTINGS).unlink()
     text = next_text(tree, monkeypatch, capsys)
-    assert "file adapter thiếu hay lệch: %s" % claude.SETTINGS in text and "aw adapter claude" in text
+    assert "file adapter thiếu hay lệch: %s" % claude.SETTINGS in text and "aw.py adapter claude" in text
     after = next_json(tree, monkeypatch, capsys)
     assert {k: after[k] for k in ("stage", "step", "items")} == {k: before[k] for k in ("stage", "step", "items")}  # the step goes on as before
     found = json.loads(evidence_of(tree).read_text(encoding="utf-8"))

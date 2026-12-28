@@ -604,8 +604,11 @@ def _restore(backups: Sequence[Tuple[Path, Optional[bytes]]], leftovers: Sequenc
             pass
 
 
-def _write_and_commit(work: WorkDir, writes: Mapping[str, str], message: str) -> Tuple[Optional[str], Optional[str]]:
-    """Write `writes` (path in the work directory -> text) and commit them; (commit, None) or (None, error)."""
+def _write_and_commit(
+    work: WorkDir, writes: Mapping[str, str], message: str, gone: Sequence[str] = ()
+) -> Tuple[Optional[str], Optional[str]]:
+    """Write `writes` (path in the work directory -> text), delete the files `gone`, commit all of it;
+    (commit, None) or (None, error)."""
     targets = [(rel, work.path.joinpath(*rel.split("/")), text) for rel, text in sorted(writes.items())]
     made = _missing_dirs([path for _, path, _ in targets], work.git.root)
     backups: List[Tuple[Path, Optional[bytes]]] = []
@@ -623,13 +626,18 @@ def _write_and_commit(work: WorkDir, writes: Mapping[str, str], message: str) ->
         for (_, path, _), tmp, old in zip(targets, tmps, olds):
             os.replace(tmp, path)
             backups.append((path, old))
+        for rel in gone:
+            path = work.path.joinpath(*rel.split("/"))
+            content = path.read_bytes()
+            path.unlink()
+            backups.append((path, content))
     except BaseException as e:
         _restore(backups, tmps, made)
         if not isinstance(e, OSError):
             raise
         return None, "không ghi được file, thư mục việc giữ như cũ: %s" % e
     try:
-        commit = work.git.commit([work.rel + "/" + rel for rel, _, _ in targets], message)
+        commit = work.git.commit([work.rel + "/" + rel for rel in [t[0] for t in targets] + list(gone)], message)
     except BaseException as e:
         _restore(backups, [], made)
         if not isinstance(e, GitError):
@@ -656,10 +664,12 @@ def _save(
     drafts: Sequence[str],
     person: Optional[int] = None,
     record: Optional[approvals.Record] = None,
+    gone: Sequence[str] = (),
 ) -> SaveResult:
     """Scan, write, record in `state.json`, commit. `outputs` are checked already and normalised.
 
-    `record`: a person's record, appended to `approvals.json` in the same commit."""
+    `record`: a person's record, appended to `approvals.json` in the same commit. `gone`: saved files to delete
+    in it."""
     secrets = [(rel, hit) for rel, text in sorted(outputs.items()) for hit in scan_secrets(text)]
     if secrets:
         return SaveResult(False, [], secrets)
@@ -675,6 +685,9 @@ def _save(
     texts.update(outputs)
     for rel, text in outputs.items():
         state.files[rel] = digest(text)
+    for rel in gone:
+        texts.pop(rel, None)
+        state.files.pop(rel, None)
     for doc in docs.values():
         _record_ids(doc, state)
     if person is not None:
@@ -713,8 +726,8 @@ def _save(
     if work.read(STATE_FILE) != state_text:
         writes[STATE_FILE] = state_text
     commit: Optional[str] = None
-    if writes:
-        commit, error = _write_and_commit(work, writes, message)
+    if writes or gone:
+        commit, error = _write_and_commit(work, writes, message, gone)
         if error is not None:
             return SaveResult(False, [Problem(work.rel, 0, error)], [])
     _remove_drafts(work, drafts)
@@ -1017,6 +1030,24 @@ def _save_sources(
     if problems:
         return SaveResult(False, problems, [])
     return _save(work, state, outputs, docs, message, built_from, used_drafts, person)
+
+
+def save_without_source(work: WorkDir, number: int, item_text: Optional[str], message: str) -> SaveResult:
+    """Delete source `number`, which no approval holds, and save `item_text`, the saved work item without it (None:
+    no work item is saved). The caller has checked that it may go (`aw.work.drop_source`)."""
+    state, problems = _load_state(work)
+    if state is None:
+        return SaveResult(False, problems, [])
+    state.person_sources.pop(str(number), None)
+    outputs: Dict[str, str] = {}
+    docs: Dict[str, Doc] = {}
+    if item_text is not None:
+        outputs[WORK_ITEM_FILE] = normalise_str(item_text)
+        docs[WORK_ITEM_FILE], problems = parse(WORK_ITEM, outputs[WORK_ITEM_FILE], WORK_ITEM_FILE)
+        problems += _check_person(work, state, docs[WORK_ITEM_FILE], None)
+        if problems:
+            return SaveResult(False, problems, [])
+    return _save(work, state, outputs, docs, message, None, [], gone=[source_path(number)])
 
 
 def approved_sources(work: WorkDir) -> Dict[str, Set[str]]:

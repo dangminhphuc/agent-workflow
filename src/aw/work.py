@@ -34,8 +34,10 @@ from aw.store import (
     ROOT,
     WORK_ITEM_FILE,
     WorkDir,
+    approved_sources,
     save_person_source,
     save_start,
+    save_without_source,
     tampered,
     write_draft,
 )
@@ -576,6 +578,67 @@ def record_person_source(work: WorkDir, console: Console, text: str) -> int:
     if draft is not None:
         _update_draft(work, console, draft, number)
     return number
+
+
+def _without_source(text: str, number: int) -> str:
+    """The work item `text` without the row of source `number` and without the notices of its paragraphs."""
+    table = _table(text)
+    if table is None:
+        return text
+    lines = text.split("\n")
+    rows = lines[table.line - 1 : table.end_line]
+    lines[table.line - 1 : table.end_line] = [r for r in rows if r.strip().strip("|").split("|")[0].strip() != str(number)]
+    text = "\n".join(lines)
+    doc = parse(WORK_ITEM, text, WORK_ITEM_FILE)[0]
+    for item in doc.items:
+        if item.id.startswith("NOTICE-") and item.fields.get("Paragraph", "").startswith("src:%d." % number):
+            text = text.replace(doc.text(item.id).strip("\n"), "")
+    return text
+
+
+def drop_source(work: WorkDir, number: int, by_person: bool = False) -> None:
+    """`aw source drop <n>`: take back a source, saved or only drafted, that no approval of the work item holds
+    (D-225). The agent takes back its own; what the person typed is theirs (`by_person`: `/aw bỏ nguồn <n>`)."""
+    _no_symlinks(work.git, work.name)
+    state = work.state()
+    rel = source_path(number) if 1 <= number <= MAX_SOURCE_NUMBER else ""
+    saved = _saved_item(work)
+    path = work.draft / WORK_ITEM_FILE
+    try:
+        draft: Optional[str] = normalise(path.read_bytes())
+    except (OSError, UnicodeDecodeError):
+        draft = None  # nothing to change in it
+    found: Dict[str, str] = {}  # number -> what it replaces, of every source there is
+    for name in [n[len("sources/") :] for n in state.files if n.startswith("sources/")] + [p.name for p in (work.draft / "sources").glob("*.md")]:
+        match = _SOURCE_NUMBER.fullmatch(name)
+        if match is not None:
+            found[match.group(1)] = "none"
+    for text in (saved, draft):
+        table = _table(text) if text is not None else None
+        for row in table.rows if table is not None else []:
+            if _ROW_NUMBER.fullmatch(row[0]):
+                found[row[0]] = row[-1]
+    if str(number) not in found:
+        raise Refused("không có nguồn %d; đang có %s" % (number, ", ".join(sorted(found, key=int)) or "không có gì"))
+    if rel in approved_sources(work):
+        raise Refused("nguồn %d đã nằm trong dấu xác nhận work item nên không bỏ được; nguồn đổi thì thêm nguồn mới" % number)
+    if str(number) in state.person_sources and not by_person:
+        raise Refused("nguồn %d là lời người gõ, chỉ họ bỏ được: người gõ /aw bỏ nguồn %d" % (number, number))
+    newer = sorted((n for n, old in found.items() if old == str(number)), key=int)
+    if newer:
+        raise Refused("nguồn %s đang thay nó (`Replaces`); bỏ nguồn %s trước" % (newer[0], newer[0]))
+    if len(found) == 1:
+        raise Refused("nguồn %d là nguồn duy nhất của việc; thêm nguồn khác rồi hãy bỏ nó" % number)
+    if rel in state.files:
+        result = save_without_source(work, number, _without_source(saved, number) if saved is not None else None, "aw: bỏ nguồn %d" % number)
+        if not result.ok:
+            raise Refused("không bỏ được nguồn %d, chưa đổi gì:\n%s" % (number, "\n".join(result.messages())))
+    if draft is not None:
+        write_draft(work, WORK_ITEM_FILE, _without_source(draft, number))
+    try:
+        work.draft.joinpath(*rel.split("/")).unlink()
+    except OSError:
+        pass  # it was never drafted
 
 
 def _update_draft(work: WorkDir, console: Console, draft: str, number: int) -> None:

@@ -50,9 +50,11 @@ def _parser() -> argparse.ArgumentParser:
     imp = commands.add_parser("import", help="đưa tài liệu viết ở nơi khác cho agent (chỉ người)")
     imp.add_argument("artifact", help="requirements, design hay task-plan")
     imp.add_argument("file", type=Path)
-    source = commands.add_parser("source", help="nguồn của việc").add_subparsers(dest="action", metavar="add")
+    source = commands.add_parser("source", help="nguồn của việc").add_subparsers(dest="action", metavar="add|drop")
     add = source.add_parser("add", help="gõ lời của bạn thành một nguồn (chỉ người)")
     add.add_argument("name", help="tên việc")
+    drop = source.add_parser("drop", help="bỏ một nguồn agent đã ghi mà chưa ai duyệt")
+    drop.add_argument("number", type=int, metavar="<số>")
     status = commands.add_parser("status", help="các việc của repo")
     status.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
     status.add_argument("--full", action="store_true", help="kiểm lại từ đầu các dấu duyệt đã commit còn đủ không")
@@ -394,6 +396,12 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _check_declaration(console, git, parsed.run)
     if parsed.command == "start":
         return _start(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.ops)
+    if parsed.command == "source" and parsed.action == "drop":
+        item = work.current(git)
+        with work.exclusive(item, work.LOCK_WAIT):
+            work.drop_source(item, parsed.number)
+        console.write("đã bỏ nguồn %d của việc" % parsed.number)
+        return 0
     if parsed.command == "source":
         item = work.current(git, parsed.name)
         with work.exclusive(item, work.LOCK_WAIT) as lock:

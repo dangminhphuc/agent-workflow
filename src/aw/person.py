@@ -28,7 +28,7 @@ from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import write_atomic
 from aw.store import APPROVALS_FILE, WorkDir
-from aw.work import Busy, exclusive, has_source, record_person_source
+from aw.work import Busy, drop_source, exclusive, has_source, record_person_source
 
 VIA = "claude"  # the channel a mark says it came through
 _ARTIFACTS = ("work-item", "requirements", "design", "review-report", "touched")
@@ -306,6 +306,14 @@ def _answer(work: WorkDir, qid: str, words: str) -> Action:
     return act
 
 
+def _drop_source(work: WorkDir, number: int) -> Action:
+    def act(mark: Dict[str, str]) -> str:
+        drop_source(work, number, by_person=True)
+        return "đã bỏ nguồn %d" % number
+
+    return act
+
+
 def _record(work: WorkDir, tid: str, words: str) -> Action:
     parts = [p.strip() for p in words.split("|")]
     if len(parts) != 3 or not all(parts):
@@ -430,6 +438,9 @@ def _meant(work: WorkDir, ident: str, words: str, again: bool) -> Optional[Actio
 
 def _keyword(work: WorkDir, words: str) -> Optional[Action]:
     low = words.lower()
+    found = re.fullmatch(r"(?i)%s\s+([0-9]{1,9})\.?" % _either("bỏ nguồn"), words)
+    if found:
+        return _unmerged(work, _drop_source(work, int(found.group(1))))
     if _one_of(low, ("tiếp",)):
         return lambda mark: commands.continue_(Reply([("Gõ yes để đặt lại", "yes")], mark), work)
     for said, risk in (("rủi ro cao", "high"), ("rủi ro thường", "normal")):

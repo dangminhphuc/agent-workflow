@@ -282,6 +282,53 @@ def stopped(cwd: Path, last: str = "", again: bool = False, session: str = "s1")
     return out
 
 
+def submitted(cwd: Path, prompt: str) -> Dict[str, Any]:
+    event = {"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": "s1", "cwd": str(cwd)}
+    out: Dict[str, Any] = json.loads(claude.person(json.dumps(event)))
+    return out
+
+
+def test_commands_pasted_together_are_blocked_and_told_apart(asked: Flow) -> None:
+    code = waiting_package(asked).code
+    pasted = "/aw-approve %s\n\n  /aw-next\n" % code
+    want = (
+        "aw · CHƯA ghi gì: bạn gửi 2 lệnh trong một lời nhắn, mỗi lời nhắn chỉ nhận một lệnh. Gõ lần lượt:\n"
+        "  /aw-approve %s\n  /aw-next" % code
+    )
+    assert submitted(asked.tree, pasted) == {"decision": "block", "reason": want}
+    # whichever of the two hooks sees it first
+    event = {"hook_event_name": "UserPromptExpansion", "command_name": "aw-approve", "command_args": code + "\n/aw-next", "prompt": pasted}
+    said = json.loads(claude.person(json.dumps({**event, "session_id": "s1", "cwd": str(asked.tree)})))
+    assert said == {"decision": "block", "reason": want}
+    assert waiting_package(asked).code == code
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "/aw-next",
+        "/aw Hiện tên tỉnh\nkhi gõ số cố định",  # the words of one command may take several lines
+        "/aw-approve 7C91 nghĩa là gì\nvà /aw-next để làm gì?",
+        "dòng này nghĩa là gì:\n/aw-approve 7C91\n/aw-next",  # a question that quotes the commands
+        "/awful\n/awful",
+        "",
+    ],
+)
+def test_one_command_or_plain_words_go_through(asked: Flow, prompt: str) -> None:
+    assert submitted(asked.tree, prompt) == {}
+
+
+def test_a_command_below_other_words_is_said_not_to_be_read(asked: Flow) -> None:
+    assert submitted(asked.tree, "xem rồi, ổn\n/aw-approve") == {
+        "systemMessage": "aw · chưa ghi: engine chỉ đọc lệnh `/aw…` đứng một mình ở đầu lời nhắn. Gõ riêng: /aw-approve"
+    }
+
+
+def test_pasting_is_not_looked_at_outside_a_work(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(judged_repo.root))
+    assert submitted(judged_repo.root, "xem rồi\n/aw-approve") == {}
+
+
 def waiting_package(flow: Flow) -> pending.Package:
     ctx = commands.build(flow.work)
     found = pending.current(ctx, loop.peek(lambda: ctx))
