@@ -119,6 +119,15 @@ def test_show_and_ls_take_paths_literally(repo: Git) -> None:
     assert repo.show("HEAD", "d/?") is None
 
 
+def test_frozen_keeps_refs_inside_its_block_only(repo: Git) -> None:
+    first = repo.head("HEAD")
+    with repo.frozen(), repo.frozen():  # nested blocks share one set of refs
+        assert repo.head("HEAD") == first
+    put(repo, "x", b"1\n")
+    second = repo.commit(["x"], "next")
+    assert repo.head("HEAD") == second  # outside a block nothing is kept
+
+
 def test_ls(repo: Git) -> None:
     for path in ("docs/aw/w/state.json", "docs/aw/w/sources/1.md", "docs/awx"):
         put(repo, path)

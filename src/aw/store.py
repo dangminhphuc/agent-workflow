@@ -11,9 +11,10 @@ from __future__ import annotations
 import json
 import os
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Sequence, Set, Tuple
 
 from aw import approvals, decisions
 from aw.console import Refused
@@ -75,6 +76,20 @@ class WorkDir:
         self.rel = ROOT + "/" + name  # for git, with `/`
         self.path = git.root.joinpath(*ROOT.split("/"), name)
         self.draft = git.root.joinpath(*DRAFTS.split("/"), name)
+        self._frozen: Optional[Dict[str, str]] = None  # set only inside `frozen()`
+
+    @contextmanager
+    def frozen(self) -> Iterator[None]:
+        """Read the saved files once for a block that writes nothing (the peek of the Stop hook, SP10a):
+        every `texts()` inside the block gives that one read. Nested blocks share it."""
+        if self._frozen is not None:
+            yield
+            return
+        self._frozen = self.texts()
+        try:
+            yield
+        finally:
+            self._frozen = None
 
     def read(self, rel: str) -> Optional[str]:
         """A saved file of the work, normalised; None if there is none."""
@@ -86,6 +101,8 @@ class WorkDir:
 
     def texts(self) -> Dict[str, str]:
         """Every saved file of the work but `state.json` and `approvals.json`, by path."""
+        if self._frozen is not None:
+            return dict(self._frozen)
         out: Dict[str, str] = {}
         if not self.path.is_dir():
             return out

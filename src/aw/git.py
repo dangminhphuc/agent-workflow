@@ -19,10 +19,10 @@ import os
 import re
 import subprocess
 import sys
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Iterator, List, Optional, Sequence, Tuple
 
 from aw.text import digest
 
@@ -123,6 +123,9 @@ class Git:
         self.root = Path(root)
         # (D-162) the hooks listing is cached until one of the config files it reads changes; see `_hooks_off_now`
         self._hooks_off: Optional[Tuple[Tuple[Tuple[int, int], ...], List[str]]] = None
+        # what `show` read, by (commit, path): a commit id always names the same content, so it can be kept
+        self._shown: Dict[Tuple[str, str], Optional[bytes]] = {}
+        self._heads: Optional[Dict[str, Optional[str]]] = None  # set only inside `frozen()`
 
     def run(self, *args: str) -> str:
         """The standard output of `git <args>`; bytes that are not UTF-8 survive as surrogates."""
@@ -249,6 +252,25 @@ class Git:
         """The commit `ref` points at; None when there is no such commit (an unborn HEAD included)."""
         if ref.startswith("-"):
             return None
+        if self._heads is None:
+            return self._resolve(ref)
+        if ref not in self._heads:
+            self._heads[ref] = self._resolve(ref)
+        return self._heads[ref]
+
+    @contextmanager
+    def frozen(self) -> Iterator[None]:
+        """For a block that moves no ref: each ref is resolved once inside it. Nested blocks share the set."""
+        if self._heads is not None:
+            yield
+            return
+        self._heads = {}
+        try:
+            yield
+        finally:
+            self._heads = None
+
+    def _resolve(self, ref: str) -> Optional[str]:
         args = ("rev-parse", "--verify", "--quiet", self._full_name(ref) + "^{commit}")
         proc = self._call(args)
         if proc.returncode == 1:
@@ -262,6 +284,16 @@ class Git:
         commit = self.head(ref)
         if commit is None or not path:
             return None
+        if (commit, path) not in self._shown:
+            self._shown[(commit, path)] = self._blob_at(commit, path)
+        return self._shown[(commit, path)]
+
+    def _blob_at(self, commit: str, path: str) -> Optional[bytes]:
+        # the usual case in one call: `<commit>:<path>` names a blob. Anything else (a directory, a submodule,
+        # no such path) fails here and is looked up in the listing of the commit, which says what it is.
+        found = self._call(("cat-file", "blob", "%s:%s" % (commit, path)))
+        if found.returncode == 0:
+            return found.stdout
         for entry in self._names("ls-tree", "-z", "--full-tree", commit, "--", *_literal([path])):
             meta, name = entry.split("\t", 1)
             _, kind, blob = meta.split(" ")

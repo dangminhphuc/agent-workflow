@@ -522,14 +522,15 @@ def _kept_step(work: WorkDir) -> Optional[loop.Step]:
 
 def waiting(work: WorkDir) -> Optional[Package]:
     """What waits on the person: the package of the step as it is, or else of the one `aw next` last found."""
-    ctx = commands.build(work)
-    try:
-        step = loop.peek(lambda: ctx)
-    except loop.NotImplementedStage:
-        return None
-    if step.kind not in ("human", "stuck"):
-        step = _kept_step(work) or step
-    return current(ctx, step)
+    with work.frozen(), work.git.frozen():  # nothing below writes: files and refs are read once, not once per check
+        ctx = commands.build(work)
+        try:
+            step = loop.peek(lambda: ctx)
+        except loop.NotImplementedStage:
+            return None
+        if step.kind not in ("human", "stuck"):
+            step = _kept_step(work) or step
+        return current(ctx, step)
 
 
 def _show(work: WorkDir, package: Package, session: str) -> str:
