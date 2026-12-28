@@ -7,10 +7,11 @@ keeps the declaration from being approved. An existing file is never written ove
 from __future__ import annotations
 
 import fnmatch
+import json
 import os
 import pkgutil
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Set
 
 import aw
 from aw import enginepin
@@ -39,6 +40,50 @@ def _mentions_pytest(path: Path) -> bool:
         return b"pytest" in path.read_bytes()
     except OSError:
         return False
+
+
+# lock file -> what installs exactly what it says (yarn 2 and later has a file of settings and another flag)
+_NODE_SETUP = (
+    ("package-lock.json", "npm ci"),
+    ("npm-shrinkwrap.json", "npm ci"),
+    ("pnpm-lock.yaml", "pnpm install --frozen-lockfile"),
+    ("yarn.lock", "yarn install --frozen-lockfile"),
+    ("bun.lock", "bun install --frozen-lockfile"),
+    ("bun.lockb", "bun install --frozen-lockfile"),
+)
+_TEST_ROW = "| implement | test | %s | %s |"
+
+
+def _setup(root: Path) -> str:
+    """How a tree that holds only what git holds gets its dependencies; `none` where the repo does not say."""
+    for lock, command in _NODE_SETUP:
+        if (root / lock).is_file():
+            if lock == "yarn.lock" and (root / ".yarnrc.yml").is_file():
+                command = "yarn install --immutable"
+            return "- `%s`" % command
+    return "none"
+
+
+def _node_test(root: Path) -> Optional[str]:
+    """The row of the test command of a Node project whose runner can write JUnit as it is installed."""
+    try:
+        package = json.loads((root / "package.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(package, dict):
+        return None
+    names: Set[str] = set()
+    for field in ("dependencies", "devDependencies"):
+        found = package.get(field)
+        names.update(found if isinstance(found, dict) else ())
+    if "vitest" in names:
+        return _TEST_ROW % ("`npx vitest run --reporter=junit --outputFile=.aw/junit.xml`", "`.aw/junit.xml`")
+    if {"jest", "jest-junit"} <= names:
+        return _TEST_ROW % ("`npx jest --reporters=default --reporters=jest-junit`", "`junit.xml`")
+    scripts = package.get("scripts")
+    if isinstance(scripts, dict) and "node --test" in str(scripts.get("test", "")):
+        return _TEST_ROW % ("`node --test --test-reporter=junit --test-reporter-destination=.aw/junit.xml`", "`.aw/junit.xml`")
+    return None
 
 
 def _exists(root: Path, pattern: str) -> bool:
@@ -87,6 +132,12 @@ def hints(root: Path) -> List[str]:
         out.append("có file khai phụ thuộc: khai lệnh `list` và `check` ở `### Dependency commands` (hay tắt `Dependency reputation` kèm lý do)")
     if has(("pyproject.toml", "requirements*.txt")):
         out.append("dự án Python: `aw deplist <file>` liệt kê phụ thuộc trực tiếp, dùng làm lệnh `list`")
+    if has(("pyproject.toml", "setup.py")):
+        out.append(
+            "dự án Python cài bằng `pip install -e .`: test ở worktree sẽ import mã của checkout đã cài, không phải mã của việc. "
+            "Khai `## Worktree setup` để mỗi cây có môi trường riêng (như `python3 -m venv .venv`, `.venv/bin/pip install -e .`) và "
+            "gọi test bằng `.venv/bin/python -m pytest`"
+        )
     return out
 
 
@@ -106,8 +157,9 @@ def draft(root: Path) -> str:
     """The text of a first declaration for the repo at `root`."""
     agents = _agent_commands()
     python = _python_files(root)
-    production = "- `src/**`" if python and (root / "src").is_dir() else TODO
-    test = _TEST_COMMAND if any(map(_mentions_pytest, python)) else "| implement | test | TODO | TODO |"
+    known = bool(python) or (root / "package.json").is_file()
+    production = "- `src/**`" if known and (root / "src").is_dir() else TODO
+    test = _TEST_COMMAND if any(map(_mentions_pytest, python)) else _node_test(root) or _TEST_ROW % (TODO, TODO)
     fences = [p for p in _FENCES if _exists(root, p)]
     commands = "\n".join(
         [
@@ -122,6 +174,7 @@ def draft(root: Path) -> str:
         "Sensitive code": "none",
         "Fence files": "\n".join("- `%s`" % p for p in fences) or "none",
         "Commands": commands,
+        "Worktree setup": _setup(root),
         "Agent commands": "\n".join("- %s: %s" % (name, "`%s`" % agents[name] if name in agents else "none") for name in fmt.AGENT_COMMANDS),
         "Limits": "\n".join("- %s: default (%s)" % pair for pair in fmt.LIMITS.items()),
         "Inline suppressions": "default",
@@ -222,6 +275,31 @@ def _install_start_command(git: Git) -> str:
     return "đã commit %s (nhánh `%s`): `/aw-start` cho Claude Code" % (claude.START_PATH, BRANCH)
 
 
+_FOLDED = "docs/aw/** linguist-generated=true"
+_ATTRIBUTES = ".gitattributes"
+
+
+def _fold_generated(git: Git) -> str:
+    """Tell the review page of a pull request to fold the files of the engine, on the setup branch (D-225): one work
+    writes a dozen of them, and the change to read is the code."""
+    path = inside(git, _ATTRIBUTES)
+    by_hand = "thêm dòng `%s` vào %s để PR gập các file của engine" % (_FOLDED, _ATTRIBUTES)
+    try:
+        old = path.read_bytes().decode("utf-8") if path.exists() else ""
+    except (OSError, UnicodeDecodeError):
+        return by_hand
+    if _FOLDED in old.splitlines():
+        return "%s đã gập `docs/aw/**` trong PR, giữ nguyên" % _ATTRIBUTES
+    if git.head("HEAD") is None or _ATTRIBUTES in git.dirty():  # nothing of the person's goes into a commit of ours
+        return by_hand
+    try:
+        write_atomic(path, old + ("\n" if old and not old.endswith("\n") else "") + _FOLDED + "\n")
+        git.commit([_ATTRIBUTES], "chore: gập docs/aw trong PR")
+    except (OSError, GitError) as e:
+        return "%s (%s)" % (by_hand, e)
+    return "đã commit %s: PR gập các file `docs/aw/**` engine sinh ra" % _ATTRIBUTES
+
+
 def run(git: Git) -> List[str]:
     """Set the repo up; what the person has left to do."""
     _switch_branch(git)
@@ -243,10 +321,12 @@ def run(git: Git) -> List[str]:
     if _wrapper_uncommitted_and_ours(git):
         wrapper = _commit_wrapper(git)
     start_command = _install_start_command(git)
+    folded = _fold_generated(git)
     return [
         "%s (nhánh `%s`)" % (done, BRANCH),
         wrapper,
         start_command,
+        folded,
         "chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)",
         "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
         *hints(git.root),

@@ -72,7 +72,7 @@ def shown_parts(console: FakeConsole) -> List[str]:
 def test_every_interface_item_has_a_section() -> None:
     # the table of spec SP3c §5.2
     assert SECTIONS == (
-        "Production code", "Sensitive code", "Fence files", "Commands", "Agent commands", "Agent tools", "Limits",
+        "Production code", "Sensitive code", "Fence files", "Commands", "Worktree setup", "Agent commands", "Agent tools", "Limits",
         "Inline suppressions", "PII masking", "Security scans", "Security catalogue", "Repository rules",
         "Conventions", "Stage documents", "Knowledge documents", "Extra sources", "Runbook", "Signature",
     )  # fmt: skip

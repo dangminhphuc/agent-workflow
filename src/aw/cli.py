@@ -11,7 +11,7 @@ from typing import Dict, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, pending, prompts, pydeps, spelled, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
 from .checks import Context
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
@@ -142,6 +142,8 @@ def _check_declaration(console: Console, git: Git, run: bool) -> int:
             console.write(str(problem))
         return 1
     console.write("%s đúng khuôn" % declaration.PATH)
+    for line in scan.undeclared(git, found):
+        console.write("chú ý: " + line)
     if run and not declaration.trial(console, git, found):
         return 1
     return 0

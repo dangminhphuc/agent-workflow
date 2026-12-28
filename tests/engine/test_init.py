@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sys
 from pathlib import Path
+from typing import Dict
 
 import pytest
 
@@ -83,6 +85,68 @@ def test_init_output_with_todo_cannot_be_approved(repo: Git) -> None:
     with pytest.raises(Refused, match="TODO"):
         approve(console, repo)
     assert console.output == [] and not (repo.root / "docs").exists()
+
+
+@pytest.mark.parametrize(
+    "files, setup",
+    [
+        ({"package-lock.json": "{}"}, "- `npm ci`"),
+        ({"pnpm-lock.yaml": "x"}, "- `pnpm install --frozen-lockfile`"),
+        ({"yarn.lock": "x"}, "- `yarn install --frozen-lockfile`"),
+        ({"yarn.lock": "x", ".yarnrc.yml": "x"}, "- `yarn install --immutable`"),
+        ({"bun.lock": "x"}, "- `bun install --frozen-lockfile`"),
+        ({}, "none"),
+    ],
+)
+def test_init_says_how_a_node_tree_is_prepared(repo: Git, files: Dict[str, str], setup: str) -> None:
+    put(repo, "package.json", "{}")
+    for rel, text in files.items():
+        put(repo, rel, text)
+    init.run(repo)
+    assert "## Worktree setup\n%s\n\n" % setup in read(repo)
+
+
+@pytest.mark.parametrize(
+    "package, row",
+    [
+        ({"devDependencies": {"vitest": "3"}}, "`npx vitest run --reporter=junit --outputFile=.aw/junit.xml` | `.aw/junit.xml`"),
+        ({"devDependencies": {"jest": "30", "jest-junit": "16"}}, "`npx jest --reporters=default --reporters=jest-junit` | `junit.xml`"),
+        ({"scripts": {"test": "node --test"}}, "`node --test --test-reporter=junit --test-reporter-destination=.aw/junit.xml` | `.aw/junit.xml`"),
+        ({"devDependencies": {"jest": "30"}}, "TODO | TODO"),
+        ({"devDependencies": ["lạ"], "scripts": 3}, "TODO | TODO"),
+    ],
+)
+def test_init_detects_the_tests_of_a_node_project(repo: Git, package: object, row: str) -> None:
+    put(repo, "package.json", json.dumps(package))
+    put(repo, "src/a.ts")
+    init.run(repo)
+    assert "| implement | test | %s |\n" % row in read(repo) and "## Production code\n- `src/**`\n" in read(repo)
+
+
+def test_init_warns_a_python_repo_installed_in_place(repo: Git) -> None:
+    put(repo, "pyproject.toml", "[project]\nname = 'x'\n")
+    assert any("pip install -e" in line and "Worktree setup" in line for line in init.run(repo))
+
+
+def test_init_folds_what_the_engine_writes_out_of_a_pull_request(repo: Git) -> None:  # D-225: `docs/aw` is many files
+    put(repo, ".gitattributes", "*.png binary")
+    repo.commit([".gitattributes"], "của người")
+    assert any(".gitattributes" in line for line in init.run(repo))
+    text = (repo.root / ".gitattributes").read_text(encoding="utf-8")
+    assert text == "*.png binary\ndocs/aw/** linguist-generated=true\n"
+    assert (repo.show("HEAD", ".gitattributes") or b"").decode("utf-8") == text and ".gitattributes" not in repo.dirty()
+    head = repo.head("HEAD")
+    init.run(repo)
+    assert repo.head("HEAD") == head and (repo.root / ".gitattributes").read_text(encoding="utf-8") == text
+
+
+def test_init_does_not_commit_the_changes_of_the_person_to_gitattributes(repo: Git) -> None:
+    put(repo, ".gitattributes", "*.png binary\n")
+    repo.commit([".gitattributes"], "của người")
+    put(repo, ".gitattributes", "*.png binary\n*.jpg binary\n")
+    lines = init.run(repo)
+    assert (repo.root / ".gitattributes").read_text(encoding="utf-8") == "*.png binary\n*.jpg binary\n"
+    assert any(".gitattributes" in line and "linguist-generated" in line for line in lines), lines
 
 
 def test_init_declares_claude_as_the_judge_where_there_is_one(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from aw import process, runner, sarif
 from aw.checks import Context
-from aw.declaration import find_program, split_command
+from aw.declaration import Declaration, find_program, split_command
 from aw.git import Git
 from aw.secrets import scan_secrets
 from aw.text import digest
@@ -205,6 +205,27 @@ def kinds(root: Path, files: Sequence[str]) -> Dict[str, bool]:
         "iac": any(_is_iac(root, rel) for rel in files),
         "container": any(rel.rsplit("/", 1)[-1].startswith("Dockerfile") for rel in files),
     }
+
+
+def undeclared(git: Git, declaration: Declaration) -> List[str]:
+    """What `declaration` leaves out that `implement` stops on (`groups`, `CAP-implement-05`, `-12`): said while the
+    declaration is being made, not when the code is written (D-225)."""
+    off, commands = declaration.disabled_groups(), declaration.group_commands()
+    applies = kinds(git.root, git.ls("HEAD", ""))
+    how = "khai lệnh ở `### Group commands`, hay tắt ở `### Disabled groups` kèm lý do"
+    out = [
+        "`%s`: chưa khai lệnh nên stage `implement` của mọi việc sẽ dừng lại; %s" % (name, how)
+        for name in ("sast", "sca", "iac", "container")
+        if applies.get(name, True) and name not in off and name not in commands
+    ]
+    have = declaration.dependency_commands()
+    missing = [role for role in ("list", "check") if role not in have]
+    if declaration.reputation() and missing:
+        out.append(
+            "`reputation`: chưa khai lệnh %s ở `### Dependency commands` nên stage `implement` của mọi việc sẽ dừng lại; khai nó, hay tắt "
+            "`Dependency reputation` kèm lý do" % ", ".join("`%s`" % role for role in missing)
+        )
+    return out
 
 
 def groups(ctx: Context, trees: Sequence[Tuple[Path, Sequence[str]]], runs: Optional[Dict[str, Any]] = None) -> Dict[str, str]:

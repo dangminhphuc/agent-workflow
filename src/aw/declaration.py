@@ -1102,6 +1102,10 @@ def approve(console: Console, git: Git) -> str:
         applied = _applied(declaration, part)
         if applied:
             console.write("--- giá trị đang áp:\n" + "\n".join("  " + line for line in applied))
+    from aw import scan  # here: it reads this module
+
+    for line in scan.undeclared(git, declaration):
+        console.write("chú ý: " + line)
     console.write("\nDuyệt %d phần: %s" % (len(pending), ", ".join(pending)))
     by = approvals.confirm(console, git)
     if read_worktree(git) != text:

@@ -9,10 +9,15 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import pytest
+
 from aw import evidence, scan
 from aw.checks import Context, implement
+from aw.cli import main
+from aw.declaration import approve, parse_declaration
 from aw.git import Git
 
+from .conftest import FakeConsole, declaration_text, write_declaration
 from .implement_data import commit_tests, declared, implement_context
 
 TOOL = """\
@@ -212,3 +217,41 @@ def test_a_failed_group_gets_a_key_that_follows_why_it_failed(repo: Git, tmp_pat
     data["tools"]["sast"]["why"] = "một lý do khác"
     (ctx.work.path / "evidence" / "security.json").write_text(json.dumps(data), encoding="utf-8")
     assert exceptions.blocking(ctx)["group:sast"] != first
+
+
+# --- said when the declaration is made, not at `implement` (D-225) ------------------------------------
+
+
+def gaps(repo: Git, text: str) -> List[str]:
+    found, problems = parse_declaration(text)
+    assert found is not None, problems
+    return scan.undeclared(repo, found)
+
+
+def test_what_would_stop_implement_is_said_of_the_declaration(repo: Git) -> None:
+    said = gaps(repo, declaration_text())
+    assert [line.split(":")[0] for line in said] == ["`sast`", "`sca`", "`reputation`"], said
+    assert all("implement" in line for line in said)
+    for name in ("Dockerfile", "main.tf"):
+        (repo.root / name).write_text("x\n", encoding="utf-8")
+    repo.commit(["Dockerfile", "main.tf"], "hạ tầng")
+    assert [line.split(":")[0] for line in gaps(repo, declaration_text())] == ["`sast`", "`sca`", "`iac`", "`container`", "`reputation`"]
+
+
+def test_what_is_declared_or_turned_off_is_not_said(repo: Git, tmp_path: Path) -> None:
+    assert gaps(repo, declaration_text(Security_scans=scans(tmp_path, ["sast"], ["sca"]))) == []
+    half = scans(tmp_path, ["sast", "sca"]).replace("reputation: off — repo không có phụ thuộc", "reputation: on")
+    rows = "\n\n### Dependency commands\n| Role | Command | Report |\n|---|---|---|\n| list | `x` | `d.json` |"
+    [said] = gaps(repo, declaration_text(Security_scans=half + rows))
+    assert said.startswith("`reputation`: ") and "`check`" in said and "`list`" not in said
+
+
+def test_check_and_approve_say_it(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(repo.root)
+    write_declaration(repo, declaration_text())
+    console = FakeConsole([])
+    assert main(["declaration", "check"], console) == 0
+    assert any("`sast`" in line and "implement" in line for line in console.output), console.output
+    console = FakeConsole(["yes"])
+    approve(console, repo)
+    assert any("`sast`" in line for line in console.output), console.output
