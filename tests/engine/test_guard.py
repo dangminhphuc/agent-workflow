@@ -110,6 +110,38 @@ def test_write_at_verify_only_review_drafts(tree: Tree) -> None:
     denied(tree.write(".aw/draft/%s/task-plan.md" % NAME), "review")
 
 
+def test_a_judging_session_writes_its_result_where_the_package_says(tree: Tree) -> None:
+    """D-223: without a `Judge` command the package names `.aw/judge/<work>/<pass>.result.json`, and `aw save`
+    takes the result from there only; the guard held that very path, so no session could hand one in."""
+    folder = ".aw/judge/%s/" % NAME
+    for stage in ("plan", "require", "design", "breakdown", "operate"):
+        tree.at(stage, "session")
+        assert tree.write(folder + "%s-stage.result.json" % stage) == Allow(), stage
+    tree.at("require", "session")
+    assert tree.write(folder + "require-isolated.result.json") == Allow()
+    tree.at("verify", "session")
+    assert tree.write(folder + "verify-review.result.json") == Allow()
+
+
+def test_only_a_result_file_of_this_work_is_open_among_the_judge_files(tree: Tree) -> None:
+    tree.at("design", "session")
+    denied(tree.write(".aw/judge/%s/design-stage.md" % NAME))  # the package itself
+    denied(tree.write(".aw/judge/%s/other.result.json" % NAME))
+    denied(tree.write(".aw/judge/%s/sub/design-stage.result.json" % NAME))
+    denied(tree.write(".aw/judge/2026-01-01-khac/design-stage.result.json"))
+    denied(tree.write("docs/aw/%s/judgements/design-1.json" % NAME))
+    tree.at("design", "human")
+    denied(tree.write(".aw/judge/%s/design-stage.result.json" % NAME), "chờ người")
+
+
+def test_a_denied_write_to_the_declaration_says_who_changes_it_and_where(tree: Tree) -> None:
+    """`aw save` takes no `aw/repo.md`: sending the agent to a draft of it leads nowhere."""
+    found = tree.write("aw/repo.md")
+    denied(found, "nhánh đích", "aw approve declaration", "aw sync")
+    assert "draft" not in found.reason and "aw save" not in found.reason
+    denied(tree.write("docs/aw/%s/state.json" % NAME), "aw save")
+
+
 def test_write_detours_are_seen_through(tree: Tree) -> None:  # Review Focus 2
     denied(tree.go("write", "Edit", path=str(tree.root / ".aw" / "draft" / NAME / ".." / ".." / ".." / "aw" / "repo.md")))
     denied(tree.go("write", "Edit", path="/etc/passwd"))
@@ -241,6 +273,12 @@ def test_search_and_other_are_closed_by_default(tree: Tree) -> None:
     denied(tree.go("search", "WebSearch"), "Agent tools")
     denied(tree.go("other", "mcp__x__y"), "Agent tools")
     assert tree.go("subagent", "Agent") == Allow()
+
+
+def test_a_closed_tool_is_told_how_the_declaration_takes_effect(tree: Tree) -> None:
+    """The guard reads the declaration at the base of the work: a row written in the worktree opens nothing."""
+    tree.at("design", "work")
+    denied(tree.go("other", "mcp__x__y"), "| design | mcp__x__y |", "nhánh đích", "aw approve declaration", "aw sync")
 
 
 def test_agent_tools_open_search_and_other(declared_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:

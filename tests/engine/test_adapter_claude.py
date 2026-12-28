@@ -93,6 +93,39 @@ def test_the_tool_that_returns_a_schema_answer_is_let_through(
     assert call("BrandNewTool", {}, root)["permissionDecision"] == "deny"  # the guard does stand in this work
 
 
+@pytest.mark.parametrize("skill", ["aw-next", "aw-approvals"])
+def test_the_agent_may_load_a_command_that_only_goes_on(asked: Flow, skill: str) -> None:
+    """D-223: Claude Code runs a slash command the agent picks through `Skill`; these two only load a text."""
+    event = {"hook_event_name": "PreToolUse", "tool_name": "Skill", "tool_input": {"skill": skill}, "cwd": str(asked.tree)}
+    assert json.loads(claude.handle(json.dumps(event))) == {}
+
+
+def test_a_judging_session_hands_in_its_result_under_the_hook(flow: Flow) -> None:
+    """D-223, the whole way: the step asks a session, the hook lets it write where the package says, `aw save` takes it."""
+    flow.judge.broken = True
+    flow.to_plan_saved()
+    assert flow.next()["step"] == "session"
+    rel = ".aw/judge/%s/plan-stage.result.json" % flow.work.name
+    assert rel in (flow.tree / ".aw" / "judge" / flow.work.name / "plan-stage.md").read_text(encoding="utf-8")
+    event = {"tool_name": "Write", "tool_input": {"file_path": str(flow.tree / rel), "content": "{}"}, "cwd": str(flow.tree)}
+    assert json.loads(claude.handle(json.dumps(event))) == {}
+    result = {
+        "format": 1,
+        "capabilities": [
+            {"id": code, "verdict": "pass", "pointers": ["src:1.1"], "note": "Khớp."} for code in ("CAP-plan-02", "CAP-plan-09")
+        ],
+        "findings": [],
+    }
+    (flow.tree / rel).write_text(json.dumps(result), encoding="utf-8")
+    flow.ok("save", rel)
+    assert flow.next()["step"] == "human"
+
+
+@pytest.mark.parametrize("skill", ["aw", "aw-approve", "aw-reject", "aw-start", "x:aw-next", "AW-NEXT", "deploy", "", None, ["aw-next"]])
+def test_every_other_skill_stays_closed(asked: Flow, skill: Any) -> None:
+    assert call("Skill", {"skill": skill}, asked.tree)["permissionDecision"] == "deny"
+
+
 def test_words_after_aw_next_are_said_not_to_be_kept(asked: Flow) -> None:
     assert spoken(asked.tree, "aw-next", "Them ma vung 83") == {
         "systemMessage": "aw · chưa ghi: /aw-next chỉ chạy tiếp. Giao việc thì gõ /aw <lời>."

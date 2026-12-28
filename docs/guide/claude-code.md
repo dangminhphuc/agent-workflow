@@ -163,7 +163,7 @@ mở phiên mới.
 
 ### Giới hạn chống giả
 
-Trong worktree của việc, agent không ghi được dấu của bạn: tool `Skill`, `claude -p`, `aw person` và sửa file dấu đều bị chặn.
+Trong worktree của việc, agent không ghi được dấu của bạn: tool `Skill` với lệnh của người, `claude -p`, `aw person` và sửa file dấu đều bị chặn.
 Ngoài worktree, hay từ mã test mà agent viết, một agent cố tình vẫn giả được; mức này ngang với giả terminal, không kém hơn,
 cũng không hơn. Chỉ chữ ký mới chặn được.
 
@@ -244,10 +244,11 @@ ba lệnh của bạn; agent không gọi được `aw person`.
 | Tool | Luật |
 |---|---|
 | Đọc file, tìm file, tool không đụng gì | cho |
-| Ghi file | `plan`…`breakdown`, `deploy`, `operate`: chỉ `.aw/draft/<tên>/`. `verify`: chỉ `review/<n>.md` trong đó. `implement`: nháp và mã. Không bao giờ: `.claude/`, `aw/`, `docs/aw/`, `.git/`, `.aw/` |
+| Ghi file | `plan`…`breakdown`, `deploy`, `operate`: chỉ `.aw/draft/<tên>/`. `verify`: chỉ `review/<n>.md` trong đó. `implement`: nháp và mã. Phiên chấm, phiên rà: thêm file kết quả `.aw/judge/<tên>/<lượt>.result.json` mà gói bảo ghi. Không bao giờ: `.claude/`, `aw/`, `docs/aw/`, `.git/`, `.aw/` |
 | Bash | một lệnh đơn (không `;` `&` `|` `>` `<` `$` backtick, ngoặc, xuống dòng ngoài nháy): `aw …`, `python3 aw/aw.py …`, hoặc `git status`/`diff`/`log`/`show`. Lệnh dự án đi qua `aw run -- <lệnh>` |
 | WebFetch | chỉ URL nằm dưới `Ref` của một nguồn trong `## Sources`, hay `Where` của `## Extra sources` |
 | WebSearch, MCP, tool mới | chặn, trừ khi `## Agent tools` mở |
+| Skill | chỉ `aw-next`, `aw-approvals`; skill khác như tool mới |
 | Subagent | cho; tool của subagent chịu cùng luật |
 
 Khi máy đang chờ người, chỉ còn đọc và lệnh `aw`. Lời từ chối luôn là một câu chỉ cách làm đúng; agent làm theo.
@@ -255,7 +256,9 @@ Khi máy đang chờ người, chỉ còn đọc và lệnh `aw`. Lời từ ch�
 
 ## Mở thêm tool: `## Agent tools`
 
-Mục không bắt buộc của `aw/repo.md`; đổi nó thì người duyệt lại như mọi phần khác.
+Mục không bắt buộc của `aw/repo.md`; đổi nó thì người duyệt lại như mọi phần khác. Engine đọc lời khai ở **điểm xuất phát của
+việc**, nên sửa `aw/repo.md` trong worktree của việc không có tác dụng. Với việc đang chạy: sửa trên nhánh đích, `aw approve declaration`,
+đẩy lên `origin`, rồi `aw sync` ở việc đó (việc quay về `plan`).
 
 ```
 ## Agent tools

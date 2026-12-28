@@ -108,7 +108,8 @@ của chính nó (các quy tắc `ask`…) với mọi lệnh gọi không bị 
 - `aw/**` (lời khai, wrapper);
 - `docs/aw/**` (artifact đã lưu, dấu duyệt, bằng chứng; chỉ ghi qua `aw save`);
 - `.git/**`;
-- `.aw/**`, trừ thư mục nháp của chính việc này (`.aw/draft/<tên>/`).
+- `.aw/**`, trừ thư mục nháp của chính việc này (`.aw/draft/<tên>/`) và file kết quả mà gói chấm, gói rà bảo phiên khác ghi
+  (`.aw/judge/<tên>/<lượt>.result.json`, đúng tên lượt có thật; D-223). `aw save` vẫn là chỗ quyết kết quả có được nhận không.
 
 **Luật theo loại tool** (bảng quyền của `overview.md`, D-123):
 
@@ -121,7 +122,7 @@ của chính nó (các quy tắc `ask`…) với mọi lệnh gọi không bị 
 | `fetch` | chỉ tới URL bắt đầu bằng `Ref` (http/https) của một nguồn **do người thêm**: dòng có `Kind` là `person` (chỉ `aw source add` tạo được) hay `operate` (chỉ `aw start --ops` tạo được), hay `Where` của `## Extra sources` trong lời khai; dòng agent tự ghi được (`ticket`, `document`…) không cấp quyền gì (I2, D-159); so theo scheme, host và tiền tố đường dẫn |
 | `search` (tìm trên web) | chặn, trừ khi `## Agent tools` cho stage này (§5.4) |
 | `subagent` | cho; mọi lệnh gọi tool của subagent đi qua cùng hook nên chịu cùng luật (POC 2) |
-| `other` (MCP, plugin, tool mới) | chặn, trừ khi `## Agent tools` cho stage này |
+| `other` (MCP, plugin, tool mới) | chặn, trừ khi `## Agent tools` cho stage này. Riêng tool `Skill` với đúng `aw-next` hay `aw-approvals` là `inert`: hai lệnh đó chỉ nạp một đoạn hướng dẫn (D-223) |
 
 #### 5.1.1 Luật `shell` (C, D-122)
 
