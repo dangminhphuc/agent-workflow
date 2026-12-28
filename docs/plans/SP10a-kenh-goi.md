@@ -422,7 +422,7 @@ def test_a_broken_engine_never_holds_the_agent(monkeypatch: ...) -> None:       
 
 Đích thứ nhất chưa đạt và không được nới: chờ người quyết. Phần vượt là lúc engine phải dựng lại bước vì các lệnh `aw` không ghi cache bước của `aw guard`.
 
-**Đo lại (2026-12-28, D-220; chỉ dòng `Stop`, không chờ người, chưa có cache, trạng thái `implement` đang chờ agent làm; `.pyz` dựng từ HEAD trước và sau sửa; 12 lần xen kẽ):** trước sửa trung vị **1,75 s** (lớn nhất 1,91 s), sau sửa **0,94 s** (lớn nhất 1,02 s). Đích ≤ 1 giây đạt theo trung vị, biên hẹp. Hai dòng `Stop` có gói chờ, `/aw` và `/aw-approve` chưa đo lại, nên số cũ vẫn là số cũ.
+**Đo lại (2026-12-28, D-224; chỉ dòng `Stop`, không chờ người, chưa có cache, trạng thái `implement` đang chờ agent làm; `.pyz` dựng từ HEAD trước và sau sửa; 12 lần xen kẽ):** trước sửa trung vị **1,75 s** (lớn nhất 1,91 s), sau sửa **0,94 s** (lớn nhất 1,02 s). Đích ≤ 1 giây đạt theo trung vị, biên hẹp. Hai dòng `Stop` có gói chờ, `/aw` và `/aw-approve` chưa đo lại, nên số cũ vẫn là số cũ.
 
 
 ### Task 8: Phiên thật, người gõ

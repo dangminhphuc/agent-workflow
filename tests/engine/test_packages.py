@@ -72,8 +72,25 @@ def test_work_package_of_plan_says_how_sources_are_written(tmp_path: Path) -> No
     text = packages.work(ctx, Step("plan", "work", ["chưa có `work-item`"], "viết"))
     assert "sources/<n>.md" in text and "aw source add" in text
     assert "aw source add %s" % NAME in text  # D-172 finding 1: the command names the work
+    assert "`/aw <việc bạn muốn>`" in text  # D-220: in a session the person types it there, not at a terminal
     assert "không có artifact đầu vào" in text
     assert "````markdown\n# Work item" in text
+    assert "## Job types" in text and "`feature`" in text and "`bugfix`" in text
+    assert "`docs/aw/%s/sources/1.md`" % NAME in text  # saved sources, not only the draft folder
+
+
+def test_plan_package_shows_a_person_source_as_trusted_before_the_work_item_is_saved(tmp_path: Path) -> None:
+    ctx = context(
+        tmp_path,
+        {"work-item.md": None, "requirements.md": None, "open-questions.md": None},
+    )
+    ctx.state.person_sources["1"] = "sha256:" + "a" * 64
+    text = packages.work(ctx, Step("plan", "work", ["chưa có `work-item`"], "viết"))
+    assert "nguồn 1 (trusted)" in text
+    assert "Khoá tài khoản sau 5 lần đăng nhập sai." in text
+    assert "BEGIN src:1.1" not in text
+    assert "`docs/aw/%s/sources/1.md`" % NAME in text
+    assert "## Job types" in text
 
 
 def test_trusted_sources_are_not_fenced(tmp_path: Path) -> None:

@@ -2308,8 +2308,52 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Cần người biết:** giả định đổi **sau** khi bạn duyệt yêu cầu không làm mất dấu duyệt. Đây là luật sẵn có của engine, ngoài SP10a.
 - Thay thế: không.
 
+### D-220 — SP10a: `/aw <lời>` thành nguồn của người; guard cho qua `StructuredOutput` (2026-12-26)
 
-### D-220 — Uỷ quyền agent làm việc đề xuất trong session: giấy phép, README, cờ prerelease, Stop ≤ 1 giây (2026-12-28)
+- **Bối cảnh:** hai vướng ở buổi thử thật (Task 8). Việc mới chưa có nguồn thì người bị đẩy ra terminal gõ `aw source add`. Lượt chấm
+  tự động hỏng vì `aw guard` chặn tool `StructuredOutput` mà `claude --json-schema` dùng để trả kết quả.
+- **Người chọn:** “duyet sua guard, bon diem lay theo de xuat, viet ma”, sau khi xem
+  `docs/trial/demo/2026-12-26-SP10a-man-hinh-nguon.md`.
+- **Chọn:** (1) mọi lời không mã, tới khi duyệt work item, thành nguồn `person`, ghi ngay trong hook; (2) lời dưới ba chữ không ghi
+  trừ khi có dấu chấm; (3) sau khi duyệt work item thì báo “chưa ghi”; (4) gói ghi “lời bạn” thay `person none`; (5) thêm
+  `StructuredOutput` vào nhóm tool vô hại của adapter Claude Code, vì nó không đọc, ghi hay chạy gì.
+- **Agent tự quyết:** đang merge dở thì không ghi nguồn, như mọi lần ghi khác; work item bị trả lại thì lời lại thành nguồn; gõ mỗi mã
+  (`/aw REQ-1`) vẫn đi thẳng tới agent; đã có nguồn nháp của agent thì `/aw` trơn đi tới agent.
+- **Phạm vi:** kéo phần “thêm nguồn” của SP10b sang SP10a. Các loại lời khác (đổi ý, dừng, huỷ) vẫn ở SP10b.
+- Thay thế: không.
+
+### D-221 — SP10a: trả lại phải gõ hai lần, lùi được lời từ chối của mình, và sáu điểm sau buổi thử (2026-12-26)
+
+- **Bối cảnh:** buổi thử thật (Task 8). `/aw DEC-1 approve` bị ghi thành từ chối design, và trong phiên không lùi được. `/aw Q-1 giu` bị
+  lưu nguyên chữ, khác giả định. Gói cắt câu hỏi và quyết định, không in điểm xuất phát. Lời gõ sau `/aw-next` mất mà không ai báo.
+  Agent bảo người nhắn “tiếp” sau khi đã tự chạy tiếp. `aw guard` chặn lệnh nối và `ls`, người thấy như lỗi.
+- **Người chọn:** “8 ok”, rồi “duyet, lam het theo de xuat”.
+- **Chọn:** (1) lời đổi một `REQ`/`DEC`/`TSK` qua `/aw` phải gõ lại y hệt mới trả lại; không dùng AI đoán ý, không bắt gõ từ khoá
+  `đổi:`. (2) Từ lệnh gõ không dấu vẫn hiểu. (3) File vừa bị chính người từ chối mà chưa đổi thì `/aw-approve <mã>` duyệt lại được.
+  (4) Gói in điểm xuất phát, in trọn câu hỏi và quyết định, nêu phương án không chọn. (5) Lời sau `/aw-next` được báo là không ghi.
+  (6) Bước chờ người không còn bảo agent đòi “tiếp”. (7) Lệnh trong phiên dặn agent mỗi lần một lệnh đơn.
+- **Agent tự quyết:** chữ có dấu khác là chữ khác (`dừng` không phải `đúng`); màn hình chọn của việc rủi ro cao và cảnh báo cũng in
+  trọn, vì spec đã đòi; lùi lời từ chối luôn cần mã, vì người có thể đang ở phiên khác.
+- **Biết mà chưa làm:** lý do mức rủi ro và đoạn trích nguồn trong gói vẫn bị cắt ở một dòng.
+- Thay thế: không. Mở rộng D-218: việc gõ lại nay áp cho mọi stage.
+
+### D-222 — SP10a Task 8: việc thử đi `done`, agent gõ thay người, SP10a chưa đóng (2026-12-27)
+
+- **Bối cảnh:** Task 8 đòi phiên thật, **người** gõ. Trong phiên Cursor, người bảo agent tự làm việc thay người. Agent gõ
+  mọi cổng người qua PTY trên repo thử `kiem_tra_sdt_sp10a`, việc `2026-12-27-ten-tinh-hien`, engine `.pyz`
+  `873a369af0bf95e4da55461645bb134c709f41dffe387e2764e0d1648675968d`.
+- **Người chọn:** chưa. Đây là bản ghi việc đã chạy, không phải duyệt đóng SP10a.
+- **Đã chạy:** việc đi `plan` → `operate` → `done`; 43 dấu `via: claude`; merge fast-forward `main` `2d21a64..77db54b`;
+  `aw-records` `b916a8b`. P1 đạt về hook. P2 đọc được hơn sau D-221. P4: lệnh xếp hàng, hook chờ hết lượt. P3 chưa thử
+  đúng câu spec. Chi tiết: `docs/specs/SP10-poc.md`, `docs/trial/demo/2026-12-27-SP10a-phien-that.md`.
+- **Không đủ để đóng SP10a:** plan Task 8 và D-215 giữ lần dừng “người gõ”. Uỷ quyền kiểu D-196 không biến lần gõ của
+  agent thành lần gõ của người. P1 không hỏng nên không mở lại D-211.
+- **Còn lại, chờ người:** (1) người tự gõ Task 8 trên một việc mới, hoặc người quyết tiêu chí khác; (2) đích `Stop` ≤ 1 giây
+  vẫn 1,73 giây, không nới khi chưa có lời người; (3) hai bản sửa engine trên cây làm việc (gói `plan`, thư mục báo cáo)
+  chưa commit; (4) các vướng 6–14 của bản ghi demo.
+- Thay thế: không.
+
+### D-224 — Uỷ quyền agent làm việc đề xuất trong session: giấy phép, README, cờ prerelease, Stop ≤ 1 giây (2026-12-28)
 
 - **Người chọn (trong phiên):** "uỷ quyền cho AI agent làm tất cả trong session này, không cần người tham gia", sau khi agent liệt kê sáu đề xuất và thời gian ước lượng (nhóm 1 và 2 làm ngay; nhóm 3 và 4 là việc của người).
 - **Đã làm, nhóm 1 (không cần người):**
@@ -2330,3 +2374,4 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Điều agent tự quyết:** cache chỉ bật trong `person.waiting()` (đường Stop), không đổi `aw next` và `aw guard`; `Git.show` nhớ theo `(commit, path)` vì mã commit bất biến; đoạn `cat-file` rơi về `ls-tree` khi thất bại, nên thư mục, submodule và đường dẫn không có vẫn trả `None` như trước.
 - **Kiểm chứng (2026-12-28, trên cây sau sửa):** mypy sạch (250 file); `aw_compiler check --root interface` đạt; bộ unit 3247 passed, 2 skipped; `.pyz` dựng hai lần cùng sha256 `bc189256…`, `--version` là `2.0.0.dev11`; e2e và test trang hướng dẫn trên `.pyz` 84 passed.
 - Thay thế: không thay quyết định nào. Đích Stop ≤ 1 giây ở plan SP10a Task 7 giữ nguyên.
+- **Số của mục:** trên `v2` mục này mang số D-220 (commit `176f206`, `8120904`); nhánh SP10 dùng D-220 cho quyết định khác và có nhiều chỗ dẫn hơn, nên khi gộp mục này đổi thành D-224. Nội dung không đổi.

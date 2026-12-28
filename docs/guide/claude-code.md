@@ -16,7 +16,7 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
    - Chi tiết cài đặt (lấy `aw.pyz` lần đầu, sha256) và bảng lỗi thường gặp: `docs/guide/cai-dat-va-loi.md`.
 2. Ở checkout chính, mở Claude Code và gõ `/aw-start <YYYY-MM-DD-tên> --target <nhánh>`. Nó chạy `aw start` rồi dặn:
    “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” Hook chỉ nạp lúc một phiên bắt đầu, nên phải mở phiên mới.
-3. Trong phiên ở worktree, gõ `/aw-next`. Agent lặp: `python3 aw/aw.py next` → làm → `python3 aw/aw.py save`. Tới bước
+3. Trong phiên ở worktree, gõ `/aw <việc bạn muốn>` (hay `/aw-next` nếu việc đã có nguồn). Agent lặp: `python3 aw/aw.py next` → làm → `python3 aw/aw.py save`. Tới bước
    chờ người, nó dừng và in **gói đang chờ bạn**. Lệnh engine trong lệnh của agent luôn là
    `python3 aw/aw.py <lệnh>`: `aw` trần ở `PATH` có thể là bản engine khác.
 4. Bạn quyết ngay trong phiên bằng ba lệnh ở mục dưới. `/aw-approvals` liệt kê các việc đang chờ bạn. Các lệnh “chỉ người”
@@ -30,10 +30,14 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
 |---|---|
 | `/aw` | xem gói đang chờ bạn |
 | `/aw <mã> <lời>` | quyết một mục: `/aw Q-1 30 phút`, `/aw FIND-1 sửa`, `/aw DEC-1 B vì …`, `/aw REQ-2 chỉ nhận chữ số` (đổi yêu cầu), `/aw rủi ro cao`, `/aw phát hành không: chưa cần`, `/aw tiếp` |
-| `/aw <lời>` không mở đầu bằng mã | nói với agent; không ghi dấu nào |
+| `/aw <lời>` không mở đầu bằng mã | giao việc: trước khi bạn duyệt work item, lời thành nguồn của bạn; sau đó chỉ gửi cho agent |
 | `/aw-approve [mã]` | duyệt cả gói đang chờ |
 | `/aw-reject <lý do>` | trả gói lại; không có gói nào chờ thì rút lần duyệt gần nhất |
 
+- **Giao việc.** Trước khi bạn duyệt work item, lời sau `/aw` không mở đầu bằng mã được ghi đúng từng chữ thành một nguồn
+  của bạn, như `aw source add` ở terminal; nói thêm lần nữa là thêm một nguồn. Câu hỏi thì không ghi; lời dưới ba chữ không ghi
+  trừ khi kết thúc bằng dấu chấm. Số di động, email… bị che theo `## PII masking` của lời khai, và bạn thấy đúng chữ đã lưu.
+  Muốn nói chuyện với agent mà không ghi gì thì gõ thường, không qua `/aw`.
 - Chữ bạn gõ được engine đọc ngay lúc bạn bấm Enter, trước khi agent được gọi. Ghi được thì agent làm tiếp luôn; không ghi
   được (mã sai, mã cũ, lời giống secret) thì lệnh bị chặn và bạn thấy lý do.
 - **Mã** (`D25F`) là dấu vân của đúng nội dung trong gói. Nội dung đổi thì mã đổi, nên không duyệt nhầm bản cũ.
@@ -47,8 +51,10 @@ bước kiểm của engine quyết (engine vẫn chạy khi không có Claude C
   ghi gì. Đúng là câu trả lời thì gõ lại, thêm dấu chấm ở cuối: `/aw Q-1 không cần gì.`
 - “ok”, “duyệt”, “đúng rồi”, “giữ nguyên” sau mã một yêu cầu hay quyết định không đổi gì: duyệt thì gõ `/aw-approve`. Chọn phương
   án thì phải có `vì`: `/aw DEC-1 B vì <lý do>`.
-- **Từ `implement` trở đi**, đổi một yêu cầu hay quyết định làm mất dấu duyệt, nên engine hỏi trước; gõ lại đúng câu đó (ngay lệnh
-  kế, cùng phiên) thì làm.
+- **Trả lại phải gõ hai lần.** Lời đổi một yêu cầu, quyết định hay task qua `/aw` chưa ghi ngay: engine nói sẽ trả lại gì, bạn gõ
+  lại y hệt (ngay lệnh kế, cùng phiên) thì mới làm. Từ `implement` trở đi nó còn nói sẽ mất dấu duyệt nào.
+- **Gõ không dấu cũng được** cho các từ lệnh: `/aw Q-1 giu`, `/aw FIND-1 sua`.
+- **Lỡ từ chối:** khi agent chưa sửa file, gõ `/aw-approve` để xem mã, rồi `/aw-approve <mã>` để duyệt đúng bản đó.
 - Việc đã merge thì không mở lại bằng `/aw` hay `/aw-reject`; muốn đổi thì mở việc mới.
 - Lệnh ghi được một phần rồi mới lỗi thì bạn thấy `CHƯA ghi hết`, kèm mục đã ghi và mục chưa; gõ lại lệnh để ghi nốt.
 
@@ -86,6 +92,9 @@ GÕ TIẾP
   /aw-reject <lý do>            chưa đúng, làm lại
 
 Mã 8B8F
+
+> /aw REQ-1 khoá sau 3 lần sai, không phải 5
+aw · chưa ghi gì. Lời này sẽ TRẢ LẠI requirements: “REQ-1: khoá sau 3 lần sai, không phải 5”. Đúng ý thì gõ lại y hệt; muốn duyệt thì gõ /aw-approve.
 
 > /aw REQ-1 khoá sau 3 lần sai, không phải 5
 aw · đã từ chối `requirements`; agent gọi `aw next` để sửa theo lý do
@@ -144,6 +153,7 @@ việc:
 | Trong phiên | Ở terminal |
 |---|---|
 | `/aw` | `python3 aw/aw.py show` (hay `show --package`) |
+| `/aw <việc bạn muốn>` | `python3 aw/aw.py source add <tên việc>` |
 | `/aw-approve` | `python3 aw/aw.py approve <artifact>`, `confirm <mục>`, `accept`, `read-sensitive`, `set <id> <trường> <giá trị>` |
 | `/aw-reject <lý do>` | `python3 aw/aw.py reject <artifact> <lý do>` |
 | `/aw Q-1 …` | `python3 aw/aw.py answer Q-1` |

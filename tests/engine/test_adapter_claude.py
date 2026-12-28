@@ -82,6 +82,30 @@ def test_tool_kinds() -> None:
     assert claude.kind_of("mcp__x__y") == "other" and claude.kind_of("BrandNewTool") == "other"
 
 
+def test_the_tool_that_returns_a_schema_answer_is_let_through(
+    judged_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`claude --json-schema`, as the judge and review commands run it, answers through this tool: it reads, writes
+    and runs nothing. Held back, no judge run of the engine ever finishes in a work."""
+    root = Flow(judged_repo, monkeypatch, capsys).work.git.root
+    event = {"hook_event_name": "PreToolUse", "tool_name": "StructuredOutput", "tool_input": {}, "cwd": str(root)}
+    assert json.loads(claude.handle(json.dumps(event))) == {}
+    assert call("BrandNewTool", {}, root)["permissionDecision"] == "deny"  # the guard does stand in this work
+
+
+def test_words_after_aw_next_are_said_not_to_be_kept(asked: Flow) -> None:
+    assert spoken(asked.tree, "aw-next", "Them ma vung 83") == {
+        "systemMessage": "aw · chưa ghi: /aw-next chỉ chạy tiếp. Giao việc thì gõ /aw <lời>."
+    }
+    assert spoken(asked.tree, "aw-next") == {}
+
+
+def test_the_commands_tell_the_agent_to_call_one_simple_command_at_a_time() -> None:
+    written = claude.files()
+    for name in ("aw", "aw-next", "aw-approve", "aw-reject"):
+        assert "Mỗi lần gọi `Bash` một lệnh đơn" in written[".claude/commands/%s.md" % name], name
+
+
 def test_the_core_names_no_claude_tool() -> None:
     text = Path(guard.__file__).read_text(encoding="utf-8")
     for name in ("Bash", "Edit", "MultiEdit", "WebFetch", "NotebookEdit", "TodoWrite"):
@@ -233,13 +257,14 @@ def waiting_package(flow: Flow) -> pending.Package:
 
 
 def test_on_the_agents_turn_the_hooks_say_nothing(flow: Flow) -> None:
+    flow.to_plan_approved()
     assert spoken(flow.tree, "aw") == {} and stopped(flow.tree, "xong") == {}
 
 
 def test_a_typed_command_is_blocked_with_the_package_or_let_through_with_one_line(asked: Flow) -> None:
     package = waiting_package(asked)
     assert spoken(asked.tree, "aw") == {"decision": "block", "reason": pending.render(package)}
-    assert spoken(asked.tree, "aw", "khoá sau ba lần thôi") == {}
+    assert spoken(asked.tree, "aw", "khoá sau ba lần thôi") == {"systemMessage": "aw · chưa ghi: việc đã nhận, lời này chỉ gửi cho agent."}
     assert spoken(asked.tree, "aw-approve", package.code) == {"systemMessage": "aw · đã duyệt gói %s" % package.code}
     assert commands.build(asked.work).records[-1].by["via"] == "claude"
 
@@ -253,7 +278,7 @@ def test_the_end_of_a_turn_without_the_package(asked: Flow) -> None:
 
 
 def test_another_command_is_not_the_persons(asked: Flow) -> None:
-    for name in ("aw-next", "aw-approvals", "commit", ""):
+    for name in ("aw-approvals", "commit", ""):
         assert spoken(asked.tree, name, "x") == {}, name
 
 

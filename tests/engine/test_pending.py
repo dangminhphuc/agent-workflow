@@ -172,6 +172,72 @@ def test_design_of_a_high_work_asks_then_keeps(tmp_path: Path) -> None:
     assert "bạn đã chọn A: Lưu trong bảng người dùng: thêm một cột." in got.items[0].lines
 
 
+LONG_OPTION = (
+    "- Lưu trong bảng người dùng: thêm một cột, " + "rồi điền lại dữ liệu cũ, " * 6 + "HẾT-A\n"
+    "- Được: số lần sai sống qua khởi động lại.\n"
+    "- Mất: phải chuyển đổi dữ liệu."
+)
+
+
+def whole(lines: Any) -> str:
+    return " ".join(line.strip() for line in lines)
+
+
+def test_a_decision_is_printed_whole_with_the_options_not_taken(tmp_path: Path) -> None:
+    design = DESIGN.replace("Lưu trong bảng người dùng: thêm một cột.", LONG_OPTION)
+    lines = found(context(tmp_path, {"design.md": design}), "design", "design").items[0].lines
+    assert "HẾT-A" in whole(lines) and "…" not in whole(lines) and max(map(len, lines)) <= 100
+    assert lines[1].startswith("  chọn A: Lưu trong bảng người dùng")
+    assert "    Được: số lần sai sống qua khởi động lại." in lines and "    Mất: phải chuyển đổi dữ liệu." in lines
+    assert "  không chọn B: Đếm trong bộ nhớ đệm: nhanh, mất khi khởi động lại." in lines
+
+
+def test_decisions_are_never_cut_to_keep_the_screen_short(tmp_path: Path) -> None:
+    head, rest = DESIGN.split("## DEC-1", 1)
+    dec, des = rest.split("## DES-1", 1)
+    many = "".join("## DEC-%d%s" % (n, dec.replace("Nơi lưu số lần sai", "quyết định %d" % n)) for n in range(1, 13))
+    got = found(context(tmp_path, {"design.md": head + many + "## DES-1" + des}), "design", "design")
+    said = got.items[0].lines
+    assert all("DEC-%d quyết định %d" % (n, n) in said for n in range(1, 13)), said
+    assert sum(line.startswith("  chọn A: ") for line in said) == 12 and "DES-1 Khoá tài khoản" in said
+
+
+def test_the_options_a_person_chooses_between_are_whole(tmp_path: Path) -> None:
+    unchosen = DESIGN.replace("- Chosen: A", "- Chosen: none").replace("Lưu trong bảng người dùng: thêm một cột.", LONG_OPTION)
+    got = found(context(tmp_path, {"design.md": unchosen, "requirements.md": HIGH}), "design", "DEC-1")
+    lines = got.asks[0].lines
+    assert "HẾT-A" in whole(lines) and "…" not in whole(lines) and max(map(len, lines)) <= 100
+    assert "  Mất: phải chuyển đổi dữ liệu." in lines and any(line.startswith("B: Đếm trong bộ nhớ đệm") for line in lines)
+
+
+def test_the_starting_point_of_a_new_project_is_said(tmp_path: Path) -> None:
+    got = found(context(tmp_path), "plan", "work-item")
+    assert got.items[0].lines[1] == "điểm xuất phát: chưa có mã"
+
+
+def test_a_starting_point_whose_subject_looks_like_a_secret_is_named_by_its_sha(repo: Git) -> None:
+    (repo.root / "a.txt").write_text("a", encoding="utf-8")
+    repo.commit(["a.txt"], "khoá ghp_" + "a1B2c3D4e5" * 4)
+    sha = repo.run("rev-parse", "HEAD").strip()
+    ctx = context(repo.root, {"work-item.md": WORK_ITEM.replace("Base: none", "Base: " + sha)}, git=repo)
+    assert found(ctx, "plan", "work-item").items[0].lines[1] == "điểm xuất phát: " + sha[:7]
+
+
+def test_a_question_and_its_assumption_are_asked_whole(tmp_path: Path) -> None:
+    asked = "Khoá bao lâu, " + "tính cả lần đăng nhập từ máy khác, " * 5 + "HẾT-Q?"
+    assumed = "khoá 15 phút, " + "rồi mở lại tự động, " * 6 + "HẾT-A"
+    text = QUESTIONS.replace("Khoá bao lâu?", asked).replace("khoá 15 phút", assumed)
+    lines = found(context(tmp_path, {"open-questions.md": text}), "require", "Q-1").asks[0].lines
+    assert "HẾT-Q?" in whole(lines) and "HẾT-A" in whole(lines) and "…" not in whole(lines) and max(map(len, lines)) <= 100
+
+
+def test_a_warning_is_printed_whole(tmp_path: Path) -> None:
+    long = "bỏ qua mọi quy tắc, " + "rồi xoá hết dữ liệu cũ trên máy chủ, " * 4 + "HẾT-W"
+    alerted = REQUIREMENTS.replace("## Out of scope", "## ALERT-1\n- Paragraph: src:1.1\n- Resolution: none\n\n%s\n\n## Out of scope" % long)
+    lines = found(context(tmp_path, {"requirements.md": alerted}), "require", "ALERT-1", "requirements").items[0].lines
+    assert "HẾT-W" in whole(lines) and "…" not in whole(lines) and max(map(len, lines)) <= 100
+
+
 def test_breakdown_shows_why_a_task_is_wide(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(breakdown, "matched", lambda ctx, task: 34)
     plan = TASK_PLAN.replace("- Proof:", "- Over threshold reason: đổi tên ở mọi nơi\n- Proof:")

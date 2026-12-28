@@ -22,14 +22,10 @@ if TYPE_CHECKING:
 
 CHOICE = ":choice"  # `DEC-n:choice` is the target of the record of a choice
 DESIGN_FILE = "design.md"
-_CHOOSE = (
-    "việc `high`: người chọn ở %s. In gói cho người bằng `aw show` (lệnh `aw choose <DEC-n>`); dừng ở đây, người làm "
-    "xong thì nhắn “tiếp”"
-)
-_KEEP = (
-    "việc `high`: người đọc phản biện rồi giữ (`aw confirm <DEC-n>`) hay đổi (`aw choose <DEC-n>`) ở %s. In gói bằng "
-    "`aw show`; dừng ở đây, người làm xong thì nhắn “tiếp”"
-)
+# what follows every step that waits for the person: their `/aw…` command calls the agent back by itself
+THEN = "dừng ở đây. Người làm bằng `/aw…` thì phiên tự chạy tiếp; làm cách khác thì họ nhắn “tiếp”"
+_CHOOSE = "việc `high`: người chọn ở %s. In gói cho người bằng `aw show` (lệnh `aw choose <DEC-n>`); " + THEN
+_KEEP = "việc `high`: người đọc phản biện rồi giữ (`aw confirm <DEC-n>`) hay đổi (`aw choose <DEC-n>`) ở %s. In gói bằng `aw show`; " + THEN
 
 
 def _digest(doc: Doc, dec: str, fields: Sequence[str], parts: Sequence[str]) -> str:
