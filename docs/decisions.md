@@ -2393,3 +2393,36 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Kiểm chứng (2026-12-28, trên cây sau sửa):** mypy sạch (250 file); `aw_compiler check --root interface` đạt; bộ unit 3247 passed, 2 skipped; `.pyz` dựng hai lần cùng sha256 `bc189256…`, `--version` là `2.0.0.dev11`; e2e và test trang hướng dẫn trên `.pyz` 84 passed.
 - Thay thế: không thay quyết định nào. Đích Stop ≤ 1 giây ở plan SP10a Task 7 giữ nguyên.
 - **Số của mục:** trên `v2` mục này mang số D-220 (commit `176f206`, `8120904`); nhánh SP10 dùng D-220 cho quyết định khác và có nhiều chỗ dẫn hơn, nên khi gộp mục này đổi thành D-224. Nội dung không đổi.
+
+### D-225 — Người chỉ gõ lệnh `/aw…` trong phiên: gỡ mười bốn điểm nghẽn, phát hành `v2.0.0.dev12` (2026-12-28)
+
+- **Người chọn (trong phiên):** mục tiêu là “người chỉ sử dụng slash command trên session”. Agent rà cả engine, nêu 18 điểm nghẽn, đề xuất làm
+  trọn 14 điểm (1–5, 8–12, 15–18) rồi phát hành `dev12`; điểm 6, 7, 13, 14 chờ sau khi người gõ thử một việc thật. Người trả lời “Đồng ý”. Lời đó
+  gồm: gộp phần dở của nhánh SP10 và của `v2`, nhận D-223, và phát hành công khai khi CI xanh.
+- **Một bản có đủ lệnh (1).** Nhánh `docs/sp10-nguoi-quan-ly` và `fix/sp10a-guard-phien-cham` gộp vào `v2`. Lệnh của người từ nay có trong bản phát hành.
+- **Chấm không cần phiên mới (2).** Mã của `tools/agent/claude.py` chuyển vào engine (`aw.adapters.claude_agent`), gọi bằng
+  `python3 aw/aw.py agent claude judge|judge-isolated|review`: repo đích không phải chép file nào. `aw init` khai ba dòng này khi máy có `claude`. Không có thì
+  bước `session` nói cách mở phiên mới và gõ `/aw-judge`. Phiên chấm do engine gọi chỉ được đọc: guard từ chối `aw …`, ghi file và agent con khi có
+  `AW_JUDGE`, vì nó dùng chung settings (có danh sách cho phép) với phiên viết.
+- **Cài đặt trong phiên (3).** `aw init` ghi `/aw-setup`, `/aw`, `/aw-approve` và hook của chúng vào checkout đang đứng, chỉ ở máy đó (git bỏ qua). Ở đó `/aw` hiện
+  lời khai chờ duyệt kèm mã, hoặc các việc và nơi mở phiên. `/aw-approve` ở đó **luôn cần mã**, vì agent của checkout chính không có guard: nó có thể đã đổi file từ
+  lúc người đọc. Chỉ còn dòng tải `aw.pyz` và `init` lần đầu là lệnh terminal. Mức chống giả bằng D-149: thêm luật `deny` cho `aw person`, nhưng agent cố tình vẫn vượt được.
+- **`## Worktree setup` (4).** Mục mới, không bắt buộc, của `aw/repo.md`: mỗi dòng một lệnh như `npm ci`. Engine chạy nó một lần cho mỗi điểm xuất phát ở worktree của việc (khi vào
+  `implement`, và ở `verify` nếu chưa chạy), và ở mỗi cây tạm của điểm xuất phát. Hỏng thì dừng ở bước của người, nêu lệnh và lý do. Thứ lệnh tạo ra mà git không bỏ qua thì báo.
+- **`/aw-reject` không đoán nữa (5).** Không có gói nào chờ thì phải nêu tên: `/aw-reject design: <lý do>`. Trước đây nó rút lần duyệt **gần nhất**, và sau `aw sync` thì lần đó thường không
+  phải thứ người muốn trả lại. `aw sync` nay tự mở lại cổng của `plan`: không ai phải `reject work-item` bằng tay.
+- **`/aw` luôn trả lời (8).** Không có gì chờ thì in stage, lượt của ai, làm gì tiếp.
+- **Guard bớt chặn thừa (9).** Cho `ls`, `cat`, `head`, `tail`, `wc`, `grep`, `stat`, `pwd`: chúng chỉ đọc với mọi cờ, ngang tool đọc. `find`, `sed`, `awk`, `rg`, `less`… vẫn chặn vì có cờ ghi file hay chạy lệnh.
+- **Báo sớm (10).** `aw declaration check` và lúc duyệt lời khai in mọi nhóm quét, lệnh phụ thuộc sẽ làm `implement` dừng.
+- **Đúng bản engine (11).** Repo có `aw/aw.py` thì mọi dòng engine in viết `python3 aw/aw.py …`; guard viết lại lệnh `aw …` trần của agent.
+- **Lệnh dán chung, nguồn ghi nhầm (12).** Hook `UserPromptSubmit` chặn lời nhắn có từ hai lệnh `/aw…` và liệt kê chúng để gõ từng cái. `aw source drop <n>` (agent, nguồn của agent) và `/aw bỏ nguồn <n>`
+  (người, cả nguồn của mình) bỏ một nguồn chưa nằm trong dấu duyệt nào.
+- **Hạn chờ và quyền (15, 16).** Settings của worktree đặt `BASH_DEFAULT_TIMEOUT_MS`, `BASH_MAX_TIMEOUT_MS` 90 phút (một `aw next` có thể chạy test rồi rà), và danh sách cho phép: lệnh engine,
+  bốn lệnh xem git, ghi nháp. Không bỏ quyền nào, không đổi chế độ quyền của người.
+- **Việc gấp (17).** Không làm đường tắt: SP10 đã ghi là ngoài phạm vi. Trang hướng dẫn nói rõ khi nào không nên dùng `aw`.
+- **PR gọn (18).** `aw init` thêm `docs/aw/** linguist-generated=true` vào `.gitattributes` ở nhánh `aw/setup`.
+- **Agent tự quyết, chờ người xem:** tên lệnh và chữ trên màn hình; số 90 phút; `/aw-setup` không được tự nghĩ lý do tắt một nhóm quét; repo Python không được tự khai `Worktree setup`, chỉ được nhắc, vì
+  engine không biết repo cài môi trường ra sao; ở checkout chính hook lỗi thì cho lệnh đi qua (`|| exit 0`), vì hook đó chạy cho mọi lệnh gạch chéo của người.
+- **Chưa làm:** điểm 6 (push, PR, merge, comment PR trong phiên), 7 (vòng rà tốn nhiều lần chạy), 13 (một phiên cho cả checkout chính và worktree), 14 (đổi ý, tạm dừng, huỷ việc bằng lệnh); Task 8 của SP10a (người gõ thật). Nhiều lệnh dán chung và file lệnh mới giữa phiên chưa có trong tài liệu của Claude Code: đã thử bằng JSON của hook, chưa thử bằng phiên thật.
+- Thay thế: D-213 ở điểm “`/aw-reject` khi không có gói nào chờ thì rút lần duyệt gần nhất” (spec SP10 §7.2); D-183 phát hiện 3 ở câu bảo người `aw reject work-item` sau `aw sync`; D-195 ở việc chép
+  `tools/agent/claude.py` vào repo đích.

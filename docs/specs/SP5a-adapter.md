@@ -136,7 +136,8 @@ của chính nó (các quy tắc `ask`…) với mọi lệnh gọi không bị 
    - với `diff`, `log`, `show`, nếu thiếu thì thêm `--no-textconv --no-ext-diff` bằng `Rewrite` (POC 2).
 4. Mọi lệnh khác bị từ chối kèm lời chỉ cách làm đúng:
    - lệnh của dự án: “Dùng `aw run -- <lệnh>`. Nó chỉ chạy lệnh mà lời khai cho ở stage này.”;
-   - `cat`, `grep`, `find`, `ls`…: “Dùng tool đọc file / tìm file của harness.”;
+   - `find`, `sed`, `awk`, `rg`, `less`…: “Dùng tool đọc file / tìm file của harness.” Từ D-225 thì `ls`, `cat`, `head`, `tail`, `wc`, `grep`,
+     `stat`, `pwd` được chạy (chỉ đọc với mọi cờ), và `aw …` trần được viết lại thành `python3 aw/aw.py …` khi repo có wrapper;
    - `cd`: “Mỗi việc chạy ở thư mục worktree của nó; không đổi thư mục.”
 
 Mọi lời từ chối viết thành **một câu chỉ dẫn** (POC 2: agent đọc nó như một lỗi tool). Lời từ chối không chứa giá trị
@@ -197,6 +198,9 @@ Không đặt trần vòng nào ngoài `Failure limit` của lời khai.
 Từ SP10a (spec SP10 §5.2), `aw start` ghi thêm ba lệnh của người (`/aw`, `/aw-approve`, `/aw-reject`, đều
 `disable-model-invocation: true`, thân là vòng lặp trên với bước `human` và `stuck` in gói bằng `aw show --package`) và hai hook
 `UserPromptExpansion`, `Stop` gọi `aw person --format claude`. `aw guard` từ chối `aw person` khi agent gọi. `/aw-next` không đổi.
+
+Từ D-225: thêm hook `UserPromptSubmit` (chặn nhiều lệnh `/aw…` dán chung), lệnh `/aw-judge` cho phiên chấm, `env` với hạn chờ 90 phút của `Bash` và
+`permissions.allow` cho lệnh engine, bốn lệnh xem git, ghi nháp. Checkout chính có bộ file riêng (`install_home`): `/aw-setup`, `/aw`, `/aw-approve`.
 
 ### 5.4 Lời khai: mục `## Agent tools` (sửa SP3c §5.2)
 

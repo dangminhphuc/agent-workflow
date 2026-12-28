@@ -105,8 +105,8 @@ Lệnh `signals` (hai mẫu có sẵn, và quy ước viết một lệnh) ở t
 
 **Việc chưa merge.** Nhánh đích nhận commit khác trong khi việc còn mở thì `aw next` dừng và bảo chạy `aw sync`
 (ở `verify`: “nhánh đích `main` đã đi tiếp: chạy `aw sync` rồi `aw next`, chưa mở lượt rà”; ở `deploy`:
-“nhánh đích `main` đã đi tiếp: chạy `aw sync`”). Sau `aw sync`, điểm xuất phát của việc là đầu nhánh đích mới: bạn
-`aw reject work-item`, agent đặt lại `Base`, rồi các stage chấm lại từ `plan` (duyệt lại, lưu lại artifact, lượt rà mới,
+“nhánh đích `main` đã đi tiếp: chạy `aw sync`”). Sau `aw sync`, điểm xuất phát của việc là đầu nhánh đích mới:
+agent đặt lại `Base`, rồi các stage chấm lại từ `plan` (duyệt lại, lưu lại artifact, lượt rà mới,
 chạy e2e). Tránh bằng cách gộp các việc đang mở trước, rồi mới đẩy thứ khác lên nhánh đích.
 
 **Việc đã merge.** Thay đổi của lượt rà đã duyệt đã nằm trên nhánh đích thì `deploy` và `operate` chạy tiếp, kể cả khi

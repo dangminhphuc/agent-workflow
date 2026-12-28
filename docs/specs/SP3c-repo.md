@@ -90,6 +90,7 @@ Theo khuôn Markdown của spec 3a §5.3: heading, tên trường tiếng Anh; s
 | `Sensitive code` | mẫu | `none` | CAP-require-08, CAP-verify-06 |
 | `Fence files` | mẫu | `none` (nháp của `aw init` điền sẵn) | INV-014, 018 |
 | `Commands` | bảng §5.3 | **bắt buộc** | INV-017 |
+| `Worktree setup` | mỗi dòng `- `lệnh``: cài thứ dự án cần ở một cây chỉ có file git giữ (`npm ci`). Không bắt buộc: thiếu mục thì coi như `none` | `none`: không chạy gì | D-225 |
 | `Agent commands` | `Judge`, `Judge isolated` (lệnh chấm không có công cụ, cho `CAP-require-09`), `Review`: lệnh | `none`: người mở phiên mới (spec 3b §5.6) | D-071 |
 | `Agent tools` | bảng: stage (hay `all`), tên tool của agent (được `*` ở cuối). Không bắt buộc: thiếu mục thì coi như `none` | `none`: tool `search` và `other` bị chặn | spec SP5a §5.4, D-123 |
 | `Limits` | bảng §5.4 | từng dòng `default` | CAP-breakdown-04, CAP-implement-05, CAP-verify-13 |

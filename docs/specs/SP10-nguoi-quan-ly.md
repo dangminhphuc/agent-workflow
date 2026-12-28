@@ -63,7 +63,7 @@ Sáu giải pháp tổng thể và lý do loại: D-211. Các chỗ còn lại:
 | `/aw <lời>` | giao việc, đổi ý, hỏi, dừng, làm tiếp, huỷ |
 | `/aw <mã> <lời>` | quyết hay đổi đúng một mục: `Q-1`, `REQ-2`, `DEC-1`, `FIND-3`… |
 | `/aw-approve [mã]` | duyệt gói đang chờ |
-| `/aw-reject <lý do>` | từ chối gói đang chờ; không có gói nào chờ thì rút lần duyệt gần nhất |
+| `/aw-reject <lý do>` | từ chối gói đang chờ; không có gói nào chờ thì phải nêu tên: `/aw-reject design: <lý do>` (D-225) |
 | `/aw-rule [luật]` | đặt, thu hồi luật; để trống thì liệt kê |
 
 Bốn lệnh này gánh hết các lệnh “(chỉ người)” hiện có:
@@ -271,7 +271,8 @@ Mỗi lát có plan riêng, dùng được ngay khi xong.
 ## 8. Quyết định của agent (người đọc lại khi duyệt)
 
 1. Giữ các lệnh terminal cũ làm đường dự phòng (§5.1).
-2. `/aw-reject` khi không có gói nào chờ thì rút lần duyệt gần nhất, làm ngay: đây là chiều an toàn.
+2. `/aw-reject` khi không có gói nào chờ thì rút lần duyệt gần nhất, làm ngay: đây là chiều an toàn. **D-225 thay:** phải nêu tên artifact; lần gần nhất thường không phải thứ
+   người muốn trả lại.
 3. Thu hồi luật có hiệu lực ngay, không cần duyệt.
 4. Phụ thuộc mới không uỷ quyền được (chưa nói tới lúc người chọn giải pháp): nó đưa mã của người khác vào repo.
 5. Báo cáo rà không uỷ quyền được: đó là chỗ người xem lại mọi thứ agent đã quyết theo luật.

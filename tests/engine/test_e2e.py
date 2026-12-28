@@ -28,7 +28,7 @@ import pytest
 from aw.git import Git
 
 from .checks_data import DESIGN, NAME, QUESTIONS, REQUIREMENTS, TASK_PLAN
-from .conftest import copy_repo_from, declaration_text, judge_command, write_declaration
+from .conftest import copy_repo_from, declaration_text, init_repo, judge_command, write_declaration
 from .implement_data import SCANS_OFF, SCANS_ON
 from .flow_data import SOURCE_TEXT, fill_item
 from .signals_server import FakeServer
@@ -2012,3 +2012,72 @@ def test_e2e_person_only_by_hooks(verifying: Callable[..., Verifying], tmp_path:
     assert records and {r["by"]["via"] for r in records} == {"claude"}, records
     assert {r["kind"] for r in records} >= {"approve", "reject", "set", "confirm"}
     (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
+
+
+def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """D-225: after `aw init` a person sets the repo up, opens a work and hands it over without a terminal. The agent's
+    part (the declaration, `git merge`, `aw start`) is done here by hand; the worktree gets its dependencies from the engine."""
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    monkeypatch.setenv("AW_CLAUDE", "")  # whatever this machine has, no judge is declared
+    monkeypatch.setenv("PATH", os.pathsep.join(p for p in os.environ["PATH"].split(os.pathsep) if not (Path(p) / "claude").exists()))
+    git = init_repo(tmp_path / "du an")
+    files = {
+        "package.json": '{"scripts": {"test": "node --test"}}\n',
+        "package-lock.json": "{}\n",
+        "src/a.js": "module.exports = 1\n",
+        ".gitignore": "node_modules/\n.aw/\n",
+        "prepare.py": "import pathlib\npathlib.Path('node_modules').mkdir(exist_ok=True)\npathlib.Path('node_modules/ok').write_text('x')\n",
+    }
+    for rel, text in files.items():
+        path = git.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    git.commit(sorted(files), "dự án")
+
+    def aw(here: Path, *argv: str) -> str:
+        found = run_process([sys.executable, "-I", "-S", str(pyz), *argv], here, None)
+        assert found.code == 0 and not found.crashed(), found
+        return found.out
+
+    def types(here: Path, name: str, words: str = "") -> Dict[str, Any]:
+        event = {"hook_event_name": "UserPromptExpansion", "command_name": name, "command_args": words, "prompt": ("/%s %s" % (name, words)).strip(), "session_id": "s1", "cwd": str(here)}
+        found = run_process([sys.executable, "-I", "-S", str(pyz), "person", "--format", "claude"], here, json.dumps(event).encode("utf-8"))
+        assert found.code == 0 and not found.crashed(), found
+        out: Dict[str, Any] = json.loads(found.out.strip().splitlines()[-1])
+        said.append("> /%s %s\n%s\n" % (name, words, out.get("reason") or out.get("systemMessage")))
+        return out
+
+    said: List[str] = []
+    assert "/aw-setup" in aw(git.root, "init")
+    held = types(git.root, "aw")
+    assert held["decision"] == "block" and "TODO" in held["reason"] and "/aw-setup" in held["reason"], held
+
+    declared = (git.root / "aw" / "repo.md").read_text(encoding="utf-8")
+    assert "- `npm ci`" in declared and "node --test --test-reporter=junit" in declared
+    declared = replaced(declared, "`npm ci`", "`%s prepare.py`" % shlex.quote(sys.executable))
+    declared = replaced(declared, "| verify | e2e | TODO | none |", "| verify | e2e | `node --test e2e` | none |")
+    (git.root / "aw" / "repo.md").write_text(declared, encoding="utf-8")
+    shown = types(git.root, "aw")["reason"]
+    assert "prepare.py" in shown and "`sast`: chưa khai lệnh" in shown, shown
+    code = re.search(r"/aw-approve ([0-9A-F]{4})", shown)
+    assert code is not None, shown
+    done = types(git.root, "aw-approve", code.group(1))
+    assert done["systemMessage"].startswith("aw · đã duyệt lời khai: "), done
+
+    git.run("checkout", "--quiet", "main")
+    git.run("merge", "--quiet", "--ff-only", "aw/setup")
+    name = "2026-12-28-dem-so"
+    aw(git.root, "start", name, "--target", "main")
+    tree = git.root.parent / "du an.aw" / name
+    listed = types(git.root, "aw")["reason"]
+    assert "%s · plan (1/8): tới lượt agent" % name in listed and str(tree) in listed, listed
+
+    asked = types(tree, "aw")
+    assert "Gõ /aw <việc bạn muốn>" in asked["reason"], asked
+    kept = types(tree, "aw", "Đếm được số chữ trong một câu tiếng Việt")
+    assert kept == {"systemMessage": "aw · đã ghi lời bạn thành nguồn 1, đúng từng chữ."}, kept
+    both = types(tree, "aw-approve", "\n/aw-next")
+    assert both["decision"] == "block" and "2 lệnh trong một lời nhắn" in both["reason"], both
+    assert "step: work" in aw(tree, "next")
+    assert "tới lượt agent" in types(tree, "aw")["systemMessage"]
+    print("\n".join(said))
