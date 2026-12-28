@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import aw
-from aw import basetree, evidence, measure, review, reviewer, runner, sarif
+from aw import evidence, measure, review, reviewer, runner, sarif, treesetup
 from aw.checks import Context
 from aw.checks.design import is_high
 from aw.console import Refused
@@ -183,7 +183,7 @@ def _dast(ctx: Context, rows: List[Row], blocked: Dict[str, str], findings: Dict
             continue
         base = None
         if ctx.base is not None:
-            with basetree.checkout(ctx.git, ctx.base) as tree:
+            with treesetup.checkout(ctx, ctx.base) as tree:
                 base = _scan(ctx, Git(tree), command)[0]
         found = [r for r in sarif.new(base, change) if sarif.SEVERITIES.index(r.level) >= wanted]
         for result in found:

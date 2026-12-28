@@ -18,6 +18,7 @@ SECTIONS: Tuple[str, ...] = (
     "Sensitive code",
     "Fence files",
     "Commands",
+    "Worktree setup",
     "Agent commands",
     "Agent tools",
     "Limits",
@@ -34,7 +35,8 @@ SECTIONS: Tuple[str, ...] = (
     "Signature",
 )
 _WITH_SUBHEADINGS = ("Security scans", "Conventions")
-OPTIONAL_SECTIONS = ("Agent tools",)  # a file made before SP5a has none: it reads as an empty table
+# a file made before SP5a, or before D-225, has none: it reads as an empty table, and as nothing to run
+OPTIONAL_SECTIONS = ("Agent tools", "Worktree setup")
 
 DECLARATION = FileSpec(
     kind="declaration",

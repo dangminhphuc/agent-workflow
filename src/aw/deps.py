@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from aw import basetree
+from aw import treesetup
 from aw.checks import Context
 from aw.git import Git
 from aw.secrets import scan_secrets
@@ -98,7 +98,7 @@ def listing_at(ctx: Context, commit: str) -> Tuple[Optional[List[Dep]], str]:
     cached: Optional[Tuple[Optional[List[Dep]], str]] = ctx._deps.get(at)
     if cached is not None:
         return cached
-    with basetree.checkout(ctx.git, commit) as tree:
+    with treesetup.checkout(ctx, commit) as tree:
         found = listing(ctx, Git(tree))
     ctx._deps[at] = found
     return found

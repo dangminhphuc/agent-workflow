@@ -95,9 +95,14 @@ class Declaration:
     _dep_commands: Dict[str, Command] = field(default_factory=dict)
     _agent_tools: List[Tuple[str, str]] = field(default_factory=list)  # stage or `all`, tool pattern
     _extra_sources: List[str] = field(default_factory=list)  # `Where` of each row
+    _setup: List[Command] = field(default_factory=list)
 
     def commands(self, stage: str) -> List[Command]:
         return [c for c in self._commands if c.stage == stage]
+
+    def setup(self) -> List[Command]:
+        """What prepares a tree the engine made, in order (`aw.treesetup`)."""
+        return list(self._setup)
 
     @property
     def judge(self) -> Optional[str]:
@@ -236,6 +241,7 @@ class _Checker:
         self.dep_cmds: Dict[str, Command] = {}
         self.tools: List[Tuple[str, str]] = []
         self.sources: List[str] = []
+        self.setup: List[Command] = []
         self.signature_required = False
         self.sections: Dict[str, Tuple[int, List[Block]]] = {}
         current: Optional[str] = None
@@ -264,6 +270,7 @@ class _Checker:
             "Sensitive code": self.path_list,
             "Fence files": self.path_list,
             "Commands": self.command_table,
+            "Worktree setup": self.worktree_setup,
             "Agent commands": self.agent_commands,
             "Agent tools": self.agent_tools,
             "Limits": self.limit_fields,
@@ -443,6 +450,14 @@ class _Checker:
             for kind in fmt.REQUIRED_KINDS:
                 if kind not in kinds:
                     self.problem(line, "`## Commands`: phải có ít nhất một lệnh `%s`" % kind)
+
+    def worktree_setup(self, name: str, line: int, blocks: List[Block]) -> None:
+        if self.word(blocks) == "none":
+            return
+        for at, value in self.items(name, blocks):
+            command = self.command(at, value)
+            if command is not None:
+                self.setup.append(Command("implement", "setup", command, None))
 
     def agent_commands(self, name: str, line: int, blocks: List[Block]) -> None:
         if self.word(blocks) == "none":
@@ -740,6 +755,7 @@ def parse_declaration(text: str, check_engine: bool = True) -> Tuple[Optional[De
             checker.dep_cmds,
             checker.tools,
             checker.sources,
+            checker.setup,
         ),
         [],
     )

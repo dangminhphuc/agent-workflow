@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import aw
-from aw import basetree, deps, groupscan, measure, reputation, runner, sarif, scan
+from aw import deps, groupscan, measure, reputation, runner, sarif, scan, treesetup
 from aw.checks import Context
 from aw.console import Refused
 from aw.declaration import Command, Declaration, PATH, load_at, split_command
@@ -136,8 +136,11 @@ def ensure_base(ctx: Context) -> Optional[str]:
         if ctx.base is None:
             current = {"key": key, "commit": None, "status": "none", "tests": {}, "broken": False, "problem": None}
         else:
-            with basetree.checkout(ctx.git, ctx.base) as tree:
-                current = {"key": key, "commit": ctx.base, **run_tests(ctx, tree, decl=_head_declaration(ctx) or (ctx.declaration.declaration if ctx.declaration is not None else None))}
+            try:
+                with treesetup.checkout(ctx, ctx.base) as tree:
+                    current = {"key": key, "commit": ctx.base, **run_tests(ctx, tree, decl=_head_declaration(ctx) or (ctx.declaration.declaration if ctx.declaration is not None else None))}
+            except treesetup.Failed as e:
+                return "lượt chạy test ở điểm xuất phát hỏng: %s" % e
         save(ctx, "test", {**found, "base": current}, "aw: ghi lượt chạy test ở điểm xuất phát")
     if current.get("broken"):
         return "lượt chạy test ở điểm xuất phát hỏng: %s" % current.get("problem")
@@ -160,7 +163,7 @@ def run_performance(ctx: Context) -> None:
     if ctx.base is None:
         base: Dict[str, Any] = {"metrics": {}, "problem": "việc có `Base: none`: không có điểm xuất phát để đo"}
     else:
-        with basetree.checkout(ctx.git, ctx.base) as tree:
+        with treesetup.checkout(ctx, ctx.base) as tree:
             base = _measured(ctx, Git(tree))
     found = {"base": base, "change": _measured(ctx, ctx.git), "change_version": ctx.git.change_version(head), "key": base_key(ctx)}
     save(ctx, "performance", found, "aw: ghi số đo trên điểm xuất phát và trên thay đổi")
@@ -313,12 +316,12 @@ def _base_scan(ctx: Context, found: Dict[str, Any], now: Dict[str, groupscan.Gro
         }
         if "sca" not in signature:
             return reused
-        with basetree.checkout(ctx.git, ctx.base) as tree:
+        with treesetup.checkout(ctx, ctx.base) as tree:
             hits, runs = _run_groups(ctx, tree, list(reused["files"]), only=["sca"])
         reused["hits"] = [h for h in reused["hits"] if h.group != "sca"] + hits
         reused["tools"] = {**{n: t for n, t in reused["tools"].items() if n != "sca"}, **_tools(runs)}
         return reused
-    with basetree.checkout(ctx.git, ctx.base) as tree:
+    with treesetup.checkout(ctx, ctx.base) as tree:
         made = _scan_tree(ctx, tree)
     return {**made, "key": key, "signature": signature, "tools": _tools(made["runs"])}
 
@@ -431,7 +434,7 @@ def repro(work: Any, pointer: str) -> str:
     content = ctx.git.show(head, path)
     if content is None or not name:
         raise Refused("không đọc được `%s` ở commit hiện tại" % path)
-    with basetree.checkout(ctx.git, ctx.base, {path: content}) as tree:
+    with treesetup.checkout(ctx, ctx.base, {path: content}) as tree:
         run = run_tests(ctx, tree, decl=_head_declaration(ctx) or ctx.declaration.declaration)
     status = _status_of(dict(run["tests"]), name)
     if run["broken"] and status is None:

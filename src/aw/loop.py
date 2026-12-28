@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, operate, records, redo, release, review, reviewer, target, tasks
+from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, operate, records, redo, release, review, reviewer, target, tasks, treesetup
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
@@ -1055,6 +1055,12 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
     if left:
         why = "; ".join(leftover_text(a, approval_problem(ctx, a) or "") for a in left)
         return Step(stage, "human", left, why + ". In gói cho người bằng `aw show`; dừng ở đây"), ctx
+
+    if run.act and stage in (STAGE_IMPLEMENT, STAGE_VERIFY):  # where the commands of the project run in the worktree
+        broken = treesetup.ensure(ctx)
+        if broken is not None:
+            text = "chưa chuẩn bị được worktree: %s. Người sửa môi trường hay lời khai rồi nhắn “tiếp”" % broken
+            return Step(stage, "human", ["declaration"], text), ctx
 
     if stage == STAGE_VERIFY:
         return _verify_gate(run, ctx)
