@@ -2308,3 +2308,25 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Cần người biết:** giả định đổi **sau** khi bạn duyệt yêu cầu không làm mất dấu duyệt. Đây là luật sẵn có của engine, ngoài SP10a.
 - Thay thế: không.
 
+
+### D-220 — Uỷ quyền agent làm việc đề xuất trong session: giấy phép, README, cờ prerelease, Stop ≤ 1 giây (2026-12-28)
+
+- **Người chọn (trong phiên):** "uỷ quyền cho AI agent làm tất cả trong session này, không cần người tham gia", sau khi agent liệt kê sáu đề xuất và thời gian ước lượng (nhóm 1 và 2 làm ngay; nhóm 3 và 4 là việc của người).
+- **Đã làm, nhóm 1 (không cần người):**
+  - `LICENSE` MIT, bản quyền ghi tên trong git của repo (2026). Chọn MIT là đề xuất của agent, người chưa xác nhận.
+  - `README.md` tiếng Việt ở gốc repo: trạng thái bản dev, Linux là nền tảng được kiểm, dẫn tới `docs/guide/` và `PROGRESS.md`.
+  - `docs/guide/cai-dat-va-loi.md`: bỏ "Python 3.9 trở lên" (không còn được kiểm từ D-146); ghi macOS chưa được kiểm.
+  - `pyproject.toml`: `version = "2.0.0.dev11"` (đồng bộ với `aw.__version__`), `license`, `readme`; test `test_pyproject_version_is_the_engine_version`.
+  - `.github/workflows/release.yml`: Release của thẻ có `.dev` được đánh dấu prerelease. Có hiệu lực từ thẻ mới; đã kiểm bằng `gh` giả trên bốn trường hợp và YAML hợp lệ, chưa chạy trên GitHub.
+  - Mô tả repo đặt qua `gh repo edit`.
+- **Đã làm, nhóm 2 (hook `Stop` ≤ 1 giây):** đo trước: trung vị 1,75 s ở trạng thái `implement` (plan ghi 1,73 s). Nguyên nhân: `WorkDir.texts()` đọc lại 13 file 271 lần; `git` chạy 170 tiến trình, trong đó `rev-parse` 65 lần và mỗi blob hai tiến trình. Sửa: `person.waiting()` đọc file và ref một lần trong khối `frozen()` (khối không ghi gì); `Git.show` nhớ theo mã commit; blob đọc bằng một lệnh `cat-file` khi được. Đo sau: trung vị 0,94 s, lớn nhất 1,02 s (12 lần xen kẽ với `HEAD`). Đích không được nới; biên hẹp, ghi trong plan SP10a.
+- **Chưa làm, và vì sao:**
+  - **Task 8 của SP10a** (người gõ P1–P4 trong phiên Claude Code thật): là nghiệm thu do người đặt (spec SP10 §9); agent không thay được và không ghi là đạt.
+  - **`approve declaration` và chạy luồng cài đặt trên repo thử:** cổng terminal tương tác, cần người gõ `yes`. Agent không giả terminal để vượt cổng.
+  - **Merge và phát hành thẻ mới:** D-211 ghi merge, phát hành và chặn an toàn không uỷ quyền được; không có bản phát hành nào trong phiên này.
+  - **Đánh dấu prerelease cho `v2.0.0.dev11`:** nếu làm, nhãn "Latest" chuyển sang `2026.10.36` (bản v1 trên `main`), vì mọi bản khác đều không phải prerelease. Chờ người chọn.
+  - **Bytecode trong `.pyz`:** bản thử giảm thời gian mạnh nhưng sha256 của `.pyz` phụ thuộc phiên bản Python dựng, làm lệch sha ghim với sha CI dựng (quy trình SP4d4 §3). Không đưa vào.
+  - **Import lười (lazy import) trong `cli`:** import chiếm khoảng 0,6 s; chưa làm vì `peek` cần gần như mọi module kiểm tra. Là lợi tiếp theo nếu cần thêm biên.
+- **Điều agent tự quyết:** cache chỉ bật trong `person.waiting()` (đường Stop), không đổi `aw next` và `aw guard`; `Git.show` nhớ theo `(commit, path)` vì mã commit bất biến; đoạn `cat-file` rơi về `ls-tree` khi thất bại, nên thư mục, submodule và đường dẫn không có vẫn trả `None` như trước.
+- **Kiểm chứng (2026-12-28, trên cây sau sửa):** mypy sạch (250 file); `aw_compiler check --root interface` đạt; bộ unit 3247 passed, 2 skipped; `.pyz` dựng hai lần cùng sha256 `bc189256…`, `--version` là `2.0.0.dev11`; e2e và test trang hướng dẫn trên `.pyz` 84 passed.
+- Thay thế: không thay quyết định nào. Đích Stop ≤ 1 giây ở plan SP10a Task 7 giữ nguyên.

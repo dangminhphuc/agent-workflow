@@ -54,6 +54,12 @@ def pyz(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return build(tmp_path_factory.mktemp("pyz") / "aw.pyz")
 
 
+def test_pyproject_version_is_the_engine_version() -> None:
+    # read as text: tomllib is not in Python 3.9, the floor of the project (mypy checks against it)
+    said = (REPO / "pyproject.toml").read_text(encoding="utf-8")
+    assert '\nversion = "%s"\n' % aw.__version__ in said
+
+
 def test_build_is_reproducible(tmp_path: Path) -> None:
     a, b = build(tmp_path / "a.pyz"), build(tmp_path / "b.pyz")
     assert a.read_bytes() == b.read_bytes()

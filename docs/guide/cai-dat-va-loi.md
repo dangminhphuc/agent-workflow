@@ -4,9 +4,9 @@ Trang này dành cho người dùng `aw` trong repo của mình. Bản đang vi�
 
 ## Yêu cầu
 
-- Python 3.9 trở lên (`python3 --version`).
+- Python 3 (`python3 --version`). CI chỉ kiểm bản Python 3 mới nhất trên Linux; Python 3.9 và các bản cũ hơn chưa được kiểm.
 - Repo đích là một git repo.
-- Hiện chỉ Linux được kiểm trong CI. Windows chưa được hỗ trợ.
+- Hiện chỉ Linux được kiểm trong CI. macOS chưa được kiểm; Windows chưa được hỗ trợ.
 
 ## Cài đặt
 
