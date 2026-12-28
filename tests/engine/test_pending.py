@@ -104,7 +104,7 @@ def test_code_follows_content_and_default() -> None:
 
 
 def test_nothing_waits_while_the_agent_works(tmp_path: Path) -> None:
-    for kind in ("work", "fix", "session", "done"):
+    for kind in ("work", "fix", "done"):
         assert current(context(tmp_path), loop.Step("require", kind, ["requirements"], "")) is None
 
 

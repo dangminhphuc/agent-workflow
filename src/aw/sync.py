@@ -13,7 +13,7 @@ import re
 from contextlib import suppress
 from typing import Any, Dict, List
 
-from aw import commands, loop, target
+from aw import checks, commands, loop, target
 from aw.console import Refused
 from aw.formats import CHANGE
 from aw.formats.read import parse
@@ -151,11 +151,10 @@ def _finish(work: WorkDir, head: str, note: str) -> str:
     ctx = commands.build(work)
     merge = work.git.head("HEAD") or ""
     reason = (
-        "nhánh đích đi tiếp tới %s: người chạy `aw reject work-item` trước (cổng lời khai của việc còn đọc ở base cũ "
-        "đang có dấu), rồi agent đặt `Base` của work-item.md là %s, lưu lại và xin người duyệt phần đổi"
+        "nhánh đích đi tiếp tới %s: agent đặt `Base` của work-item.md là %s, lưu lại và xin người duyệt phần đổi"
         % (head[:12], head)
     )
-    entry = loop.reopen_entry(ctx, "plan", "SYNC", reason, "machine")
+    entry = loop.reopen_entry(ctx, "plan", checks.SYNCED, reason, "machine")
 
     def change(state: State) -> None:
         state.proposed_base = head
@@ -172,6 +171,6 @@ def _finish(work: WorkDir, head: str, note: str) -> str:
     if not saved.ok:
         raise Refused("đã merge nhưng không ghi được trạng thái: %s" % "; ".join(saved.messages()))
     return (
-        "đã kéo nhánh đích về (commit %s); `plan` mở lại, điểm xuất phát mới là %s; người chạy `aw reject work-item` "
-        "trước, rồi agent đặt `Base` mới, lưu và trình duyệt; agent gọi `aw next`%s" % (merge[:12], head[:12], note)
+        "đã kéo nhánh đích về (commit %s); `plan` mở lại, điểm xuất phát mới là %s; agent gọi `aw next`, đặt `Base` "
+        "của work-item.md là %s, lưu và trình người duyệt lại%s" % (merge[:12], head[:12], head, note)
     )

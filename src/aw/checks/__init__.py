@@ -25,6 +25,7 @@ from aw.text import normalise
 from aw.work import BRANCH_PREFIX, target_refs
 
 NO_BASE = "none"
+SYNCED = "SYNC"  # why `plan` is asked again after an `aw sync`
 _OBJECT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _SOURCE_FILE = re.compile(r"([1-9][0-9]{0,5})\.md")
 
@@ -181,7 +182,7 @@ def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
     """The context of `work` as saved now. StateError when `state.json` cannot be read.
 
     The base is the `Base` of the saved work item once its approval is in force, else the one
-    proposed in `state.json`. The
+    proposed in `state.json` (also while an `aw sync` waits for `plan` to take the new one). The
     declaration is the one at that base (spec SP3c §5.5); what cannot be read is in `problems`.
 
     When it cannot be read only because the target moved the engine on, and the change of the approved round is
@@ -197,7 +198,7 @@ def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
     # proposed (as `aw source add` reads the declaration). A malformed work item says nothing.
     item = ctx.parsed(WORK_ITEM_FILE)
     written = item.doc.head.get("Base") if item.doc is not None and item.error is None else None
-    if written is None or approval_problem(ctx, "work-item") is not None:
+    if written is None or approval_problem(ctx, "work-item") is not None or _base_moved(state):
         written = state.proposed_base
     ctx.base, problem = base_of(work.git, written)
     if problem is not None:
@@ -209,6 +210,12 @@ def build(work: WorkDir, contract: Optional[Contract] = None) -> Context:
         ctx.problems["declaration"] = str(e)
         ctx.declaration, ctx.past_gate = _past_gate(ctx, isinstance(e, enginepin.PinDiffers))
     return ctx
+
+
+def _base_moved(state: State) -> bool:
+    """An `aw sync` put the starting point at the new head of the target and `plan` has not answered it yet: the
+    approval of the work item is for the old one. Until D-225 the person had to reject the work item by hand to say so."""
+    return any(entry.stage == "plan" and entry.because == SYNCED for entry in state.reopen)
 
 
 def declaration_refs(work: WorkDir, state: State) -> List[str]:

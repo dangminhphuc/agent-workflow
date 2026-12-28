@@ -289,9 +289,10 @@ def waiting_package(flow: Flow) -> pending.Package:
     return found
 
 
-def test_on_the_agents_turn_the_hooks_say_nothing(flow: Flow) -> None:
+def test_on_the_agents_turn_aw_says_where_the_work_is_and_the_agent_goes_on(flow: Flow) -> None:
     flow.to_plan_approved()
-    assert spoken(flow.tree, "aw") == {} and stopped(flow.tree, "xong") == {}
+    assert spoken(flow.tree, "aw") == {"systemMessage": "aw · require (2/8): tới lượt agent. Bạn chưa phải làm gì; agent làm tiếp."}
+    assert stopped(flow.tree, "xong") == {}
 
 
 def test_a_typed_command_is_blocked_with_the_package_or_let_through_with_one_line(asked: Flow) -> None:

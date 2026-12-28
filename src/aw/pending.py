@@ -604,8 +604,23 @@ def _saved(ctx: Context, stage: str, items: Sequence[Item], files: Sequence[str]
     return _build(ctx, stage, items, files=files, check=_last_commit(ctx, files), change=change)
 
 
+def _another_session(ctx: Context, step: loop.Step) -> str:
+    """What the person does when an agent that did not write the artifacts has to judge or review them (D-225)."""
+    what = "rà thay đổi" if step.stage == loop.STAGE_VERIFY else "chấm `%s`" % (step.items[0] if step.items else step.stage)
+    return "\n".join(
+        [
+            "bước %s cần một phiên khác, không phải phiên đã viết phần này:" % what,
+            "1. mở phiên Claude Code mới ở %s" % ctx.git.root,
+            "2. trong phiên mới gõ /aw-judge, đợi nó báo đã lưu kết quả",
+            "3. quay lại đây",
+        ]
+    )
+
+
 def current(ctx: Context, step: loop.Step) -> Optional[Package]:
     """The package of `step`; None while nothing waits on the person."""
+    if step.kind == "session":
+        return _build(ctx, step.stage, note=_another_session(ctx, step), change="/aw-next")
     if step.kind not in ("human", "stuck"):
         return None
     said = [_line(line, 400) for line in step.text.split("\n") if line.strip()]
@@ -644,11 +659,15 @@ def _block(title: str, lines: Sequence[str]) -> List[str]:
     return [title] + ["  " + line for line in lines] + [""] if lines else []
 
 
+def place(stage: str) -> str:
+    """`design (3/8)`: where a work is among the stages."""
+    stages = load_contract().stage_ids()
+    return "%s (%d/%d)" % (stage, stages.index(stage) + 1, len(stages)) if stage in stages else stage
+
+
 def render(package: Package) -> str:
     """The package as the person sees it, and as the agent must print it: word for word."""
-    stages = load_contract().stage_ids()
-    place = " (%d/%d)" % (stages.index(package.stage) + 1, len(stages)) if package.stage in stages else ""
-    out = ["aw · %s   stage: %s%s" % (package.work, package.stage, place), ""]
+    out = ["aw · %s   stage: %s" % (package.work, place(package.stage)), ""]
     if package.items:
         out += ["CHỜ BẠN DUYỆT · một mã duyệt cả gói"] + _rows(package.items) + [""]
     elif package.asks:
@@ -674,5 +693,5 @@ def render(package: Package) -> str:
     elif package.asks:
         out.append(_command(package.change, "trả lời một mục"))
     else:
-        out.append(_command("/aw tiếp", "khi bạn làm xong"))
+        out.append(_command(package.change or "/aw tiếp", "khi bạn làm xong"))
     return "\n".join(out)

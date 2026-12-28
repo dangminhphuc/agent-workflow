@@ -11,7 +11,7 @@ from typing import Dict, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, pending, prompts, pydeps, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, pending, prompts, pydeps, spelled, sync, taskcmd, work
 from .checks import Context
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
@@ -237,7 +237,7 @@ def _show(console: Console, git: Git, package: bool = False) -> int:
         from . import person
 
         found = person.waiting(item)
-        console.write("không có gì chờ bạn" if found is None else pending.render(found))
+        console.write("không có gì chờ bạn" if found is None else person.screen(item, found))
         return 0
     try:
         step = loop.peek(commands.factory(item))
@@ -434,8 +434,12 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
     if parsed.version:
         print(__version__)
         return 0
+    root = spelled.root_of(Path.cwd())
+    if root is not None and parsed.command not in ("guard", "person"):  # a hook answers in JSON, spelled by its adapter
+        console = spelled.Spelled(console, root)
     try:
         return _run(console, parsed)
     except (Refused, GitError, StateError) as e:
-        print("aw: %s" % e, file=sys.stderr)
+        said = "aw: %s" % e
+        print(said if root is None else spelled.text(said, root), file=sys.stderr)
         return 1

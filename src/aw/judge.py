@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import knowledge, process
+from aw import knowledge, process, spelled
 from aw.checks import Context, Finding, need
 from aw.checks import invariants as inv
 from aw.checks.design import DESIGN_FILE, code_patterns, is_high
@@ -304,7 +304,7 @@ def package(ctx: Context, p: Pass) -> str:
     hits = scan_secrets(text)
     if hits:
         raise Refused("gói chấm có chữ giống secret (dòng %d, %s); lưu lại artifact bằng `aw save`" % (hits[0].line, hits[0].kind))
-    return text
+    return spelled.text(text, ctx.git.root)
 
 
 # --- the result ------------------------------------------------------------------------------------

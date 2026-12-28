@@ -64,7 +64,15 @@ def test_rewrites_diff_flags() -> None:
         "git push",
         "git status; ",
         "rm a",
-        "cat f",
+        "find . -delete",
+        "sed -i s/a/b/ f",
+        "awk 1 f",
+        "less f",
+        "rg --pre x y",
+        "file -C -m f",
+        "cat f > g",
+        "ls | xargs rm",
+        "cat $HOME/f",
         "cd ..",
         "/usr/bin/aw next",
         "python3 /tmp/aw.py next",
@@ -81,7 +89,7 @@ def test_denied(command: str) -> None:
 
 
 def test_reasons_point_to_the_right_way() -> None:
-    assert "tool đọc" in _reason("cat f")
+    assert "tool đọc" in _reason("sed -n 1p f")
     assert "aw run -- " in _reason("pytest")
     assert "không đổi thư mục" in _reason("cd ..")
     assert "toán tử" in _reason("git log; rm x")
@@ -114,3 +122,9 @@ def test_the_agent_cannot_speak_for_the_person(command: str) -> None:
 
 def test_other_commands_that_only_mention_it_are_free() -> None:
     assert isinstance(shell_rule('aw redo add REQ-1 "person"'), Allow)
+
+
+@pytest.mark.parametrize("command", ["ls", "ls -la src", "cat a b", "head -n 5 f", "tail -n 5 f", "wc -l f", "grep -rn 'x|y' src", "stat f", "pwd"])
+def test_a_command_that_only_reads_is_as_good_as_the_reading_tool(command: str) -> None:
+    """D-225: 45 of 202 calls of a real session were denied, many of them these."""
+    assert shell_rule(command) == Allow(), command

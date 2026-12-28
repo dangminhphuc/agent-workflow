@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, guard, loop, packages, sync, taskcmd, tasks
+from aw import approvals, commands, guard, loop, packages, spelled, sync, taskcmd, tasks
 from aw.checks import approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
@@ -23,7 +23,7 @@ from aw.contract import load_contract
 from aw.formats import source_path
 from aw.formats.read import HEAD
 from aw.git import GitError
-from aw.pending import Item, Package, current, render
+from aw.pending import Item, Package, current, place, render
 from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import write_atomic
@@ -151,15 +151,28 @@ def approve(work: WorkDir, package: Package, typed: str) -> str:
 # --- sending a package back ---------------------------------------------------------------------------
 
 
-def _newest_approved(work: WorkDir) -> str:
-    """The artifact the person approved last and that still stands as they approved it."""
+_NAMES_ONE = re.compile(r"(?i)(%s)\s*:\s*(.*)" % "|".join(commands.REJECTABLE), re.DOTALL)
+
+
+def _approved(work: WorkDir) -> List[str]:
+    """The artifacts that stand as the person approved them, the newest approval first."""
     records = commands.build(work).records
+    out: List[str] = []
     for found in reversed(approvals.by_time(records)):
-        if found.kind != "approve" or found.target not in commands.REJECTABLE:
+        if found.kind != "approve" or found.target not in commands.REJECTABLE or found.target in out:
             continue
         if approvals.in_force(records, found.target, ("approve", "reject")) is found and work.version(found.target) == found.digest:
-            return found.target
-    raise Refused("không có gì để từ chối: bạn chưa duyệt gì đang còn hiệu lực")
+            out.append(found.target)
+    return out
+
+
+def _which(work: WorkDir) -> Refused:
+    """Nothing waits, so nothing says which approval is meant, and the newest may be another one (D-225)."""
+    have = _approved(work)
+    if not have:
+        return Refused("không có gì để từ chối: không có gói nào đang chờ, và bạn chưa duyệt gì đang còn hiệu lực")
+    more = "" if len(have) == 1 else "; hay thay `%s` bằng %s" % (have[0], ", ".join("`%s`" % a for a in have[1:]))
+    return Refused("không có gói nào đang chờ. Muốn rút một dấu đã duyệt thì gõ rõ: /aw-reject %s: <lý do>%s" % (have[0], more))
 
 
 def _sent_back(idents: List[str]) -> List[str]:
@@ -178,13 +191,20 @@ def _sent_back(idents: List[str]) -> List[str]:
 
 
 def reject(work: WorkDir, package: Optional[Package], reason: str, typed: str) -> str:
-    """`/aw-reject <reason>`: send back what waits, or, when nothing waits, what was approved last."""
+    """`/aw-reject <reason>`: send back what waits. `/aw-reject <artifact>: <reason>` names what to send back,
+    whatever waits; when nothing waits it has to be named."""
     sync.refuse_while_merging(work)
     _refuse_merged(work)
     mark = {"via": VIA, "words": commands._typed(unicodedata.normalize("NFC", typed or reason), "lệnh")}
     reason = unicodedata.normalize("NFC", reason)
+    named = _NAMES_ONE.fullmatch(reason.strip())
+    if named is not None:
+        artifact, why = named.group(1).lower(), named.group(2).strip()
+        if not why:
+            raise Refused("gõ: /aw-reject %s: <lý do>" % artifact)
+        return commands.reject(Reply(mark=mark), work, artifact, why)
     if package is None or not (package.items or package.asks):
-        return commands.reject(Reply(mark=mark), work, _newest_approved(work), reason)
+        raise _which(work)
     if not package.items:
         raise Refused("đang chờ lời của bạn, chưa có gì để từ chối; gõ: /aw %s <trả lời>" % package.asks[0].id)
     mark["code"] = package.code
@@ -520,14 +540,19 @@ def _take_asked(work: WorkDir) -> Optional[Tuple[str, str]]:
     return found
 
 
+_PERSONS = ("human", "session")  # the steps kept: a person acts, or opens the session that does
+
+
 def keep_step(work: WorkDir, step: loop.Step) -> None:
     """After `aw next`: keep the step that waits on the person. Some (a release, a review that cannot run) are
     found only by doing, so looking alone would say that nothing waits (spec SP10 §5.3)."""
     path = work.git.root / (_STEP % work.name)
-    if step.kind != "human":
+    if step.kind not in _PERSONS:
         _drop(path)
         return
-    data = {"format": 1, "key": guard._cache_key(work, work.git), "stage": step.stage, "text": step.text}
+    data = {"format": 1, "key": guard._cache_key(work, work.git), "stage": step.stage, "text": step.text, "kind": step.kind}
+    if step.kind == "session":
+        data["items"] = list(step.items)  # which pass; what waits on the person themselves is not kept
     write_atomic(path, json.dumps(data, ensure_ascii=False) + "\n")
 
 
@@ -538,27 +563,49 @@ def _kept_step(work: WorkDir) -> Optional[loop.Step]:
         data = json.loads((work.git.root / (_STEP % work.name)).read_text(encoding="utf-8"))
         if data["format"] != 1 or data["key"] != guard._cache_key(work, work.git):
             return None
-        return loop.Step(str(data["stage"]), "human", [], str(data["text"]))
+        kind = str(data.get("kind", "human"))
+        items = [str(i) for i in data.get("items", [])] if kind == "session" else []
+        return loop.Step(str(data["stage"]), kind if kind in _PERSONS else "human", items, str(data["text"]))
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
 
-def waiting(work: WorkDir) -> Optional[Package]:
-    """What waits on the person: the package of the step as it is, or else of the one `aw next` last found."""
+def _look(work: WorkDir) -> Tuple[Optional[Package], Optional[loop.Step]]:
+    """(what waits on the person, the step): the step as it is, or else the one `aw next` last found."""
     with work.frozen(), work.git.frozen():  # nothing below writes: files and refs are read once, not once per check
         ctx = commands.build(work)
         try:
             step = loop.peek(lambda: ctx)
         except loop.NotImplementedStage:
-            return None
-        if step.kind not in ("human", "stuck"):
+            return None, None
+        if step.kind not in ("human", "stuck", "session"):
             step = _kept_step(work) or step
-        return current(ctx, step)
+        return current(ctx, step), step
+
+
+def waiting(work: WorkDir) -> Optional[Package]:
+    """What waits on the person."""
+    return _look(work)[0]
+
+
+def screen(work: WorkDir, package: Package) -> str:
+    """The package as it is shown: what `aw show --package` prints is what the end of a turn compares."""
+    return spelled.text(render(package), work.git.root)
 
 
 def _show(work: WorkDir, package: Package, session: str) -> str:
     _remember(work, session, package.code)
-    return render(package)
+    return screen(work, package)
+
+
+def _where(step: Optional[loop.Step]) -> Answer:
+    """`/aw` while nothing waits on the person: where the work is and whose turn it is (D-225)."""
+    if step is None:
+        return Answer(True, "")
+    if step.kind == "done":
+        return Answer(False, _DONE)
+    turn = "agent đang sửa chỗ máy hay bước chấm báo" if step.kind == "fix" else "tới lượt agent"
+    return Answer(True, "aw · %s: %s. Bạn chưa phải làm gì; agent làm tiếp." % (place(step.stage), turn))
 
 
 def _one_line(text: str) -> str:
@@ -624,6 +671,7 @@ def _on_reject(work: WorkDir, words: str, typed: str) -> Answer:
     return Answer(True, "aw · " + _one_line(done))
 
 
+_DONE = "aw · việc này đã xong. Việc mới: mở phiên ở checkout chính rồi gõ /aw-start."
 _NO_SOURCE = "aw · việc chưa có nguồn. Gõ /aw <việc bạn muốn>: engine ghi đúng chữ bạn gõ, rồi agent làm tiếp."
 _NOT_ASKED = "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối."
 _TOO_SHORT = "aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối."
@@ -672,11 +720,11 @@ def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[
         if done is None and not _CODE_WORD.match(unicodedata.normalize("NFC", words)):
             return _words(work, words)
         return Answer(True, "" if done is None else "aw · " + _one_line(done))
-    package = waiting(work)
+    package, step = _look(work)
     if package is None:
         if not has_source(work):
             return Answer(False, _NO_SOURCE)
-        return Answer(True, "")
+        return _where(step)
     return Answer(False, _show(work, package, session))
 
 
@@ -728,7 +776,7 @@ def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer
     package = waiting(work)
     if package is None:
         return None
-    text = render(package)
+    text = screen(work, package)
     if _printed(last, text):
         _remember(work, session, package.code)
         return None

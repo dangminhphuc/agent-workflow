@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
-from aw import guard, judge, work
+from aw import guard, judge, spelled, work
 from aw.console import Refused
 from aw.git import Git, GitError
 from aw.pointers import shown
@@ -52,6 +52,11 @@ def kind_of(tool: str) -> str:
     return TOOL_KINDS.get(tool, "other")
 
 
+def _spelled(said: str, here: Path) -> str:
+    root = spelled.root_of(here)
+    return said if root is None else spelled.text(said, root)
+
+
 def _answer(decision: str, **more: Any) -> str:
     out: Dict[str, Any] = {"hookEventName": "PreToolUse", "permissionDecision": decision, **more}
     return json.dumps({"hookSpecificOutput": out}, ensure_ascii=False)
@@ -88,7 +93,7 @@ def _decide(event: Any) -> str:
     else:
         decision = guard.decide(kind, tool, payload, Path(raw_cwd))
     if isinstance(decision, guard.Deny):
-        return _answer("deny", permissionDecisionReason=decision.reason)
+        return _answer("deny", permissionDecisionReason=_spelled(decision.reason, Path(project or raw_cwd)))
     if isinstance(decision, guard.Rewrite):
         changed: Mapping[str, Any] = {**tool_input, "command": decision.command}
         return _answer("allow", updatedInput=dict(changed))
@@ -150,9 +155,10 @@ def _person(event: Mapping[str, Any]) -> str:
         words = str(event.get("command_args") or "")
         typed = str(event.get("prompt") or "/%s %s" % (command, words)).strip()
         found = speaking.command(item, command, words, typed, session)
+        said = spelled.text(found.text, item.git.root)
         if not found.go_on:
-            return _block(found.text)
-        return _say(found.text) if found.text else "{}"
+            return _block(said)
+        return _say(said) if said else "{}"
     if name == "Stop":
         if os.environ.get(judge.HEADLESS):
             return "{}"  # a judge or review run of the engine: its answer is a result, nobody reads it
@@ -163,7 +169,8 @@ def _person(event: Mapping[str, Any]) -> str:
         ends = speaking.stop(item, last, bool(event.get("stop_hook_active")), session)
         if ends is None:
             return "{}"
-        return _say(ends.text) if ends.go_on else _block(ends.text)
+        said = spelled.text(ends.text, item.git.root)
+        return _say(said) if ends.go_on else _block(said)
     return "{}"
 
 
@@ -206,7 +213,7 @@ Làm việc trong worktree này bằng vòng lặp sau. Hướng dẫn từng st
 Luật chung:
 - Đọc file bằng tool đọc của harness; chạy lệnh của dự án bằng `python3 aw/aw.py run -- <lệnh>`; không `cd`.
 - Mỗi lần gọi `Bash` một lệnh đơn: không nối (`;`, `&&`), không `|`, không chuyển hướng. Xem git chỉ bằng `git status`,
-  `diff`, `log`, `show`; xem và tìm file bằng tool đọc và tool tìm, không bằng `ls` hay `cat`.
+  `diff`, `log`, `show`; xem và tìm file bằng tool đọc, tool tìm, hay một lệnh chỉ đọc (`ls`, `cat`, `grep`, `head`, `tail`, `wc`).
 - Lệnh engine luôn là `python3 aw/aw.py <lệnh>`: đừng chạy `aw` trần, `PATH` có thể trỏ tới bản engine khác (D-161).
 - Không sửa `.claude/`, `aw/`, `docs/aw/`.
 - Một lời từ chối của hook là chỉ dẫn: làm theo, đừng tìm đường khác.

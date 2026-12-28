@@ -368,13 +368,33 @@ def test_changing_an_approved_requirement_goes_back_to_require(at_implement: Flo
     assert "REQ-1: chỉ nhận chữ số" in loop.peek(make).text + " ".join(loop.peek(make).items)
 
 
-def test_reject_without_a_package_withdraws_the_newest_approval(at_implement: Flow) -> None:
-    before = commands.build(at_implement.work).records
-    newest = [r for r in before if r.kind == "approve" and r.target in commands.REJECTABLE][-1]
-    person.reject(at_implement.work, None, "đổi ý", "/aw-reject đổi ý")
+def test_reject_without_a_package_asks_which_approval(at_implement: Flow) -> None:
+    """D-225: it used to withdraw the newest approval, so a person told to send `work-item` back sent `design` back."""
+    before = len(commands.build(at_implement.work).records)
+    with pytest.raises(Refused, match="không có gói nào đang chờ") as refused:
+        person.reject(at_implement.work, None, "đổi ý", "/aw-reject đổi ý")
+    said = str(refused.value)
+    assert "/aw-reject design: <lý do>" in said and "work-item" in said and "requirements" in said
+    assert len(commands.build(at_implement.work).records) == before
+
+
+@pytest.mark.parametrize("words", ["work-item: đổi ý", "Work-item : đổi ý"])
+def test_a_rejection_that_names_its_artifact(at_implement: Flow, words: str) -> None:
+    person.reject(at_implement.work, None, words, "/aw-reject " + words)
     record = commands.build(at_implement.work).records[-1]
-    assert (record.kind, record.target, record.note) == ("reject", newest.target, "đổi ý")
-    assert record.by["words"] == "/aw-reject đổi ý"
+    assert (record.kind, record.target, record.note) == ("reject", "work-item", "đổi ý")
+    assert record.by["words"] == "/aw-reject " + words
+
+
+def test_a_named_rejection_goes_past_the_package_that_waits(asked: Flow) -> None:
+    assert send(asked, "aw-reject", "work-item: sai điểm xuất phát").go_on
+    record = commands.build(asked.work).records[-1]
+    assert (record.kind, record.target) == ("reject", "work-item")
+
+
+def test_a_named_rejection_without_a_reason_is_refused(asked: Flow) -> None:
+    found = send(asked, "aw-reject", "work-item:")
+    assert not found.go_on and "<lý do>" in found.text
 
 
 @pytest.mark.parametrize(
@@ -527,7 +547,7 @@ def test_rejecting_the_touched_parts(at_verify: Work) -> None:
 
 def test_nothing_approved_nothing_to_withdraw(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS})
-    with pytest.raises(Refused, match="không có gì để từ chối"):
+    with pytest.raises(Refused, match="bạn chưa duyệt gì"):
         person.reject(WorkDir(repo, NAME), None, "đổi ý", "/aw-reject đổi ý")
 
 
@@ -589,9 +609,34 @@ def test_aw_shows_what_waits(asked: Flow) -> None:
     assert remembered(asked.work) == {"format": 1, "session": "s1", "code": package.code}
 
 
-def test_aw_on_the_agents_turn_goes_to_the_agent(new_flow: Flow) -> None:
+def test_aw_on_the_agents_turn_says_where_the_work_is(new_flow: Flow) -> None:
     new_flow.to_plan_approved()
-    assert send(new_flow, "aw") == person.Answer(True, "")
+    assert send(new_flow, "aw") == person.Answer(True, "aw · require (2/8): tới lượt agent. Bạn chưa phải làm gì; agent làm tiếp.")
+
+
+def test_aw_says_when_another_session_has_to_judge(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    new_flow.to_plan_approved()
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("require", "session", ["require-stage"], "lượt chấm …"))
+    found = send(new_flow, "aw")
+    assert not found.go_on and "CẦN BẠN LÀM" in found.text and "stage: require (2/8)" in found.text
+    assert "require-stage" in found.text and str(new_flow.work.git.root) in found.text
+    assert "/aw-judge" in found.text and "/aw-next" in found.text and "/aw tiếp" not in found.text
+
+
+def test_the_end_of_a_turn_tells_the_person_to_open_the_judging_session(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    new_flow.to_plan_approved()
+    step = loop.Step("require", "session", ["require-stage"], "lượt chấm …")
+    monkeypatch.setattr(loop, "peek", lambda _: step)
+    person.keep_step(new_flow.work, step)
+    held = person.stop(new_flow.work, "Xong.", False, "s1")
+    assert held is not None and not held.go_on and "/aw-judge" in held.text
+
+
+def test_aw_on_a_finished_work_says_so(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    new_flow.to_plan_approved()
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("operate", "done", [], "mọi stage đã xong"))
+    found = send(new_flow, "aw")
+    assert found == person.Answer(False, "aw · việc này đã xong. Việc mới: mở phiên ở checkout chính rồi gõ /aw-start.")
 
 
 # --- words without a code: a source of the person until the work item is approved (D-220) -------------
@@ -618,7 +663,8 @@ def test_aw_alone_says_what_to_type_while_the_work_has_no_source(new_flow: Flow)
 def test_aw_alone_goes_to_the_agent_once_a_source_is_drafted(new_flow: Flow) -> None:
     new_flow.next()
     new_flow.draft("sources/1.md", SOURCE_TEXT)
-    assert send(new_flow, "aw") == person.Answer(True, "")
+    turn = "aw · plan (1/8): tới lượt agent. Bạn chưa phải làm gì; agent làm tiếp."
+    assert send(new_flow, "aw") == person.Answer(True, turn)
 
 
 def test_words_become_a_source_of_the_person(new_flow: Flow) -> None:
@@ -688,7 +734,7 @@ def test_after_the_work_item_is_approved_words_only_reach_the_agent(new_flow: Fl
 
 def test_a_work_item_sent_back_takes_words_again(new_flow: Flow) -> None:
     new_flow.to_plan_approved()
-    assert send(new_flow, "aw-reject", "thiếu một ý").go_on
+    assert send(new_flow, "aw-reject", "work-item: thiếu một ý").go_on
     found = send(new_flow, "aw", "thêm cả nút xoá ô nhập")
     assert found.go_on and found.text.startswith("aw · đã ghi thêm nguồn 2, đúng từng chữ."), found
     assert typed_sources(new_flow) == ["2"]

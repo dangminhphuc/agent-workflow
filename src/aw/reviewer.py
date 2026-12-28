@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, judge, keep, knowledge, review
+from aw import approvals, judge, keep, knowledge, review, spelled
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
 from aw.checks.design import is_high
@@ -182,7 +182,7 @@ def package(ctx: Context, n: int, errors: Sequence[str]) -> str:
     hits = scan_secrets(text)
     if hits:
         raise Refused("gói rà có chữ giống secret (dòng %d, %s); lưu lại artifact bằng `aw save`" % (hits[0].line, hits[0].kind))
-    return text
+    return spelled.text(text, ctx.git.root)
 
 
 # --- the verdicts -----------------------------------------------------------------------------------

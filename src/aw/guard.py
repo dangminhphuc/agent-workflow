@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 from urllib.parse import unquote, urlsplit
 
-from aw import commands, judge, loop, reviewer, work
+from aw import commands, judge, loop, reviewer, spelled, work
 from aw.declaration import PATH as DECLARATION
 from aw.git import Git
 from aw.pointers import shown
@@ -49,7 +49,10 @@ GIT_SUBCOMMANDS = ("status", "diff", "log", "show")
 GIT_NEEDS_FLAGS = ("diff", "log", "show")
 GIT_ADDED_FLAGS = ("--no-textconv", "--no-ext-diff")
 _GIT_LONG_BANNED = ("--output", "--ext-diff", "--textconv")
-_READERS = ("cat", "head", "tail", "less", "more", "ls", "grep", "rg", "find", "sed", "awk", "wc", "file", "stat")
+# commands that only read, whatever their flags: as good as the reading tool, which is never refused (D-225)
+_OPEN_READERS = ("ls", "cat", "head", "tail", "wc", "grep", "stat", "pwd")
+# these read too, but a flag makes them write or run something (`-i`, `-delete`, `-exec`, `--pre`, `-C`)
+_READERS = ("less", "more", "rg", "find", "sed", "awk", "file")
 _OPERATORS = ";&|<>()`\n"
 
 _HOW = "chạy lệnh của dự án bằng `aw run -- <lệnh>`, đọc file bằng tool đọc, sửa file bằng tool sửa"
@@ -130,8 +133,10 @@ def shell_rule(command: str) -> Decision:
         return _git(tokens)
     if tokens[0] == "cd":
         return Deny("không đổi thư mục: mọi lệnh chạy ở gốc worktree; " + _HOW)
+    if tokens[0] in _OPEN_READERS:
+        return Allow()
     if tokens[0] in _READERS:
-        return Deny("đọc file bằng tool đọc, không bằng `%s`; " % shown(tokens[0]) + _HOW)
+        return Deny("đọc và tìm file bằng tool đọc, tool tìm, `ls` hay `grep`, không bằng `%s`; " % shown(tokens[0]) + _HOW)
     return Deny("lệnh `%s` không được chạy trực tiếp: " % shown(tokens[0]) + _HOW)
 
 
@@ -175,6 +180,22 @@ def _is_aw(command: str) -> bool:
     except ValueError:
         return False
     return any(tuple(tokens[: len(form)]) == form for form in AW_FORMS)
+
+
+def _only_reads(command: str) -> bool:
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return False
+    return bool(tokens) and tokens[0] in _OPEN_READERS
+
+
+def _pinned(command: str, root: Path) -> Decision:
+    """An allowed `aw …`, run by the engine the repo pins: a bare `aw` on `PATH` may be another one (D-161, D-225)."""
+    said = command.strip()
+    if said.split(None, 1)[0] != "aw" or not spelled.pinned(root):
+        return Allow()
+    return Rewrite(spelled.CALL + said[len("aw") :])
 
 
 def _write_rule(raw: str, cwd: Path, root: Path, name: str, stage: str) -> Decision:
@@ -335,8 +356,10 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         # only `git …` depends on it, and finding the stage costs well over a second (SP5a Task 8)
         command = str(payload.get("command", ""))
         first = shell_rule(command)
-        if isinstance(first, Deny) or _is_aw(command):
+        if isinstance(first, Deny) or _only_reads(command):
             return first
+        if _is_aw(command):
+            return _pinned(command, git.root)
     stage = ""
     waiting = False
     patterns: List[str] = []
@@ -376,11 +399,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         prefixes = [str(p) for p in cached.get("prefixes") or []]
     if waiting and why is None:
         why = _WAIT
-    if why is not None:  # only `read`, `inert` and `aw …`
-        if kind == "shell":
-            first = shell_rule(str(payload.get("command", "")))
-            if isinstance(first, Allow) and _is_aw(str(payload.get("command", ""))):
-                return first
+    if why is not None:  # only `read`, `inert`, and what was answered above: `aw …` and the commands that only read
         return Deny(why)
     if kind == "shell":
         return shell_rule(str(payload.get("command", "")))

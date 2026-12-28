@@ -380,3 +380,20 @@ def test_fetch_backslash_and_encoded_detours(tree: Tree) -> None:  # I3
         "https://docs.example.com/api/a;x/../../admin",
     ):
         denied(tree.go("fetch", "WebFetch", url=url))
+
+
+def test_a_command_that_only_reads_passes_while_a_person_is_waited_for(tree: Tree) -> None:
+    tree.at("design", "human")
+    assert tree.go("shell", "Bash", command="ls docs") == Allow()
+    denied(tree.go("shell", "Bash", command="sed -i s/a/b/ f"))
+
+
+def test_a_bare_aw_runs_the_engine_the_repo_pins(tree: Tree) -> None:
+    """D-225: `aw` on `PATH` may be another engine; an agent ran the `aw init` of v1 that way."""
+    assert tree.go("shell", "Bash", command="aw next") == Allow()  # nothing to run instead
+    (tree.root / "aw" / "aw.py").write_text("", encoding="utf-8")
+    assert tree.go("shell", "Bash", command="aw next") == guard.Rewrite("python3 aw/aw.py next")
+    assert tree.go("shell", "Bash", command="aw run -- pytest 'a b' t*") == guard.Rewrite("python3 aw/aw.py run -- pytest 'a b' t*")
+    assert tree.go("shell", "Bash", command="python3 aw/aw.py next") == Allow()
+    tree.at("design", "human")
+    assert tree.go("shell", "Bash", command="aw show") == guard.Rewrite("python3 aw/aw.py show")

@@ -83,16 +83,36 @@ def test_sync_clean_merge_reopens_plan_with_new_base(synced: VerifyFlow) -> None
     assert step.stage == "plan", step
 
 
-def test_sync_reason_says_the_person_rejects_the_work_item_first(synced: VerifyFlow) -> None:
-    """TSK-3 (D-183 phát hiện 3): lời nhắc sync nêu đủ trình tự — người `aw reject work-item` trước."""
+def test_after_a_sync_the_work_is_read_at_the_new_starting_point(synced: VerifyFlow) -> None:
+    """D-225: the work item keeps its approval at the old base, and the declaration gate was read there until the
+    person rejected it by hand (D-183, finding 3). The open request of the sync says the base moved."""
+    new = move_target(synced, {"mới.txt": b"x\n"})
+    assert ctx(synced).base != new
+    sync.start(synced.flow.work)
+    assert ctx(synced).base == new
+
+
+def test_a_sync_asks_nothing_of_the_person_first(synced: VerifyFlow) -> None:
     move_target(synced, {"mới.txt": b"x\n"})
     said = sync.start(synced.flow.work)
-    assert "aw reject work-item" in said
-    state = ctx(synced).state
-    assert [(r.stage, r.because) for r in state.reopen] == [("plan", "SYNC")]
-    reason = state.reopen[0].reason
-    assert "aw reject work-item" in reason
-    assert reason.index("reject work-item") < reason.index("Base")
+    reason = ctx(synced).state.reopen[0].reason
+    for text in (said, reason):
+        assert "reject" not in text and "`Base`" in text
+
+
+def test_a_sync_past_a_declaration_the_engine_refuses_lets_the_agent_save(synced: VerifyFlow) -> None:
+    """The case D-183 met: the old base holds a declaration this engine does not read, the new one holds a good one."""
+    from aw.store import WORK_ITEM_FILE
+
+    v = synced
+    head = move_target(v, {"mới.txt": b"x\n"})
+    old = v.flow.work.read(WORK_ITEM_FILE) or ""
+    before = ctx(v).base
+    assert before is not None and before in old
+    sync.start(v.flow.work)
+    v.flow.draft(WORK_ITEM_FILE, old.replace(before, head))
+    v.flow.ok("save", WORK_ITEM_FILE)
+    assert ctx(v).base == head and "declaration" not in ctx(v).problems
 
 
 def test_sync_conflict_lists_files(synced: VerifyFlow) -> None:
