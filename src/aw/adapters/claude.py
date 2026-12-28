@@ -227,15 +227,23 @@ def _person(event: Mapping[str, Any]) -> str:
     return "{}"
 
 
-def person(stdin_text: str) -> str:
+def _in_a_work(event: Mapping[str, Any]) -> bool:
+    """The session was opened on the branch of a work, whether or not that work can be read."""
+    git = _repo_of_session(event)
+    return git is not None and work._work_of(git.run("branch", "--show-current").strip()) is not None
+
+
+def person(stdin_text: str, home: bool = False) -> str:
     """The JSON a hook of the person prints for the JSON it was given. Always a string; never raises.
+    `home`: it is the hook of the checkout the works start from. Claude Code runs that one in every worktree of the
+    repo too, so it leaves a work to the hook of its own worktree: two answers would keep the same words twice.
     What the person typed and cannot be handled is blocked, with why; the end of a turn is never held
     because the engine is broken."""
     ends = '"UserPromptExpansion"' not in stdin_text
     try:
         event = json.loads(stdin_text)
         ends = event.get("hook_event_name") != "UserPromptExpansion"
-        return _person(event)
+        return "{}" if home and _in_a_work(event) else _person(event)
     except Exception as e:  # noqa: BLE001 — nothing gets out as a traceback
         if ends:
             return "{}"
@@ -520,7 +528,7 @@ Người vừa gõ mã duyệt lời khai. Chạy `python3 aw/aw.py declaration 
     ".claude/commands/aw-setup.md": _SETUP,
 }
 # a command that is not the engine's must go on when the engine cannot start: this is a checkout for everything else too
-_HOME_HOOK = {"type": "command", "command": PERSON_HOOK + " || exit 0", "timeout": _PERSON_TIMEOUT}
+_HOME_HOOK = {"type": "command", "command": PERSON_HOOK + " --home || exit 0", "timeout": _PERSON_TIMEOUT}
 _HOME_PERMISSIONS = {"allow": ["Bash(python3 aw/aw.py *)"], "deny": ["Bash(python3 aw/aw.py person *)"]}
 
 

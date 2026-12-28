@@ -200,7 +200,8 @@ Từ SP10a (spec SP10 §5.2), `aw start` ghi thêm ba lệnh của người (`/a
 `UserPromptExpansion`, `Stop` gọi `aw person --format claude`. `aw guard` từ chối `aw person` khi agent gọi. `/aw-next` không đổi.
 
 Từ D-225: thêm hook `UserPromptSubmit` (chặn nhiều lệnh `/aw…` dán chung), lệnh `/aw-judge` cho phiên chấm, `env` với hạn chờ 90 phút của `Bash` và
-`permissions.allow` cho lệnh engine, bốn lệnh xem git, ghi nháp. Checkout chính có bộ file riêng (`install_home`): `/aw-setup`, `/aw`, `/aw-approve`.
+`permissions.allow` cho lệnh engine, bốn lệnh xem git, ghi nháp. Checkout chính có bộ file riêng (`install_home`): `/aw-setup`, `/aw`, `/aw-approve`. Claude Code chạy hook của checkout chính trong mọi worktree của
+repo, nên hook đó mang `--home` và không trả lời gì khi phiên đứng ở nhánh của một việc.
 
 ### 5.4 Lời khai: mục `## Agent tools` (sửa SP3c §5.2)
 

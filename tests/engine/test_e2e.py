@@ -2041,9 +2041,16 @@ def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path
 
     def types(here: Path, name: str, words: str = "") -> Dict[str, Any]:
         event = {"hook_event_name": "UserPromptExpansion", "command_name": name, "command_args": words, "prompt": ("/%s %s" % (name, words)).strip(), "session_id": "s1", "cwd": str(here)}
-        found = run_process([sys.executable, "-I", "-S", str(pyz), "person", "--format", "claude"], here, json.dumps(event).encode("utf-8"))
-        assert found.code == 0 and not found.crashed(), found
-        out: Dict[str, Any] = json.loads(found.out.strip().splitlines()[-1])
+        # as Claude Code does it: the hooks of the main checkout run in every worktree of it too
+        answers: List[Dict[str, Any]] = []
+        for root in dict.fromkeys((here, git.root)):
+            settings = json.loads((root / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
+            for hook in (h for group in settings["hooks"]["UserPromptExpansion"] for h in group["hooks"]):
+                argv = shlex.split(hook["command"].split("||")[0])[2:]
+                found = run_process([sys.executable, "-I", "-S", str(pyz), *argv], here, json.dumps(event).encode("utf-8"))
+                assert found.code == 0 and not found.crashed(), found
+                answers.append(json.loads(found.out.strip().splitlines()[-1]))
+        [out] = [answer for answer in answers if answer] or [{}]
         said.append("> /%s %s\n%s\n" % (name, words, out.get("reason") or out.get("systemMessage")))
         return out
 

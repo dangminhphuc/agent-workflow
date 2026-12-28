@@ -123,6 +123,7 @@ def _parser() -> argparse.ArgumentParser:
     guarding.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     speaking = commands.add_parser("person", help="hook của agent: lệnh người gõ trong phiên (agent không gọi)")
     speaking.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
+    speaking.add_argument("--home", action="store_true", help="hook của checkout chính: im lặng trong worktree của một việc")
     commands.add_parser("read-sensitive", help="đọc mã nhạy cảm bị đụng và ghi tên (chỉ người)")
     lister = commands.add_parser("deplist", help="liệt kê phụ thuộc trực tiếp của dự án Python ở thư mục hiện tại (`aw-deps/1`)")
     lister.add_argument("out", help="file báo cáo JSON sẽ ghi")
@@ -379,7 +380,7 @@ def _utf8_stdin() -> str:
     return sys.stdin.read() if raw is None else str(raw.read(), "utf-8", "surrogateescape")
 
 
-def _hook(console: Console, name: str) -> int:
+def _hook(console: Console, name: str, home: bool = False) -> int:
     """`aw guard|person --format claude`: the hook's JSON in at stdin, the answer out; always exit 0."""
     from .adapters import claude
 
@@ -387,13 +388,13 @@ def _hook(console: Console, name: str) -> int:
         text = sys.stdin.read() if name == "guard" else _utf8_stdin()
     except Exception:  # noqa: BLE001 — answered below as a broken input
         text = ""
-    console.write(claude.handle(text) if name == "guard" else claude.person(text))
+    console.write(claude.handle(text) if name == "guard" else claude.person(text, home))
     return 0
 
 
 def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command in ("guard", "person"):
-        return _hook(console, parsed.command)
+        return _hook(console, parsed.command, getattr(parsed, "home", False))
     if parsed.command == "deplist":
         return _deplist(parsed.out)
     if parsed.command == "agent":

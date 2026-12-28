@@ -29,7 +29,7 @@ def typed(git: Git, monkeypatch: pytest.MonkeyPatch, name: str, words: str = "")
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(git.root))
     prompt = ("/%s %s" % (name, words)).strip()
     event = {"hook_event_name": "UserPromptExpansion", "command_name": name, "command_args": words, "prompt": prompt, "session_id": "s", "cwd": str(git.root)}
-    out: Dict[str, Any] = json.loads(claude.person(json.dumps(event)))
+    out: Dict[str, Any] = json.loads(claude.person(json.dumps(event), home=True))
     return out
 
 
@@ -141,6 +141,29 @@ def test_the_works_and_where_each_waits(judged_repo: Git, monkeypatch: pytest.Mo
     tree = work.start(repo, NAME, "main")
     said = blocked(repo, monkeypatch, "aw")
     assert "%s · plan (1/8): tới lượt agent" % NAME in said and str(tree) in said and "/aw-start" in said, said
+
+
+def test_its_hook_is_silent_in_the_worktree_of_a_work(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Claude Code loads the `settings.local.json` of the main checkout in every worktree of it (seen on 2.1.358), next to
+    the worktree's own: with both answering, one `/aw <words>` was kept as two sources."""
+    repo = with_wrapper(judged_repo)
+    tree = work.start(repo, NAME, "main")
+    for name, words in (("aw", ""), ("aw", "Đếm số chữ trong một câu"), ("aw-approve", ""), ("aw-approve", "\n/aw-next"), ("aw-reject", "sai rồi")):
+        assert typed(Git(tree), monkeypatch, name, words) == {}, (name, words)
+    assert not (tree / "docs" / "aw" / NAME / "sources").exists()
+    # also where the work cannot be read: its own hook says so
+    (tree / "docs" / "aw" / NAME / "state.json").write_text("{", encoding="utf-8")
+    assert typed(Git(tree), monkeypatch, "aw") == {}
+
+
+def test_only_the_hook_of_this_checkout_says_it_is_one(judged_repo: Git) -> None:
+    repo = with_wrapper(judged_repo)
+    tree = work.start(repo, NAME, "main")
+    claude.install_home(repo)
+    home, own = ((root / ".claude" / "settings.local.json").read_text(encoding="utf-8") for root in (repo.root, tree))
+    assert "person --format claude --home || exit 0" in home
+    assert "person --format claude ||" in own and "--home" not in own
+    assert cli._parser().parse_args(["person", "--format", "claude", "--home"]).home is True
 
 
 def test_a_repo_without_the_engine_is_sent_to_the_work(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
