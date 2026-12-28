@@ -2360,9 +2360,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   chấm ở `plan` và `design` đều kẹt. Lượt rà ở `verify` dùng cùng kiểu đường dẫn. (b) Agent gọi `/aw-next` qua tool `Skill` thì bị chặn. (c) Lời từ
   chối bảo thêm dòng vào `aw/repo.md`, và bảo nháp rồi `aw save` file đó; cả hai không có tác dụng, vì lời khai được đọc ở điểm xuất phát.
 - **Agent tự quyết, chờ người xem:** (1) guard mở đúng các file kết quả có tên lượt thật của việc này, không mở gì khác dưới `.aw/`; `aw save` giữ nguyên
-  mọi phép kiểm. Không chuyển chỗ nộp sang nháp, vì đổi chữ của gói làm hỏng các lượt đã giao. (2) Adapter coi `Skill` với đúng `aw-next`, `aw-approvals`
+  mọi phép kiểm. Chỗ nộp vẫn là cạnh gói, không chuyển sang nháp: `verify` chỉ cho nháp bản rà. (2) Adapter coi `Skill` với đúng `aw-next`, `aw-approvals`
   là vô hại; `aw`, `aw-approve`, `aw-reject` và mọi skill khác vẫn bị chặn. (3) Lời từ chối nói đúng trình tự: nhánh đích, `aw approve declaration`,
-  `origin`, `aw sync`.
+  `origin`, `aw sync`. (4) Gói chấm nói `code:`, `test:`, `doc:` đọc ở điểm xuất phát, và artifact của việc thì trỏ bằng `artifact:<tên>`: hai phiên chấm
+  `design` liền nhau đều trỏ `doc:docs/aw/<việc>/design.md#dec-1` nên kết quả không lưu được. Chữ của gói đổi thì lượt đã giao bằng bản cũ phải giao lại (`aw next`).
 - **Giới hạn phải biết:** engine không phân biệt được phiên chấm với phiên đã viết artifact, nên phiên viết cũng ghi được kết quả. Dấu vẫn là
   `by: manual` và gói cho người vẫn in CẢNH BÁO. Muốn chặt hơn thì khai lệnh `Judge`.
 - **Không đổi:** `SendMessage` vẫn bị chặn như mọi tool lạ (D-123 điểm 5).

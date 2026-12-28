@@ -348,6 +348,22 @@ def test_sentence_without_alert_fails_09(repo: Git, judge_dir: Path) -> None:
     assert found is not None and judge.evaluate(ctx, found) == []
 
 
+def test_the_package_says_how_to_point_at_an_artifact_of_the_work(repo: Git) -> None:
+    """D-223: `doc:` is read at the starting point, where the artifacts of the work are not; the package lists them by
+    path, so two sessions in a row pointed at `doc:docs/aw/<work>/design.md#dec-1` and had their result refused."""
+    ctx = make(repo, None)
+    outcome = judge.run(ctx, STAGE)
+    assert outcome.package_path is not None
+    text = outcome.package_path.read_text(encoding="utf-8")
+    assert "điểm xuất phát" in text and "không bằng `doc:docs/aw/…`" in text
+    result = outcome.package_path.with_name("require-stage.result.json")
+    result.write_text(json.dumps(stage_result(pointers=["doc:%s/requirements.md#req-1" % ctx.work.rel])), encoding="utf-8")
+    with pytest.raises(Refused, match="không giải được"):
+        judge.save_result(ctx, result)
+    result.write_text(json.dumps(stage_result(pointers=["artifact:requirements"])), encoding="utf-8")
+    assert judge.save_result(ctx, result) == STAGE
+
+
 def test_isolated_finding_outside_the_package_gives_session(repo: Git, judge_dir: Path) -> None:
     configure(judge_dir, result=isolated_result(["src:1.9"]))
     ctx = make(repo, judge_dir)
