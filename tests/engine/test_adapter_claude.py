@@ -309,7 +309,7 @@ def test_commands_pasted_together_are_blocked_and_told_apart(asked: Flow) -> Non
         "/aw-next",
         "/aw Hiện tên tỉnh\nkhi gõ số cố định",  # the words of one command may take several lines
         "/aw-approve 7C91 nghĩa là gì\nvà /aw-next để làm gì?",
-        "dòng này nghĩa là gì:\n/aw-approve 7C91\n/aw-next",  # a question that quotes the commands
+        "hai lệnh này:\n/aw-approve 7C91\n/aw-next\nkhác nhau chỗ nào?",  # a question that quotes the commands
         "/awful\n/awful",
         "",
     ],
@@ -321,6 +321,13 @@ def test_one_command_or_plain_words_go_through(asked: Flow, prompt: str) -> None
 def test_a_command_below_other_words_is_said_not_to_be_read(asked: Flow) -> None:
     assert submitted(asked.tree, "xem rồi, ổn\n/aw-approve") == {
         "systemMessage": "aw · chưa ghi: engine chỉ đọc lệnh `/aw…` đứng một mình ở đầu lời nhắn. Gõ riêng: /aw-approve"
+    }
+
+
+def test_commands_below_other_words_are_all_said_not_to_be_read(asked: Flow) -> None:
+    # not blocked: the words above them are for the agent
+    assert submitted(asked.tree, "làm tiếp đi\n/aw-approve\n/aw-next") == {
+        "systemMessage": "aw · chưa ghi: engine chỉ đọc lệnh `/aw…` đứng một mình ở đầu lời nhắn. Gõ riêng từng lệnh: /aw-approve · /aw-next"
     }
 
 

@@ -134,8 +134,9 @@ def _pasted(prompt: str) -> Optional[str]:
     if len(commands) > 1 and commands[0] == lines[0]:
         said = "aw · CHƯA ghi gì: bạn gửi %d lệnh trong một lời nhắn, mỗi lời nhắn chỉ nhận một lệnh. Gõ lần lượt:\n%s"
         return _block(said % (len(commands), "\n".join("  " + line for line in commands)))
-    if len(commands) == 1 and commands[0] != lines[0] and lines[-1] == commands[0]:
-        return _say("aw · chưa ghi: engine chỉ đọc lệnh `/aw…` đứng một mình ở đầu lời nhắn. Gõ riêng: %s" % commands[0])
+    if commands and commands[0] != lines[0] and lines[-1] == commands[-1]:  # not blocked: the words are for the agent
+        how = "Gõ riêng" if len(commands) == 1 else "Gõ riêng từng lệnh"
+        return _say("aw · chưa ghi: engine chỉ đọc lệnh `/aw…` đứng một mình ở đầu lời nhắn. %s: %s" % (how, " · ".join(commands)))
     return None
 
 
@@ -473,8 +474,8 @@ Việc của bạn: đưa `aw/repo.md` (lời khai của repo) tới chỗ ngư�
      mất dữ liệu hay lộ quyền; hỏi người nếu không chắc.
    - `Commands`: cần ít nhất một lệnh `test` (`Report` là file JUnit `.xml`) và một lệnh `e2e` cho `verify`. Chưa có e2e thật thì hỏi
      người chọn lệnh nào đứng ở đó; đừng khai một lệnh luôn đạt.
-   - `Worktree setup`: engine chạy test ở những cây chỉ có thứ git giữ. Phụ thuộc không nằm trong git thì khai lệnh cài, mỗi dòng
-     một lệnh (`- `npm ci``). Thứ lệnh đó tạo ra phải nằm trong `.gitignore`.
+   - `Worktree setup`: engine chạy test ở những cây chỉ có thứ git giữ. Phụ thuộc không nằm trong git thì khai lệnh cài mà CI của repo
+     dùng, mỗi dòng một lệnh đặt trong backtick. Thứ lệnh đó tạo ra phải nằm trong `.gitignore`.
    - `Security scans`: khai lệnh cho `sast`, `sca` (và `iac`, `container` khi có mã đó), mỗi lệnh ghi báo cáo SARIF ra file; phụ thuộc
      cần lệnh `list` và `check`. Repo chưa có công cụ nào thì hỏi người: cài công cụ gì, hay tắt nhóm nào **và vì sao**. Lý do tắt là
      lời của họ, đừng tự nghĩ ra.

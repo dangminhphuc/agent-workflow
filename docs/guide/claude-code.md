@@ -48,7 +48,8 @@ việc `bugfix` để thêm test và rà lại. Đổi một chữ trong tài li
   trừ khi kết thúc bằng dấu chấm. Số di động, email… bị che theo `## PII masking` của lời khai, và bạn thấy đúng chữ đã lưu.
   Ghi nhầm thì gõ `/aw bỏ nguồn <số>` trước khi duyệt work item. Muốn nói chuyện với agent mà không ghi gì thì gõ thường,
   không qua `/aw`.
-- **Mỗi lời nhắn một lệnh.** Dán hai lệnh `/aw…` cùng lúc thì engine chặn, không ghi lệnh nào, và liệt kê để bạn gõ lần lượt.
+- **Mỗi lời nhắn một lệnh.** Dán hai lệnh `/aw…` cùng lúc thì engine chặn, không ghi lệnh nào, và liệt kê để bạn gõ lần lượt. Lệnh nằm dưới một câu
+  khác thì lời nhắn vẫn tới agent, nhưng lệnh không được đọc; bạn thấy một dòng `chưa ghi`.
 - Chữ bạn gõ được engine đọc ngay lúc bạn bấm Enter, trước khi agent được gọi. Ghi được thì agent làm tiếp luôn; không ghi
   được (mã sai, mã cũ, lời giống secret) thì lệnh bị chặn và bạn thấy lý do.
 - **Mã** (`D25F`) là dấu vân của đúng nội dung trong gói. Nội dung đổi thì mã đổi, nên không duyệt nhầm bản cũ.
