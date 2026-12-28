@@ -322,13 +322,16 @@ def run(git: Git) -> List[str]:
         wrapper = _commit_wrapper(git)
     start_command = _install_start_command(git)
     folded = _fold_generated(git)
+    from aw.adapters import claude
+
     return [
         "%s (nhánh `%s`)" % (done, BRANCH),
         wrapper,
         start_command,
         folded,
+        *claude.install_home(git),
         "chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)",
-        "điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
+        "hay làm tay các bước sau. Điền mọi chỗ `TODO` trong %s và sửa chỗ dò chưa đúng" % PATH,
         *hints(git.root),
         *([] if _agent_commands() else [_NO_JUDGE]),
         "muốn `Release: yes`: khai thêm lệnh `release` (stage `deploy`) và `signals` (stage `operate`) trong `## Commands`, `Report` đuôi `.json`",

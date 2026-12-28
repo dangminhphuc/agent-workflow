@@ -144,6 +144,8 @@ def _check_declaration(console: Console, git: Git, run: bool) -> int:
     console.write("%s đúng khuôn" % declaration.PATH)
     for line in scan.undeclared(git, found):
         console.write("chú ý: " + line)
+    left = declaration.waiting(git).parts
+    console.write("chưa duyệt: " + ", ".join(left) if left else "đã duyệt mọi phần, dấu đã commit")
     if run and not declaration.trial(console, git, found):
         return 1
     return 0
@@ -160,6 +162,10 @@ def _start(console: Console, git: Git, name: str, target: str, from_branch: Opti
         console.write(note)
     for said in notes:
         console.write(said)
+    from .adapters import claude
+
+    if work._work_of(git.run("branch", "--show-current").strip()) is None and (git.root / claude.WRAPPER).is_file():
+        claude.install_home(git)  # `/aw` here lists the works; a clone has only what is committed, `/aw-start`
     console.write("làm tiếp trong worktree đó: `aw next`")
     return 0
 
@@ -398,7 +404,9 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "adapter":
         from .adapters import claude
 
-        console.write(claude.install(git, work.current(git).name, replace=True))
+        name = work._work_of(git.run("branch", "--show-current").strip())
+        for said in [claude.install(git, work.current(git).name, replace=True)] if name is not None else claude.install_home(git):
+            console.write(said)
         return 0
     if parsed.command == "init":
         for line in init.run(git):

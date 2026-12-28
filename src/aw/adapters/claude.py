@@ -148,26 +148,47 @@ def _say(text: str) -> str:
     return json.dumps({"systemMessage": " ".join(text.split("\n"))}, ensure_ascii=False)
 
 
-def _work_of_session(event: Mapping[str, Any]) -> Optional[WorkDir]:
-    """The work of the project the session was opened in, as `aw guard` finds it; None outside one."""
+def _repo_of_session(event: Mapping[str, Any]) -> Optional[Git]:
+    """The project the session was opened in; None when it is no git repo."""
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     base = Path(project) if project and Path(project).is_dir() else Path(str(event.get("cwd") or os.getcwd()))
     try:
-        return work.current(Git(Path(Git(base).run("rev-parse", "--show-toplevel").rstrip("\r\n"))))
+        return Git(Path(Git(base).run("rev-parse", "--show-toplevel").rstrip("\r\n")))
+    except (GitError, OSError):
+        return None
+
+
+def _work_of_session(event: Mapping[str, Any]) -> Optional[WorkDir]:
+    """The work of the project the session was opened in, as `aw guard` finds it; None outside one."""
+    git = _repo_of_session(event)
+    try:
+        return work.current(git) if git is not None else None
     except (Refused, GitError, OSError):
         return None
+
+
+def _outside(event: Mapping[str, Any], command: str, words: str, typed: str) -> str:
+    """What the person typed where no work is: in the checkout the works start from, if the engine is there."""
+    git = _repo_of_session(event)
+    if git is None or not git.root.joinpath(*WRAPPER.split("/")).is_file():
+        return _block(_ELSEWHERE)
+    from aw import home
+
+    if work._work_of(git.run("branch", "--show-current").strip()) is not None:
+        return _block(_ELSEWHERE)  # the branch of a work that cannot be read
+    found = home.command(git, command, words, typed)
+    said = spelled.text(found.text, git.root)
+    return _say(said) if found.go_on else _block(said)
 
 
 def _person(event: Mapping[str, Any]) -> str:
     name = event.get("hook_event_name")
     if name in ("UserPromptSubmit", "UserPromptExpansion") and not os.environ.get(judge.HEADLESS):
         said = _pasted(str(event.get("prompt") or ""))
-        if said is not None and _work_of_session(event) is not None:
+        if said is not None and (name == "UserPromptExpansion" or _work_of_session(event) is not None):
             return said
     if name == "UserPromptSubmit":
         return "{}"  # every message of the person comes by here, so nothing more is loaded for it
-    from aw import person as speaking  # not for the guard, which runs on every tool call
-
     session = str(event.get("session_id") or "")
     if name == "UserPromptExpansion":
         command = str(event.get("command_name") or "")
@@ -176,11 +197,13 @@ def _person(event: Mapping[str, Any]) -> str:
             return _say(_NOT_KEPT) if _work_of_session(event) is not None else "{}"
         if command not in _PERSON_NAMES:
             return "{}"
-        item = _work_of_session(event)
-        if item is None:
-            return _block(_ELSEWHERE)
         words = str(event.get("command_args") or "")
         typed = str(event.get("prompt") or "/%s %s" % (command, words)).strip()
+        item = _work_of_session(event)
+        if item is None:
+            return _outside(event, command, words, typed)
+        from aw import person as speaking  # here and below: not for the guard, nor for the other commands
+
         found = speaking.command(item, command, words, typed, session)
         said = spelled.text(found.text, item.git.root)
         if not found.go_on:
@@ -192,6 +215,8 @@ def _person(event: Mapping[str, Any]) -> str:
         item = _work_of_session(event)
         if item is None:
             return "{}"
+        from aw import person as speaking
+
         last = str(event.get("last_assistant_message") or "")
         ends = speaking.stop(item, last, bool(event.get("stop_hook_active")), session)
         if ends is None:
@@ -284,8 +309,8 @@ argument-hint: <YYYY-MM-DD-tên-ngắn> --target <nhánh>
 
 Chạy `python3 aw/aw.py start $ARGUMENTS` ở thư mục này.
 
-Khi nó xong, in đúng một câu: “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw-next`.” (thay `<worktree>` bằng đường dẫn
-nó in). Rồi dừng: hook của worktree chỉ nạp lúc một phiên bắt đầu, nên không làm tiếp việc ở phiên này.
+Khi nó xong, in đúng một câu: “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw <việc bạn muốn làm>`.” (thay `<worktree>` bằng
+đường dẫn nó in; có `--ops` thì câu cuối là `/aw-next`). Rồi dừng: hook của worktree chỉ nạp lúc một phiên bắt đầu, nên không làm tiếp việc ở phiên này.
 """
 
 
@@ -402,7 +427,7 @@ def install(git: Git, name: str, replace: bool = False) -> str:
     record = _record(git, name)
     record.parent.mkdir(parents=True, exist_ok=True)
     write_atomic(record, json.dumps({"format": 1, "files": {rel: _sha(t) for rel, t in wanted.items()}}, indent=2, sort_keys=True) + "\n")
-    return "mở phiên agent mới ở %s rồi gõ `/aw-next` (hook chỉ nạp lúc phiên bắt đầu)" % git.root
+    return "mở phiên agent mới ở %s rồi gõ `/aw <việc bạn muốn làm>`, hay `/aw-next` khi việc đã có nguồn (hook chỉ nạp lúc phiên bắt đầu)" % git.root
 
 
 def fingerprint_problems(git: Git, name: str) -> Optional[List[str]]:
@@ -426,3 +451,124 @@ def fingerprint_problems(git: Git, name: str) -> Optional[List[str]]:
         if not same:
             bad.append(str(rel))
     return bad
+
+
+# --- the files of the checkout the works start from (D-225) -----------------------------------------
+
+_SETUP = """---
+description: Cài engine cho repo này: agent điền lời khai và thử lệnh, bạn duyệt bằng một mã
+argument-hint: "[điều bạn muốn dặn]"
+disable-model-invocation: true
+---
+
+Lời của người: "$ARGUMENTS"
+
+Việc của bạn: đưa `aw/repo.md` (lời khai của repo) tới chỗ người duyệt được, rồi đưa nó vào nhánh đích. Người duyệt; bạn không.
+
+1. Chạy `python3 aw/aw.py declaration check`.
+   - “đã duyệt mọi phần”: sang bước 6.
+   - Chưa có `aw/repo.md`: chạy `python3 aw/aw.py init` rồi làm tiếp.
+2. Điền mọi chỗ `TODO` và sửa chỗ dò sai, bằng những gì repo có thật: file khai dự án, CI, Dockerfile, README. Không đoán.
+   - `Production code`, `Sensitive code`, `Fence files`: mỗi dòng một mẫu đường dẫn. Mã nhạy cảm là mã mà sửa sai thì mất tiền,
+     mất dữ liệu hay lộ quyền; hỏi người nếu không chắc.
+   - `Commands`: cần ít nhất một lệnh `test` (`Report` là file JUnit `.xml`) và một lệnh `e2e` cho `verify`. Chưa có e2e thật thì hỏi
+     người chọn lệnh nào đứng ở đó; đừng khai một lệnh luôn đạt.
+   - `Worktree setup`: engine chạy test ở những cây chỉ có thứ git giữ. Phụ thuộc không nằm trong git thì khai lệnh cài, mỗi dòng
+     một lệnh (`- `npm ci``). Thứ lệnh đó tạo ra phải nằm trong `.gitignore`.
+   - `Security scans`: khai lệnh cho `sast`, `sca` (và `iac`, `container` khi có mã đó), mỗi lệnh ghi báo cáo SARIF ra file; phụ thuộc
+     cần lệnh `list` và `check`. Repo chưa có công cụ nào thì hỏi người: cài công cụ gì, hay tắt nhóm nào **và vì sao**. Lý do tắt là
+     lời của họ, đừng tự nghĩ ra.
+   - Không thêm lệnh deploy, không thêm lệnh cần secret mà chưa hỏi.
+3. Thử từng lệnh đã khai ở thư mục này: chương trình có trong `PATH`, lệnh chạy xong, file `Report` được tạo ra. Lệnh hỏng thì sửa lời khai.
+4. Chạy lại `python3 aw/aw.py declaration check` tới khi đúng khuôn. Còn dòng `chú ý:` nào thì sửa, hoặc hỏi người.
+5. Dừng. Nói ngắn những chỗ bạn đã chọn thay họ và vì sao, rồi bảo người gõ `/aw` để đọc lời khai, xong gõ `/aw-approve <mã>`.
+6. Lời khai đã duyệt mà còn ở nhánh `aw/setup`: hỏi người nhánh đích là nhánh nào, đẩy nhánh `aw/setup`, mở PR vào nhánh đích, đưa đường dẫn
+   PR và bảo họ merge. Họ nói đã merge thì chuyển checkout này về nhánh đích, kéo mã mới, rồi bảo họ gõ
+   `/aw-start <YYYY-MM-DD-tên-ngắn> --target <nhánh đích>`.
+
+Dấu duyệt do engine ghi khi người gõ `/aw-approve`. Không tự gọi lệnh duyệt, không tạo hay sửa file trong `docs/aw/`.
+"""
+
+HOME_FILES: Dict[str, str] = {
+    ".claude/commands/aw.md": """---
+description: Xem việc nào đang chờ bạn, hay lời khai cần duyệt
+argument-hint: "[lời của bạn cho agent]"
+disable-model-invocation: true
+---
+
+Lời của người: "$ARGUMENTS"
+
+Phiên này ở checkout chính, không ở việc nào: engine không ghi lời trên. Trả lời hay làm theo trong phạm vi cài đặt engine
+(`aw/repo.md`, nhánh `aw/setup`, theo các bước của `/aw-setup`). Họ muốn giao việc thì bảo họ gõ
+`/aw-start <YYYY-MM-DD-tên-ngắn> --target <nhánh đích>`, mở phiên mới ở worktree của việc và gõ `/aw <việc muốn làm>` ở đó.
+Không viết mã của việc ở checkout này.
+""",
+    ".claude/commands/aw-approve.md": """---
+description: Duyệt lời khai của repo
+argument-hint: "<mã>"
+disable-model-invocation: true
+---
+
+Người vừa gõ mã duyệt lời khai. Chạy `python3 aw/aw.py declaration check` để chắc engine đã ghi dấu:
+
+- Còn dòng `chưa duyệt:`: dấu chưa được ghi. Nói với người đúng như vậy; không tự duyệt.
+- “đã duyệt mọi phần”: hỏi người nhánh đích là nhánh nào, đẩy nhánh `aw/setup`, mở PR vào nhánh đích, đưa đường dẫn PR và bảo họ merge.
+  Họ nói đã merge thì chuyển checkout này về nhánh đích, kéo mã mới, rồi bảo họ gõ
+  `/aw-start <YYYY-MM-DD-tên-ngắn> --target <nhánh đích>`.
+""",
+    ".claude/commands/aw-setup.md": _SETUP,
+}
+# a command that is not the engine's must go on when the engine cannot start: this is a checkout for everything else too
+_HOME_HOOK = {"type": "command", "command": PERSON_HOOK + " || exit 0", "timeout": _PERSON_TIMEOUT}
+_HOME_PERMISSIONS = {"allow": ["Bash(python3 aw/aw.py *)"], "deny": ["Bash(python3 aw/aw.py person *)"]}
+
+
+def _home_settings(old: str) -> Optional[str]:
+    """`old`, the settings of this checkout, with what the engine needs added; None when they cannot be added to."""
+    try:
+        data = json.loads(old) if old.strip() else {}
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    hooks, permissions = data.setdefault("hooks", {}), data.setdefault("permissions", {})
+    if not isinstance(hooks, dict) or not isinstance(permissions, dict):
+        return None
+    typed = hooks.setdefault("UserPromptExpansion", [])
+    lists = [permissions.setdefault(name, []) for name in _HOME_PERMISSIONS]
+    if not isinstance(typed, list) or not all(isinstance(found, list) for found in lists):
+        return None
+    if not any(PERSON_HOOK in json.dumps(entry, ensure_ascii=False).replace('\\"', '"') for entry in typed):
+        typed.append({"hooks": [_HOME_HOOK]})
+    for found, wanted in zip(lists, _HOME_PERMISSIONS.values()):
+        found += [rule for rule in wanted if rule not in found]
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def install_home(git: Git) -> List[str]:
+    """Write `/aw`, `/aw-approve` and `/aw-setup` for the checkout the works start from, and add their hook to the
+    person's own settings; what to say of it. They stay on this machine (git ignores them): the worktree of a work
+    has its own. A file the repo tracks is left as it is."""
+    out: List[str] = []
+    for rel, text in HOME_FILES.items():
+        if git.ls("HEAD", rel):
+            out.append("%s là file của repo, giữ nguyên: lệnh đó của engine không dùng được ở checkout này" % rel)
+            continue
+        path = git.root.joinpath(*rel.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(path, text)
+        git.exclude(rel)
+    path = git.root.joinpath(*SETTINGS.split("/"))
+    try:
+        old = path.read_bytes().decode("utf-8") if path.exists() else ""
+    except (OSError, UnicodeDecodeError):
+        old = "?"
+    wanted = None if git.ls("HEAD", SETTINGS) else _home_settings(old)
+    if wanted is None:
+        out.append("chưa thêm được hook vào %s (file của repo hay sai hình): `/aw`, `/aw-approve` chưa chạy được ở checkout này" % SETTINGS)
+        return out
+    if wanted != old:
+        write_atomic(path, wanted)
+        git.exclude(SETTINGS)
+    out.append("đã ghi `/aw-setup`, `/aw`, `/aw-approve` cho checkout này (chỉ ở máy bạn): mở phiên Claude Code mới ở đây rồi gõ `/aw-setup`")
+    return out

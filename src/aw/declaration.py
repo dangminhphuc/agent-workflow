@@ -1067,28 +1067,45 @@ def _applied(declaration: Declaration, part: str) -> List[str]:
     return []
 
 
-def approve(console: Console, git: Git) -> str:
-    """`aw approve declaration`: show what needs the person's word, stamp it, commit it with the file.
+@dataclass(frozen=True)
+class Waiting:
+    """What of the declaration of the working tree needs the person's word."""
 
-    Shown and stamped: every part that the records committed at HEAD do not approve as it is now, and
-    every part this commit would change, approved before or not. Returns what to tell the person.
-    """
-    require_human(console)
+    text: str
+    declaration: Declaration
+    digests: Dict[str, str]
+    parts: List[str]  # in the order of the file
+    missing: Set[str]  # those the records at HEAD do not approve as they are; the others only differ from HEAD
+
+
+def waiting(git: Git) -> Waiting:
+    """Every part that the records committed at HEAD do not approve as it is now, and every part that a commit of the
+    file would change, approved before or not. Refused when the declaration does not pass its checks."""
     text = read_worktree(git)
     declaration, problems = parse_declaration(text)
     if declaration is None:
         raise Refused("%s chưa duyệt được:\n%s" % (PATH, "\n".join(str(p) for p in problems)))
-    approvals.identity(git)
     doc = declaration.job
-    directory = inside(git, APPROVALS_DIR)
     digests = part_digests(doc)
-    current = current_records(_records_at(git, "HEAD"))
-    missing = set(unapproved(doc, current))
+    missing = set(unapproved(doc, current_records(_records_at(git, "HEAD"))))
     old = git.show("HEAD", PATH)
     before: Dict[str, str] = {}
     if old is not None:
         before = part_digests(parse(fmt.DECLARATION, old.decode("utf-8", "replace"), PATH)[0])
-    pending = [p for p in [HEAD, *doc.order] if p in missing or before.get(p) != digests[p]]
+    parts = [p for p in [HEAD, *doc.order] if p in missing or before.get(p) != digests[p]]
+    return Waiting(text, declaration, digests, parts, missing)
+
+
+def approve(console: Console, git: Git) -> str:
+    """`aw approve declaration`: show what needs the person's word (`waiting`), stamp it, commit it with the file.
+    Returns what to tell the person.
+    """
+    require_human(console)
+    found = waiting(git)
+    text, declaration, digests, pending, missing = found.text, found.declaration, found.digests, found.parts, found.missing
+    doc = declaration.job
+    approvals.identity(git)
+    directory = inside(git, APPROVALS_DIR)
     if not pending:
         said = _base_gate_said(git)
         if said is not None:
@@ -1114,10 +1131,10 @@ def approve(console: Console, git: Git) -> str:
     files: Dict[str, str] = {}
     # newer than every record of the part at HEAD, so that this one is the one in force
     newest: Dict[str, datetime] = {}
-    for found in _records_at(git, "HEAD"):
-        at = approvals.moment(found.at)
-        if at is not None and (found.target not in newest or at > newest[found.target]):
-            newest[found.target] = at
+    for old in _records_at(git, "HEAD"):
+        at = approvals.moment(old.at)
+        if at is not None and (old.target not in newest or at > newest[old.target]):
+            newest[old.target] = at
     for part in pending:
         target = TARGET + part
         record = approvals.record("approve", target, digests[part], by, after=newest.get(target))
