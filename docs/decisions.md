@@ -2353,6 +2353,23 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   chưa commit; (4) các vướng 6–14 của bản ghi demo.
 - Thay thế: không.
 
+### D-223 — SP10a: guard cho phiên chấm nộp kết quả, cho agent tự nạp `/aw-next`, và lời từ chối chỉ đúng đường (2026-12-28)
+
+- **Bối cảnh:** việc thử `2026-12-28-so-am-trong-ngoac` (repo `aw-thu-sp10a`, engine `0d2a8c8c…`), lời khai không có lệnh `Judge`. (a) Gói chấm
+  bảo phiên khác ghi `.aw/judge/<việc>/<lượt>.result.json`; `aw guard` chặn đường dẫn đó và chỉ sang nháp; `aw save` không nhận từ nháp. Phiên
+  chấm ở `plan` và `design` đều kẹt. Lượt rà ở `verify` dùng cùng kiểu đường dẫn. (b) Agent gọi `/aw-next` qua tool `Skill` thì bị chặn. (c) Lời từ
+  chối bảo thêm dòng vào `aw/repo.md`, và bảo nháp rồi `aw save` file đó; cả hai không có tác dụng, vì lời khai được đọc ở điểm xuất phát.
+- **Agent tự quyết, chờ người xem:** (1) guard mở đúng các file kết quả có tên lượt thật của việc này, không mở gì khác dưới `.aw/`; `aw save` giữ nguyên
+  mọi phép kiểm. Không chuyển chỗ nộp sang nháp, vì đổi chữ của gói làm hỏng các lượt đã giao. (2) Adapter coi `Skill` với đúng `aw-next`, `aw-approvals`
+  là vô hại; `aw`, `aw-approve`, `aw-reject` và mọi skill khác vẫn bị chặn. (3) Lời từ chối nói đúng trình tự: nhánh đích, `aw approve declaration`,
+  `origin`, `aw sync`.
+- **Giới hạn phải biết:** engine không phân biệt được phiên chấm với phiên đã viết artifact, nên phiên viết cũng ghi được kết quả. Dấu vẫn là
+  `by: manual` và gói cho người vẫn in CẢNH BÁO. Muốn chặt hơn thì khai lệnh `Judge`.
+- **Không đổi:** `SendMessage` vẫn bị chặn như mọi tool lạ (D-123 điểm 5).
+- **Biết mà chưa làm:** gói và lời từ chối viết `aw save`, còn máy có `aw` của v1 thì lệnh trần chạy nhầm bản (D-161); phiên chấm không đọc `/aw-next` nên
+  không thấy lời dặn dùng `python3 aw/aw.py`.
+- Thay thế: không. Mở rộng D-123, D-220.
+
 ### D-224 — Uỷ quyền agent làm việc đề xuất trong session: giấy phép, README, cờ prerelease, Stop ≤ 1 giây (2026-12-28)
 
 - **Người chọn (trong phiên):** "uỷ quyền cho AI agent làm tất cả trong session này, không cần người tham gia", sau khi agent liệt kê sáu đề xuất và thời gian ước lượng (nhóm 1 và 2 làm ngay; nhóm 3 và 4 là việc của người).

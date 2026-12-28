@@ -35,6 +35,10 @@ TOOL_KINDS: Dict[str, str] = {
     "Agent": "subagent",
     "Task": "subagent",
 }
+# the commands of this adapter the agent may load by itself: each is only a text that says how to go on. The
+# commands of the person (`_PERSON_NAMES`) are not here, and no other skill is (D-223)
+_SKILL = "Skill"
+_OPEN_SKILLS = ("aw-next", "aw-approvals")
 # the field of `tool_input` that the core is told, and the name it goes by there
 _FIELDS: Dict[str, Dict[str, str]] = {
     "write": {"Edit": "file_path", "Write": "file_path", "MultiEdit": "file_path", "NotebookEdit": "notebook_path"},
@@ -70,7 +74,7 @@ def _decide(event: Any) -> str:
     raw_cwd = event.get("cwd", os.getcwd())
     if not isinstance(raw_cwd, str) or not Path(raw_cwd).is_dir():
         raise ValueError("cwd không phải một thư mục")
-    kind = kind_of(tool)
+    kind = "inert" if tool == _SKILL and tool_input.get("skill") in _OPEN_SKILLS else kind_of(tool)
     payload: Dict[str, str] = {}
     if kind in _NAMES:
         field = _FIELDS[kind].get(tool)

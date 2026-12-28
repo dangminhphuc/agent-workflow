@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 from urllib.parse import unquote, urlsplit
 
-from aw import commands, loop, work
+from aw import commands, judge, loop, reviewer, work
+from aw.declaration import PATH as DECLARATION
 from aw.git import Git
 from aw.pointers import shown
 from aw.store import WorkDir
@@ -142,6 +143,12 @@ _REVIEW_DRAFT = re.compile(r"review/[^/]+\.md")
 _PROTECTED_FIRST = (".claude", "aw", ".git", ".aw")
 _WAIT = "Máy đang chờ người. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ."
 
+# the declaration in force is the one at the base of the work (spec SP3c §5.5), not the file of the worktree
+_REDECLARE = (
+    "sửa `%s` trên nhánh đích, chạy `aw approve declaration` ở đó, đẩy lên `origin`, rồi `aw sync` ở việc này (việc quay về `plan`); "
+    "sửa trong worktree này không có tác dụng" % DECLARATION
+)
+
 
 def PROTECTED(rel: Sequence[str], name: str) -> bool:  # noqa: N802 — read as a constant table
     """Is the path (parts, relative to the worktree root) one that no write may touch (spec §5.1)?"""
@@ -151,6 +158,15 @@ def PROTECTED(rel: Sequence[str], name: str) -> bool:  # noqa: N802 — read as 
     if parts[:3] == [".aw", "draft", name.casefold()]:
         return False
     return bool(parts) and (parts[0] in _PROTECTED_FIRST or parts[:2] == ["docs", "aw"])
+
+
+def _is_result(parts: Sequence[str], name: str) -> bool:
+    """Is it the file in which a judge or review session hands in its result? The package names this path and
+    `aw save` takes the result from no other (D-223); whether that pass was asked of a session is checked there."""
+    folder = (*judge.PACKAGES.split("/"), name)
+    if tuple(parts[:-1]) != folder:
+        return False
+    return parts[-1] == reviewer.RESULT_NAME or judge.pass_of_result(parts[-1]) is not None
 
 
 def _is_aw(command: str) -> bool:
@@ -172,6 +188,10 @@ def _write_rule(raw: str, cwd: Path, root: Path, name: str, stage: str) -> Decis
         return Deny("không ghi ra ngoài worktree của việc: %s; ghi nháp ở `.aw/draft/%s/` rồi `aw save <file>`" % (shown(raw), name))
     parts = rel.parts
     where = shown(rel.as_posix())
+    if _is_result(parts, name):
+        return Allow()
+    if rel.as_posix() == DECLARATION:
+        return Deny("`%s` do người giữ, agent không sửa. Nếu cần đổi, báo người: %s" % (DECLARATION, _REDECLARE))
     if not parts or PROTECTED(parts, name):
         return Deny("`%s` do engine giữ, không ghi trực tiếp; nháp ở `.aw/draft/%s/`, lưu bằng `aw save <file>`" % (where, name))
     draft = parts[:3] == (".aw", "draft", name)
@@ -373,6 +393,6 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
     if _matches(tool, patterns):  # `search` and `other` only
         return Allow()
     return Deny(
-        "tool `%s` chưa được cho ở stage `%s`; người thêm một dòng `| %s | %s |` vào `## Agent tools` của `aw/repo.md` nếu muốn mở"
-        % (shown(tool), stage, stage, shown(tool))
+        "tool `%s` chưa được cho ở stage `%s`; làm tiếp không có nó. Người muốn mở thì thêm dòng `| %s | %s |` vào `## Agent tools`: %s"
+        % (shown(tool), stage, stage, shown(tool), _REDECLARE)
     )
