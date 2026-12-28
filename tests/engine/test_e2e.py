@@ -2062,7 +2062,7 @@ def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path
     declared = (git.root / "aw" / "repo.md").read_text(encoding="utf-8")
     assert "- `npm ci`" in declared and "node --test --test-reporter=junit" in declared
     declared = replaced(declared, "`npm ci`", "`%s prepare.py`" % shlex.quote(sys.executable))
-    declared = replaced(declared, "| verify | e2e | TODO | none |", "| verify | e2e | `node --test e2e` | none |")
+    declared = replaced(declared, "| verify | e2e | TODO | none |", "| verify | e2e | `node --test e2e/smoke.test.js` | none |")
     (git.root / "aw" / "repo.md").write_text(declared, encoding="utf-8")
     shown = types(git.root, "aw")["reason"]
     assert "prepare.py" in shown and "`sast`: chưa khai lệnh" in shown, shown

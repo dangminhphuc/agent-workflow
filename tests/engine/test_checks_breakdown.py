@@ -254,6 +254,24 @@ def test_inv013_what_it_refuses(tmp_path: Path, name: str, requirements: str, me
     assert set(codes(found)) == {"INV-013"} and message in said(found), said(found)
 
 
+@pytest.mark.parametrize(
+    "name, requirements, said_early",
+    [
+        ("feature", skipping(stage="release", reason="không phát hành"), ["`release`"]),  # what a real session wrote (D-225)
+        ("feature", skipping(), ["`design`"]),
+        ("bugfix", skipping(stage="none"), ["bảng rỗng"]),
+        ("bugfix", skipping(reason=" "), ["lý do"]),
+        ("bugfix", skipping(HIGH), ["`high`"]),
+        ("bugfix", skipping(), []),
+        ("feature", REQUIREMENTS, []),
+        ("bugfix", REQUIREMENTS, []),  # `design` may still run: only `breakdown` can tell
+    ],
+)
+def test_a_row_breakdown_will_refuse_is_said_with_the_requirements(tmp_path: Path, name: str, requirements: str, said_early: List[str]) -> None:
+    found = breakdown.skip_warnings(context(tmp_path, {"work-item.md": job(name), "requirements.md": requirements}))
+    assert len(found) == len(said_early) and all(word in line for word, line in zip(said_early, found)), found
+
+
 def test_inv013_a_stage_the_job_never_runs_needs_no_record(tmp_path: Path) -> None:
     assert inv013(tmp_path, "chore", REQUIREMENTS) == []
 

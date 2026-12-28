@@ -179,7 +179,7 @@ Trong worktree của việc, agent không ghi được dấu của bạn: tool `
 Ngoài worktree, hay từ mã test mà agent viết, một agent cố tình vẫn giả được; mức này ngang với giả terminal, không kém hơn,
 cũng không hơn. Chỉ chữ ký mới chặn được.
 
-Ba lệnh này đã chạy bằng JSON của hook và bằng `claude -p` thật (tới hết `require`); việc người gõ tay ở một phiên tương tác còn đang được thử.
+Ba lệnh này đã chạy bằng JSON của hook và bằng `claude -p` thật (tới báo cáo rà); việc người gõ tay ở một phiên tương tác còn đang được thử.
 
 ## Chấm và rà bằng Claude Code
 
@@ -352,7 +352,7 @@ CHỜ BẠN DUYỆT · một mã duyệt cả lời khai
     | Stage | Kind | Command | Report |
     |---|---|---|---|
     | implement | test | `node --test --test-reporter=junit --test-reporter-destination=.aw/junit.xml` | `.aw/junit.xml` |
-    | verify | e2e | `node --test e2e` | none |
+    | verify | e2e | `node --test e2e/smoke.test.js` | none |
   …
 
 CHÚ Ý

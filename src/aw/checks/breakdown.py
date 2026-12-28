@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import re
-from typing import List, Optional, Set, Tuple
+from typing import List, Mapping, Optional, Set, Tuple
 
 from aw import approvals, review
 from aw.checks import Context, Finding, approval_problem, need
@@ -292,18 +292,28 @@ def optional_skips(ctx: Context) -> List[str]:
     return [s for s in optional if s in recorded and s not in required]
 
 
+def _refused_skip(ctx: Context, row: Mapping[str, str]) -> Optional[str]:
+    """Why `row` of `## Skipped stages` can never stand for this work; None when it can."""
+    stage = row.get("Stage", "").strip().strip("`")
+    if stage == NONE:
+        return "`## Skipped stages` phải là bảng rỗng (giữ dòng header, không có dòng nào) — không nhận `none`"
+    if stage in _must_run(ctx):
+        return "việc `%s` mức `high` không được bỏ `%s`" % (ctx.job_type(), stage)
+    if stage not in _job(ctx)[0]:
+        return "`%s` không được bỏ: loại việc `%s` không ghi nó là stage Optional" % (shown(stage), ctx.job_type())
+    return "bỏ `%s` mà không ghi lý do" % stage if _blank(row.get("Reason", "")) else None
+
+
 def skip_warnings(ctx: Context) -> List[str]:
-    """A recorded skip of a stage this work has to run: `INV-013` refuses it at `breakdown`, long after
-    the person approved it, so it is said while `requirements` can still be changed."""
+    """A recorded skip `INV-013` refuses at `breakdown` whatever happens until then, long after the person approved
+    it (and the design after it, D-225), so it is said while `requirements` can still be changed."""
     parsed = ctx.parsed(REQUIREMENTS_FILE)
     if parsed.doc is None or parsed.error is not None:
         return []
-    recorded = {row.get("Stage", "").strip().strip("`") for row in parsed.doc.tables.get("Skipped stages", [])}
     return [
-        "việc `%s` mức `high` không được bỏ `%s`: bỏ dòng đó khỏi `## Skipped stages`, không thì tới `breakdown` bị chặn"
-        % (ctx.job_type(), stage)
-        for stage in _must_run(ctx)
-        if stage in recorded
+        "%s; sửa `## Skipped stages`, không thì tới `breakdown` bị chặn" % why
+        for why in (_refused_skip(ctx, row) for row in parsed.doc.tables.get("Skipped stages", []))
+        if why is not None
     ]
 
 
@@ -322,25 +332,10 @@ def inv_013(ctx: Context) -> List[Finding]:
     must_run = _must_run(ctx)
     recorded = set()
     for row in requirements.tables.get("Skipped stages", []):
-        stage, reason = row.get("Stage", "").strip().strip("`"), row.get("Reason", "")
-        if stage == NONE:
-            findings.append(
-                Finding(
-                    code,
-                    "`## Skipped stages` phải là bảng rỗng (giữ dòng header, không có dòng nào) — không nhận `none`",
-                    REQUIREMENTS_FILE,
-                )
-            )
-            continue
-        recorded.add(stage)
-        if stage in must_run:
-            findings.append(Finding(code, "việc `%s` mức `high` không được bỏ `%s`" % (ctx.job_type(), stage), REQUIREMENTS_FILE))
-        elif stage not in optional:
-            findings.append(
-                Finding(code, "`%s` không được bỏ: loại việc `%s` không ghi nó là stage Optional" % (shown(stage), ctx.job_type()), REQUIREMENTS_FILE)
-            )
-        elif _blank(reason):
-            findings.append(Finding(code, "bỏ `%s` mà không ghi lý do" % stage, REQUIREMENTS_FILE))
+        why = _refused_skip(ctx, row)
+        if why is not None:
+            findings.append(Finding(code, why, REQUIREMENTS_FILE))
+        recorded.add(row.get("Stage", "").strip().strip("`"))
     order = ctx.contract.stage_ids()
     for stage in optional:
         if order.index(stage) > order.index("breakdown"):
