@@ -308,7 +308,7 @@ def skip_warnings(ctx: Context) -> List[str]:
     """A recorded skip `INV-013` refuses at `breakdown` whatever happens until then, long after the person approved
     it (and the design after it, D-225), so it is said while `requirements` can still be changed."""
     parsed = ctx.parsed(REQUIREMENTS_FILE)
-    if parsed.doc is None or parsed.error is not None:
+    if parsed.doc is None or parsed.error is not None or ctx.job_type() is None:  # which stages are optional is not known
         return []
     return [
         "%s; sửa `## Skipped stages`, không thì tới `breakdown` bị chặn" % why

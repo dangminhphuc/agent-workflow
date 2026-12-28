@@ -272,6 +272,10 @@ def test_a_row_breakdown_will_refuse_is_said_with_the_requirements(tmp_path: Pat
     assert len(found) == len(said_early) and all(word in line for word, line in zip(said_early, found)), found
 
 
+def test_nothing_is_said_of_a_skip_while_the_job_is_not_known(tmp_path: Path) -> None:
+    assert breakdown.skip_warnings(context(tmp_path, {"work-item.md": None, "requirements.md": skipping()})) == []
+
+
 def test_inv013_a_stage_the_job_never_runs_needs_no_record(tmp_path: Path) -> None:
     assert inv013(tmp_path, "chore", REQUIREMENTS) == []
 
