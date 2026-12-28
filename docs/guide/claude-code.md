@@ -179,7 +179,7 @@ Trong worktree của việc, agent không ghi được dấu của bạn: tool `
 Ngoài worktree, hay từ mã test mà agent viết, một agent cố tình vẫn giả được; mức này ngang với giả terminal, không kém hơn,
 cũng không hơn. Chỉ chữ ký mới chặn được.
 
-Ba lệnh này đã chạy bằng JSON của hook; việc người gõ tay ở một phiên tương tác thật còn đang được thử.
+Ba lệnh này đã chạy bằng JSON của hook và bằng `claude -p` thật (tới hết `require`); việc người gõ tay ở một phiên tương tác còn đang được thử.
 
 ## Chấm và rà bằng Claude Code
 
@@ -215,6 +215,8 @@ thì khai cách cài trong `aw/repo.md`, mỗi dòng một lệnh:
 
 - Chạy một lần cho mỗi điểm xuất phát ở worktree, trước task đầu tiên, và ở mỗi cây tạm. `aw init` tự điền khi thấy lock file của npm, pnpm, yarn, bun.
 - Hỏng thì việc dừng ở bước của bạn, nói lệnh nào và vì sao. Thứ lệnh tạo ra phải nằm trong `.gitignore`.
+- Việc cần **thêm** một gói mới thì agent không tự cài được (guard chỉ cho lệnh đã khai). Bạn gõ ngay trong phiên, sau dấu `!`: `! npm install <gói>`; lệnh đó cập nhật
+  cả lock file lẫn worktree, rồi nhắn agent làm tiếp.
 - Dự án Python cài bằng `pip install -e .`: test ở worktree sẽ import mã của checkout đã cài, không phải mã của việc. Cho mỗi cây một môi trường riêng:
   `python3 -m venv .venv`, `.venv/bin/pip install -e .`, và gọi test bằng `.venv/bin/python -m pytest …`.
 
