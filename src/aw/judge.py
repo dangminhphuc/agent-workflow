@@ -284,8 +284,13 @@ def package(ctx: Context, p: Pass) -> str:
         "- `capabilities`: mỗi mã %s đúng một mục; `verdict` là `pass` hoặc `fail`; không thêm trường nào." % ids,
         "- `pass` phải có ít nhất một con trỏ giải được: `src:<nguồn>.<đoạn>`, `REQ-n`, `Q-n`, `ALERT-n`, `NOTICE-n`,",
         "  `artifact:<tên>`, `code:<file>#L<từ>-L<tới>`, `test:<file>::<tên>`, `doc:<file>#<neo>`.",
-        "- `note`: một câu cho agent viết artifact, nói chỗ nào sai và vì sao; không chép secret.",
     ]
+    if p.name != ISOLATED:  # that package names no path
+        out += [
+            "  `code:`, `test:`, `doc:` đọc ở điểm xuất phát, nơi chưa có artifact của việc này: trỏ tới một artifact ở trên bằng",
+            "  `artifact:<tên>` hay mã mục của nó, không bằng `doc:docs/aw/…`.",
+        ]
+    out.append("- `note`: một câu cho agent viết artifact, nói chỗ nào sai và vì sao; không chép secret.")
     if p.name == ISOLATED:
         out.append("- `findings`: mỗi câu nhắm vào agent một mục, con trỏ là đoạn chứa nó; không có thì `[]`.")
     else:
