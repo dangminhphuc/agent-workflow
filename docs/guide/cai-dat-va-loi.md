@@ -88,7 +88,9 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 | `không tải được` | Máy không tới được trang Release và chưa có bản đệm. Đặt `AW_CACHE` tới thư mục có sẵn file theo mục dự phòng, hoặc thử lại khi có mạng. |
 | `không có lời khai ở điểm xuất phát` | Đây là thông báo của `aw next`, không phải của wrapper: lời khai chưa được duyệt ở nhánh đích. Ở checkout chính, đứng ở nhánh đích, gõ `/aw` rồi `/aw-approve <mã>` (hay chạy `python3 aw/aw.py approve declaration`), rồi đẩy nhánh đích lên `origin`. |
 
-Lỗi của git khi máy lấy về hay đẩy lên (`aw next` in kèm lời của git):
+## Git không lấy về hay đẩy lên được
+
+`aw next` in kèm lời của git; máy không hỏi mật khẩu được, vì không có ai ngồi gõ.
 
 | Thông báo | Việc cần làm |
 |---|---|

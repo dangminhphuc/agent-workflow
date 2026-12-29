@@ -101,7 +101,7 @@ của chính nó (các quy tắc `ask`…) với mọi lệnh gọi không bị 
 được sinh vào worktree (§5.2), nên trường hợp này chỉ gặp khi agent `cd` ra ngoài, mà `cd` đã bị luật `shell` chặn.
 
 **Khi máy chờ người** (bước `human`, `stuck` hay `done`): chỉ cho loại `read`, `inert` và lệnh `aw`. Lời từ chối:
-“Máy đang chờ người. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ.”
+“Máy đang chờ người. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ.” Ở bước `done` thì nói việc đã xong và bảo chạy `aw next` (D-243).
 
 **Đường dẫn được bảo vệ, ở mọi stage** (D-123 điểm 4). Không loại `write` nào được đụng tới:
 - `.claude/**`;
