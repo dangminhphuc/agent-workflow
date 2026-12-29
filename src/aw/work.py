@@ -683,7 +683,7 @@ def worktree_of(git: Git) -> Dict[str, Path]:
 def status(git: Git, peek: Optional[Callable[[WorkDir], Status]] = None) -> List[Status]:
     """Every work: the branches `aw/<name>`, and those found on a target branch.
 
-    Targets read: the ones the work branches name, the branch checked out here, and origin's default.
+    Targets read: the ones the work branches name, what is checked out here, and origin's default.
     `peek` tells the stage and step of a work that has a worktree, from its files there.
     """
     found: Dict[str, Status] = {}
@@ -698,7 +698,7 @@ def status(git: Git, peek: Optional[Callable[[WorkDir], Status]] = None) -> List
             targets.add(target)
     targets.add(git.run("branch", "--show-current").strip())
     refs = {ref for target in targets if target for ref in target_refs(git, target)}
-    refs.add("refs/remotes/origin/HEAD")
+    refs.update(("HEAD", "refs/remotes/origin/HEAD"))  # `HEAD`: no branch is checked out where CI runs a pull request
     for ref in sorted(refs):
         for path in git.ls(ref, ROOT):
             parts = path.split("/")

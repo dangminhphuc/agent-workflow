@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 
 import pytest
 
-from aw import approvals, lessons
+from aw import approvals, lessons, work
 from aw.cli import main
 from aw.git import Git
 from aw.state import dumps
@@ -142,3 +142,11 @@ def test_a_work_from_the_command_line_can_be_read(judged_repo: Git, monkeypatch:
     flow.next()
     flow.ok("reject", "requirements", "thiếu", "tài khoản quản trị", answers=["yes"])
     assert "“thiếu tài khoản quản trị”" in flow.ok("lessons")
+
+
+def test_works_are_read_where_no_branch_is_checked_out(repo: Git) -> None:
+    """The CI of a pull request stands on a commit, not on a branch."""
+    three_works(repo)
+    repo.run("checkout", "-q", "--detach")
+    assert [s.name for s in work.status(repo)] == ["2026-01-0%d-viec" % n for n in (1, 2, 3)]
+    assert lessons.read(repo).works == 3
