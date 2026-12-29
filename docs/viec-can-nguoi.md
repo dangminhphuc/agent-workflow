@@ -1,6 +1,6 @@
 # Việc cần người
 
-Những việc agent không tự làm được hay không được phép làm, tính tới 2026-12-29, sau khi merge các mục cải tiến và chuẩn bị `v2.0.0.dev13`. Xong việc nào thì xoá dòng đó ở đây, các số còn lại giữ nguyên. Quyết định nào đổi luật thì ghi vào `docs/decisions.md`.
+Những việc agent không tự làm được hay không được phép làm, tính tới 2026-12-29, sau khi merge các mục cải tiến và phát hành `v2.0.0.dev13`. Xong việc nào thì xoá dòng đó ở đây, các số còn lại giữ nguyên. Quyết định nào đổi luật thì ghi vào `docs/decisions.md`.
 
 ## 1. Quyết trước, vì chặn việc khác
 
@@ -14,14 +14,15 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
-| 5 | Duyệt lời khai của repo này cho `v2.0.0.dev13` | Trên `v2` mới nhất, trong terminal: `.venv/bin/python -m aw approve declaration`, rồi đẩy `v2` | `dev13` đã phát hành, sha của Release trùng dòng `Engine`. Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md` của nó và duyệt lại lời khai ở đó |
-| 6 | Bật cổng PR | Chép `tools/ci/aw-gate.yml` vào `.github/workflows/`, rồi đặt `aw-gate` là mục bắt buộc trong ruleset của nhánh đích (`docs/guide/cong-pr.md`). Làm sau việc 5 | Cần quyền quản trị repo |
+| 6 | Bật cổng PR | Repo này đã có workflow (PR #130), còn đặt `aw-gate` là mục bắt buộc trong ruleset của `v2`. Repo khác: chép `tools/ci/aw-gate.yml` vào `.github/workflows/` rồi làm như vậy (`docs/guide/cong-pr.md`) | Cần quyền quản trị repo |
 | 7 | Quyết: nhánh không phải `aw/…` có được qua cổng không | Nay: cho qua, kèm thông báo. Muốn chặt thì đổi bước cuối của workflow | Chặt thì mọi sửa nhỏ cũng phải đi qua `aw` |
 | 8 | Quyết: có cần chữ ký cho dấu duyệt không | Đang hoãn (D-131). Không có nó thì cổng PR không chứng minh **ai** đã gõ dấu | Cần khoá ký của người |
 | 9 | Duyệt câu luật về đột biến cho `CAP-verify-13` | Câu soạn sẵn ở `docs/specs/SP15-dot-bien.md` §6. Cùng chỗ đó: việc `high` có nên chặn khi còn đột biến sống không (đề xuất: chưa) | Sửa `interface/` |
 | 10 | Quyết câu luật về yêu cầu mâu thuẫn cho `CAP-require-02` | Câu soạn sẵn ở `docs/specs/SP19-doi-chieu-yeu-cau.md` §6. Đề xuất: đo bằng bộ đề trước (việc 13) | Sửa `interface/`; duyệt thì mâu thuẫn thành lỗi chặn |
 | 11 | Quyết với phát hiện quét secret không chặn | `aw lessons`: bạn bỏ qua 60/60 lần ở năm việc. Chọn một: sửa cấu hình để nó thôi báo, hay giữ như nay | Bỏ báo thì có thể lọt một secret thật |
-| 12 | Phát hành plugin (không gấp) | `python tools/plugin.py --pyz <aw.pyz của Release> --out dist/plugin`, rồi đẩy thư mục đó lên một repo làm marketplace. Thử `/aw:install` ở một repo trống. Làm sau việc 5 | Đưa ra ngoài là việc của bạn; chưa ai thử cài trong phiên thật |
+| 12 | Phát hành plugin (không gấp) | `python tools/plugin.py --pyz <aw.pyz của Release> --out dist/plugin`, rồi đẩy thư mục đó lên một repo làm marketplace. Thử `/aw:install` ở một repo trống. | Đưa ra ngoài là việc của bạn; chưa ai thử cài trong phiên thật |
+
+Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md` của nó và duyệt lại lời khai ở đó.
 
 ## 3. Cần tài khoản, hạn mức, hay máy của bạn
 
@@ -29,7 +30,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 |---|---|---|---|
 | 13 | Đo agent chấm bằng bộ đề | `docs/specs/SP16-do-agent-cham.md` §4. Thử một ca trước: thêm `--only plan-sach --runs 1` | Mặc định 60 lượt hỏi, tốn hạn mức Claude |
 | 14 | Xem số tiền thật trong `aw stats` | Sau một lượt chấm thật bằng bản mới, chạy `aw stats` | Chưa lượt nào chạy thật, nên trường `usd` mới chỉ thử bằng dữ liệu giả |
-| 15 | Thử lại khi `claude` thật mất mạng hay hết hạn mức | Ngắt mạng lúc đang chấm, xem engine có tự thử lại rồi nói lệnh cứu không | Mới thử bằng lệnh giả |
+| 15 | Xem engine làm gì khi `claude` thật hết hạn mức | Khi gặp thật: xem nó có nói `/aw tiếp` không, rồi gửi log | Mất mạng đã thử bằng `claude` thật: engine chạy lệnh chấm ba lần rồi dừng và nói lý do (D-240) |
 | 16 | Thử đột biến với một công cụ thật | `docs/guide/dot-bien.md`, ở một repo có sẵn công cụ | Mới thử bằng công cụ giả ghi đúng khuôn |
 | 17 | Thử `AW_NOTIFY` với công cụ báo bạn dùng | `docs/guide/claude-code.md`, mục “Báo khi việc chờ bạn” | Mới thử bằng lệnh giả |
 | 18 | `claude setup-token` | Chạy ở máy bạn | Đăng nhập nhập tay có thể hết hạn giữa chừng |
@@ -39,14 +40,13 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
-| 20 | Đánh dấu `v2.0.0.dev0` tới `dev10` là prerelease | Trang Releases → Edit → *Set as a pre-release* | `dev11` đã đánh dấu, nên “Latest” nhảy sang `dev10`. Bỏ hết các bản `dev` thì “Latest” thành bản của v1 |
 | 21 | Quyết nhánh `chore/test-song-song` | Một commit chưa gộp (`7c2c874e`): lời khai chạy test song song. Gộp thì đổi lại số quyết định (nó dùng D-211 đã có chủ) và duyệt lại lời khai; không thì xoá | Theo commit đó: unit từ khoảng 32 xuống 12 phút ở máy bạn |
 
 ## 5. Còn hở, chưa ai làm
 
 Không cần bạn quyết ngay, chỉ để khỏi quên:
 
-- Lựa chọn agent tự quyết ở D-227 tới D-239 đã vào `v2` nhưng chưa được bạn xem từng cái: dòng **“Agent tự quyết, chờ người xem”** của mỗi mục.
+- Lựa chọn agent tự quyết ở D-227 tới D-240 đã vào `v2` nhưng chưa được bạn xem từng cái: dòng **“Agent tự quyết, chờ người xem”** của mỗi mục.
 - Mất mạng khi máy chưa có engine trong đệm thì hook vẫn chặn mọi tool; nay có trang chỉ cách gỡ tay (`docs/guide/khi-engine-hong.md`).
 - Engine lỗi giữa một việc: vẫn phải phát hành, ghim, `aw sync`. SP17 không giúp ở đây: dòng `Engine` đổi là lời khai đổi, nên việc vẫn chấm lại từ `plan`.
 - Squash-merge khi đồng đội vừa sửa cùng file: engine chưa nhận ra là đã merge.
