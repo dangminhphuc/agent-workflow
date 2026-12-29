@@ -2488,3 +2488,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Agent tự quyết, chờ người xem:** đề tự soạn thay vì lấy từ năm việc thật (chúng không có đáp án); chưa đo `verify` và `operate`; không đặt ngưỡng đạt; công cụ không vào `.pyz` và không chạy trong CI ngoài phần test
   bằng agent giả.
 - Thay thế: không.
+
+### D-232 — SP17, SP18: chỉ có nháp để người chọn, chưa nới gì (2026-12-29)
+
+- **Người giao (trong phiên):** mục 3 và 4 của lời giao ở D-227; hai mục này nới luật an toàn nên chỉ viết spec, không viết mã.
+- `docs/specs/SP17-giam-gia-sync.md`: ba nấc giảm giá `aw sync`; đề xuất nấc 1 và 2 trước. `docs/specs/SP18-duong-nhe.md`: đường nhẹ cho việc nhỏ; đề xuất làm sau SP10c.
+- `tests/engine/test_cost_today.py` ghi lại giá của hôm nay: một commit không liên quan ở nhánh đích tốn 7 lần lưu, 4 lượt chấm, 2 lượt test, 1 lượt rà, 2 lần người gõ; việc nhỏ nhất tốn 10 dấu của người trước merge.
+- **Không đổi:** luật nào của engine hay câu nào trong `interface/`. Không mục tiêu “Đường ngắn cho việc sửa gấp” của SP10 vẫn còn hiệu lực.
+- **Chờ người chọn:** SP17 §6 và SP18 §6. Chọn xong thì mỗi spec cần một `D-NNN` mới.
+- Thay thế: không.
