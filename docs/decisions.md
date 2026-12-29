@@ -2609,3 +2609,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   xoá nhánh `aw/<việc>`.
 - Không nằm trong `v2.0.0.dev13`. Có từ bản phát hành kế.
 - Thay thế: SP4b1 §5.4 và §7 điểm 4 (`Proof` lạ chỉ cảnh báo); SP4b2 §5.3 (bước `human` khi `Proof` lạ).
+
+### D-244 — Nhân bản `v2.0.0.dev14` (2026-12-29)
+
+- **Người chọn (trong phiên):** “Chuẩn bị dev14”, sau khi merge PR #133 vào `v2` (`e3e0416b`). Lời đó gồm nhân bản và mở PR; merge, gắn thẻ và duyệt lời khai là của người.
+- Bản này có hai thay đổi engine sau `dev13`: giảm giá `aw sync` (SP17, D-241) và sáu chỗ vướng của buổi người gõ thật (D-243). `interface/` có ba câu người đã đồng ý ở D-241, không câu nào khác.
+- Theo checklist của spec SP4d4 §3, cùng `pyproject.toml` và `README.md`. sha ghim `5bee71d7…`: dựng hai lần trùng nhau. Dựng lại `dev13` từ thẻ của nó ở cùng máy thì trùng sha của Release `dev13`.
+- **Thử trước khi ghim, bằng đúng `.pyz` này:** cài vào repo trống; và lên bản khi việc đang dở ở `dev13` với `Proof` viết bằng câu văn, kể cả khi đang kẹt chờ người vì câu đó (vướng 2). Việc đi tiếp được: `aw sync` đưa về `plan` (dòng `Engine` đổi),
+  người duyệt lại `work-item`, `breakdown` chỉ ra câu `Proof` phải sửa, rồi task đạt. File mà `init` ghi giống `dev13`, nên repo đích chỉ đổi dòng `Engine`.
+- **Agent tự quyết, chờ người xem:** thẻ gắn ở đầu `v2` sau khi merge, như `dev13`.
+- Thay thế: không.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aw"
 # the same string as aw.__version__ (src/aw/__init__.py); tests/engine/test_build.py checks it
-version = "2.0.0.dev13"
+version = "2.0.0.dev14"
 requires-python = ">=3.9"
 license = {text = "MIT"}
 readme = "README.md"
