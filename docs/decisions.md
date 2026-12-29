@@ -2523,3 +2523,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Không checker mới, không cổng mới, không nêu công cụ nào, không đụng `interface/`.
 - **Agent tự quyết, chờ người xem:** tuỳ chọn thay vì bắt buộc ở việc `high`; thiếu test là `should-fix`, không chặn.
 - Thay thế: không.
+
+### D-236 — SP22: chưa cho task chạy song song; có công cụ đo, không đổi engine (2026-12-29)
+
+- **Người giao (trong phiên):** mục 11 của lời giao ở D-233. Spec: `docs/specs/SP22-task-song-song.md`.
+- Đo năm việc đã xong của repo này bằng `tools/waves.py`: song song bớt **nhiều nhất 5%** thời gian (157 trên 2967 phút). `CAP-implement-01` và `CAP-implement-03` đang bắt làm lần lượt, nên làm là phải nới luật về bằng chứng.
+- **Agent tự quyết, chờ người xem:** dừng ở số đo và bản nháp; xét lại khi mức trần từ 20% ở ít nhất ba việc.
+- Thay thế: không.
