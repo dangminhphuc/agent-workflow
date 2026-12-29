@@ -2,7 +2,7 @@
 
 Điểm vào duy nhất khi tiếp tục. Mở phiên mới (người hay agent bất kỳ): đọc file này, làm **Bước tiếp theo**.
 
-**Người đã gõ trọn một việc thật bằng `v2.0.0.dev13`, tới `done` (2026-12-29, SP10a Task 8).** Bản ghi, số đo và tám chỗ vướng: `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md`. **SP10a đã đóng (D-242).** Việc kế: sửa chỗ vướng cho bản sau (đề xuất: vướng 1–4, 7, 8 và điểm 6 của D-225). Mục **Bước tiếp theo** dưới đây viết trước buổi đó.
+**Người đã gõ trọn một việc thật bằng `v2.0.0.dev13`, tới `done` (2026-12-29, SP10a Task 8).** Bản ghi, số đo và tám chỗ vướng: `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md`. **SP10a đã đóng (D-242).** Vướng 1–4, 7, 8 đã sửa cho bản sau (D-243); còn vướng 5 (điểm 6 của D-225) và vướng 6. Mục **Bước tiếp theo** dưới đây viết trước buổi đó.
 
 ## Bước tiếp theo
 
