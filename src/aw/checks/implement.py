@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from aw import approvals, deps, evidence, exceptions, knowledge, scan, tasks
 from aw.checks import Context, Finding, need
-from aw.checks.breakdown import TASKS_FILE
+from aw.checks.breakdown import MANUAL, TASKS_FILE, proof_of
 from aw.checks.design import DESIGN_FILE
 from aw.checks.require import REQUIREMENTS_FILE
 from aw.declaration import pattern_regex
@@ -596,7 +596,7 @@ def _manual_served(ctx: Context) -> Set[str]:
     saved = (evidence.load(ctx, "task") or {}).get("tasks", {})
     served: Set[str] = set()
     for item in tasks.items(ctx):
-        if item.fields.get("Proof", "").strip().strip("`") == "manual" and tasks.status(ctx, item.id) == tasks.DONE:
+        if proof_of(item) == MANUAL and tasks.status(ctx, item.id) == tasks.DONE:
             entry = saved.get(item.id)
             if isinstance(entry, dict) and _manual_ok(entry):
                 served |= set(re.findall(r"REQ-[1-9][0-9]*", item.fields.get("Serves", "")))

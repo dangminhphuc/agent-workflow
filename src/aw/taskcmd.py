@@ -6,10 +6,9 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from aw import approvals, evidence, loop, runner
 from aw.checks import Context
-from aw.checks.breakdown import TASKS_FILE
+from aw.checks.breakdown import MANUAL, TASKS_FILE, UNKNOWN_PROOF, proof_line, proof_of
 from aw.commands import _typed, build, factory
 from aw.console import Console, Refused, require_human
-from aw.declaration import split_command
 from aw.formats.read import Item
 from aw.state import State
 from aw.store import WorkDir, save_json, save_state
@@ -50,7 +49,7 @@ def start(work: WorkDir, tid: Optional[str]) -> str:
         raise Refused("chưa đọc được kế hoạch task (%s)" % ctx.parsed(TASKS_FILE).error)
     open_one = current(ctx)
     if open_one is not None:
-        raise Refused("`%s` còn mở: `aw task done` (hay `aw task record` nếu cách chứng minh là kiểm tay) rồi mới mở task khác" % open_one)
+        raise Refused("`%s` còn mở: `aw task done` (hay `aw task record %s` nếu cách chứng minh là kiểm tay) rồi mới mở task khác" % (open_one, open_one))
     order = [i.id for i in plan]
     if tid is None:
         todo = [t for t in order if status(ctx, t) != DONE]
@@ -104,7 +103,7 @@ def done(work: WorkDir) -> str:
     ctx = _ready(work)
     tid = current(ctx)
     files = _dirty_code(ctx)
-    declared = runner_commands(ctx)
+    runner_commands(ctx)  # refused while the declaration is not approved
     if tid is None:
         if not files:
             raise Refused("không có task nào đang mở và không có file nào thay đổi")
@@ -123,23 +122,21 @@ def done(work: WorkDir) -> str:
             "file ngoài phần `Code` của %s chưa khai ở `Outside plan` (File, Task=%s, Reason): %s; khai rồi `aw save change.md`"
             % (tid, tid, ", ".join(stray))
         )
+    proof = proof_of(item)
+    line = None if proof == MANUAL else proof_line(ctx, proof)
     commit = _commit(ctx, "aw: %s — %s" % (tid, item.title), files)
+    if line is None and proof != MANUAL:  # the code is kept; `breakdown` holds the plan until the line is right
+        _set(work, tid, {"commit": commit, "last": UNKNOWN_PROOF}, "aw: %s có Proof không thuộc danh sách lệnh" % tid)
+        raise Refused(
+            "mã đã commit (%s), nhưng `Proof` của %s không thuộc danh sách lệnh `implement` trong lời khai: gọi `aw next`, "
+            "engine đưa về `breakdown` để sửa dòng đó" % (commit[:12], tid)
+        )
     fresh = build(work)
     version = fresh.git.change_version(commit)
-    proof = item.fields.get("Proof", "").strip().strip("`").strip()
-    if proof == "manual":
+    if line is None:
         _record_task(fresh, work, tid, {"commit": commit, "change_version": version}, {"status": WAITING, "commit": commit, "last": None}, "aw: %s chờ kiểm tay" % tid)
         return "đã commit %s (%s); cách chứng minh là kiểm tay: người chạy `aw task record %s`" % (tid, commit[:12], tid)
-    try:
-        argv = split_command(proof)
-    except ValueError:
-        argv = []
-    command = runner.match(declared, argv) if argv else None
-    if command is None:
-        _set(work, tid, {"commit": commit, "last": "unknown-proof"}, "aw: %s có Proof không thuộc danh sách lệnh" % tid)
-        raise Refused(
-            "`Proof` của %s không thuộc danh sách lệnh `implement` trong lời khai; sửa kế hoạch (mở lại `breakdown`) hay lời khai" % tid
-        )
+    command, argv = line
     assert fresh.declaration is not None
     ran = runner.execute(fresh.git.root, command, argv, fresh.declaration.declaration.masking(), git=fresh.git)
     runner.log(work, STAGE, ran)

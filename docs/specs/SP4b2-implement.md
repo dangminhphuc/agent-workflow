@@ -95,8 +95,8 @@ Lệnh của người đòi terminal thật (F5). `show` nêu lệnh cho từng 
   3. Commit (chỉ file ngoài `docs/aw/`; file trong `docs/aw/` sửa tay thì từ chối như SP4a), chạy `Proof` trên commit đó.
   4. Đạt thì task `done` kèm phiên bản thay đổi; không đạt thì task vẫn mở, bộ đếm tăng.
 - `Proof` đạt (D-103.7): mã thoát 0; dòng khớp có `Kind: test` thì báo cáo JUnit phải có và không test nào `failure`
-  hay `error`. `Proof` không khớp dòng nào của `implement` thì `task done` từ chối chạy và bước là `human`: sửa kế hoạch
-  (mở lại `breakdown`) hoặc sửa lời khai.
+  hay `error`. `Proof` không khớp dòng nào của `implement` (lời khai đổi giữa chừng) thì `task done` commit mã, từ chối
+  chạy, và `aw next` đưa agent về `breakdown` để sửa dòng đó, không cần người (D-243).
 - `Proof: manual`: `task done` commit rồi chờ `task record`. Bản ghi gắn phiên bản thay đổi lúc ghi; thiếu ý nào thì
   lệnh không ghi.
 - File đổi khi không task nào mở: `next` báo, bước `fix`: khai ở `Outside plan` (cột task ghi `none`) hoặc mở task.
