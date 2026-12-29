@@ -1,6 +1,6 @@
 # SP13 — Gỡ ba chỗ kẹt
 
-Trạng thái: **đã làm trên nhánh `feat/enhance-1-7`, chờ người xem** (D-228). Căn cứ: bảy chỗ kẹt tái hiện ngày 2026-12-29 (`PROGRESS.md`), D-205, D-209.
+Trạng thái: **đã làm, đã merge vào `v2` (PR #128)** (D-228). Căn cứ: bảy chỗ kẹt tái hiện ngày 2026-12-29 (`PROGRESS.md`), D-205, D-209.
 Mã: `src/aw/judge.py`, `src/aw/loop.py`, `src/aw/state.py`, `src/aw/adapters/claude_agent.py`. Trang cho người dùng: `docs/guide/khi-engine-hong.md`.
 
 ## 1. Mục tiêu

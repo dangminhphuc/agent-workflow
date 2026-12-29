@@ -2547,3 +2547,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Agent khác: `aw adapter text [--judge]` in lời dặn; không có hàng rào, và tài liệu nói rõ điều đó.
 - **Agent tự quyết, chờ người xem:** cả ba lựa chọn trên; không viết adapter riêng cho agent nào.
 - Thay thế: không.
+
+### D-239 — Nhân bản `v2.0.0.dev13` (2026-12-29)
+
+- **Người chọn (trong phiên):** “Chuẩn bị dev13”, sau khi merge PR #128 vào `v2` (`f8afbe15`). Lời đó gồm nhân bản và mở PR; merge, gắn thẻ và duyệt lời khai là của người.
+- Bản này có mọi thay đổi engine sau `dev12`: SP11 (D-226) và SP12 tới SP24 (D-227 tới D-238). `interface/` không đổi.
+- Theo checklist của spec SP4d4 §3, cùng `pyproject.toml` và `README.md`. sha ghim `d08631f0…`: dựng hai lần trùng nhau. Dựng lại `dev12` từ thẻ của nó ở cùng máy thì trùng sha của Release `dev12`.
+- **Agent tự quyết, chờ người xem:** thẻ gắn ở đầu `v2` sau khi merge, không ở nhánh nhân bản.
+- Thay thế: không.
