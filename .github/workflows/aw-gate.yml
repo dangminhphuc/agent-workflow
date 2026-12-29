@@ -1,0 +1,37 @@
+# Cổng merge của `aw` cho chính repo engine (spec SP14). Bản mẫu cho repo đích: tools/ci/aw-gate.yml.
+#
+# Khác bản mẫu một chỗ: repo này không có `aw/aw.py`, nên engine chạy từ mã nguồn của nhánh đích (`base/src`).
+# Vẫn không bước nào chạy mã của PR: `aw gate` chỉ đọc file và lịch sử git.
+name: aw-gate
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  aw-gate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: engine của nhánh đích
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: base
+          persist-credentials: false
+      - name: nhánh của PR, đủ lịch sử
+        if: startsWith(github.head_ref, 'aw/') && github.head_ref != 'aw/setup'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          path: work
+          fetch-depth: 0
+          persist-credentials: false
+      - name: cổng
+        if: startsWith(github.head_ref, 'aw/') && github.head_ref != 'aw/setup'
+        working-directory: work
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PYTHONPATH: ${{ github.workspace }}/base/src
+        run: python3 -m aw gate --commit "$HEAD_SHA"
+      - name: không phải nhánh của một việc
+        if: ${{ !startsWith(github.head_ref, 'aw/') || github.head_ref == 'aw/setup' }}
+        run: echo "::notice::Nhánh này không phải của một việc aw nên không kiểm gì."
