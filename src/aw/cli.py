@@ -411,7 +411,9 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
 
         return claude_agent.main([parsed.mode])
     if parsed.command == "log":
-        console.write(journal.export(Path.cwd(), parsed.full))
+        from . import logexport
+
+        console.write(logexport.export(Path.cwd(), parsed.full))
         return 0
     git = _repo()
     if parsed.command == "adapter":

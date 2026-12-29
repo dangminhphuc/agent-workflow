@@ -1,7 +1,7 @@
 # SP11 — Log chẩn đoán khi engine chạy ở repo đích
 
 Trạng thái: **người duyệt thiết kế 2026-12-29** (D-226). Quyết định nền: D-047, D-048 (engine tự ghi nhật ký, gom số liệu; giao cho SP4, chưa ai làm), D-154, INV-015.
-Mã: `src/aw/journal.py`, `tools/log_report.py`.
+Mã: `src/aw/journal.py`, `src/aw/logexport.py`, `tools/log_report.py`.
 
 ## 1. Mục tiêu và vì sao
 
@@ -85,5 +85,8 @@ nằm trong repo engine mà git không bỏ qua (đã đổi tên chẳng hạn)
 
 ## 8. Kiểm chứng
 
-Unit cho từng loại dòng, cho che secret, tắt, đầy, và ghi hỏng. E2E với `.pyz`: chạy một việc, xuất, đọc bằng `log_report.py`; cây git sạch sau đó. Đo hook `Stop` và guard trước, sau:
-không chậm thêm quá 5 ms.
+Unit cho từng loại dòng, cho che secret, tắt, đầy, và ghi hỏng. E2E với `.pyz`: chạy một việc, xuất, đọc bằng `log_report.py`; cây git sạch sau đó. Mọi kịch bản e2e kiểm thêm: log của nó không có secret, không có
+chữ người gõ, không có dòng `crash`.
+
+**Tốc độ hook, đo 2026-12-29** (`.pyz`, chạy xen kẽ với `dev12`): bật hay tắt log không chênh thấy được; so với `dev12` thì chậm thêm 8–11 ms trên chừng 600 ms (guard) và 670 ms
+(`Stop`). Mục tiêu ban đầu là 5 ms, **không đạt**: phần thêm là giá biên dịch mã mới, vì `.pyz` không có bytecode. Chấp nhận vì trần 1 s của `Stop` vẫn giữ.

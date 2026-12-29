@@ -64,3 +64,24 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 | `khác bản đã ghim` | File tải về không khớp sha256 trong `- Engine:`. Kiểm lại cả hai: đúng phiên bản, và `<hex>` là kết quả `sha256sum aw.pyz` của đúng file trên Release. |
 | `không tải được` | Máy không tới được trang Release và chưa có bản đệm. Đặt `AW_CACHE` tới thư mục có sẵn file theo mục dự phòng, hoặc thử lại khi có mạng. |
 | `không có lời khai ở điểm xuất phát` | Đây là thông báo của `aw next`, không phải của wrapper: lời khai chưa được duyệt ở nhánh đích. Ở checkout chính, đứng ở nhánh đích, gõ `/aw` rồi `/aw-approve <mã>` (hay chạy `python3 aw/aw.py approve declaration`), rồi đẩy nhánh đích lên `origin`. |
+
+## Lấy log về để sửa engine
+
+Mỗi lần chạy, engine ghi một dòng vào `.aw/log/<việc>.jsonl` ở checkout chính: lệnh nào, dừng ở bước nào, mất bao lâu, bị chặn ở đâu, lệnh chấm hỏng vì sao, engine lỗi ở dòng nào. File chỉ nằm ở máy đó: git bỏ qua cả thư mục và engine không gửi đi đâu. Nó không ghi chữ bạn gõ, mã nguồn, hay đầu ra của lệnh.
+
+Gom lại thành một file, ở bất kỳ thư mục nào của repo:
+
+```text
+python3 aw/aw.py log export
+```
+
+- Mặc định file chỉ có mã, số đo và chỗ trong mã engine; tên việc đổi thành `w1`, `w2`.
+- Thêm `--full` thì có cả lời engine đã nói. Lời đó có thể chứa đường dẫn file và tên yêu cầu: đọc lại trước khi đưa cho ai.
+
+Ở checkout của repo engine, đọc nó bằng:
+
+```text
+python3 tools/log_report.py <file>
+```
+
+File log không được đưa vào git của repo engine: tên `aw-log-….jsonl` đã được git bỏ qua ở đó, và `log_report.py` từ chối một file log nằm trong repo mà git không bỏ qua. Muốn tắt log, đặt biến môi trường `AW_LOG=0`.

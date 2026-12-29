@@ -15,7 +15,6 @@ import os
 import re
 import sys
 import time
-import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
@@ -44,7 +43,7 @@ _ENCODED = re.compile(r"\s*[A-Za-z0-9+/=]{40,}\s*")  # a line of a key whose hea
 _BRANCH = re.compile(r"ref: refs/heads/aw/([0-9A-Za-z][0-9A-Za-z-]{0,99})\s*")
 _SOURCE = os.path.dirname(os.path.dirname(__file__))  # a folder, or the `.pyz`
 # a `where` is a line of the released version; a run from the source tree says it is not that
-_ENGINE = __version__ + ("+src" if os.path.isdir(_SOURCE) else "")
+ENGINE = __version__ + ("+src" if os.path.isdir(_SOURCE) else "")
 
 # a code of the interface, the id of an item, or the engine's own name of something: nothing of the repo
 _CODE = re.compile(
@@ -56,20 +55,13 @@ _NAMES = frozenset(
 )
 
 
-# what the default export keeps: codes, numbers, places in the engine; a field added later stays out until it is put here
-_KEPT = frozenset(
-    ("format", "at", "engine", "run", "work", "kind", "name", "ms", "exit", "stage", "step", "codes", "items", "sig", "error", "where", "frames")
-    + ("decision", "tool", "event", "asked", "outcome", "cause", "tests", "failed", "problem")
-)
-
-
 class _Run:
     """One process of the engine: where its lines go, and the measures that are open."""
 
     def __init__(self, here: Path, quiet: bool) -> None:
-        self.id = uuid.uuid4().hex[:10]
+        self.id = os.urandom(5).hex()
         self.quiet = quiet
-        self.place = _place(here)
+        self.place = place_of(here)
         self.open: List[Dict[str, Any]] = []
 
 
@@ -79,7 +71,7 @@ _run: Optional[_Run] = None
 # --- where the lines go -----------------------------------------------------------------------------
 
 
-def _place(here: Path) -> Optional[Tuple[Path, str]]:
+def place_of(here: Path) -> Optional[Tuple[Path, str]]:
     """(the main checkout, the work of this worktree or `repo`), read without starting git; None outside a repo."""
     try:
         root = root_of(here)
@@ -141,7 +133,7 @@ def _write(run: _Run, kind: str, name: str, fields: Dict[str, Any]) -> None:
         line: Dict[str, Any] = {
             "format": FORMAT,
             "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "engine": _ENGINE,
+            "engine": ENGINE,
             "run": run.id,
             "work": work,
             "kind": kind,
@@ -190,7 +182,7 @@ def timed(kind: str, name: str, here: Optional[Path] = None, quiet: bool = False
 def move(here: Path) -> None:
     """The run is about the repo of `here` (a hook is told of it after it started)."""
     if _run is not None:
-        _run.place = _place(here)
+        _run.place = place_of(here)
 
 
 def attach(**fields: Any) -> None:
@@ -265,75 +257,3 @@ def unexpected(error: BaseException) -> None:
         attach(error=type(error).__name__)
     else:
         crash(error)
-
-
-# --- taking it home ---------------------------------------------------------------------------------
-
-
-def _read(path: Path) -> Tuple[List[Dict[str, Any]], int]:
-    """The lines of a log file, and how many could not be read."""
-    found: List[Dict[str, Any]] = []
-    bad = 0
-    for raw in path.read_bytes().split(b"\n"):
-        if not raw.strip():
-            continue
-        try:
-            line = json.loads(raw.decode("utf-8"))
-        except ValueError:
-            line = None
-        if isinstance(line, dict) and line.get("format") == FORMAT:
-            found.append(line)
-        else:
-            bad += 1
-    return found, bad
-
-
-def _pared(line: Dict[str, Any], work: str) -> Dict[str, Any]:
-    return {**{k: v for k, v in line.items() if k in _KEPT}, "work": work}
-
-
-def export(here: Path, full: bool) -> str:
-    """Put the log of the repo of `here` into one file, beside the log and as unseen by git; what to tell the person.
-    Unless `full`, no word but the engine's codes: free text and names of works stay here (D-226)."""
-    place = _place(here)
-    folder = place[0].joinpath(*FOLDER.split("/")) if place is not None else None
-    names = sorted({p.name.split(".")[0] for p in folder.glob("*.jsonl")}) if folder is not None else []
-    if folder is None or not names:
-        raise Refused("chưa có log nào của repo này (biến `%s=0` tắt log)" % OFF)
-    works = [name for name in names if name != OUTSIDE]
-    out: List[Dict[str, Any]] = []
-    dropped = 0
-    try:
-        for name in names:
-            for path in (folder / (name + ".1.jsonl"), folder / (name + ".jsonl")):
-                if path.is_file():
-                    found, bad = _read(path)
-                    dropped += bad
-                    out += found if full else [_pared(x, "w%d" % (works.index(name) + 1) if name in works else OUTSIDE) for x in found]
-        head = {
-            "format": FORMAT,
-            "kind": "export",
-            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "engine": _ENGINE,
-            "python": "%d.%d.%d" % sys.version_info[:3],
-            "os": sys.platform,
-            "full": full,
-            "works": len(works),
-            "lines": len(out),
-            "dropped": dropped,
-        }
-        target = folder / "export" / ("aw-log-%s%s.jsonl" % (time.strftime("%Y%m%d-%H%M%S"), "-full" if full else ""))
-        target.parent.mkdir(exist_ok=True)
-        target.write_bytes("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in [head, *out]).encode("utf-8"))
-        target.chmod(0o600)
-    except OSError as e:
-        raise Refused("không xuất được log: %s" % (e.strerror or type(e).__name__)) from e
-    said = ["đã xuất %d dòng của %d việc:" % (len(out), len(works)), "  %s" % target]
-    if dropped:
-        said.append("bỏ %d dòng không đọc được" % dropped)
-    if full:
-        said.append("bản đầy đủ: có lời engine đã nói, có thể có đường dẫn file và tên yêu cầu. Đọc lại trước khi đưa cho ai.")
-    else:
-        said.append("chỉ có mã, số đo và chỗ trong mã engine. Cần cả lời engine đã nói thì thêm `--full`.")
-    said.append("Ở repo engine: `python tools/log_report.py <file>`. Đừng đưa file này vào git.")
-    return "\n".join(said)
