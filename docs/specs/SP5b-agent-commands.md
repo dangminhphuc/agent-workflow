@@ -73,7 +73,8 @@ script: `git cat-file`, `git rev-parse`, `git branch --show-current` cũng chạ
   trước.
 - **Hai lần tối đa:** lần đầu quá 60% ngân sách hoặc sai khuôn thì hỏi lại một lần, kèm lý do. Ngân sách: 540 giây cho
   lượt chấm (engine chờ 600), 3300 giây cho lượt rà (engine chờ 3600). Quá giờ, sập, hay sai khuôn hai lần: không in gì
-  ra stdout, lý do ra stderr, thoát 1; engine quay về bước `session` như khi không khai lệnh.
+  ra stdout, lý do ra stderr, thoát 1; engine quay về bước `session` như khi không khai lệnh. Từ D-226 engine giữ phần cuối của
+  stderr đó trong log chẩn đoán, sau khi quét secret; nó không in ra và không vào hồ sơ của việc.
 - **Ghi chú đè lên gói:** gói kết thúc bằng hướng dẫn cho phiên mở tay (ghi file kết quả rồi `aw save`); script nối thêm
   một ghi chú bảo bỏ các câu đó: không ghi file, không chạy `aw`, chỉ in một khối json.
 - **Biến môi trường:** `AW_CLAUDE` (đường dẫn `claude` khác), `AW_CLAUDE_BUDGET` (ngân sách giây; cho test và máy chậm).

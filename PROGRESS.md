@@ -20,7 +20,7 @@ Chỗ có thể kẹt (đã tái hiện, **chưa sửa**; kịch bản bơm lỗ
 
 Đề xuất, **chờ người chọn**: (a) lệnh chấm hỏng thì tự thử lại vài lần; (b) cùng một lỗi lặp mà không gì đổi thì thành `stuck`; (c) thông báo kèm lệnh cứu và một trang “khi engine hỏng”; (d) giảm giá của `sync`: giữ phán chấm khi nội dung không đổi, không rà lại khi commit mới không đụng file của việc (nới luật an toàn, cần `D-NNN`); (e) người gõ một việc thật ở repo không phải engine. Thứ tự đề xuất: a, b, c → e → d.
 
-**Log chẩn đoán khi chạy ở repo đích (người yêu cầu 2026-12-29):** để repo engine sửa lỗi và cải tiến từ lần chạy thật; làm nốt phần “engine ghi nhật ký, gom số liệu” mà D-047 giao cho SP4 và chưa ai làm. Đang chờ người duyệt thiết kế; chưa có mã.
+**SP11 — log chẩn đoán khi chạy ở repo đích: xong mã, chưa phát hành (2026-12-29, D-226).** Mỗi lần chạy, engine ghi một dòng vào `.aw/log/<việc>.jsonl` ở checkout chính (git bỏ qua ở mọi repo; `AW_LOG=0` tắt): lệnh, bước, mã phát hiện, giờ, chỗ trong mã engine đã từ chối, lý do lệnh chấm hỏng, traceback. `aw log export` gom thành một file chỉ có mã và số đo (`--full` thêm lời engine đã nói). Ở repo này: `python tools/log_report.py <file>` chỉ ra bước tốn giờ, phát hiện lặp, chỗ dừng, guard chặn, lệnh chấm hỏng, engine lỗi. **File log không được lên GitHub của repo này** (người chốt): `.gitignore`, một test, và `log_report.py` từ chối file mà git không bỏ qua. Đã thử bằng `claude` thật ở repo tạm: giữ được lý do “hết hạn mức” của lệnh chấm, không có chữ người gõ. Hook chậm thêm 8–11 ms trên ~600 ms (giá biên dịch mã trong `.pyz`; gần hết 600 ms đó là nạp mã, chỗ đáng tối ưu nếu muốn hook nhanh). **Việc kế:** người phát hành bản có log (tăng phiên bản, ghim, duyệt lời khai: checklist ở `docs/specs/SP4d4-release.md` §3); `dev12` đang ghim **chưa có** log. Sau đó chạy việc thật ở một repo khác, mang file xuất về đọc rồi chọn trong các đề xuất (a)–(e) ở trên bằng số liệu.
 
 **SP10a — đang làm (plan duyệt 2026-12-24, D-215):** đưa người về vai quản lý qua lệnh trong phiên agent. Task 1–7 xong (D-216, D-217): `/aw`, `/aw <mã> …`, `/aw-approve`, `/aw-reject`, hook `UserPromptExpansion` và `Stop`, khoá khi ghi, e2e chỉ bằng hook. Lượt rà cả nhánh đã xong và đã sửa hết lỗi nặng (D-218; chỗ agent tự quyết ở D-219). **Việc kế:** **người** tự gõ Task 8 trên một việc mới (D-222), dùng `v2.0.0.dev12`; script cũ `docs/trial/sp10a-task8-nguoi-go.sh` ghim bản dựng trước khi gộp, chỉ dùng lại sau khi đổi dòng ghim. Buổi 2026-12-27 đã đưa việc thử `2026-12-27-ten-tinh-hien` tới `done` trên engine thật, nhưng mọi cổng người do agent gõ qua PTY theo lời “tự làm việc thay người”, nên **không** đóng SP10a. P1 đạt về hook; P2 đọc được hơn sau D-221; P4 hook chờ hết lượt; P3 chưa thử đúng câu spec. Hook `Stop` khi không chờ ai nay 0,94 giây (đích ≤ 1 giây, D-224).
 
@@ -77,6 +77,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP8 | Chuyển đổi từ v1                 | chưa cần     | —    | —    |
 | SP9 | Tài liệu người dùng              | đóng đợt đầu (2026-12-20, D-187–D-190): cài đặt, bảng lỗi, ví dụ trọn luồng; chạy wrapper trên Release thật: xong (D-192); ví dụ sau khi duyệt lời khai còn mở; trang "sau khi merge" xong (D-194) | `docs/specs/SP9-tai-lieu.md` | `docs/plans/SP9-tai-lieu.md` |
 | SP10 | Người quản lý: 4 lệnh, luật, gói một mã | đang làm (2026-12-24: spec duyệt D-213; plan SP10a duyệt D-215; 2026-12-27, D-222: việc thử đi `done` nhưng Task 8 người gõ chưa xong; 2026-12-28, D-225: gộp vào `v2`, thêm `/aw-setup`, `/aw-judge`, `## Worktree setup`, phát hành `v2.0.0.dev12`) | `docs/specs/SP10-nguoi-quan-ly.md` | `docs/plans/SP10a-kenh-goi.md` |
+| SP11 | Log chẩn đoán ở repo đích | xong mã (2026-12-29, D-226), chờ phát hành | `docs/specs/SP11-log-chan-doan.md` | `docs/plans/SP11-log-chan-doan.md` |
 
 Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 
@@ -105,6 +106,7 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
 - **SP9 — Tài liệu người dùng.** Cài đặt, ví dụ trọn luồng, xử lý lỗi; viết dần theo từng SP.
 - **SP10 — Người quản lý.** Bốn lệnh trong phiên agent thay cho terminal; người đặt luật, agent trình ngoại lệ; gói một mã.
   Cắt lát 10a (kênh, gói) → 10b (chỉ đạo) → 10c (luật, sửa `interface/`) → 10d (merge, một phiên, tài liệu).
+- **SP11 — Log chẩn đoán.** Engine để lại log ở máy chạy; người xuất một file; repo engine đọc để sửa và cải tiến. Không gửi đi đâu, không vào git.
 
 ## Cách dừng và tiếp tục
 

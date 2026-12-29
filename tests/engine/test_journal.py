@@ -30,6 +30,11 @@ PY = sys.executable
 EXECUTE = judge.execute  # `Flow` puts a scripted one in its place
 
 
+@pytest.fixture(autouse=True)
+def log_on(no_log: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(journal.OFF)
+
+
 def lines(git: Git, name: str = "repo") -> List[Dict[str, Any]]:
     path = git.root / ".aw" / "log" / (name + ".jsonl")
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.is_file() else []

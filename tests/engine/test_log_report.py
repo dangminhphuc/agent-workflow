@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 from pathlib import Path
 from types import ModuleType
@@ -158,6 +159,11 @@ def test_what_is_no_log_is_refused(tool: ModuleType, tmp_path: Path, capsys: pyt
 
 def git(*argv: str) -> "subprocess.CompletedProcess[str]":
     return subprocess.run(["git", "-c", "safe.directory=*", *argv], cwd=str(REPO), capture_output=True, text=True, encoding="utf-8")
+
+
+def test_the_tests_write_no_log_of_this_checkout() -> None:
+    """Some tests run the engine from the folder of this repo: with the log on they would write into the real one."""
+    assert os.environ.get("AW_LOG") == "0"
 
 
 def test_no_log_is_tracked_here() -> None:

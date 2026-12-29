@@ -66,6 +66,7 @@ Tên lệnh là tên tạm; SP4 chốt.
 | người | `aw init`, `aw approve declaration` | cài lần đầu; duyệt lời khai (`docs/specs/SP3c-repo.md` §5.5, §5.6) |
 | ai cũng được | `aw declaration check`, `aw knowledge <đường dẫn…>` | kiểm khuôn lời khai; liệt kê tri thức liên quan (`docs/specs/SP3c-repo.md` §5.7) |
 | ai cũng được | `aw status` | mọi việc đang mở, stage, đang chờ ai, chờ gì |
+| ai cũng được | `aw log export [--full]` | gom log chẩn đoán của máy này thành một file (`docs/specs/SP11-log-chan-doan.md`) |
 
 ### 5.2 Bắt đầu việc, nhánh, worktree
 - `aw start` lấy đầu nhánh đích làm điểm xuất phát đề xuất, tạo nhánh `aw/<tên việc>` và worktree ở

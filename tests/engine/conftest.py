@@ -41,6 +41,13 @@ def isolated_git(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
         yield
 
 
+@pytest.fixture(autouse=True)
+def no_log(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No diagnostic log (spec SP11): some tests run the engine from the folder of this repo, and would write into the
+    real one. The tests of the log and the end-to-end ones, which work in throwaway repos only, switch it on."""
+    monkeypatch.setenv("AW_LOG", "0")
+
+
 def init_repo(path: Path) -> Git:
     """An empty repo (unborn `main`) with a local user."""
     path.mkdir(parents=True, exist_ok=True)

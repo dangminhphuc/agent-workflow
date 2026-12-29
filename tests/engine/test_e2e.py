@@ -185,9 +185,10 @@ WORLDS: List["World"] = []  # those of the test that runs
 
 
 @pytest.fixture(autouse=True)
-def the_log_is_clean() -> Iterator[None]:
+def the_log_is_clean(no_log: None, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Whatever a scenario does, its diagnostic log (spec SP11) holds whole lines, no secret, no word the person
     typed as a source and no error of the engine, and git sees nothing of it."""
+    monkeypatch.delenv("AW_LOG")
     WORLDS.clear()
     yield
     for world in WORLDS:
