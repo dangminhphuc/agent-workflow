@@ -7,6 +7,7 @@ import os
 import signal
 import subprocess
 import sys
+from typing import IO
 
 
 def kill(proc: "subprocess.Popen[bytes]") -> None:
@@ -35,12 +36,26 @@ def kill(proc: "subprocess.Popen[bytes]") -> None:
         pass
 
 
+def keep_end(stream: IO[bytes], box: bytearray, limit: int) -> None:
+    """Read `stream` to its end, so that the command never waits; keep the last `limit` bytes in `box`."""
+    try:
+        while True:
+            chunk = os.read(stream.fileno(), 65536)
+            if not chunk:
+                return
+            box.extend(chunk)
+            if len(box) > limit:
+                del box[: len(box) - limit]
+    except (OSError, ValueError):
+        return
+
+
 def reap(proc: "subprocess.Popen[bytes]") -> None:
     try:
         proc.wait(5)
     except subprocess.TimeoutExpired:
         pass
-    for stream in (proc.stdout,):
+    for stream in (proc.stdout, proc.stderr):
         if stream is not None:
             try:
                 stream.close()

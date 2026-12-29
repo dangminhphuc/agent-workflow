@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, judge, keep, knowledge, review, spelled
+from aw import approvals, journal, judge, keep, knowledge, review, spelled
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
 from aw.checks.design import is_high
@@ -374,6 +374,7 @@ def no_verdict(ctx: Context, n: int, result: Mapping[str, Any]) -> bool:
 
 
 def _session(ctx: Context, n: int, text: str, reason: str) -> judge.Outcome:
+    journal.attach(where=journal.caller(2))
     if any(r.get("by") == judge.COMMAND and not no_verdict(ctx, n, r) for r in _records(ctx, n)):
         raise Refused("lượt %d đã có kết quả của lệnh rà, nên không mở phiên rà khác: %s; sửa lệnh rồi chạy lại" % (n, reason))
     folder = judge.package_dir(ctx)
@@ -416,6 +417,13 @@ def run(ctx: Context, n: int, errors: Sequence[str], timeout: float = VERIFY_TIM
     """Review round `n`: run the declared `Review` command and save its report with its verdicts
     (`judged`), or leave the package for a session. Refused when the command changed the work tree;
     `Rejected` when its report cannot be saved."""
+    with journal.timed("judge", PASS_KEY) as told:
+        outcome = _reviewed(ctx, n, errors, timeout)
+        told.update(outcome=outcome.kind, text=outcome.reason if outcome.kind == judge.SESSION else "")
+    return outcome
+
+
+def _reviewed(ctx: Context, n: int, errors: Sequence[str], timeout: float) -> judge.Outcome:
     text = package(ctx, n, errors)
     command = None
     why = "không có lời khai đã duyệt"

@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import knowledge, process, spelled
+from aw import journal, knowledge, process, spelled
 from aw.checks import Context, Finding, need
 from aw.checks import invariants as inv
 from aw.checks.design import DESIGN_FILE, code_patterns, is_high
@@ -46,6 +46,7 @@ PACKAGES = ".aw/judge"
 RESULT_SUFFIX = ".result.json"
 REQUIREMENTS_FILE = "requirements.md"
 ISOLATED_CODE = "CAP-require-09"
+_SAID = 1 << 16  # bytes of the end of its stderr looked at, for the log only (spec SP11 §4)
 _BATCH = (".bat", ".cmd")  # run through cmd.exe, which parses the arguments again
 _OPEN, _CLOSE = "```json", "```"
 _BACKTICKS = re.compile(r"`+")
@@ -699,7 +700,7 @@ HEADLESS = "AW_JUDGE"
 
 
 def _spawn(argv: Sequence[str], cwd: Path) -> "subprocess.Popen[bytes]":
-    """Start the command in a process group of its own; no shell; stderr dropped (it may hold secrets)."""
+    """Start the command in a process group of its own; no shell."""
     env = {**os.environ, HEADLESS: "1"}
     if sys.platform == "win32":
         return subprocess.Popen(
@@ -708,7 +709,7 @@ def _spawn(argv: Sequence[str], cwd: Path) -> "subprocess.Popen[bytes]":
             env=env,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
             creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
         )
     return subprocess.Popen(
@@ -717,7 +718,7 @@ def _spawn(argv: Sequence[str], cwd: Path) -> "subprocess.Popen[bytes]":
         env=env,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
         start_new_session=True,
     )
 
@@ -727,31 +728,47 @@ def execute(
 ) -> Tuple[Optional[bytes], str]:
     """Run `argv` with `data` on stdin: (stdout, "") when it ended with code 0 in time with at most
     `limit` bytes; (None, why) otherwise. Never waits past `timeout` for the command, nor for a
-    process it left holding the output."""
+    process it left holding the output. What it says on stderr may hold secrets: it goes to the log, which
+    scans it, and nowhere else."""
     try:
         proc = _spawn(argv, cwd)
     except OSError as e:
+        journal.attach(cause="cannot-start")
         return None, "không chạy được lệnh chấm: %s" % (e.strerror or type(e).__name__)
-    assert proc.stdin is not None and proc.stdout is not None
+    assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
     box: List[bytes] = []
     done = threading.Event()
+    end = bytearray()
+    said = threading.Thread(target=process.keep_end, args=(proc.stderr, end, _SAID), daemon=True)
+    said.start()
+
+    def ended(cause: str = "") -> None:
+        said.join(1)  # a process it left may hold stderr
+        raw = bytes(end)
+        raw = raw.partition(b"\n")[2] if len(raw) >= _SAID else raw  # half a line may be half a secret
+        journal.attach(said=raw.decode("utf-8", "replace"), **({"cause": cause} if cause else {}))
+
     threading.Thread(target=_feed, args=(proc.stdin, data), daemon=True).start()
     threading.Thread(target=_drain, args=(proc.stdout, box, done, limit), daemon=True).start()
     deadline = time.monotonic() + timeout
     if not done.wait(timeout):
         process.kill(proc)
         process.reap(proc)
+        ended("timeout")
         return None, "lệnh chấm chạy quá %g giây" % timeout
     if sum(len(c) for c in box) > limit:
         process.kill(proc)
         process.reap(proc)
+        ended("too-big")
         return None, "lệnh chấm in quá %d byte" % limit
     try:
         code = proc.wait(max(0.0, deadline - time.monotonic()))
     except subprocess.TimeoutExpired:
         process.kill(proc)
         process.reap(proc)
+        ended("timeout")
         return None, "lệnh chấm chạy quá %g giây" % timeout
+    ended("exit:%d" % code if code else "")
     if code != 0:
         return None, "lệnh chấm thoát với mã %d" % code
     return b"".join(box), ""
@@ -771,6 +788,7 @@ def _session(ctx: Context, p: Pass, text: str, versions: Mapping[str, str], reas
     """Leave the package for a judge started by hand, and record in `state.json`, through the save
     path, that this pass was asked of a session at these versions with this package: only then does
     `save_result` take a result for it. A result file left beside an older package goes."""
+    journal.attach(where=journal.caller(2))  # which of the reasons it is
     standing = _standing(ctx, p)
     if standing is not None:
         closed = save_state(ctx.work, _forget_session(p), "aw: đóng bước chấm %s ở phiên khác" % p.key)
@@ -837,6 +855,13 @@ def run(ctx: Context, p: Pass, timeout: float = TIMEOUT) -> Outcome:
     command failing, too slow, or answering out of shape. An isolated pass with no untrusted source
     is recorded as passed by the machine. Refused when files outside the work are changed (the
     command could run them) or the package cannot be built."""
+    with journal.timed("judge", p.key) as told:
+        outcome = _judged(ctx, p, timeout)
+        told.update(outcome=outcome.kind, text=outcome.reason if outcome.kind == SESSION else "")
+    return outcome
+
+
+def _judged(ctx: Context, p: Pass, timeout: float) -> Outcome:
     if p.name == ISOLATED and not _untrusted(ctx):
         return _auto_pass(ctx, p)
     versions = _versions(ctx, p)

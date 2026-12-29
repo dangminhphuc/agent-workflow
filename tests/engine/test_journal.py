@@ -6,15 +6,17 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
 
-from aw import cli, commands, journal
+from aw import cli, commands, journal, judge, reviewer, runner, scan
 from aw.adapters import claude
 from aw.checks import registry
 from aw.console import Refused
+from aw.declaration import Command
 from aw.git import Git
 
 from .checks_data import NAME, QUESTIONS, REQUIREMENTS
@@ -24,6 +26,8 @@ from .flow_data import Flow
 SECRET = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"
 SRC = Path(journal.__file__).parents[1]
 WORK = "2026-01-02-x"
+PY = sys.executable
+EXECUTE = judge.execute  # `Flow` puts a scripted one in its place
 
 
 def lines(git: Git, name: str = "repo") -> List[Dict[str, Any]]:
@@ -421,3 +425,101 @@ def test_the_log_changes_nothing_a_command_says(flow: Flow, monkeypatch: pytest.
     said.append(flow.run(*argv))
     assert said[0] == said[1] == said[2]
     assert flow.git.dirty() == []
+
+
+# --- what the engine starts -------------------------------------------------------------------------
+
+
+def failing(flow: Flow, monkeypatch: pytest.MonkeyPatch, body: str) -> Dict[str, Any]:
+    """The line of a judge whose command is the script `body`."""
+    monkeypatch.setattr(judge, "execute", EXECUTE)
+    monkeypatch.setattr(judge, "_program", lambda ctx, command: ([PY, "-c", body], ""))
+    flow.to_plan_saved()
+    assert flow.next()["step"] == "session"
+    return [x for x in lines(flow.repo, NAME) if x["kind"] == "judge"][-1]
+
+
+def test_a_judge_that_fails_leaves_its_reason(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    body = "import sys; sys.stderr.write('token = %s\\nclaude báo lỗi: hết hạn mức\\n'); sys.exit(3)" % SECRET
+    line = failing(flow, monkeypatch, body)
+    assert (line["name"], line["outcome"], line["cause"]) == ("plan-stage", "session", "exit:3")
+    assert line["said"].endswith("hết hạn mức\n") and "mã 3" in line["text"] and SECRET not in everything(flow.repo)
+    assert line["run"] == lines(flow.repo, NAME)[-1]["run"] and line["where"].startswith("aw/judge.py:")
+
+
+def test_a_judge_that_answers_out_of_shape_is_told_by_the_place(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    line = failing(flow, monkeypatch, "print('xin chào')")
+    assert line["outcome"] == "session" and "cause" not in line
+    file, number = line["where"].split(":")
+    assert "_session(" in (SRC / file).read_text(encoding="utf-8").splitlines()[int(number) - 1]
+
+
+def test_a_judge_that_answers_is_a_line_too(flow: Flow) -> None:
+    flow.to_plan_saved()
+    flow.next()
+    line = [x for x in lines(flow.repo, NAME) if x["kind"] == "judge"][-1]
+    assert (line["name"], line["outcome"]) == ("plan-stage", "judged") and "text" not in line
+
+
+@pytest.mark.parametrize(
+    "argv, timeout, limit, cause",
+    [
+        ([PY, "-c", "import time; time.sleep(60)"], 0.5, 100, "timeout"),
+        ([PY, "-c", "print('x' * 5000)"], 30, 100, "too-big"),
+        (["/không/có/lệnh/này"], 30, 100, "cannot-start"),
+        ([PY, "-c", "raise SystemExit(7)"], 30, 100, "exit:7"),
+    ],
+)
+def test_the_cause_of_each_way_a_judge_fails(repo: Git, argv: List[str], timeout: float, limit: int, cause: str) -> None:
+    with journal.timed("judge", "plan-stage", here=repo.root):
+        assert judge.execute(argv, repo.root, b"", timeout, limit=limit)[0] is None
+    assert lines(repo)[0]["cause"] == cause
+
+
+def test_a_child_holding_stderr_is_not_waited_for(repo: Git) -> None:
+    child = "import time; time.sleep(30)"
+    body = "import subprocess, sys; subprocess.Popen([sys.executable, '-c', %r], stdout=subprocess.DEVNULL); print('xong'); sys.stderr.write('nói')" % child
+    started = time.monotonic()
+    with journal.timed("judge", "plan-stage", here=repo.root):
+        out, why = judge.execute([PY, "-c", body], repo.root, b"", 60)
+    assert out is not None and out.strip() == b"xong" and why == ""
+    assert time.monotonic() - started < 10 and lines(repo)[0]["said"] == "nói"
+
+
+def test_a_secret_cut_by_the_end_of_the_buffer_is_left_out(repo: Git) -> None:
+    body = "import sys; sys.stderr.write('token = %s' + 'z' * %d + '\\n' + 'cuối'); sys.exit(1)" % (SECRET, 1 << 17)
+    with journal.timed("judge", "plan-stage", here=repo.root):
+        judge.execute([PY, "-c", body], repo.root, b"", 60)
+    assert lines(repo)[0]["said"].endswith("cuối") and "zzzz" not in everything(repo)
+
+
+def test_a_review_leaves_a_line(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_: Any, **__: Any) -> Any:
+        raise Refused("không rà được")
+
+    monkeypatch.setattr(reviewer, "package", refuse)
+    with journal.timed("command", "next", here=repo.root):
+        with pytest.raises(Refused):
+            reviewer.run(None, 2, [])  # type: ignore[arg-type]
+    review = lines(repo)[0]
+    assert (review["kind"], review["name"], review["error"]) == ("judge", "verify-review", "Refused")
+
+
+JUNIT = '<testsuite><testcase classname="Mật" name="a"/><testcase classname="Mật" name="b"><failure/></testcase></testsuite>'
+
+
+def test_a_command_of_the_project_leaves_numbers_only(repo: Git) -> None:
+    body = "print('đầu ra mật'); open('r.xml', 'w', encoding='utf-8').write(%r); raise SystemExit(1)" % JUNIT
+    with journal.timed("command", "task done", here=repo.root):
+        ran = runner.execute(repo.root, Command("implement", "test", "x", "r.xml"), [PY, "-c", body], (False, []))
+        assert ran.tests == {"Mật::a": "passed", "Mật::b": "failure"}
+        runner.execute(repo.root, Command("implement", "other", "x", None), ["không-có-lệnh-này"], (False, []))
+        scan.rule_hits(repo.root, "luật-mật", "không-có-lệnh-này", 5)
+    test, other, rule, _ = lines(repo)
+    assert {k: test[k] for k in ("kind", "name", "exit", "tests", "failed", "problem")} == {
+        "kind": "run", "name": "test", "exit": 1, "tests": 2, "failed": 1, "problem": False,
+    }
+    assert (other["name"], other["exit"], other["problem"]) == ("other", None, True)
+    assert (rule["name"], rule["problem"]) == ("rule", True)
+    kept = everything(repo)
+    assert not any(word in kept.lower() for word in ("mật", "không-có-lệnh", "r.xml"))

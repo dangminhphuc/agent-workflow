@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from aw import process, runner, sarif
+from aw import journal, process, runner, sarif
 from aw.checks import Context
 from aw.declaration import Declaration, find_program, split_command
 from aw.git import Git
@@ -152,6 +152,13 @@ def _read_all(stream: Any, box: bytearray) -> None:
 def rule_hits(root: Path, name: str, command: str, timeout: float) -> Tuple[List[Hit], Optional[str]]:
     """Run the command of a rule at `root`: its hits (lines `<file>:<line>: <message>`), and why it could not
     run (an exit code other than 0 and 1, a program not found, too long)."""
+    with journal.timed("run", "rule") as told:
+        hits, why = _rule_hits(root, name, command, timeout)
+        told.update(items=len(hits), problem=why is not None)
+    return hits, why
+
+
+def _rule_hits(root: Path, name: str, command: str, timeout: float) -> Tuple[List[Hit], Optional[str]]:
     try:
         argv = split_command(command)
     except ValueError:

@@ -167,6 +167,9 @@ def timed(kind: str, name: str, here: Optional[Path] = None, quiet: bool = False
     started = time.monotonic()
     try:
         yield fields
+    except BaseException as e:
+        fields.setdefault("error", type(e).__name__)
+        raise
     finally:
         if run is not None:
             run.open.pop()

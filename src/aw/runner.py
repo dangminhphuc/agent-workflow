@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from aw import junit, process
+from aw import journal, junit, process
 from aw.console import Refused
 from aw.declaration import Command, _matching, find_program, is_tracked, split_command
 from aw.git import Git
@@ -109,19 +109,6 @@ def _spawn(program: str, argv: Sequence[str], root: Path) -> "subprocess.Popen[b
     )
 
 
-def _keep_end(stream: Any, box: bytearray) -> None:
-    try:
-        while True:
-            chunk = os.read(stream.fileno(), 65536)
-            if not chunk:
-                return
-            box.extend(chunk)
-            if len(box) > _KEEP_BYTES:
-                del box[: len(box) - _KEEP_BYTES]
-    except (OSError, ValueError):
-        return
-
-
 def _shown(raw: bytes, masking: Tuple[bool, List[str]]) -> str:
     """The end of the output, with no line that looks like a secret, personal data masked."""
     lines = raw.decode("utf-8", "replace").split("\n")
@@ -160,8 +147,19 @@ def execute(
     timeout: float = RUN_TIMEOUT,
     git: Optional[Git] = None,
 ) -> Ran:
-    """Run `argv` (matched to `command`) at `root`. An old report that git does not track is removed first;
+    """Run `argv` (matched to `command`) at `root`; the log gets numbers, no word of it. An old report that git does not track is removed first;
     one that it tracks stops the run. A `test` command must leave a JUnit report; `performance` and `dast` a report."""
+    with journal.timed("run", command.kind) as told:
+        ran = _executed(root, command, argv, masking, timeout, git)
+        told.update(exit=ran.exit_code, problem=ran.problem is not None)
+        if ran.tests is not None:
+            told.update(tests=len(ran.tests), failed=sum(s in ("failure", "error") for s in ran.tests.values()))
+    return ran
+
+
+def _executed(
+    root: Path, command: Command, argv: Sequence[str], masking: Tuple[bool, List[str]], timeout: float, git: Optional[Git]
+) -> Ran:
     program = find_program(root, argv[0]) if argv else None
     if program is None:
         shown_name = ("`%s`" % argv[0]) if argv and not scan_secrets(argv[0]) else "của lệnh"
@@ -189,7 +187,7 @@ def execute(
     except OSError as e:
         return _failed(argv, command.kind, "không chạy được: %s" % (e.strerror or "lỗi"), True)
     box = bytearray()
-    reader = threading.Thread(target=_keep_end, args=(proc.stdout, box), daemon=True)
+    reader = threading.Thread(target=process.keep_end, args=(proc.stdout, box, _KEEP_BYTES), daemon=True)
     reader.start()
     try:
         code: Optional[int] = proc.wait(timeout)

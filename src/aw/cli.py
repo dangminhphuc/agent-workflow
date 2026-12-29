@@ -506,6 +506,5 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
             print(said if root is None else spelled.text(said, root), file=sys.stderr)
         except BaseException as e:
             journal.crash(e)
-            told["error"] = type(e).__name__
             raise
         return int(told["exit"])
