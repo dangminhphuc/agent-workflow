@@ -14,7 +14,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
-| 5 | Phát hành `v2.0.0.dev13` | Theo mục “Phát hành `dev13`” ngay dưới bảng này | Chưa phát hành thì repo đích chưa có log, `aw stats`, `aw gate`, `aw lessons`, `aw spec`, `AW_NOTIFY` |
+| 5 | Duyệt lời khai của repo này cho `v2.0.0.dev13` | Trên `v2` mới nhất, trong terminal: `.venv/bin/python -m aw approve declaration`, rồi đẩy `v2` | `dev13` đã phát hành, sha của Release trùng dòng `Engine`. Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md` của nó và duyệt lại lời khai ở đó |
 | 6 | Bật cổng PR | Chép `tools/ci/aw-gate.yml` vào `.github/workflows/`, rồi đặt `aw-gate` là mục bắt buộc trong ruleset của nhánh đích (`docs/guide/cong-pr.md`). Làm sau việc 5 | Cần quyền quản trị repo |
 | 7 | Quyết: nhánh không phải `aw/…` có được qua cổng không | Nay: cho qua, kèm thông báo. Muốn chặt thì đổi bước cuối của workflow | Chặt thì mọi sửa nhỏ cũng phải đi qua `aw` |
 | 8 | Quyết: có cần chữ ký cho dấu duyệt không | Đang hoãn (D-131). Không có nó thì cổng PR không chứng minh **ai** đã gõ dấu | Cần khoá ký của người |
@@ -22,15 +22,6 @@ Những việc agent không tự làm được hay không được phép làm, t
 | 10 | Quyết câu luật về yêu cầu mâu thuẫn cho `CAP-require-02` | Câu soạn sẵn ở `docs/specs/SP19-doi-chieu-yeu-cau.md` §6. Đề xuất: đo bằng bộ đề trước (việc 13) | Sửa `interface/`; duyệt thì mâu thuẫn thành lỗi chặn |
 | 11 | Quyết với phát hiện quét secret không chặn | `aw lessons`: bạn bỏ qua 60/60 lần ở năm việc. Chọn một: sửa cấu hình để nó thôi báo, hay giữ như nay | Bỏ báo thì có thể lọt một secret thật |
 | 12 | Phát hành plugin (không gấp) | `python tools/plugin.py --pyz <aw.pyz của Release> --out dist/plugin`, rồi đẩy thư mục đó lên một repo làm marketplace. Thử `/aw:install` ở một repo trống. Làm sau việc 5 | Đưa ra ngoài là việc của bạn; chưa ai thử cài trong phiên thật |
-
-**Phát hành `dev13`.** Phiên bản, sha và trang cài đặt đã sửa sẵn (D-239). Còn bốn bước, ở máy bạn:
-
-1. Merge PR nhân bản vào `v2`.
-2. Gắn thẻ ở đầu `v2` rồi đẩy: `git fetch origin && git tag v2.0.0.dev13 origin/v2 && git push origin v2.0.0.dev13`. Thẻ chạy lại cả bộ kiểm rồi mới tạo Release (prerelease).
-3. Mở Release, so sha trong `aw.pyz.sha256` với dòng `Engine` của `aw/repo.md`. Khác nhau thì đừng dùng bản đó: có commit đổi `src/` hay `interface/` sau khi ghim.
-4. Trên `v2`, trong terminal: `.venv/bin/python -m aw approve declaration` (dòng `Engine` đổi), rồi đẩy `v2`.
-
-Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md` của nó và duyệt lại lời khai ở đó.
 
 ## 3. Cần tài khoản, hạn mức, hay máy của bạn
 
@@ -48,7 +39,7 @@ Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md`
 
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
-| 20 | Đánh dấu `v2.0.0.dev11` (và các `dev` cũ hơn) là prerelease | Trang Releases → Edit → *Set as a pre-release* | `dev11` đang là “Latest”. Bỏ hết các bản `dev` thì “Latest” thành bản của v1 |
+| 20 | Đánh dấu `v2.0.0.dev0` tới `dev10` là prerelease | Trang Releases → Edit → *Set as a pre-release* | `dev11` đã đánh dấu, nên “Latest” nhảy sang `dev10`. Bỏ hết các bản `dev` thì “Latest” thành bản của v1 |
 | 21 | Quyết nhánh `chore/test-song-song` | Một commit chưa gộp (`7c2c874e`): lời khai chạy test song song. Gộp thì đổi lại số quyết định (nó dùng D-211 đã có chủ) và duyệt lại lời khai; không thì xoá | Theo commit đó: unit từ khoảng 32 xuống 12 phút ở máy bạn |
 
 ## 5. Còn hở, chưa ai làm
