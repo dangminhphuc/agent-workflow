@@ -226,6 +226,11 @@ def _fork(ctx: Context) -> Optional[str]:
         return None
 
 
+_SET_ASIDE = (  # the guard keeps an agent from removing files; `git stash` loses nothing (spec SP13 §5)
+    "Không phải của việc này thì nhờ người cất đi, ở worktree của việc: `git stash push --include-untracked -- <file>`"
+)
+
+
 def _listed(paths: Sequence[str]) -> str:
     more = " (và %d file khác)" % (len(paths) - _SHOWN_PATHS) if len(paths) > _SHOWN_PATHS else ""
     return ", ".join("`%s`" % shown(p) for p in paths[:_SHOWN_PATHS]) + more
@@ -286,7 +291,7 @@ def _changed_under_review(ctx: Context) -> List[Finding]:
     except GitError as e:
         return [Finding("INV-017", "không đọc được git: %s" % e)]
     if dirty:
-        return [Finding("INV-017", "stage `verify` không được đổi mã; file đổi ngoài thư mục việc: %s" % _listed(dirty))]
+        return [Finding("INV-017", "stage `verify` không được đổi mã; file đổi ngoài thư mục việc: %s. %s" % (_listed(dirty), _SET_ASIDE))]
     number = review.current(ctx)
     entry = review.rounds(ctx).get(str(number)) if number is not None else None
     if isinstance(entry, dict) and entry.get("change_version") != version:
@@ -317,7 +322,7 @@ def inv_017(ctx: Context, stage: str) -> List[Finding]:
         dirty, fork, committed = [], "", []
         findings.append(Finding("INV-017", "không đọc được git: %s" % e))
     if dirty:
-        findings.append(Finding("INV-017", "stage `%s` chỉ được ghi thư mục việc; file đổi ngoài nó: %s" % (stage, _listed(dirty))))
+        findings.append(Finding("INV-017", "stage `%s` chỉ được ghi thư mục việc; file đổi ngoài nó: %s. %s" % (stage, _listed(dirty), _SET_ASIDE)))
     if fork is None and not findings:
         findings.append(Finding("INV-017", "không tìm được chỗ nhánh việc rẽ khỏi nhánh đích, nên không kiểm được commit"))
     if committed:

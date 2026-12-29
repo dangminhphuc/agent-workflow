@@ -199,8 +199,9 @@ Mỗi lượt chấm và lượt rà phải do một agent khác làm, không ph
 - Agent chấm và agent rà chỉ đọc được: công cụ đọc file và lệnh shell chỉ đọc. Lệnh `aw`, ghi file, commit đều bị chặn; lượt chấm cô lập không có
   công cụ gì. Mô hình là bản bạn đặt trong Claude Code.
 - **Khai `none`, hay lệnh hỏng** (sập, quá giờ, kết quả sai khuôn hai lần): `aw next` dừng ở bước `session`. Bạn mở một phiên Claude Code mới ở
-  worktree của việc, gõ `/aw-judge`, đợi nó báo đã lưu kết quả, rồi quay lại phiên cũ gõ `/aw-next`. Lệnh chỉ hỏng nhất thời thì sửa xong gõ
-  `/aw tiếp` để nó được chạy lại.
+  worktree của việc, gõ `/aw-judge`, đợi nó báo đã lưu kết quả, rồi quay lại phiên cũ gõ `/aw-next`. Claude Code
+  không trả lời (mất mạng, quá tải, hết hạn mức) thì engine tự thử thêm hai lần, cách nhau 10 giây và 60 giây, trước khi dừng; vẫn hỏng thì sửa
+  nguyên nhân rồi gõ `/aw tiếp` để lệnh được chạy lại. Các lỗi khác: [Khi `aw` kẹt hay hỏng](khi-engine-hong.md).
 - Engine không phân biệt được phiên chấm với phiên đã viết: kết quả nộp tay có dấu `manual` và gói cho bạn in cảnh báo.
 
 ## Dự án cần cài phụ thuộc: `## Worktree setup`

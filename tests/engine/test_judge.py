@@ -847,3 +847,41 @@ def test_execute_takes_a_larger_limit(tmp_path: Path) -> None:
     assert judge.execute(argv, tmp_path, b"", 30)[0] is None
     out, why = judge.execute(argv, tmp_path, b"", 30, limit=2 << 20)
     assert out is not None and len(out) == (1 << 20) + 10, why
+
+
+# --- a command that asks to be tried again (spec SP13 §3) ----------------------------------------------
+
+
+def counting(tmp_path: Path, codes: List[int]) -> List[str]:
+    """A command that ends with the codes in turn, the last one from then on, and answers `ok` with 0."""
+    script = tmp_path / "judge.py"
+    script.write_text(
+        "import pathlib, sys\np = pathlib.Path(%r)\nn = len(p.read_text()) if p.exists() else 0\np.write_text('x' * (n + 1))\n"
+        "codes = %r\nc = codes[min(n, len(codes) - 1)]\nsys.stdout.write('' if c else 'ok')\nsys.exit(c)\n" % (str(tmp_path / "n"), codes),
+        encoding="utf-8",
+    )
+    return [sys.executable, str(script)]
+
+
+@pytest.mark.parametrize(
+    "codes, out, why, tries",
+    [
+        ([75, 75, 0], b"ok", "", 3),
+        ([75], None, "lệnh chấm thoát với mã 75 (đã thử 3 lần)", 3),
+        ([75, 1], None, "lệnh chấm thoát với mã 1 (đã thử 2 lần)", 2),
+        ([1, 0], None, "lệnh chấm thoát với mã 1", 1),
+        ([0], b"ok", "", 1),
+    ],
+)
+def test_only_a_command_that_says_so_is_run_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, codes: List[int], out: Optional[bytes], why: str, tries: int
+) -> None:
+    monkeypatch.setattr(judge, "PAUSES", (0.01, 0.02))
+    assert judge.ask(counting(tmp_path, codes), tmp_path, b"", 600) == (out, why)
+    assert len((tmp_path / "n").read_text()) == tries
+
+
+def test_the_tries_share_one_time_limit(tmp_path: Path) -> None:
+    began = time.monotonic()
+    assert judge.ask(counting(tmp_path, [75, 0]), tmp_path, b"", 9)[0] is None  # the first pause is 10 seconds
+    assert time.monotonic() - began < 8 and (tmp_path / "n").read_text() == "x"

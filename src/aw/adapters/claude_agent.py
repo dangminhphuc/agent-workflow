@@ -578,6 +578,16 @@ def _said(text: str, limit: int = 300) -> str:
 _TOKENS = {"input_tokens": "input", "cache_creation_input_tokens": "input", "output_tokens": "output", "cache_read_input_tokens": "cached"}
 
 
+def _unreachable(out: "subprocess.CompletedProcess[str]") -> bool:
+    """Whether Claude Code failed, as against answered badly or used up a limit it was given (`error_max_turns`…)."""
+    try:
+        envelope = json.loads(out.stdout)
+    except ValueError:
+        envelope = None
+    told = envelope if isinstance(envelope, dict) else {}
+    return (out.returncode != 0 or told.get("is_error") is True) and not str(told.get("subtype")).startswith("error_max")
+
+
 def _add_cost(spent: Dict[str, float], stdout: str) -> None:
     """Add what one ask cost, as its answer tells it; an answer that does not tell adds nothing."""
     try:
@@ -635,8 +645,16 @@ def answer(out: "subprocess.CompletedProcess[str]", mode: Mode, cwd: Path, packa
     return found
 
 
+TEMPORARY = 75  # the exit code that asks the engine to try again after a pause (spec SP13 §3)
+
+
+class Unreachable(Exception):
+    """Claude Code gave no answer at all (network, limits, an error on its side): the same call may work soon."""
+
+
 def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
-    """The one ```json block for the engine, or None after saying why on stderr; what it cost on stderr either way."""
+    """The one ```json block for the engine, or None after saying why on stderr; what it cost on stderr either way.
+    `Unreachable` when Claude Code itself failed at the last ask."""
     spent: Dict[str, float] = {"asks": 0}
     try:
         return _run(mode, package, program, cwd, spent)
@@ -647,12 +665,14 @@ def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
 def _run(mode: Mode, package: str, program: str, cwd: Path, spent: Dict[str, float]) -> Optional[str]:
     deadline = time.monotonic() + mode.budget
     again = ""
+    failed = False
     for attempt in (1, 2):
         left = deadline - time.monotonic()
         if left < 20:
             break
         share = left if attempt == 2 else min(left - 20, max(60.0, mode.budget * 0.6))
         spent["asks"] += 1
+        failed = False
         try:
             out = ask(program, command(mode, cwd), prompt(package, mode, again), cwd, share)
         except subprocess.TimeoutExpired:
@@ -661,6 +681,7 @@ def _run(mode: Mode, package: str, program: str, cwd: Path, spent: Dict[str, flo
             again = "không chạy được claude: %s" % (e.strerror or type(e).__name__)
         else:
             _add_cost(spent, out.stdout)
+            failed = _unreachable(out)
             if out.returncode != 0:
                 again = "claude thoát mã %d: %s" % (out.returncode, _said(out.stderr or out.stdout))
             else:
@@ -671,6 +692,8 @@ def _run(mode: Mode, package: str, program: str, cwd: Path, spent: Dict[str, flo
                 if attempt == 1 and mode.report:  # said, so that a round that took two asks can be told apart (D-201)
                     sys.stderr.write("claude.py (review): lần 1 không dùng được: %s; hỏi lại một lần\n" % again)
     sys.stderr.write("claude.py (%s): không có kết quả dùng được: %s\n" % (mode.name, again or "quá giờ"))
+    if failed:
+        raise Unreachable
     return None
 
 
@@ -710,7 +733,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not program:
         print("claude.py: không thấy `claude` trong PATH (hay đặt AW_CLAUDE)", file=sys.stderr)
         return 2
-    found = run(mode, package, program, Path.cwd())
+    try:
+        found = run(mode, package, program, Path.cwd())
+    except Unreachable:
+        return TEMPORARY
     if found is None:
         return 1
     sys.stdout.buffer.write(found.encode("utf-8"))

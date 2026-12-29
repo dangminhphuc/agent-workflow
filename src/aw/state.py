@@ -20,6 +20,17 @@ FILE = "state.json"
 _SOURCE_NUMBER = re.compile(SOURCE_NUMBER)
 
 
+RESCUE = ". Người lấy lại bản đã commit"  # how the sentence of `rescue` starts
+
+
+def rescue(path: Path) -> str:
+    """How a person gets a broken file of a work back. Every save is a commit, so `HEAD` holds the last good one."""
+    rel = "/".join(path.parts[-4:])
+    if not rel.startswith("docs/aw/"):
+        return ""
+    return RESCUE + " bằng cách chạy ở worktree của việc: `git checkout HEAD -- %s`, rồi nhắn “tiếp”" % rel
+
+
 class StateError(Exception):
     """`state.json` cannot be read or written."""
 
@@ -117,7 +128,7 @@ class State:
                 raise ValueError("`person_sources` sai hình")
             state.person_sources = dict(persons)
         except (ValueError, TypeError, KeyError, AttributeError) as e:
-            raise StateError("%s hỏng: %s" % (state.path, e)) from e
+            raise StateError("%s hỏng: %s%s" % (state.path, e, rescue(state.path))) from e
         data.pop("format", None)
         state.other = data
         return state

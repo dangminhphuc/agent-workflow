@@ -776,7 +776,8 @@ def execute(
         raw = bytes(end)
         raw = raw.partition(b"\n")[2] if len(raw) >= _SAID else raw  # half a line may be half a secret
         words, cost = _usage(raw.decode("utf-8", "replace"))
-        journal.attach(said=words, **({"cause": cause} if cause else {}), **cost)
+        journal.attach(said=words, **({"cause": cause} if cause else {}))
+        journal.add(**cost)
 
     threading.Thread(target=_feed, args=(proc.stdin, data), daemon=True).start()
     threading.Thread(target=_drain, args=(proc.stdout, box, done, limit), daemon=True).start()
@@ -800,8 +801,32 @@ def execute(
         return None, "lệnh chấm chạy quá %g giây" % timeout
     ended("exit:%d" % code if code else "")
     if code != 0:
-        return None, "lệnh chấm thoát với mã %d" % code
+        return None, _EXITED % code
     return b"".join(box), ""
+
+
+_EXITED = "lệnh chấm thoát với mã %d"
+TEMPORARY = 75  # `EX_TEMPFAIL` of sysexits: what the command failed on may be gone soon (spec SP13 §3)
+PAUSES = (10.0, 60.0)  # seconds before the second and the third try
+
+
+def ask(argv: Sequence[str], cwd: Path, data: bytes, timeout: float, **more: int) -> Tuple[Optional[bytes], str]:
+    """`execute`, run again after a pause while the command ends with `TEMPORARY`: it alone knows that trying again may
+    help. All tries together get `timeout`. Any other failure is final here, and so is an answer, whatever it says: a
+    verdict is never asked for twice."""
+    deadline = time.monotonic() + timeout
+    out, why = execute(argv, cwd, data, timeout, **more)
+    tries = 1
+    for pause in PAUSES:
+        if out is not None or why != _EXITED % TEMPORARY or deadline - time.monotonic() <= pause:
+            break
+        time.sleep(pause)
+        out, why = execute(argv, cwd, data, deadline - time.monotonic(), **more)
+        tries += 1
+    if tries > 1:
+        journal.attach(tries=tries)
+        why = "%s (đã thử %d lần)" % (why, tries) if why else ""
+    return out, why
 
 
 def _no_links(root: Path, path: Path) -> bool:
@@ -908,7 +933,7 @@ def _judged(ctx: Context, p: Pass, timeout: float) -> Outcome:
     changed = [x for x in ctx.git.dirty() if not x.startswith(inside)]
     if changed:
         raise Refused("có file đổi ngoài thư mục việc (%d file); bỏ các thay đổi đó trước khi chấm" % len(changed))
-    stdout, why = execute(argv, ctx.git.root, text.encode("utf-8"), timeout)
+    stdout, why = ask(argv, ctx.git.root, text.encode("utf-8"), timeout)
     if stdout is None:
         return _session(ctx, p, text, versions, why)
     result = parse_result(stdout, p)

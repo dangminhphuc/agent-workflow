@@ -461,7 +461,7 @@ def test_when_claude_does_not_answer_the_command_says_why_and_prints_nothing(
     if answers == ("exit", "good"):  # the second answer is good: the first crash is not held against it
         assert found.returncode == 0 and judge._block(found.stdout.decode("utf-8")) is not None, found.stderr
         return
-    assert found.returncode == 1 and found.stdout == b""
+    assert found.returncode == (75 if answers[1] == _ERROR else 1) and found.stdout == b""  # 75: the engine tries again (SP13 §3)
     assert found.stderr.decode("utf-8").startswith("claude.py (judge): không có kết quả dùng được: " + said), found.stderr
 
 
@@ -676,10 +676,22 @@ def test_a_failed_judge_still_says_what_it_cost(fake: Fake, tmp_path: Path) -> N
     fake.answer(1, priced({"format": 1}, 0.01, USED))
     fake.answer(2, "exit")
     done = run("judge", tmp_path)
-    assert done.returncode == 1 and told(done)["usd"] == 0.01 and told(done)["asks"] == 2
+    assert done.returncode == 75 and told(done)["usd"] == 0.01 and told(done)["asks"] == 2
 
 
 @pytest.mark.parametrize("usd, usage", [(None, None), ("1", "x"), (True, {"input_tokens": "3"}), (float("nan"), {"output_tokens": -1})])
 def test_a_claude_that_tells_no_cost_gives_only_the_asks(fake: Fake, tmp_path: Path, usd: Any, usage: Any) -> None:
     fake.answer(1, priced(GOOD, usd, usage))
     assert told(run("judge", tmp_path)) == {"asks": 1}
+
+
+@pytest.mark.parametrize("text, code", [
+    ("exit", 75), (_ERROR, 75), ('{"is_error": true, "subtype": "error_max_turns"}', 1), ("không phải JSON", 1), ("hang", 1),
+])
+def test_only_a_failure_of_claude_itself_asks_the_engine_to_try_again(
+    fake: Fake, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str, code: int
+) -> None:
+    monkeypatch.setenv("AW_CLAUDE_BUDGET", "22")
+    fake.answer(1, text)
+    fake.answer(2, text)
+    assert run("judge", tmp_path).returncode == code

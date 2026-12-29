@@ -44,7 +44,7 @@ Mỗi dòng là một đối tượng JSON `aw-log/1`: `at` (UTC), `engine` (phi
 | `command` | hết một lệnh `aw …` | `exit`, `stage`, `step`, `codes`, `items` (số mục), `sig`, `error`, `where` |
 | `guard` | mỗi lần hook trước tool | `decision` (`allow`, `deny`, `rewrite`, `broken`), `tool`, `where` |
 | `person` | mỗi lần hook của người | `event`, `asked` (tên lệnh `/aw…`), `decision` |
-| `judge` | mỗi lượt chấm, rà | `outcome` (`judged`, `session`), `cause`, `where`; chi phí `asks`, `usd`, `tokens_in`, `tokens_out`, `tokens_cached` (SP12) |
+| `judge` | mỗi lượt chấm, rà | `outcome` (`judged`, `session`), `cause`, `where`, `tries` (khi thử lại, SP13); chi phí `asks`, `usd`, `tokens_in`, `tokens_out`, `tokens_cached` (SP12) |
 | `run` | mỗi lệnh của dự án engine chạy | `exit`, `tests`, `failed`, `problem` (có hay không) |
 | `crash` | mỗi ngoại lệ engine không chờ đợi, kể cả lần bị nuốt | `error` (tên lớp), `frames` |
 

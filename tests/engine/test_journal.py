@@ -529,6 +529,15 @@ def test_what_a_judge_cost_is_kept_as_numbers(repo: Git) -> None:
     assert line["said"] == "nói\n" and "lạ" not in everything(repo)
 
 
+def test_the_tries_of_a_judge_are_one_line_with_the_whole_cost(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(judge, "PAUSES", (0.0, 0.0))
+    body = "import sys; sys.stderr.write('aw-usage: {\"asks\": 2, \"usd\": 0.1}\\n'); sys.exit(75)"
+    with journal.timed("judge", "plan-stage", here=repo.root):
+        judge.ask([PY, "-c", body], repo.root, b"", 60)
+    (line,) = lines(repo)
+    assert (line["tries"], line["asks"], line["usd"], line["cause"]) == (3, 6, 0.3, "exit:75")
+
+
 @pytest.mark.parametrize("said", ["{", "[]", '{"usd": "1", "input": -1, "asks": true}', '{"usd": 1e99}', '{"usd": NaN}'])
 def test_a_cost_that_is_no_number_is_left_out(repo: Git, said: str) -> None:
     body = "import sys; print('x'); sys.stderr.write('aw-usage: ' + %r)" % said

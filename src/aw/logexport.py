@@ -19,7 +19,7 @@ from aw.journal import ENGINE, FOLDER, FORMAT, OFF, OUTSIDE, place_of
 _KEPT = frozenset(
     ("format", "at", "engine", "run", "work", "kind", "name", "ms", "exit", "stage", "step", "codes", "items", "sig", "error", "where", "frames")
     + ("decision", "tool", "event", "asked", "outcome", "cause", "tests", "failed", "problem")
-    + ("asks", "usd", "tokens_in", "tokens_out", "tokens_cached")
+    + ("tries", "asks", "usd", "tokens_in", "tokens_out", "tokens_cached")
 )
 
 

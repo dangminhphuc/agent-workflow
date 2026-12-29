@@ -446,7 +446,7 @@ def _reviewed(ctx: Context, n: int, errors: Sequence[str], timeout: float) -> ju
         before = _snapshot(ctx)
     except GitError as e:
         raise Refused(str(e)) from e
-    stdout, why = judge.execute(argv, ctx.git.root, text.encode("utf-8"), timeout, limit=OUTPUT_LIMIT)
+    stdout, why = judge.ask(argv, ctx.git.root, text.encode("utf-8"), timeout, limit=OUTPUT_LIMIT)
     _untouched(ctx, before)
     if stdout is None:
         return _session(ctx, n, text, why)

@@ -2451,3 +2451,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Agent tự quyết, chờ người xem:** giá không vào `judgements/` (không đổi khuôn bằng chứng, không đưa giá vào git của repo đích); lệnh chấm không nói giá thì vẫn hợp lệ; thời gian chờ gồm cả giờ người không ngồi máy; bảng nhiều việc dùng trung vị;
   tên lệnh `stats`.
 - Số liệu không phải bằng chứng: không checker nào đọc.
+
+### D-228 — SP13: gỡ ba chỗ kẹt: thử lại lệnh chấm, lỗi lặp thành `stuck`, thông báo kèm lệnh cứu (2026-12-29)
+
+- **Người giao (trong phiên):** mục 2 của lời giao ở D-227; là các đề xuất (a), (b), (c) trong `PROGRESS.md`. Spec: `docs/specs/SP13-go-ket.md`.
+- **(a)** Lệnh chấm, rà thoát với mã 75 nghĩa là “hỏng nhất thời”: engine chờ 10 giây rồi 60 giây và chạy lại, tối đa 3 lần, trong cùng một hạn giờ. `aw agent claude` thoát 75 khi chính Claude Code hỏng. Mã khác thì dừng như cũ.
+- **(b)** Cùng một phát hiện, cùng chữ, trên cùng phiên bản file, sau 2 × trần lỗi lần gọi `aw next` (mặc định 6) thì thành `stuck`. Bộ đếm “số lần sửa mà không đạt” giữ nguyên nghĩa.
+- **(c)** `state.json` hỏng, mất dấu duyệt, file lạ trong worktree: thông báo kèm đúng lệnh cứu, guard cũng nói. Trang mới `docs/guide/khi-engine-hong.md`; test chạy thật từng lệnh cứu.
+- **Không đổi D-209:** đã giao lượt chấm cho phiên khác thì `aw next` không tự chạy lại lệnh; người chạy `aw continue`. Vì vậy hết hạn mức kéo dài hàng giờ vẫn cần người.
+- **Agent tự quyết, chờ người xem:** mã 75 (`EX_TEMPFAIL` của sysexits); hai quãng chờ; hệ số 2; lệnh cứu dùng `git stash` thay vì xoá; `stats.py` vào danh sách module được nêu tên `approvals.json` (nó chỉ đọc từ commit).
+- Thay thế: không.
