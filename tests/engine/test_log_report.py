@@ -176,5 +176,5 @@ def test_no_log_is_tracked_here() -> None:
     for name in files:
         if name.endswith((".jsonl", ".json", ".txt", ".log")) and (REPO / name).is_file():
             assert not (REPO / name).read_bytes()[:200].startswith(b'{"format": "aw-log/1"'), name
-    for path in (".aw/log/x.jsonl", ".aw/log/export/aw-log-1.jsonl", "aw-log-20260102-030405.jsonl", "docs/trial/aw-log-20260102-030405-full.jsonl"):
+    for path in (".aw/log/x.jsonl", ".aw/log/export/aw-log-1.jsonl", "aw-log-20260102-030405.jsonl", "docs/trial/aw-log-20260102-030405-full.jsonl", "aw-log-20260102.txt"):
         assert git("check-ignore", "-q", path).returncode == 0, path

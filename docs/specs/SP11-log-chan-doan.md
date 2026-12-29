@@ -74,7 +74,7 @@ chúng nằm trong `text`.
 In ra: bước và lệnh tốn thời gian nhất; phát hiện lặp từ 3 lần liền; chỗ dừng và thời gian chờ; guard chặn; engine từ chối; lệnh chấm, rà hỏng; engine lỗi; lần bị cắt
 ngang. Với mỗi `where`, nếu repo có thẻ `v<phiên bản>` thì in kèm dòng mã đó: bản rút gọn vẫn đọc được câu engine đã nói.
 
-**Không lên GitHub của repo engine:** `.gitignore` có `.aw/` và `aw-log-*.jsonl`; một test đòi không file log nào được git theo dõi; `log_report.py` **từ chối** đọc một file
+**Không lên GitHub của repo engine:** `.gitignore` có `.aw/` và `aw-log-*` (kể cả báo cáo người lưu cạnh nó); một test đòi không file log nào được git theo dõi; `log_report.py` **từ chối** đọc một file
 nằm trong repo engine mà git không bỏ qua (đã đổi tên chẳng hạn), nên không ai làm việc với một file có thể bị `git add` kéo theo. Báo cáo chỉ in ra màn hình.
 
 ## 7. Giới hạn đã biết

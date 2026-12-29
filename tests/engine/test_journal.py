@@ -413,6 +413,20 @@ def test_a_crash_the_guard_turns_into_a_denial_is_kept(flow: Flow, monkeypatch: 
     assert (crash["kind"], crash["error"], guard["decision"]) == ("crash", "KeyError", "deny")
 
 
+def test_an_error_after_a_part_was_written_is_kept_once(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    """While nothing was written the error goes on, and is kept where it ends; else its words become an answer here."""
+    from types import SimpleNamespace
+
+    from aw import person
+
+    monkeypatch.setattr(person, "_records", lambda _: [SimpleNamespace(target="work-item")])
+    with journal.timed("person", "person", here=repo.root, quiet=True):
+        error = KeyError("x")
+        assert person._partly(None, 1, [], error) is error  # type: ignore[arg-type]
+        assert isinstance(person._partly(None, 0, [], error), person.Partly)  # type: ignore[arg-type]
+    assert [x["kind"] for x in lines(repo)] == ["crash", "person"]
+
+
 def test_a_checker_that_fails_leaves_its_place(repo: Git) -> None:
     def boom(_: Any) -> Any:
         raise KeyError("x")

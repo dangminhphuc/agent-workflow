@@ -8,4 +8,4 @@ build/
 dist/
 .openidea/
 .aw/
-aw-log-*.jsonl
+aw-log-*

@@ -91,10 +91,10 @@ def _written(target: str) -> str:
 
 def _partly(work: WorkDir, before: int, left: Sequence[str], error: Exception) -> Exception:
     """What to raise for `error`: itself while nothing was written, else what was written and what was not."""
-    journal.unexpected(error)
     written = list(dict.fromkeys(_written(r.target) for r in _records(work)[before:]))
     if not written:
         return error
+    journal.unexpected(error)
     if isinstance(error, Refused):
         why = str(error)
     else:  # what git says reads as it is; anything else is told by its kind too
