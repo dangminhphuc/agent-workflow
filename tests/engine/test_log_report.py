@@ -88,6 +88,18 @@ def test_a_judge_that_failed_is_told_with_its_cause(tool: ModuleType) -> None:
     assert "design-stage" not in said.split("Lệnh chấm, rà hỏng")[1].split("Bị cắt ngang")[0]
 
 
+def test_what_the_judges_cost_is_summed_by_pass(tool: ModuleType) -> None:
+    dear = line("07:00:00", kind="judge", name="verify-review", outcome="judged", asks=2, usd=0.5, tokens_in=10, tokens_out=20, tokens_cached=30)
+    silent = line("07:01:00", kind="judge", name="verify-review", outcome="judged")
+    cheap = line("07:02:00", kind="judge", name="plan-stage", outcome="session", cause="exit:1", asks=1, usd=0.01)
+    idle = line("07:03:00", kind="judge", name="design-stage", outcome="session")  # no command ran
+    said = told(tool, cheap, dear, silent, idle).split("Chi phí chấm, rà (ước tính)")[1]
+    rows = [" ".join(x.split()) for x in said.splitlines()]
+    assert rows.index("0.500 2 1 10 20 30 verify-review") < rows.index("0.010 1 1 0 0 0 plan-stage")
+    assert "design-stage" not in said.split("Lệnh chấm, rà hỏng")[0]
+    assert "Chi phí" not in told(tool, silent).split("Không có:")[0]
+
+
 def test_crashes_show_the_way_there(tool: ModuleType) -> None:
     crash = line("07:00:00", kind="crash", name="CAP-plan-01", error="KeyError", frames=["aw/cli.py:1 main", "aw/loop.py:2 peek", "aw/x.py:3 f"])
     said = told(tool, crash, crash, line("07:00:00"))

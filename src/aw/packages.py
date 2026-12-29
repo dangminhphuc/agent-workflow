@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, evidence, judge, keep, redo, review, reviewer, tasks
+from aw import approvals, decisions, evidence, judge, keep, properties, redo, review, reviewer, tasks
 from aw.checks import Context, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
@@ -313,6 +313,19 @@ def _redo_view(ctx: Context, stage: str) -> List[str]:
     return ["", "## Làm lại", *listed, "- giữ nguyên: %s" % (", ".join("`%s`" % i for i in kept) or "không có")]
 
 
+def _doubt_lines() -> List[str]:
+    """What the agent looks for in its own requirements before it saves them (spec SP19 §3)."""
+    return [
+        "",
+        "## Tự đối chiếu trước khi lưu",
+        "Đọc lại cả danh sách yêu cầu như người chưa đọc nguồn, từng cặp một, và tìm:",
+        *("- %s" % kind for kind in judge.DOUBTS),
+        "Nguồn đã nói thì sửa yêu cầu cho khớp nguồn. Nguồn không nói thì ghi một `Q-n` nêu tên các `REQ-n` liên quan, một tình huống",
+        "cụ thể, và giả định đang dùng; đừng tự chọn. `Level: blocking` khi câu trả lời làm đổi thứ sẽ được xây. Mọi `REQ-n` dựa vào",
+        "câu đó ghi `Q-n` ở `Sources`.",
+    ]
+
+
 def work(ctx: Context, step: Step) -> str:
     """The package of a `work` or `fix` step (spec SP3b §5.4)."""
     stage = step.stage
@@ -331,6 +344,10 @@ def work(ctx: Context, step: Step) -> str:
     out += ["", "## Stage `%s`" % stage, spec["definition"]]
     if stage == "plan":
         out += _job_type_lines(ctx) + _plan_source_lines(ctx)
+    if stage == judge.DOUBTING:
+        out += list(properties.WHEN) + _doubt_lines()
+    if stage == "breakdown":
+        out += properties.for_plan(ctx)
     out += ["", "## Capabilities", ""] + _capabilities(ctx, stage)
     out += ["## Invariants"] + _invariants(ctx, stage)
     out += ["", "## Not in this stage"] + ["- %s" % line for line in spec["not_in_stage"]]
@@ -497,6 +514,7 @@ def judge_view(ctx: Context, stage: str) -> List[str]:
                 out.append(
                     "  - %s: %s [%s] %s" % (shown(str(entry.get("id"))), shown(str(entry.get("verdict"))), pointers, judge._said(entry.get("note")))
                 )
+    out += ["- agent chấm ngờ (không chặn): %s" % shown_text(said) for said in judge.doubts(ctx, stage)]
     return out
 
 
@@ -595,6 +613,7 @@ def _implement_lines(ctx: Context) -> List[str]:
         stray = tasks.outside(ctx, item.id, [p for p in ctx.git.dirty() if not p.startswith("docs/aw/")])
         if stray:
             out.append("- file đang sửa ngoài `Code`, chưa khai ở `Outside plan`: %s" % ", ".join("`%s`" % shown(p) for p in stray))
+        out += properties.for_task(ctx, item.id)
     if ctx.declaration is not None:
         commands = ctx.declaration.declaration.commands("implement")
         if commands:

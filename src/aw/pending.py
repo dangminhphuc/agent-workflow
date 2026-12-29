@@ -16,7 +16,7 @@ import textwrap
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import comments, decisions, exceptions, loop, machine_runs, packages, review, reviewer, target, tasks
+from aw import comments, decisions, exceptions, judge, loop, machine_runs, mutation, packages, properties, review, reviewer, target, tasks
 from aw.checks import Context, breakdown, implement, operate
 from aw.checks import deploy as deploy_checks
 from aw.checks.breakdown import TASKS_FILE
@@ -201,9 +201,17 @@ def _work_item(ctx: Context) -> Item:
 def _requirements(ctx: Context) -> Item:
     doc = ctx.parsed(REQUIREMENTS_FILE).doc
     mark = _changes(ctx, "requirements")
-    lines = [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "REQ")]
+    held = properties.of(ctx)
+    lines: List[str] = []
+    for req in _numbers(doc, "REQ"):
+        lines.append(_line("%s %s" % (req.id, req.title)) + mark(req.id))
+        lines += _under(held[req.id], "  tính chất: ", "    ") if req.id in held else []
     lines += _gone(ctx, "requirements")
     first = [line for w in breakdown.skip_warnings(ctx) for line in _whole("! " + w)] + _by_hand(ctx, "require")
+    doubts = judge.doubts(ctx, "require")
+    for said in doubts:
+        first += _under(said, "! agent chấm ngờ ", "  ")
+    first += ["  (không chặn; muốn agent sửa thì từ chối và nói chỗ nào)"] if doubts else []
     last: List[str] = []
     if doc is not None:
         for row in doc.tables.get("Skipped stages", []):
@@ -407,6 +415,7 @@ def _report(ctx: Context) -> Item:
             done = [f.id for f in review.finds(report) if f.fields.get("Level") != "block" and f.fields.get("Choice") == choice]
             lines += _whole("bạn đã chọn %s: %s" % (said, ", ".join(done))) if done else []
         lines += _machine(report.tables.get("Machine results", []))
+        lines += [_line("đột biến: %s" % told) for told in mutation.lines(ctx)[:1]]
     return Item(review.ARTIFACT, "báo cáo rà", _held(lines, review.path(number), first=first), ctx.work.version(review.ARTIFACT) or "")
 
 

@@ -28,6 +28,7 @@ class FakeJudge:
 
     def __init__(self) -> None:
         self.fail: List[str] = []
+        self.findings: Dict[str, List[Dict[str, str]]] = {}  # pass key -> what it reports
         self.calls: List[str] = []
         self.broken = False  # the command fails: a session
 
@@ -47,7 +48,7 @@ class FakeJudge:
             }
             for code in _CAPABILITY.findall(text)
         ]
-        result = {"format": 1, "capabilities": capabilities, "findings": []}
+        result = {"format": 1, "capabilities": capabilities, "findings": self.findings.get(self.calls[-1], [])}
         return ("```json\n%s\n```\n" % json.dumps(result)).encode("utf-8"), ""
 
 

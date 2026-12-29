@@ -30,7 +30,7 @@ from aw.console import Refused
 from aw.declaration import find_program, pattern_regex, split_command
 from aw.formats import source_path
 from aw.formats.read import visible
-from aw.pointers import SOURCE, shown
+from aw.pointers import SOURCE, resolve, shown, split_list
 from aw.secrets import scan_secrets
 from aw.state import State, StateError, write_atomic
 from aw.store import WORK_ITEM_FILE, artifact_of, save_json, save_state
@@ -97,6 +97,8 @@ PASSES: Dict[str, Tuple[Pass, ...]] = {
     "operate": (Pass("operate", STAGE, ("CAP-operate-02",), ("operational-feedback", "requirements", "signals")),),
 }
 _HIGH_ONLY = {"design": ("CAP-design-10",)}  # judged only in a `high` job
+DOUBTING = "require"  # its judge also reports what it doubts in the requirements, which blocks nothing (spec SP19)
+_DOUBTS = 6  # shown; the record holds them all
 
 
 def passes(ctx: Context, stage: str) -> List[Pass]:
@@ -115,6 +117,20 @@ def passes(ctx: Context, stage: str) -> List[Pass]:
             continue  # nothing has been reported yet: nothing to be missed
         found.append(p)
     return found
+
+
+# the kinds of doubt, for the agent that writes the requirements and for the one that judges them (spec SP19 §3)
+DOUBTS = (
+    "mâu thuẫn: hai yêu cầu, hay hai tiêu chí, không thể cùng đúng ở một tình huống;",
+    "chồng nhau: hai yêu cầu nói về cùng một tình huống mà cho hai kết quả hay hai con số khác nhau;",
+    "thiếu trường hợp: yêu cầu nói điều xảy ra khi có một điều kiện, không chỗ nào nói khi không có nó;",
+    "ranh giới: đúng ở con số giới hạn, hay khi hai việc xảy ra cùng lúc, thì tính về bên nào;",
+    "chữ hai nghĩa: một từ hiểu được hai cách mà hai cách cho hai kết quả khác nhau.",
+)
+
+
+def _doubting(p: Pass) -> bool:
+    return p.stage == DOUBTING and p.name == STAGE
 
 
 @dataclass(frozen=True)
@@ -271,6 +287,18 @@ def package(ctx: Context, p: Pass) -> str:
         ]
         for pointer, text in _untrusted(ctx):
             out += [_fenced(pointer, _clean(text)), ""]
+    if _doubting(p):
+        out += [
+            "## Đối chiếu yêu cầu",
+            "",
+            "Ngoài các capability trên, đọc hết `requirements` một lượt nữa và tìm chỗ làm hai người hiểu hai cách:",
+            "",
+            *("- %s" % kind for kind in DOUBTS),
+            "",
+            "Chỉ báo chỗ bạn nêu được một tình huống cụ thể mà ở đó người đọc không biết phải làm gì. Điều đã có câu hỏi `Q-n` hay đã",
+            "ghi ngoài phạm vi thì thôi. Phần này không đổi phán quyết của capability nào: người duyệt đọc rồi tự quyết.",
+            "",
+        ]
     ids = ", ".join("`%s`" % c for c in p.capabilities)
     out += [
         "## Result",
@@ -294,6 +322,9 @@ def package(ctx: Context, p: Pass) -> str:
     out.append("- `note`: một câu cho agent viết artifact, nói chỗ nào sai và vì sao; không chép secret.")
     if p.name == ISOLATED:
         out.append("- `findings`: mỗi câu nhắm vào agent một mục, con trỏ là đoạn chứa nó; không có thì `[]`.")
+    elif _doubting(p):
+        out.append("- `findings`: mỗi chỗ của `## Đối chiếu yêu cầu` một mục, `pointer` là các mã liên quan cách nhau bằng dấu phẩy (`REQ-1, REQ-3`),")
+        out.append("  `note` là tình huống làm lộ ra chỗ đó; không có thì `[]`.")
     else:
         out.append("- `findings`: `[]`.")
     out += [
@@ -606,6 +637,25 @@ def evaluate(ctx: Context, judgement: Mapping[str, Any]) -> List[Finding]:
     return findings
 
 
+def doubts(ctx: Context, stage: str) -> List[str]:
+    """What the current judgement of `stage` doubts in the requirements, a line each (spec SP19 §4): for the person to
+    read before they approve. It blocks nothing, so what cannot be read of it is left out, never an error."""
+    if stage != DOUBTING:
+        return []
+    out: List[str] = []
+    for p in passes(ctx, stage):
+        judgement = current(ctx, p) if _doubting(p) else None
+        if judgement is None:
+            continue
+        for entry in judgement["findings"]:
+            named = [x for x in split_list(entry["pointer"]) if resolve(x, ctx) is None]
+            out.append("%s: %s" % (", ".join(named) or "không rõ mục nào", _said(entry["note"])))
+        if len(out) > _DOUBTS:
+            path = record_path(stage, int(judgement["number"]))
+            out = [*out[:_DOUBTS], "và %d chỗ nữa trong `%s`" % (len(out) - _DOUBTS, path)]
+    return out
+
+
 def _unalerted(ctx: Context, found: Any, path: Optional[str]) -> List[Finding]:
     if not isinstance(found, list):
         return [Finding(ISOLATED_CODE, "kết quả chấm không có danh sách `findings`", path)]
@@ -723,6 +773,35 @@ def _spawn(argv: Sequence[str], cwd: Path) -> "subprocess.Popen[bytes]":
     )
 
 
+# the line a judge or review command may end its stderr with: what it cost (spec SP12 §3) -> the field of the log
+_USAGE = "aw-usage: "
+_COSTS = {"asks": "asks", "input": "tokens_in", "output": "tokens_out", "cached": "tokens_cached"}
+_MOST = 10**12  # a number past it is no count of tokens
+
+
+def _usage(said: str) -> Tuple[str, Dict[str, float]]:
+    """(`said` without its `aw-usage:` lines, the numbers of the last one). Only numbers: the line is the command's."""
+    kept: List[str] = []
+    told = ""
+    for line in said.splitlines(keepends=True):
+        if line.startswith(_USAGE):
+            told = line[len(_USAGE) :]
+        else:
+            kept.append(line)
+    try:
+        found = json.loads(told) if told else {}
+    except (ValueError, RecursionError):
+        found = {}
+    numbers: Dict[str, float] = {}
+    if isinstance(found, dict):
+        for key, name in _COSTS.items():
+            if type(found.get(key)) is int and 0 <= found[key] <= _MOST:
+                numbers[name] = found[key]
+        if type(found.get("usd")) in (int, float) and 0 <= found["usd"] <= _MOST:
+            numbers["usd"] = round(float(found["usd"]), 6)
+    return "".join(kept), numbers
+
+
 def execute(
     argv: Sequence[str], cwd: Path, data: bytes, timeout: float, limit: int = OUTPUT_LIMIT
 ) -> Tuple[Optional[bytes], str]:
@@ -746,7 +825,9 @@ def execute(
         said.join(1)  # a process it left may hold stderr
         raw = bytes(end)
         raw = raw.partition(b"\n")[2] if len(raw) >= _SAID else raw  # half a line may be half a secret
-        journal.attach(said=raw.decode("utf-8", "replace"), **({"cause": cause} if cause else {}))
+        words, cost = _usage(raw.decode("utf-8", "replace"))
+        journal.attach(said=words, **({"cause": cause} if cause else {}))
+        journal.add(**cost)
 
     threading.Thread(target=_feed, args=(proc.stdin, data), daemon=True).start()
     threading.Thread(target=_drain, args=(proc.stdout, box, done, limit), daemon=True).start()
@@ -770,8 +851,32 @@ def execute(
         return None, "lệnh chấm chạy quá %g giây" % timeout
     ended("exit:%d" % code if code else "")
     if code != 0:
-        return None, "lệnh chấm thoát với mã %d" % code
+        return None, _EXITED % code
     return b"".join(box), ""
+
+
+_EXITED = "lệnh chấm thoát với mã %d"
+TEMPORARY = 75  # `EX_TEMPFAIL` of sysexits: what the command failed on may be gone soon (spec SP13 §3)
+PAUSES = (10.0, 60.0)  # seconds before the second and the third try
+
+
+def ask(argv: Sequence[str], cwd: Path, data: bytes, timeout: float, **more: int) -> Tuple[Optional[bytes], str]:
+    """`execute`, run again after a pause while the command ends with `TEMPORARY`: it alone knows that trying again may
+    help. All tries together get `timeout`. Any other failure is final here, and so is an answer, whatever it says: a
+    verdict is never asked for twice."""
+    deadline = time.monotonic() + timeout
+    out, why = execute(argv, cwd, data, timeout, **more)
+    tries = 1
+    for pause in PAUSES:
+        if out is not None or why != _EXITED % TEMPORARY or deadline - time.monotonic() <= pause:
+            break
+        time.sleep(pause)
+        out, why = execute(argv, cwd, data, deadline - time.monotonic(), **more)
+        tries += 1
+    if tries > 1:
+        journal.attach(tries=tries)
+        why = "%s (đã thử %d lần)" % (why, tries) if why else ""
+    return out, why
 
 
 def _no_links(root: Path, path: Path) -> bool:
@@ -878,7 +983,7 @@ def _judged(ctx: Context, p: Pass, timeout: float) -> Outcome:
     changed = [x for x in ctx.git.dirty() if not x.startswith(inside)]
     if changed:
         raise Refused("có file đổi ngoài thư mục việc (%d file); bỏ các thay đổi đó trước khi chấm" % len(changed))
-    stdout, why = execute(argv, ctx.git.root, text.encode("utf-8"), timeout)
+    stdout, why = ask(argv, ctx.git.root, text.encode("utf-8"), timeout)
     if stdout is None:
         return _session(ctx, p, text, versions, why)
     result = parse_result(stdout, p)

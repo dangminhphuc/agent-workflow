@@ -115,9 +115,11 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument("--continue", dest="continue_", action="store_true", help="hoàn tất sau khi giải xung đột")
     mode.add_argument("--abort", action="store_true", help="bỏ lần sync đang dở")
     adapter = commands.add_parser("adapter", help="ghi lại file adapter của agent vào worktree của việc").add_subparsers(
-        dest="agent", metavar="claude", required=True
+        dest="agent", metavar="claude|text", required=True
     )
     adapter.add_parser("claude", help="ghi lại `.claude/` và dấu vân (agent và người đều chạy được)")
+    plain = adapter.add_parser("text", help="in lời dặn vòng làm việc cho một agent khác Claude Code; không hook nào canh nó")
+    plain.add_argument("--judge", action="store_true", help="lời dặn cho phiên chấm riêng")
     asking = commands.add_parser("agent", help="lệnh chấm và rà cho `## Agent commands` của lời khai (engine gọi)").add_subparsers(
         dest="agent", metavar="claude", required=True
     )
@@ -133,6 +135,17 @@ def _parser() -> argparse.ArgumentParser:
     log = commands.add_parser("log", help="log chẩn đoán của engine trên máy này").add_subparsers(dest="action", metavar="export")
     out = log.add_parser("export", help="gom log thành một file để đưa về repo engine (chỉ mã và số đo)")
     out.add_argument("--full", action="store_true", help="giữ cả lời engine đã nói (có thể có đường dẫn file, tên yêu cầu)")
+    stats = commands.add_parser("stats", help="một việc tốn bao nhiêu dấu của người, lượt chấm, thời gian chờ, chi phí")
+    stats.add_argument("name", nargs="?", metavar="<việc>", help="bỏ trống: việc của worktree này, hay mọi việc ở checkout chính")
+    stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
+    learnt = commands.add_parser("lessons", help="điều bạn hay chọn, hay từ chối qua các việc, thành luật đề xuất (chỉ đọc)")
+    learnt.add_argument("--json", action="store_true", help="in một object `aw-lessons/1`")
+    living = commands.add_parser("spec", help="hệ thống đang phải đúng điều gì: yêu cầu của các việc đã xong, và thứ giữ chúng (chỉ đọc)")
+    living.add_argument("wanted", nargs="?", metavar="<file hay chữ>", help="chỉ những yêu cầu dựa vào file, thư mục này, hay có chữ này; in đủ lời")
+    living.add_argument("--json", action="store_true", help="in một object `aw-spec/1`")
+    gating = commands.add_parser("gate", help="việc của nhánh này merge được chưa, cho CI của pull request (chỉ đọc)")
+    gating.add_argument("--commit", metavar="<sha>", help="commit đầu của pull request: phải đúng là commit đang đứng")
+    gating.add_argument("--json", action="store_true", help="in một object `aw-gate/1`")
     lister = commands.add_parser("deplist", help="liệt kê phụ thuộc trực tiếp của dự án Python ở thư mục hiện tại (`aw-deps/1`)")
     lister.add_argument("out", help="file báo cáo JSON sẽ ghi")
     return p
@@ -250,6 +263,10 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     person.keep_step(item, step)
     ctx = commands.build(item)
     _adapter_gap(git, item, ctx, step)
+    if step.kind == "done":
+        from . import lessons
+
+        step.warnings.extend(lessons.hint(git))
     if as_json:
         console.write(json.dumps(packages.as_json(ctx, step), ensure_ascii=False, sort_keys=True))
     else:
@@ -401,6 +418,50 @@ def _hook(console: Console, name: str, home: bool = False) -> int:
     return 0
 
 
+def _stats(console: Console, git: Git, name: Optional[str], as_json: bool) -> int:
+    from . import stats  # not loaded by the hooks
+
+    name = name or work._work_of(git.run("branch", "--show-current").strip())
+    if name is not None and not work._is_name(name):
+        raise Refused("tên việc không đúng dạng `<YYYY-MM-DD>-<tên ngắn a-z0-9->`")
+    found = [stats.of(git, name)] if name is not None else stats.every(git)
+    if as_json:
+        for s in found:
+            console.write(json.dumps(stats.as_json(s), ensure_ascii=False, sort_keys=True))
+    elif not found:
+        console.write("không có việc nào")
+    else:
+        console.write(stats.text(found[0]) if name is not None else stats.table(found))
+    return 0
+
+
+def _spec(console: Console, git: Git, wanted: Optional[str], as_json: bool) -> int:
+    from . import living  # not loaded by the hooks
+
+    found = living.read(git)
+    said = json.dumps(living.as_json(found, wanted), ensure_ascii=False, sort_keys=True) if as_json else living.text(found, wanted)
+    console.write(said)
+    return 0
+
+
+def _lessons(console: Console, git: Git, as_json: bool) -> int:
+    from . import lessons  # not loaded by the hooks
+
+    found = lessons.read(git)
+    console.write(json.dumps(lessons.as_json(found), ensure_ascii=False, sort_keys=True) if as_json else lessons.text(found))
+    return 0
+
+
+def _gate(console: Console, git: Git, commit: Optional[str], as_json: bool) -> int:
+    from . import gate  # not loaded by the hooks
+
+    item = work.current(git)
+    sync.refuse_while_merging(item)
+    found = gate.look(item, commands.factory(item), commit)
+    console.write(json.dumps(gate.as_json(found), ensure_ascii=False, sort_keys=True) if as_json else gate.text(found))
+    return 0 if found.open else 1
+
+
 def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command in ("guard", "person"):
         return _hook(console, parsed.command, getattr(parsed, "home", False))
@@ -416,6 +477,11 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         console.write(logexport.export(Path.cwd(), parsed.full))
         return 0
     git = _repo()
+    if parsed.command == "adapter" and parsed.agent == "text":
+        from .adapters import plain
+
+        console.write((plain.JUDGE if parsed.judge else plain.LOOP).rstrip("\n"))
+        return 0
     if parsed.command == "adapter":
         from .adapters import claude
 
@@ -445,6 +511,14 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return 0
     if parsed.command == "status":
         return _status(console, git, parsed.json, parsed.full)
+    if parsed.command == "stats":
+        return _stats(console, git, parsed.name, parsed.json)
+    if parsed.command == "lessons":
+        return _lessons(console, git, parsed.json)
+    if parsed.command == "spec":
+        return _spec(console, git, parsed.wanted, parsed.json)
+    if parsed.command == "gate":
+        return _gate(console, git, parsed.commit, parsed.json)
     if parsed.command == "next":
         return _next(console, git, parsed.json)
     if parsed.command == "show":

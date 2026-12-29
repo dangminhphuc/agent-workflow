@@ -135,6 +135,25 @@ def _costs(lines: Sequence[Line]) -> List[str]:
     return head + ["%8s %5d %8s %8s  %s" % (_long(sum(ms)), len(ms), _long(median(ms)), _long(max(ms)), name) for name, ms in rows]
 
 
+def _prices(lines: Sequence[Line]) -> List[str]:
+    """What the judges and the reviews cost, by pass; how many told it, since a command need not (spec SP12 §3)."""
+    asked: Dict[str, List[Line]] = {}
+    for line in lines:
+        if line.get("kind") == "judge" and (line.get("asks") or line.get("outcome") == "judged" or line.get("cause")):
+            asked.setdefault(_word(line, "name"), []).append(line)
+
+    def total(found: Sequence[Line], key: str) -> float:
+        return float(sum(x[key] for x in found if type(x.get(key)) in (int, float)))
+
+    if not any("usd" in x or "tokens_out" in x for found in asked.values() for x in found):
+        return []
+    rows = ["%8s %5s %8s %10s %10s %10s  %s" % ("USD", "lượt", "có giá", "vào", "ra", "từ đệm", "lượt chấm, rà")]
+    for name, found in sorted(asked.items(), key=lambda x: -total(x[1], "usd"))[:TOP]:
+        tokens = " ".join("%10d" % total(found, k) for k in ("tokens_in", "tokens_out", "tokens_cached"))
+        rows.append("%8.3f %5d %8d %s  %s" % (total(found, "usd"), len(found), sum("usd" in x for x in found), tokens, name))
+    return rows
+
+
 def _steps(lines: Sequence[Line]) -> List[List[Line]]:
     """The answers of `aw next`, cut into runs in which one work stood at the same step with the same codes."""
     runs: List[List[Line]] = []
@@ -268,6 +287,7 @@ def report(lines: Sequence[Line], source: Lookup) -> str:
     ]
     sections = (
         ("Tốn thời gian", _costs(lines)),
+        ("Chi phí chấm, rà (ước tính)", _prices(lines)),
         ("Phát hiện lặp (từ %d lần liền)" % REPEAT, _repeats(lines)),
         ("Dừng ở đâu, chờ bao lâu", _waits(lines)),
         ("Guard chặn", _denials(lines, source)),

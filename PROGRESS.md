@@ -4,11 +4,26 @@
 
 ## Bước tiếp theo
 
+**Nhánh `feat/enhance-1-7`: mười ba mục cải tiến, chờ người xem và merge vào `v2` (2026-12-29, D-227 tới D-238).** Việc cần người, xếp theo thứ tự: `docs/viec-can-nguoi.md`. **Agent tiếp tục:** không còn mục nào làm được mà không cần người; người chọn SP17 hay SP18 thì viết plan cho spec đó. Muốn merge riêng mục 1 tới 7 thì lấy tới commit `9986e524`; mục 8 tới 13 mỗi mục một commit sau đó. Đã xong mã: `aw stats` (SP12), gỡ ba chỗ kẹt (SP13), `aw gate` cho PR (SP14), đột biến (SP15), bộ đề đo agent chấm (SP16), tìm yêu cầu mâu thuẫn (SP19), `aw lessons` (SP20), trường `Property` (SP21), `aw spec` (SP23), `AW_NOTIFY`, plugin để cài và `aw adapter text` (SP24). Đã đo và đề xuất chưa làm: task song song (SP22). Chỉ có nháp: giảm giá `aw sync` (SP17), đường nhẹ (SP18). Chưa thử với `claude` thật, công cụ đột biến thật, hay PR thật.
+
+**Mục cải tiến chưa xong (danh sách 13 mục, 2026-12-29).** Mục 1, 2, 9, 10, 12 xong mã, chỉ còn chờ merge.
+
+| Mục | Đã có | Còn thiếu | Chờ ai |
+|---|---|---|---|
+| 3. Giảm giá `aw sync` | spec nháp SP17, test đo giá hiện nay | chọn nấc (SP17 §6), rồi viết plan và mã | người chọn |
+| 4. Đường nhẹ cho việc nhỏ | spec nháp SP18, test đo giá hiện nay | bỏ dòng không mục tiêu ở SP10 §2, trả lời SP18 §6, rồi viết plan và mã | người chọn |
+| 5. Cổng PR | `aw gate`, `tools/ci/aw-gate.yml` | phát hành, bật workflow và mục bắt buộc trên GitHub, thử trên một PR thật | người, quản trị repo |
+| 6. Đo test bằng đột biến | mã, hướng dẫn | duyệt câu luật cho `CAP-verify-13` (SP15 §6), thử với công cụ thật | người |
+| 7. Đo agent chấm | bộ đề 20 ca, công cụ đo | chạy thật lần đầu (tốn hạn mức Claude); chưa có ca cho `verify`, `operate` | người cho phép |
+| 8. Yêu cầu mâu thuẫn, mơ hồ | mã, hai ca trong bộ đề | đo với agent thật, rồi quyết câu luật cho `CAP-require-02` (SP19 §6) | người |
+| 11. Task song song | công cụ đo `tools/waves.py`, bản nháp | đề xuất chưa làm: bớt nhiều nhất 5% thời gian ở năm việc cũ (SP22 §4) | người đồng ý hay không |
+| 13. Báo ra ngoài, plugin, agent khác | mã, trang hướng dẫn, `tools/plugin.py` | phát hành plugin, thử cài trong Claude Code thật, thử `AW_NOTIFY` thật và một agent khác | người |
+
 **`v2.0.0.dev12`: người chỉ gõ lệnh `/aw…` trong phiên (D-225, 2026-12-28).** Nhánh `docs/sp10-nguoi-quan-ly` và `fix/sp10a-guard-phien-cham` đã gộp vào `v2`; mười bốn điểm nghẽn đã sửa (danh sách ở D-225). **Đã phát hành** (thẻ ở `df8bc5b4`, prerelease, sha `2ecf386c…` trùng dòng ghim; tải về một repo trống: sha khớp, `init`, wrapper tự tải, `/aw` trong `claude` thật trả lời). **Người cần làm, theo thứ tự:** (1) **xong 2026-12-29:** đã duyệt lời khai của repo này trên `v2` (`a5290832`, phần `head`; không còn phần nào chờ duyệt), mở được việc engine kế; (2) **việc kế:** gõ một việc thật từ đầu tới cuối bằng bản phát hành, chỉ dùng lệnh `/aw…` — đây cũng là Task 8 của SP10a (P1–P5, spec SP10 §9), máy đã thử bằng `claude -p` thật tới báo cáo rà 1 (chấm và rà bằng lệnh trong engine), chưa ai gõ ở màn hình tương tác và chưa việc nào tới `done` theo cách này; (3) chốt bốn điểm còn lại dựa trên lần gõ đó: 6 — push, PR, merge, comment PR ngay trong phiên (SP10d); 7 — vòng rà tốn nhất, engine được tự sửa loại lỗi nào của báo cáo mà không chạy lại cả lượt; 13 — một phiên cho cả checkout chính và worktree (SP10d); 14 — đổi ý, tạm dừng, huỷ việc bằng lệnh (SP10b); (4) chọn có đánh dấu prerelease cho `v2.0.0.dev11` không — làm thì nhãn "Latest" chuyển sang `2026.10.36` (v1). Chưa có người gõ thật nên SP10a **chưa** đóng.
 
 **Rà cả engine `v2.0.0.dev12` (2026-12-29, agent rà, bơm lỗi vào đúng `.pyz` đã phát hành):** khả quan để **thí điểm** (một người, repo nhỏ hay vừa, Linux, Claude Code), **chưa** đủ cho nhóm dùng hằng ngày. Kiểm: unit 3449 đạt, 2 bỏ qua; e2e và trang hướng dẫn 85 đạt; mypy sạch; dựng lại trùng sha `2ecf386c…`. Mạnh: `kill -9` giữa `aw next` thì cây vẫn sạch và chạy tiếp được; trạng thái nằm hết trong file và git; repo 10.000 file: `aw next` lặp lại 1,8 giây, guard 0,6 giây. Yếu: 10 việc đã tới `done` thì 9 việc là sửa chính engine, chưa việc nào người gõ trọn vòng; trung vị mỗi việc 26 dấu của người, 16 lượt chấm, 2 vòng rà; bộ quét secret báo nhầm `secretName: …`, `tokenUrl: https://…`.
 
-Chỗ có thể kẹt (đã tái hiện, **chưa sửa**; kịch bản bơm lỗi chưa đưa vào repo):
+Chỗ có thể kẹt (đã tái hiện; **2, 3, 4 đã sửa** ở nhánh `feat/enhance-1-7`, D-228; 5, 6 có trang hướng dẫn gỡ tay; 1 có spec nháp SP17; 7 chưa sửa):
 
 1. Nhánh đích có commit mới, dù không liên quan, khi việc chờ merge: `aw sync` bắt duyệt lại work item, chấm lại 4 lượt, mở vòng rà mới. `main` đổi nhanh hơn một vòng rà thì có thể không bao giờ merge được.
 2. Lệnh chấm hỏng một lần (mạng, hạn mức): đứng ở `session` mãi dù lệnh đã chạy lại được; chỉ người gõ `/aw tiếp` mới thoát.
@@ -18,7 +33,7 @@ Chỗ có thể kẹt (đã tái hiện, **chưa sửa**; kịch bản bơm lỗ
 6. Engine có lỗi giữa việc: không vá tại chỗ được; phải phát hành, ghim, duyệt lời khai, `aw sync` (quay lại điểm 1; D-198 đã gặp ba lần).
 7. Squash-merge khi đồng đội vừa sửa cùng file: engine không nhận ra đã merge, đòi `aw sync` rồi xung đột (chưa chạy tiếp tới `done`).
 
-Đề xuất, **chờ người chọn**: (a) lệnh chấm hỏng thì tự thử lại vài lần; (b) cùng một lỗi lặp mà không gì đổi thì thành `stuck`; (c) thông báo kèm lệnh cứu và một trang “khi engine hỏng”; (d) giảm giá của `sync`: giữ phán chấm khi nội dung không đổi, không rà lại khi commit mới không đụng file của việc (nới luật an toàn, cần `D-NNN`); (e) người gõ một việc thật ở repo không phải engine. Thứ tự đề xuất: a, b, c → e → d.
+Đề xuất (a, b, c đã làm; d là SP17, chờ người chọn; e là của người): (a) lệnh chấm hỏng thì tự thử lại vài lần; (b) cùng một lỗi lặp mà không gì đổi thì thành `stuck`; (c) thông báo kèm lệnh cứu và một trang “khi engine hỏng”; (d) giảm giá của `sync`: giữ phán chấm khi nội dung không đổi, không rà lại khi commit mới không đụng file của việc (nới luật an toàn, cần `D-NNN`); (e) người gõ một việc thật ở repo không phải engine. Thứ tự đề xuất: a, b, c → e → d.
 
 **SP11 — log chẩn đoán khi chạy ở repo đích: xong mã, chưa phát hành (2026-12-29, D-226).** Mỗi lần chạy, engine ghi một dòng vào `.aw/log/<việc>.jsonl` ở checkout chính (git bỏ qua ở mọi repo; `AW_LOG=0` tắt): lệnh, bước, mã phát hiện, giờ, chỗ trong mã engine đã từ chối, lý do lệnh chấm hỏng, traceback. `aw log export` gom thành một file chỉ có mã và số đo (`--full` thêm lời engine đã nói). Ở repo này: `python tools/log_report.py <file>` chỉ ra bước tốn giờ, phát hiện lặp, chỗ dừng, guard chặn, lệnh chấm hỏng, engine lỗi. **File log không được lên GitHub của repo này** (người chốt): `.gitignore`, một test, và `log_report.py` từ chối file mà git không bỏ qua. Đã thử bằng `claude` thật ở repo tạm: giữ được lý do “hết hạn mức” của lệnh chấm, không có chữ người gõ. Hook chậm thêm 8–11 ms trên ~600 ms (giá biên dịch mã trong `.pyz`; gần hết 600 ms đó là nạp mã, chỗ đáng tối ưu nếu muốn hook nhanh). **Việc kế:** người phát hành bản có log (tăng phiên bản, ghim, duyệt lời khai: checklist ở `docs/specs/SP4d4-release.md` §3); `dev12` đang ghim **chưa có** log. Sau đó chạy việc thật ở một repo khác, mang file xuất về đọc rồi chọn trong các đề xuất (a)–(e) ở trên bằng số liệu.
 
@@ -78,6 +93,19 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP9 | Tài liệu người dùng              | đóng đợt đầu (2026-12-20, D-187–D-190): cài đặt, bảng lỗi, ví dụ trọn luồng; chạy wrapper trên Release thật: xong (D-192); ví dụ sau khi duyệt lời khai còn mở; trang "sau khi merge" xong (D-194) | `docs/specs/SP9-tai-lieu.md` | `docs/plans/SP9-tai-lieu.md` |
 | SP10 | Người quản lý: 4 lệnh, luật, gói một mã | đang làm (2026-12-24: spec duyệt D-213; plan SP10a duyệt D-215; 2026-12-27, D-222: việc thử đi `done` nhưng Task 8 người gõ chưa xong; 2026-12-28, D-225: gộp vào `v2`, thêm `/aw-setup`, `/aw-judge`, `## Worktree setup`, phát hành `v2.0.0.dev12`) | `docs/specs/SP10-nguoi-quan-ly.md` | `docs/plans/SP10a-kenh-goi.md` |
 | SP11 | Log chẩn đoán ở repo đích | xong mã (2026-12-29, D-226), chờ phát hành | `docs/specs/SP11-log-chan-doan.md` | `docs/plans/SP11-log-chan-doan.md` |
+| SP12 | Đo chi phí, `aw stats` | xong mã ở `feat/enhance-1-7` (2026-12-29, D-227), chờ người xem | `docs/specs/SP12-chi-phi-va-stats.md` | không cần |
+| SP13 | Gỡ ba chỗ kẹt | xong mã ở `feat/enhance-1-7` (D-228), chờ người xem | `docs/specs/SP13-go-ket.md` | không cần |
+| SP14 | Cổng PR, `aw gate` | xong mã ở `feat/enhance-1-7` (D-229), chờ người xem và bật | `docs/specs/SP14-cong-pr.md` | không cần |
+| SP15 | Đo test bằng đột biến | xong mã ở `feat/enhance-1-7` (D-230); câu luật `CAP-verify-13` chờ duyệt | `docs/specs/SP15-dot-bien.md` | không cần |
+| SP16 | Đo agent chấm bằng bộ đề | xong mã ở `feat/enhance-1-7` (D-231), chưa đo lần nào | `docs/specs/SP16-do-agent-cham.md` | không cần |
+| SP17 | Giảm giá `aw sync` | spec chờ duyệt (D-232) | `docs/specs/SP17-giam-gia-sync.md` | — |
+| SP18 | Đường nhẹ cho việc nhỏ | spec chờ duyệt (D-232) | `docs/specs/SP18-duong-nhe.md` | — |
+| SP19 | Tìm yêu cầu mâu thuẫn, mơ hồ | xong mã ở `feat/enhance-1-7` (D-233); câu luật `CAP-require-02` chờ đo rồi duyệt | `docs/specs/SP19-doi-chieu-yeu-cau.md` | không cần |
+| SP20 | Đề xuất luật từ những lần người quyết, `aw lessons` | xong mã ở `feat/enhance-1-7` (D-234), chờ người xem | `docs/specs/SP20-de-xuat-luat.md` | không cần |
+| SP21 | Tính chất của yêu cầu, test sinh dữ liệu | xong mã ở `feat/enhance-1-7` (D-235), chờ người xem | `docs/specs/SP21-tinh-chat.md` | không cần |
+| SP22 | Task song song | đã đo, đề xuất chưa làm (D-236), chờ người quyết | `docs/specs/SP22-task-song-song.md` | — |
+| SP23 | Hệ thống đang phải đúng điều gì, `aw spec` | bản thử xong ở `feat/enhance-1-7` (D-237), chờ người xem | `docs/specs/SP23-spec-song.md` | không cần |
+| SP24 | Báo ra ngoài, plugin, agent khác | xong mã ở `feat/enhance-1-7` (D-238), plugin chưa phát hành | `docs/specs/SP24-bao-plugin-agent-khac.md` | không cần |
 
 Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 
@@ -107,6 +135,8 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
 - **SP10 — Người quản lý.** Bốn lệnh trong phiên agent thay cho terminal; người đặt luật, agent trình ngoại lệ; gói một mã.
   Cắt lát 10a (kênh, gói) → 10b (chỉ đạo) → 10c (luật, sửa `interface/`) → 10d (merge, một phiên, tài liệu).
 - **SP11 — Log chẩn đoán.** Engine để lại log ở máy chạy; người xuất một file; repo engine đọc để sửa và cải tiến. Không gửi đi đâu, không vào git.
+- **SP12 tới SP18 — Cải tiến sau lần rà 2026-12-29.** Đo trước (SP12, SP16), gỡ chỗ kẹt (SP13), chặn ở PR (SP14), kiểm test (SP15), rồi mới giảm giá (SP17, SP18).
+- **SP19 tới SP24 — Phần “hay, nhưng để sau” của cùng danh sách.** Yêu cầu chặt hơn trước khi viết mã (SP19, SP21), học từ hồ sơ cũ (SP20, SP23), đo task song song (SP22), và dễ dùng hơn (SP24).
 
 ## Cách dừng và tiếp tục
 

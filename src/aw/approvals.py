@@ -21,7 +21,7 @@ from aw.console import Console, Refused, require_human
 from aw.formats.read import Doc
 from aw.git import Git
 from aw.secrets import scan_secrets
-from aw.state import dumps, write_atomic
+from aw.state import dumps, rescue, write_atomic
 
 FORMAT = 1
 KINDS = ("approve", "confirm", "set", "reject")
@@ -265,7 +265,7 @@ def _read(path: Path) -> Dict[str, Any]:
         for item in data["records"]:
             Record.from_dict(item)
     except ValueError as e:
-        raise Refused("%s hỏng: %s" % (path, e)) from e
+        raise Refused("%s hỏng: %s%s" % (path, e, rescue(path))) from e
     return data
 
 

@@ -19,10 +19,11 @@ from aw.journal import ENGINE, FOLDER, FORMAT, OFF, OUTSIDE, place_of
 _KEPT = frozenset(
     ("format", "at", "engine", "run", "work", "kind", "name", "ms", "exit", "stage", "step", "codes", "items", "sig", "error", "where", "frames")
     + ("decision", "tool", "event", "asked", "outcome", "cause", "tests", "failed", "problem")
+    + ("tries", "asks", "usd", "tokens_in", "tokens_out", "tokens_cached")
 )
 
 
-def _read(path: Path) -> Tuple[List[Dict[str, Any]], int]:
+def read(path: Path) -> Tuple[List[Dict[str, Any]], int]:
     """The lines of a log file, and how many could not be read."""
     found: List[Dict[str, Any]] = []
     bad = 0
@@ -59,7 +60,7 @@ def export(here: Path, full: bool) -> str:
         for name in names:
             for path in (folder / (name + ".1.jsonl"), folder / (name + ".jsonl")):
                 if path.is_file():
-                    found, bad = _read(path)
+                    found, bad = read(path)
                     dropped += bad
                     out += found if full else [_pared(x, "w%d" % (works.index(name) + 1) if name in works else OUTSIDE) for x in found]
         head = {

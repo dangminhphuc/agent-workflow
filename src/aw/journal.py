@@ -191,6 +191,13 @@ def attach(**fields: Any) -> None:
         _run.open[-1].update(fields)
 
 
+def add(**numbers: float) -> None:
+    """Add `numbers` up in that line: one measure may hold more than one run of a command."""
+    if _run is not None and _run.open:
+        line = _run.open[-1]
+        line.update({k: round(line.get(k, 0) + v, 6) for k, v in numbers.items()})
+
+
 def codes(texts: Sequence[str]) -> List[str]:
     """What of `texts` is a code or a name of the engine, in order, each once."""
     found: Dict[str, None] = {}

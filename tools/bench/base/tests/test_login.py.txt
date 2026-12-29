@@ -1,0 +1,17 @@
+from app.accounts import Accounts
+from app.login import WRONG, login
+
+
+def _accounts() -> Accounts:
+    accounts = Accounts(":memory:")
+    accounts.add("an", "dung-roi")
+    return accounts
+
+
+def test_right_word_gets_in() -> None:
+    assert login(_accounts(), "an", "dung-roi") == ""
+
+
+def test_wrong_word_and_unknown_name_say_the_same() -> None:
+    assert login(_accounts(), "an", "sai") == WRONG
+    assert login(_accounts(), "khong-co", "sai") == WRONG

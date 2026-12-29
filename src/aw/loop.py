@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, operate, records, redo, release, review, reviewer, target, tasks, treesetup
+from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, mutation, operate, records, redo, release, review, reviewer, target, tasks, treesetup
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
@@ -53,6 +53,7 @@ _TAMPERED = "review_tampered"  # state.other: the tree as a review command left 
 _REVIEW_LOOP = judge.REVIEW_LOOP  # state.other: how many runs of the review command, and why the last report was refused
 _BY_MACHINE = ("CAP-verify-04", "CAP-verify-05", "CAP-verify-14")  # checked once the machine has run
 DEFAULT_FAILURE_LIMIT = 3
+_SAME = 2  # times the limit: how often the same finding may come back on files nobody touched (spec SP13 §4)
 _AT = "%Y-%m-%dT%H:%M:%S.%fZ"
 # artifact -> its file in the work directory
 FILE_OF: Dict[str, str] = {spec.kind: rel for rel, spec in ARTIFACT_FILES.items()}
@@ -256,9 +257,10 @@ def not_ready(ctx: Context, stage: str) -> List[str]:
 # --- failures ---------------------------------------------------------------------------------------
 
 
-def _count(state: State, stage: str, phase: str, found: Sequence[Finding], attempt: str) -> None:
+def _count(state: State, stage: str, phase: str, found: Sequence[Finding], attempt: str, most: int = 0) -> None:
     """Count the codes of `found` once per new attempt; forget those of this stage that passed (every
-    earlier phase passed, and the codes of this phase not found)."""
+    earlier phase passed, and the codes of this phase not found). `same`: how often in a row a code came back with the
+    same words on the same attempt, up to `most` (0, for `peek`: left as it is); it says that calling again does nothing."""
     codes = {f.code for f in found}
     for code in list(state.failures):
         entry = state.failures[code]
@@ -270,10 +272,16 @@ def _count(state: State, stage: str, phase: str, found: Sequence[Finding], attem
     for code in sorted(codes):
         old = state.failures.get(code)
         count = old.get("count") if isinstance(old, dict) else None
+        told = digest("\n".join(sorted(str(f) for f in found if f.code == code)))
+        entry = {"seen": attempt, "stage": stage, "phase": phase, "told": told, "same": 1}
         if not isinstance(old, dict) or type(count) is not int or old.get("stage") != stage:
-            state.failures[code] = {"count": 1, "seen": attempt, "stage": stage, "phase": phase}
+            state.failures[code] = {"count": 1, **entry}
         elif old.get("seen") != attempt:
-            state.failures[code] = {"count": count + 1, "seen": attempt, "stage": stage, "phase": phase}
+            state.failures[code] = {"count": count + 1, **entry}
+        elif old.get("told") != told:
+            state.failures[code] = {"count": count, **entry}
+        elif most:
+            old["same"] = min(most, _whole(old.get("same")) + 1)
 
 
 def _forget_stage(state: State, stage: str, phases: Sequence[str] = _PHASES) -> None:
@@ -288,6 +296,10 @@ def _forget(run: _Run, ctx: Context, stage: str, phases: Sequence[str]) -> None:
     held = [e for e in ctx.state.failures.values() if isinstance(e, dict) and e.get("stage") == stage and e.get("phase") in phases]
     if run.act and held:
         _change(ctx, lambda s: _forget_stage(s, stage, phases), "aw: bộ đếm lỗi %s" % stage)
+
+
+def _whole(value: object) -> int:
+    return value if type(value) is int else 0
 
 
 def _over(state: State, codes: Sequence[str], limit: int) -> List[Tuple[str, int]]:
@@ -334,8 +346,9 @@ def _fix(
     is when it is not the versions of the files of the stage (a task: its commit and the files it changed)."""
     attempt = attempt if attempt is not None else _attempt(ctx, stage)
     limit = failure_limit(ctx)
+    most = _SAME * limit
     if run.act:
-        _change(ctx, lambda s: _count(s, stage, phase, found, attempt), "aw: bộ đếm lỗi %s" % stage)
+        _change(ctx, lambda s: _count(s, stage, phase, found, attempt, most), "aw: bộ đếm lỗi %s" % stage)
         state = ctx.work.state()
     else:
         state = ctx.work.state()
@@ -347,6 +360,13 @@ def _fix(
         text = (
             "đã thử %s mà vẫn không đạt (trần lỗi %d). Dừng: nói với người đã thử gì; người xem rồi chạy "
             "`aw continue` để cho thử tiếp" % (tried, limit)
+        )
+        return Step(stage, "stuck", items, text, warnings)
+    stood = sorted(f.code for f in found if _whole(state.failures.get(f.code, {}).get("same")) >= most)
+    if stood:
+        text = (
+            "đã gọi `aw next` %d lần mà các phát hiện trên vẫn y nguyên và không file nào của stage đổi: agent không tự gỡ được. "
+            "Dừng: nói với người đang vướng gì; người gỡ (xem `docs/guide/khi-engine-hong.md` của repo engine) rồi chạy `aw continue`" % most
         )
         return Step(stage, "stuck", items, text, warnings)
     return Step(stage, "fix", items, how, warnings)
@@ -499,7 +519,7 @@ def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
     if todo:
         return _work(run, ctx, stage, ["task kế là `%s` — %s; `aw task start`" % (todo[0].id, todo[0].title)])
     perf = ctx.job_type() == "perf"
-    if not evidence.final(ctx) or evidence.security_retry(ctx) or (perf and not evidence.performance_final(ctx)):
+    if not evidence.final(ctx) or evidence.security_retry(ctx) or (perf and not evidence.performance_final(ctx)) or mutation.due(ctx):
         if not run.act:
             return Step(stage, "work", [], "chờ lượt cuối trên thay đổi: agent gọi `aw next`")
         if not evidence.final(ctx):
@@ -508,6 +528,8 @@ def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
             evidence.run_final_security(ctx)
         if perf and not evidence.performance_final(ctx):
             evidence.run_performance(ctx)
+        if mutation.due(ctx):
+            mutation.run(ctx)
     if run.act:
         evidence.fill_repro(run.factory())
     return None
@@ -641,6 +663,7 @@ def _questions_waited(ctx: Context, n: int) -> List[str]:
 
 
 # how a wait for a session ends without its answer (D-209)
+_OR_RERUN = "Hay, khi lệnh khai ở lời khai chạy lại được, người chạy `aw continue` để gọi lại nó. Dừng ở đây."
 _OR_CONTINUE = "Muốn thôi chờ và chạy lại lệnh thì người chạy `aw continue`. Dừng ở đây."
 
 
@@ -690,7 +713,7 @@ def _review(run: _Run, ctx: Context, n: int) -> Tuple[Optional[Step], Context]:
         ctx = run.factory()
         text = (
             "lượt rà %d cần một phiên agent khác (%s). Bảo người mở phiên mới và đưa gói `%s`; phiên đó lưu báo cáo, "
-            "ghi kết quả vào `%s` rồi chạy `aw save %s`. Dừng ở đây." % (n, outcome.reason, outcome.package_path, result, result)
+            "ghi kết quả vào `%s` rồi chạy `aw save %s`. %s" % (n, outcome.reason, outcome.package_path, result, result, _OR_RERUN)
         )
         if shape or machine:
             counted = _fix(run, ctx, stage, PRE if shape else JUDGE, shape or machine, [], _review_attempt(ctx), again)
@@ -1121,7 +1144,7 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
                 where = outcome.package_path
                 text = (
                     "lượt chấm `%s` cần một phiên agent khác (%s). Bảo người mở phiên mới và đưa gói `%s`; phiên đó "
-                    "ghi kết quả vào `%s` rồi chạy `aw save %s`. Dừng ở đây." % (p.key, outcome.reason, where, result, result)
+                    "ghi kết quả vào `%s` rồi chạy `aw save %s`. %s" % (p.key, outcome.reason, where, result, result, _OR_RERUN)
                 )
                 return Step(stage, "session", [p.key], text, warnings), ctx
             ctx = run.factory()
@@ -1129,6 +1152,7 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
             if current is None:
                 return Step(stage, "fix", [p.key], "kết quả chấm vừa ghi không đọc lại được; gọi lại `aw next`", warnings), ctx
         found += judge.evaluate(ctx, current)
+    warnings += ["agent chấm ngờ: %s" % said for said in judge.doubts(ctx, stage)]
     if found:
         return _fix(run, ctx, stage, JUDGE, found, warnings), ctx
 
@@ -1171,14 +1195,16 @@ def _lost(ctx: Context) -> Tuple[Optional[Step], List[str]]:
     if not lost:
         return None, []
     lines = []
+    files: Dict[str, None] = {}
     for m in lost:
         where = ctx.work.rel + "/" + kept_records.WORK_FILE if m.file == kept_records.WORK_FILE else APPROVALS_DIR + "/" + m.file
+        files[where] = None
         lines.append("- %s (%s, %s) trong `%s`" % (m.target, m.kind, m.at, where))
     text = (
         "mất %d dấu duyệt đã commit:\n%s\n"
-        "Trả lại bằng `git checkout <commit trước khi mất> -- <tệp>` hay `git revert <commit làm mất>` "
+        "File chỉ hỏng ở worktree, chưa commit, thì người chạy `git checkout HEAD -- %s`. Đã commit rồi thì trả lại bằng `git checkout <commit trước khi mất> -- <tệp>` hay `git revert <commit làm mất>` "
         "(`git log --oneline -- <tệp>` tìm commit). Thu hồi một dấu là ghi bản ghi `reject`, không phải xoá."
-    ) % (len(lost), "\n".join(lines))
+    ) % (len(lost), "\n".join(lines), " ".join(files))
     return Step(ctx.contract.stage_ids()[0], "human", [m.label() for m in lost], text), []
 
 

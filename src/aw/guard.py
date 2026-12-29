@@ -22,7 +22,7 @@ from aw.declaration import PATH as DECLARATION
 from aw.git import Git
 from aw.pointers import shown
 from aw.store import WorkDir
-from aw.state import write_atomic
+from aw.state import RESCUE, write_atomic
 from aw.text import digest
 from aw.store import WORK_ITEM_FILE
 
@@ -344,6 +344,11 @@ def _store_step(git: Git, key: str, stage: str, waiting: bool, patterns: List[st
     write_atomic(git.root / _CACHE, json.dumps(payload, ensure_ascii=False) + "\n")
 
 
+def _unread(e: Exception) -> str:
+    what, mark, way = str(e).partition(RESCUE)
+    return "không đọc được trạng thái của việc (%s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi%s" % (shown(what), mark + way)
+
+
 def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Optional[Path] = None) -> Decision:
     """The rule for one tool call. `kind` is neutral (see `KINDS`); `payload` holds what the adapter
     drew out of the call: `path` (write), `command` (shell), `url` (fetch). `root` is the project the
@@ -386,7 +391,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
     except Exception as e:  # noqa: BLE001
         journal.unexpected(e)
         cached = None
-        why = "không đọc được trạng thái của việc (%s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi" % shown(str(e))
+        why = _unread(e)
     if cached is None and why is None:
         try:
             ctx = commands.build(item)
@@ -406,7 +411,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
             stage, why = e.stage, "stage `%s` thuộc lát sau của engine nên chưa có luật; chỉ chạy `aw …` và đọc file" % shown(e.stage)
         except Exception as e:  # noqa: BLE001 — state.json or something else unreadable: the narrow rule, never the wide one
             journal.unexpected(e)
-            why = "không đọc được trạng thái của việc (%s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi" % shown(str(e))
+            why = _unread(e)
     if cached is not None:
         stage = str(cached.get("stage", ""))
         waiting = bool(cached.get("waiting"))

@@ -1,0 +1,37 @@
+# Cổng merge của `aw` trên pull request (spec SP14). Chép file này vào `.github/workflows/aw-gate.yml` ở nhánh đích,
+# rồi bật `aw-gate` làm required check trong ruleset của nhánh đích. Hướng dẫn: docs/guide/cong-pr.md.
+#
+# Engine lấy từ nhánh đích (`base/`), không phải từ PR: PR không đổi được engine đang kiểm nó. Không bước nào chạy mã
+# của PR: `aw gate` chỉ đọc file và lịch sử git.
+name: aw-gate
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  aw-gate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: engine của nhánh đích
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: base
+          persist-credentials: false
+      - name: nhánh của PR, đủ lịch sử
+        if: startsWith(github.head_ref, 'aw/') && github.head_ref != 'aw/setup'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          path: work
+          fetch-depth: 0
+          persist-credentials: false
+      - name: cổng
+        if: startsWith(github.head_ref, 'aw/') && github.head_ref != 'aw/setup'
+        working-directory: work
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 ../base/aw/aw.py gate --commit "$HEAD_SHA"
+      - name: không phải nhánh của một việc
+        if: ${{ !startsWith(github.head_ref, 'aw/') || github.head_ref == 'aw/setup' }}
+        run: echo "::notice::Nhánh này không phải của một việc aw nên không kiểm gì."

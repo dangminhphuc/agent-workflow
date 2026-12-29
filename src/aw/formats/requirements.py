@@ -24,6 +24,7 @@ REQUIREMENTS = FileSpec(
                 FieldSpec("Sources"),
                 FieldSpec("Kind", required=False, values=("preserve", "restructure", "performance")),
                 FieldSpec("Target", required=False),
+                FieldSpec("Property", required=False),
                 FieldSpec("Durable", values=YES_NO, human=True, default="no"),
             ),
             subsections=("Criteria",),

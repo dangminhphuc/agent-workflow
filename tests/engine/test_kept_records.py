@@ -311,6 +311,7 @@ def test_only_the_known_modules_touch_the_approval_places() -> None:
         "kept_records.py",  # reads
         "person.py",  # reads: the marks a command wrote, to say which when it fails half way
         "loop.py",  # names the places in a message
+        "stats.py",  # reads, out of a commit (`git show`): counts the marks
         "store.py",  # `approvals.appended`: adds one record at the end
     }
     store = (root / "store.py").read_text(encoding="utf-8")

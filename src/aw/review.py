@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from aw import approvals, evidence
+from aw import approvals, evidence, mutation
 from aw.checks import Context
 from aw.console import Refused
 from aw.formats import REVIEW, review_number, review_path
@@ -166,8 +166,17 @@ def _wide_findings(ctx: Context) -> List[MachineFinding]:
     return found
 
 
+def _mutation_findings(ctx: Context) -> List[MachineFinding]:
+    """One finding for all the mutants that lived (spec SP15): one thing for the person to choose, not one for each."""
+    alive = mutation.alive(ctx)
+    if not alive:
+        return []
+    title = "%d đột biến ở dòng thay đổi không test nào bắt" % len(alive)
+    return [MachineFinding(title, alive[0].file, tuple(m.item() for m in alive[: mutation.LISTED]))]
+
+
 def machine_findings(ctx: Context) -> List[MachineFinding]:
-    return _scan_findings(ctx) + _wide_findings(ctx)
+    return _scan_findings(ctx) + _wide_findings(ctx) + _mutation_findings(ctx)
 
 
 # --- what the person still has to do (spec SP4c1 §5.8) ----------------------------------------------

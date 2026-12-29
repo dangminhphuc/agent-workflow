@@ -2443,3 +2443,107 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Agent tự quyết, chờ người xem:** thư mục log tự có `.gitignore` là `*`, nên không lên git của repo đích nữa, không chỉ repo engine; `tools/log_report.py` từ chối đọc file log nằm trong repo engine mà git không bỏ qua;
   mỗi lời từ chối ghi kèm chỗ trong mã engine (`where`) để bản rút gọn vẫn tra ra câu đã nói; tên việc đổi thành `w1`, `w2` ở bản rút gọn; ghi cả lần guard cho qua (để đo giờ), không chỉ lần chặn; trần 4 MiB một file.
 - Log không phải bằng chứng: không checker nào đọc. Spec: `docs/specs/SP11-log-chan-doan.md`.
+
+### D-227 — SP12: lệnh chấm tự nói giá, `aw stats` đọc lại (2026-12-29)
+
+- **Người giao (trong phiên):** “Làm tất cả, xong take note lại những việc cần người”, cho bảy mục cải tiến của `v2`, trên nhánh `feat/enhance-1-7`, không merge, không phát hành. Mục này là mục 1.
+- **Làm:** lệnh chấm, rà có thể in một dòng `aw-usage: {…}` ở stderr; engine ghi số vào log của SP11; `aw stats` gộp hồ sơ của việc với log. Spec: `docs/specs/SP12-chi-phi-va-stats.md`.
+- **Agent tự quyết, chờ người xem:** giá không vào `judgements/` (không đổi khuôn bằng chứng, không đưa giá vào git của repo đích); lệnh chấm không nói giá thì vẫn hợp lệ; thời gian chờ gồm cả giờ người không ngồi máy; bảng nhiều việc dùng trung vị;
+  tên lệnh `stats`.
+- Số liệu không phải bằng chứng: không checker nào đọc.
+
+### D-228 — SP13: gỡ ba chỗ kẹt: thử lại lệnh chấm, lỗi lặp thành `stuck`, thông báo kèm lệnh cứu (2026-12-29)
+
+- **Người giao (trong phiên):** mục 2 của lời giao ở D-227; là các đề xuất (a), (b), (c) trong `PROGRESS.md`. Spec: `docs/specs/SP13-go-ket.md`.
+- **(a)** Lệnh chấm, rà thoát với mã 75 nghĩa là “hỏng nhất thời”: engine chờ 10 giây rồi 60 giây và chạy lại, tối đa 3 lần, trong cùng một hạn giờ. `aw agent claude` thoát 75 khi chính Claude Code hỏng. Mã khác thì dừng như cũ.
+- **(b)** Cùng một phát hiện, cùng chữ, trên cùng phiên bản file, sau 2 × trần lỗi lần gọi `aw next` (mặc định 6) thì thành `stuck`. Bộ đếm “số lần sửa mà không đạt” giữ nguyên nghĩa.
+- **(c)** `state.json` hỏng, mất dấu duyệt, file lạ trong worktree: thông báo kèm đúng lệnh cứu, guard cũng nói. Trang mới `docs/guide/khi-engine-hong.md`; test chạy thật từng lệnh cứu.
+- **Không đổi D-209:** đã giao lượt chấm cho phiên khác thì `aw next` không tự chạy lại lệnh; người chạy `aw continue`. Vì vậy hết hạn mức kéo dài hàng giờ vẫn cần người.
+- **Agent tự quyết, chờ người xem:** mã 75 (`EX_TEMPFAIL` của sysexits); hai quãng chờ; hệ số 2; lệnh cứu dùng `git stash` thay vì xoá; `stats.py` vào danh sách module được nêu tên `approvals.json` (nó chỉ đọc từ commit).
+- Thay thế: không.
+
+### D-229 — SP14: `aw gate`, câu trả lời “merge được chưa” cho CI của pull request (2026-12-29)
+
+- **Người giao (trong phiên):** mục 5 của lời giao ở D-227. Spec: `docs/specs/SP14-cong-pr.md`. Hướng dẫn: `docs/guide/cong-pr.md`.
+- `aw gate` chỉ đọc, hỏi chính vòng lặp (`loop.peek`) trên bản đã commit, sau khi kiểm: đúng commit của PR, cây sạch, file của việc đúng như `state.json`, không mất dấu duyệt nào từ đầu lịch sử nhánh.
+- Workflow mẫu ở `tools/ci/aw-gate.yml`. **Không bật trong repo này:** thêm vào `.github/workflows/` là đụng file hàng rào, và mục bắt buộc phải đặt ở GitHub. Cả hai là việc của người (`docs/viec-can-nguoi.md`).
+- **Không đổi D-131:** chữ ký vẫn để sau, nên cổng không chứng minh ai đã gõ dấu.
+- **Agent tự quyết, chờ người xem:** engine lấy từ nhánh đích; nhánh không phải `aw/…` thì cho qua kèm thông báo; việc đã qua merge thì cổng mở.
+- Thay thế: không.
+
+### D-230 — SP15: đo test bằng đột biến, repo khai lệnh, engine đọc báo cáo, mức “nên sửa” (2026-12-29)
+
+- **Người giao (trong phiên):** mục 6 của lời giao ở D-227. Spec: `docs/specs/SP15-dot-bien.md`. Hướng dẫn: `docs/guide/dot-bien.md`.
+- `Kind` mới `mutation` (stage `implement`, báo cáo JSON `mutation-testing-elements`), không bắt buộc. Engine chỉ tính đột biến ở dòng thay đổi đã thêm hay sửa, và không bao giờ chặn.
+- Đột biến sống thành **một** phát hiện `should-fix` của máy trong báo cáo rà.
+- **`interface/` chưa sửa.** Câu luật đề nghị cho `CAP-verify-13` ở SP15 §6, chờ người duyệt; cùng chỗ đó là câu hỏi việc `high` có nên chặn không.
+- **Agent tự quyết, chờ người xem:** chạy trong cây tạm thay vì worktree của việc; bỏ qua mã thoát; hạn 60 phút; kể tối đa 30 chỗ; không chạy lại lượt hỏng cho cùng phiên bản.
+- Thay thế: không.
+
+### D-231 — SP16: bộ đề có lỗi cài sẵn để đo agent chấm (2026-12-29)
+
+- **Người giao (trong phiên):** mục 7 của lời giao ở D-227. Spec: `docs/specs/SP16-do-agent-cham.md`. Nền: D-198 (cùng một `task-plan` lúc `pass` lúc `fail`).
+- `tools/bench/judge.py` và 18 ca (13 lỗi cài, 5 sạch) đo tỉ lệ bắt, tỉ lệ báo nhầm, độ ổn định và chi phí. Không có `--run` thì chỉ kiểm bộ đề, không hỏi ai.
+- **Chưa đo lần nào với agent thật:** 54 lượt hỏi ở mặc định, tốn quota của người, nên người quyết (`docs/viec-can-nguoi.md`).
+- **Agent tự quyết, chờ người xem:** đề tự soạn thay vì lấy từ năm việc thật (chúng không có đáp án); chưa đo `verify` và `operate`; không đặt ngưỡng đạt; công cụ không vào `.pyz` và không chạy trong CI ngoài phần test
+  bằng agent giả.
+- Thay thế: không.
+
+### D-232 — SP17, SP18: chỉ có nháp để người chọn, chưa nới gì (2026-12-29)
+
+- **Người giao (trong phiên):** mục 3 và 4 của lời giao ở D-227; hai mục này nới luật an toàn nên chỉ viết spec, không viết mã.
+- `docs/specs/SP17-giam-gia-sync.md`: ba nấc giảm giá `aw sync`; đề xuất nấc 1 và 2 trước. `docs/specs/SP18-duong-nhe.md`: đường nhẹ cho việc nhỏ; đề xuất làm sau SP10c.
+- `tests/engine/test_cost_today.py` ghi lại giá của hôm nay: một commit không liên quan ở nhánh đích tốn 7 lần lưu, 4 lượt chấm, 2 lượt test, 1 lượt rà, 2 lần người gõ; việc nhỏ nhất tốn 10 dấu của người trước merge.
+- **Không đổi:** luật nào của engine hay câu nào trong `interface/`. Không mục tiêu “Đường ngắn cho việc sửa gấp” của SP10 vẫn còn hiệu lực.
+- **Chờ người chọn:** SP17 §6 và SP18 §6. Chọn xong thì mỗi spec cần một `D-NNN` mới.
+- Thay thế: không.
+
+### D-233 — SP19: agent tự đối chiếu yêu cầu, agent chấm báo chỗ ngờ cho người, không chặn (2026-12-29)
+
+- **Người giao (trong phiên):** “Làm tiếp các mục 8-13” của danh sách cải tiến; đây là mục 8. Spec: `docs/specs/SP19-doi-chieu-yeu-cau.md`.
+- Agent viết yêu cầu nhận danh sách năm kiểu chỗ hở trước khi lưu; agent chấm lượt `require-stage` ghi chỗ ngờ vào `findings` (trước đây luôn rỗng). Gói duyệt in chúng ở đầu, mã duyệt tính cả chúng. Không thêm lượt hỏi nào.
+- Việc mẫu của SP16 có chỗ hở thật (hết khoá thì đếm lại hay không); đã sửa, và thành một ca đo. Bộ đề nay 20 ca.
+- **`interface/` chưa sửa.** Câu đề nghị cho `CAP-require-02` ở SP19 §6; đề xuất đo trước rồi mới duyệt.
+- **Agent tự quyết, chờ người xem:** không chặn; không dịch sang logic như Kiro; in tối đa 6 chỗ; phần phỏng vấn của SP10b vẫn để SP10b.
+- Thay thế: không.
+
+### D-234 — SP20: `aw lessons`, thói quen của người thành luật đề xuất, chưa luật nào có hiệu lực (2026-12-29)
+
+- **Người giao (trong phiên):** mục 9 của lời giao ở D-233. Spec: `docs/specs/SP20-de-xuat-luat.md`.
+- Lệnh chỉ đọc, máy đếm lựa chọn `fix`, `skip` của phát hiện nên sửa qua mọi việc, in nguyên văn lời từ chối và câu trả lời khác giả định. Không sửa gì, không cổng nào đọc nó.
+- Trên năm việc của repo này: phát hiện quét không chặn của nhóm secret bị bỏ qua 60/60 lần. Nên sửa chỗ sinh ra nó (việc riêng, chưa làm) hay đặt luật là người quyết.
+- **Không đổi SP10 §5.5:** luật tự quyết vẫn chờ `/aw-rule` (SP10c) và danh sách đóng.
+- **Agent tự quyết, chờ người xem:** ba ngưỡng 5 lần, 3 việc, 90%; tên lệnh; một dòng nhắc khi việc tới `done`.
+- Thay thế: không.
+
+### D-235 — SP21: trường `Property` ở yêu cầu, chuyển tới người duyệt, agent viết test và agent rà (2026-12-29)
+
+- **Người giao (trong phiên):** mục 10 của lời giao ở D-233. Spec: `docs/specs/SP21-tinh-chat.md`.
+- Trường tuỳ chọn “với mọi …, …” ở `REQ-n`. Người duyệt đọc nó cùng yêu cầu; agent làm task được dặn cố định hạt giống vì engine chạy lại test nhiều lần; agent rà được hỏi thẳng có test cho nó không.
+- Không checker mới, không cổng mới, không nêu công cụ nào, không đụng `interface/`.
+- **Agent tự quyết, chờ người xem:** tuỳ chọn thay vì bắt buộc ở việc `high`; thiếu test là `should-fix`, không chặn.
+- Thay thế: không.
+
+### D-236 — SP22: chưa cho task chạy song song; có công cụ đo, không đổi engine (2026-12-29)
+
+- **Người giao (trong phiên):** mục 11 của lời giao ở D-233. Spec: `docs/specs/SP22-task-song-song.md`.
+- Đo năm việc đã xong của repo này bằng `tools/waves.py`: song song bớt **nhiều nhất 5%** thời gian (157 trên 2967 phút). `CAP-implement-01` và `CAP-implement-03` đang bắt làm lần lượt, nên làm là phải nới luật về bằng chứng.
+- **Agent tự quyết, chờ người xem:** dừng ở số đo và bản nháp; xét lại khi mức trần từ 20% ở ít nhất ba việc.
+- Thay thế: không.
+
+### D-237 — SP23: `aw spec`, danh sách yêu cầu đọc lại từ hồ sơ, không file nào phải giữ (2026-12-29)
+
+- **Người giao (trong phiên):** mục 12 của lời giao ở D-233. Spec: `docs/specs/SP23-spec-song.md`.
+- Lệnh chỉ đọc: yêu cầu của các việc đã có trong nhánh, test và mã giữ chúng, và chỗ nào không còn. Lọc theo file, thư mục hay chữ.
+- Không sinh file, không cổng, không đụng `interface/`. Chưa đưa vào gói của agent: thử với người trước.
+- **Agent tự quyết, chờ người xem:** tên lệnh `spec`; mất hết test mới báo `!`, mã đổi thì chỉ đếm.
+- Thay thế: không.
+
+### D-238 — SP24: `AW_NOTIFY`, plugin chỉ để cài, lời dặn cho agent khác (2026-12-29)
+
+- **Người giao (trong phiên):** mục 13 của lời giao ở D-233. Spec: `docs/specs/SP24-bao-plugin-agent-khac.md`.
+- `AW_NOTIFY`: lệnh của người, hook `Stop` chạy một lần cho mỗi gói chờ; lời báo không có mã duyệt.
+- Plugin: `tools/plugin.py` đóng gói file engine của Release và một lệnh `/aw:install`. Không chứa hook, vì hook của plugin chạy thêm vào hook của dự án. **Chưa phát hành ở đâu.**
+- Agent khác: `aw adapter text [--judge]` in lời dặn; không có hàng rào, và tài liệu nói rõ điều đó.
+- **Agent tự quyết, chờ người xem:** cả ba lựa chọn trên; không viết adapter riêng cho agent nào.
+- Thay thế: không.

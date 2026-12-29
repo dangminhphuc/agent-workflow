@@ -461,7 +461,7 @@ def test_when_claude_does_not_answer_the_command_says_why_and_prints_nothing(
     if answers == ("exit", "good"):  # the second answer is good: the first crash is not held against it
         assert found.returncode == 0 and judge._block(found.stdout.decode("utf-8")) is not None, found.stderr
         return
-    assert found.returncode == 1 and found.stdout == b""
+    assert found.returncode == (75 if answers[1] == _ERROR else 1) and found.stdout == b""  # 75: the engine tries again (SP13 §3)
     assert found.stderr.decode("utf-8").startswith("claude.py (judge): không có kết quả dùng được: " + said), found.stderr
 
 
@@ -646,3 +646,52 @@ def test_a_pending_with_a_question_and_a_semicolon_between_pointers_are_understo
     tables = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a; code:a.py#L1-L1 | none | none |"}
     report, problem = api.fill(FRAME, {**PARTS, "tables": tables})
     assert problem is None and "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | none |" in report  # `;` was the model's
+
+
+# --- what an ask cost (D-227) -----------------------------------------------------------------------
+
+
+def priced(result: Any, usd: Any, usage: Any) -> str:
+    return json.dumps({"type": "result", "is_error": False, "result": json.dumps(result), "total_cost_usd": usd, "usage": usage})
+
+
+USED = {"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 300, "cache_creation_input_tokens": 5}
+
+
+def told(done: "subprocess.CompletedProcess[bytes]") -> Dict[str, Any]:
+    found = [line for line in done.stderr.decode("utf-8").splitlines() if line.startswith("aw-usage: ")]
+    assert len(found) == 1, done.stderr
+    return dict(json.loads(found[0][len("aw-usage: ") :]))
+
+
+def test_what_the_asks_cost_is_added_up_and_said_on_stderr(fake: Fake, tmp_path: Path) -> None:
+    fake.answer(1, priced({"format": 1}, 0.01, USED))  # out of shape: asked again
+    fake.answer(2, priced(GOOD, 0.02, USED))
+    done = run("judge", tmp_path)
+    assert done.returncode == 0
+    assert told(done) == {"asks": 2, "usd": 0.03, "input": 30, "output": 40, "cached": 600}
+
+
+def test_a_failed_judge_still_says_what_it_cost(fake: Fake, tmp_path: Path) -> None:
+    fake.answer(1, priced({"format": 1}, 0.01, USED))
+    fake.answer(2, "exit")
+    done = run("judge", tmp_path)
+    assert done.returncode == 75 and told(done)["usd"] == 0.01 and told(done)["asks"] == 2
+
+
+@pytest.mark.parametrize("usd, usage", [(None, None), ("1", "x"), (True, {"input_tokens": "3"}), (float("nan"), {"output_tokens": -1})])
+def test_a_claude_that_tells_no_cost_gives_only_the_asks(fake: Fake, tmp_path: Path, usd: Any, usage: Any) -> None:
+    fake.answer(1, priced(GOOD, usd, usage))
+    assert told(run("judge", tmp_path)) == {"asks": 1}
+
+
+@pytest.mark.parametrize("text, code", [
+    ("exit", 75), (_ERROR, 75), ('{"is_error": true, "subtype": "error_max_turns"}', 1), ("không phải JSON", 1), ("hang", 1),
+])
+def test_only_a_failure_of_claude_itself_asks_the_engine_to_try_again(
+    fake: Fake, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str, code: int
+) -> None:
+    monkeypatch.setenv("AW_CLAUDE_BUDGET", "22")
+    fake.answer(1, text)
+    fake.answer(2, text)
+    assert run("judge", tmp_path).returncode == code
