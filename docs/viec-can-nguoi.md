@@ -1,12 +1,11 @@
 # Việc cần người
 
-Những việc agent không tự làm được hay không được phép làm, tính tới 2026-12-29, sau nhánh `feat/enhance-1-7`. Xong việc nào thì xoá dòng đó ở đây. Quyết định nào đổi luật thì ghi vào `docs/decisions.md`.
+Những việc agent không tự làm được hay không được phép làm, tính tới 2026-12-29, sau khi merge các mục cải tiến và chuẩn bị `v2.0.0.dev13`. Xong việc nào thì xoá dòng đó ở đây, các số còn lại giữ nguyên. Quyết định nào đổi luật thì ghi vào `docs/decisions.md`.
 
 ## 1. Quyết trước, vì chặn việc khác
 
 | # | Việc | Cách làm | Vì sao phải là bạn |
 |---|---|---|---|
-| 1 | Xem và merge nhánh `feat/enhance-1-7` vào `v2` | Mỗi mục một commit, xem lần lượt cũng được. Chỉ muốn mục 1 tới 7 thì merge tới `9986e524`. Đọc trước: D-227 tới D-238, dòng **“Agent tự quyết, chờ người xem”** của mỗi mục | D-211: merge không uỷ quyền được |
 | 2 | Chọn cách giảm giá `aw sync` | Trả lời ba câu ở `docs/specs/SP17-giam-gia-sync.md` §6. Đề xuất: B (nấc 1 và 2) | nới luật an toàn |
 | 3 | Chọn có làm đường nhẹ cho việc nhỏ không | Trả lời năm câu ở `docs/specs/SP18-duong-nhe.md` §6. Đề xuất: có, sau SP10c | bỏ một “không mục tiêu” bạn đã duyệt ở SP10, sửa `interface/` |
 | 4 | Đồng ý chưa làm task song song | Đọc bảng đo ở `docs/specs/SP22-task-song-song.md` §2. Đề xuất: chưa làm, vì bớt nhiều nhất 5% | làm thì phải nới hai luật về bằng chứng trong `interface/` |
@@ -15,7 +14,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
-| 5 | Phát hành bản có các mục này | Sau khi merge: tăng phiên bản, gắn thẻ, ghim dòng `Engine` ở `aw/repo.md`, rồi `aw approve declaration` (checklist ở `docs/specs/SP4d4-release.md` §3) | Chưa phát hành thì repo đích chưa có log, `aw stats`, `aw gate`, `aw lessons`, `aw spec`, `AW_NOTIFY` |
+| 5 | Phát hành `v2.0.0.dev13` | Theo mục “Phát hành `dev13`” ngay dưới bảng này | Chưa phát hành thì repo đích chưa có log, `aw stats`, `aw gate`, `aw lessons`, `aw spec`, `AW_NOTIFY` |
 | 6 | Bật cổng PR | Chép `tools/ci/aw-gate.yml` vào `.github/workflows/`, rồi đặt `aw-gate` là mục bắt buộc trong ruleset của nhánh đích (`docs/guide/cong-pr.md`). Làm sau việc 5 | Cần quyền quản trị repo |
 | 7 | Quyết: nhánh không phải `aw/…` có được qua cổng không | Nay: cho qua, kèm thông báo. Muốn chặt thì đổi bước cuối của workflow | Chặt thì mọi sửa nhỏ cũng phải đi qua `aw` |
 | 8 | Quyết: có cần chữ ký cho dấu duyệt không | Đang hoãn (D-131). Không có nó thì cổng PR không chứng minh **ai** đã gõ dấu | Cần khoá ký của người |
@@ -23,6 +22,15 @@ Những việc agent không tự làm được hay không được phép làm, t
 | 10 | Quyết câu luật về yêu cầu mâu thuẫn cho `CAP-require-02` | Câu soạn sẵn ở `docs/specs/SP19-doi-chieu-yeu-cau.md` §6. Đề xuất: đo bằng bộ đề trước (việc 13) | Sửa `interface/`; duyệt thì mâu thuẫn thành lỗi chặn |
 | 11 | Quyết với phát hiện quét secret không chặn | `aw lessons`: bạn bỏ qua 60/60 lần ở năm việc. Chọn một: sửa cấu hình để nó thôi báo, hay giữ như nay | Bỏ báo thì có thể lọt một secret thật |
 | 12 | Phát hành plugin (không gấp) | `python tools/plugin.py --pyz <aw.pyz của Release> --out dist/plugin`, rồi đẩy thư mục đó lên một repo làm marketplace. Thử `/aw:install` ở một repo trống. Làm sau việc 5 | Đưa ra ngoài là việc của bạn; chưa ai thử cài trong phiên thật |
+
+**Phát hành `dev13`.** Phiên bản, sha và trang cài đặt đã sửa sẵn (D-239). Còn bốn bước, ở máy bạn:
+
+1. Merge PR nhân bản vào `v2`.
+2. Gắn thẻ ở đầu `v2` rồi đẩy: `git fetch origin && git tag v2.0.0.dev13 origin/v2 && git push origin v2.0.0.dev13`. Thẻ chạy lại cả bộ kiểm rồi mới tạo Release (prerelease).
+3. Mở Release, so sha trong `aw.pyz.sha256` với dòng `Engine` của `aw/repo.md`. Khác nhau thì đừng dùng bản đó: có commit đổi `src/` hay `interface/` sau khi ghim.
+4. Trên `v2`, trong terminal: `.venv/bin/python -m aw approve declaration` (dòng `Engine` đổi), rồi đẩy `v2`.
+
+Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md` của nó và duyệt lại lời khai ở đó.
 
 ## 3. Cần tài khoản, hạn mức, hay máy của bạn
 
@@ -47,6 +55,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 Không cần bạn quyết ngay, chỉ để khỏi quên:
 
+- Lựa chọn agent tự quyết ở D-227 tới D-239 đã vào `v2` nhưng chưa được bạn xem từng cái: dòng **“Agent tự quyết, chờ người xem”** của mỗi mục.
 - Mất mạng khi máy chưa có engine trong đệm thì hook vẫn chặn mọi tool; nay có trang chỉ cách gỡ tay (`docs/guide/khi-engine-hong.md`).
 - Engine lỗi giữa một việc: vẫn phải phát hành, ghim, `aw sync`. SP17 làm đường này rẻ hơn, không bỏ được nó.
 - Squash-merge khi đồng đội vừa sửa cùng file: engine chưa nhận ra là đã merge.

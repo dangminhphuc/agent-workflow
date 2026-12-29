@@ -1,6 +1,6 @@
 # SP16 — Đo agent chấm bằng bộ đề có lỗi cài sẵn
 
-Trạng thái: **công cụ và bộ đề đã làm trên nhánh `feat/enhance-1-7`; chưa đo lần nào với agent thật** (D-231), vì mỗi lượt tốn quota của người. Quyết định nền: D-096 (lệnh chấm là người phán), D-198 (phán không ổn
+Trạng thái: **công cụ và bộ đề đã làm, đã merge vào `v2` (PR #128); chưa đo lần nào với agent thật** (D-231), vì mỗi lượt tốn quota của người. Quyết định nền: D-096 (lệnh chấm là người phán), D-198 (phán không ổn
 định), SP12 (dòng `aw-usage:`). Mã: `tools/bench/judge.py`, `tools/bench/cases.json`, `tools/bench/base/`.
 
 ## 1. Vì sao

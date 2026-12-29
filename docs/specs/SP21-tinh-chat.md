@@ -1,6 +1,6 @@
 # SP21 — Từ yêu cầu tới test sinh dữ liệu
 
-Trạng thái: **đã làm trên nhánh `feat/enhance-1-7`, chờ người xem** (D-235). Không đụng `interface/`. Quyết định nền: SP3a §5.4 (khuôn `requirements.md`), SP4c1 (báo cáo rà), SP15 (đột biến). Mã: `src/aw/properties.py`.
+Trạng thái: **đã làm, đã merge vào `v2` (PR #128)** (D-235). Không đụng `interface/`. Quyết định nền: SP3a §5.4 (khuôn `requirements.md`), SP4c1 (báo cáo rà), SP15 (đột biến). Mã: `src/aw/properties.py`.
 
 ## 1. Vì sao
 

@@ -1,6 +1,6 @@
 # SP20 — Đề xuất luật từ những lần người chọn, sửa hay từ chối
 
-Trạng thái: **đã làm trên nhánh `feat/enhance-1-7`, chờ người xem** (D-234). Quyết định nền: SP10 §5.5 (`/aw-rule`, danh sách đóng), D-211 (thứ không giao được), SP12 (đọc hồ sơ mọi việc). Mã: `src/aw/lessons.py`.
+Trạng thái: **đã làm, đã merge vào `v2` (PR #128)** (D-234). Quyết định nền: SP10 §5.5 (`/aw-rule`, danh sách đóng), D-211 (thứ không giao được), SP12 (đọc hồ sơ mọi việc). Mã: `src/aw/lessons.py`.
 
 ## 1. Vì sao
 

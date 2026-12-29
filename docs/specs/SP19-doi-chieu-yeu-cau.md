@@ -1,6 +1,6 @@
 # SP19 — Tìm yêu cầu mâu thuẫn hay thiếu trường hợp
 
-Trạng thái: **đã làm trên nhánh `feat/enhance-1-7`, chờ người xem** (D-233). Luật trong `interface/` **chưa sửa**: câu đề nghị ở §6, người duyệt. Quyết định nền: SP4a §5.5 (gói chấm), SP10 §5.3 (gói duyệt), SP16 (bộ đề).
+Trạng thái: **đã làm, đã merge vào `v2` (PR #128)** (D-233). Luật trong `interface/` **chưa sửa**: câu đề nghị ở §6, người duyệt. Quyết định nền: SP4a §5.5 (gói chấm), SP10 §5.3 (gói duyệt), SP16 (bộ đề).
 Mã: `src/aw/judge.py` (`DOUBTS`, `doubts`), `src/aw/packages.py`, `src/aw/pending.py`, `src/aw/loop.py`.
 
 ## 1. Vì sao

@@ -1,6 +1,6 @@
 # SP12 — Đo chi phí và `aw stats`
 
-Trạng thái: **đã làm trên nhánh `feat/enhance-1-7`, chờ người xem** (D-227). Quyết định nền: D-047, D-048, D-226 (SP11), INV-015.
+Trạng thái: **đã làm, đã merge vào `v2` (PR #128)** (D-227). Quyết định nền: D-047, D-048, D-226 (SP11), INV-015.
 Mã: `src/aw/adapters/claude_agent.py`, `src/aw/judge.py`, `src/aw/stats.py`, `tools/log_report.py`.
 
 ## 1. Vì sao

@@ -1,6 +1,6 @@
 # SP14 — Cổng merge trên pull request: `aw gate`
 
-Trạng thái: **đã làm trên nhánh `feat/enhance-1-7`, chờ người xem** (D-229). Quyết định nền: D-131 (chữ ký để sau), D-211 (merge là việc của người), SP4c2 (`deploy`).
+Trạng thái: **đã làm, đã merge vào `v2` (PR #128)** (D-229). Quyết định nền: D-131 (chữ ký để sau), D-211 (merge là việc của người), SP4c2 (`deploy`).
 Mã: `src/aw/gate.py`, `tools/ci/aw-gate.yml`. Hướng dẫn: `docs/guide/cong-pr.md`.
 
 ## 1. Vì sao

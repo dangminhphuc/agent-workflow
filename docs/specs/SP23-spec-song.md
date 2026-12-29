@@ -1,6 +1,6 @@
 # SP23 — Hệ thống đang phải đúng điều gì
 
-Trạng thái: **bản thử, đã làm trên nhánh `feat/enhance-1-7`, chờ người xem** (D-237). Không đụng `interface/`. Mã: `src/aw/living.py`, lệnh `aw spec`.
+Trạng thái: **bản thử, đã làm, đã merge vào `v2` (PR #128)** (D-237). Không đụng `interface/`. Mã: `src/aw/living.py`, lệnh `aw spec`.
 
 ## 1. Vì sao
 

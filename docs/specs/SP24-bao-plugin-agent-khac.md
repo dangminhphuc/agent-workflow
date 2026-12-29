@@ -1,6 +1,6 @@
 # SP24 — Báo ra ngoài, plugin, agent khác
 
-Trạng thái: **đã làm trên nhánh `feat/enhance-1-7`, chờ người xem; plugin chưa phát hành** (D-238). Không đụng `interface/`.
+Trạng thái: **đã làm, đã merge vào `v2` (PR #128); plugin chưa phát hành** (D-238). Không đụng `interface/`.
 
 ## 1. Phạm vi
 

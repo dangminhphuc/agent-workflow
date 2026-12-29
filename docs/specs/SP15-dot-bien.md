@@ -1,6 +1,6 @@
 # SP15 — Đo test bằng đột biến
 
-Trạng thái: **đã làm trên nhánh `feat/enhance-1-7`, chờ người xem** (D-230). Luật trong `interface/` **chưa sửa**: câu đề nghị ở §6, người duyệt. Quyết định nền: SP3c §5.3 (bảng `Commands`), SP4c1 (báo cáo rà),
+Trạng thái: **đã làm, đã merge vào `v2` (PR #128)** (D-230). Luật trong `interface/` **chưa sửa**: câu đề nghị ở §6, người duyệt. Quyết định nền: SP3c §5.3 (bảng `Commands`), SP4c1 (báo cáo rà),
 INV-015. Mã: `src/aw/mutation.py`, `src/aw/review.py`, `src/aw/loop.py`. Hướng dẫn: `docs/guide/dot-bien.md`.
 
 ## 1. Vì sao
