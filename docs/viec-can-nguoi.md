@@ -29,12 +29,10 @@ Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md`
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
 | 13 | Đo agent chấm bằng bộ đề | `docs/specs/SP16-do-agent-cham.md` §4. Thử một ca trước: thêm `--only plan-sach --runs 1` | Mặc định 60 lượt hỏi, tốn hạn mức Claude |
-| 14 | Xem số tiền thật trong `aw stats` | Sau một lượt chấm thật bằng bản mới, chạy `aw stats` | Chưa lượt nào chạy thật, nên trường `usd` mới chỉ thử bằng dữ liệu giả |
 | 15 | Xem engine làm gì khi `claude` thật hết hạn mức | Khi gặp thật: xem nó có nói `/aw tiếp` không, rồi gửi log | Mất mạng đã thử bằng `claude` thật: engine chạy lệnh chấm ba lần rồi dừng và nói lý do (D-240) |
 | 16 | Thử đột biến với một công cụ thật | `docs/guide/dot-bien.md`, ở một repo có sẵn công cụ | Mới thử bằng công cụ giả ghi đúng khuôn |
 | 17 | Thử `AW_NOTIFY` với công cụ báo bạn dùng | `docs/guide/claude-code.md`, mục “Báo khi việc chờ bạn” | Mới thử bằng lệnh giả |
 | 18 | `claude setup-token` | Chạy ở máy bạn | Đăng nhập nhập tay có thể hết hạn giữa chừng |
-| 19 | Gõ một việc thật từ đầu tới cuối (SP10a Task 8) | Bản phát hành, chỉ dùng lệnh `/aw…`, tốt nhất ở repo **không phải** engine | Đây là bằng chứng còn thiếu lớn nhất: chưa việc nào người gõ trọn vòng |
 
 ## 4. Dọn trên GitHub
 
