@@ -2580,6 +2580,19 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Không nằm trong `v2.0.0.dev13`: thẻ đó gắn trước khi mã này vào `v2`. Có từ bản phát hành kế.
 - Thay thế: D-232 ở phần SP17; SP4c2 §5.4 bước 4 và 5 cho trường hợp đủ điều kiện.
 
+### D-242 — Đóng SP10a: người đã tự gõ trọn một việc bằng `v2.0.0.dev13` (2026-12-29)
+
+- **Người chọn (trong phiên):** “1 đóng SP10a rồi làm tiếp”, lời đáp cho câu hỏi có đóng SP10a không.
+- **Căn cứ:** plan SP10a Task 8 đòi phiên thật, **người** gõ (D-215, D-222). Việc `2026-12-29-cam-sdt-duoi-00` ở repo thử `kiem_tra_sdt` tới `done`, PR đã merge, kết quả merge đã ghi lên `aw-records`. `approvals.json` có 10 dấu, đều
+  `via: claude` kèm nguyên văn lệnh, từ 5 lượt duyệt gói (W-1: khoảng 31 lượt quyết). P1 và P2 đạt. Bản ghi: `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md`.
+- **Chưa chứng minh, người chấp nhận đóng dù còn:**
+  - người chưa tự gõ `/aw-reject` và `/aw <mã> <lời>` ở phiên thật; mới có e2e bằng hook và buổi agent gõ thay (D-222);
+  - P3 chưa thử đúng câu spec, chỉ để biết cho SP10d; P4 không thử lại, giữ kết quả 2026-12-27;
+  - bản ghi không có phỏng vấn, màn hình nguyên văn, số lượt hỏi và xem, và không đối chiếu riêng bốn vướng của W-1. Từ dấu duyệt thì thấy: bốn gói đầu duyệt bằng `/aw-approve` không mã, mỗi gói một lần là ghi được.
+- **Còn lại, không chặn việc đóng:** tám chỗ vướng ở mục 3 của bản ghi. Lần gõ thật kế nên thử luôn hai lệnh còn thiếu.
+- **Phạm vi:** chỉ đóng lát SP10a. SP10 còn SP10b, SP10c, SP10d và các điều kiện ở spec §10.
+- Thay thế: D-222 ở phần “SP10a chưa đóng”.
+
 ### D-243 — Sửa sáu chỗ vướng của buổi người gõ thật: 1, 2, 3, 4, 7, 8 (2026-12-29)
 
 - **Người chọn (trong phiên):** “Sửa sáu chỗ vướng”, lời đáp cho danh sách 1–4, 7, 8 của `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md` §3. Vướng 5 và 6 không nằm trong lời đó. `interface/` không đổi.
