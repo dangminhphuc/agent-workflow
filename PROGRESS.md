@@ -4,9 +4,9 @@
 
 ## Bước tiếp theo
 
-**Nhánh `feat/enhance-1-7`: bảy mục cải tiến, chờ người xem và merge (2026-12-29, D-227 tới D-232).** Việc cần người, xếp theo thứ tự: `docs/viec-can-nguoi.md`. **Agent tiếp tục:** mục 8 tới 13 làm tiếp trên cùng nhánh, mỗi mục một commit; muốn merge riêng mục 1 tới 7 thì lấy tới commit `9986e524`; người chọn SP17 hay SP18 thì viết plan cho spec đó. Đã xong mã: `aw stats` (SP12), gỡ ba chỗ kẹt (SP13), `aw gate` cho PR (SP14), đột biến (SP15), bộ đề đo agent chấm (SP16). Chỉ có nháp: giảm giá `aw sync` (SP17), đường nhẹ (SP18). Chưa thử với `claude` thật, công cụ đột biến thật, hay PR thật.
+**Nhánh `feat/enhance-1-7`: mười ba mục cải tiến, chờ người xem và merge vào `v2` (2026-12-29, D-227 tới D-238).** Việc cần người, xếp theo thứ tự: `docs/viec-can-nguoi.md`. **Agent tiếp tục:** không còn mục nào làm được mà không cần người; người chọn SP17 hay SP18 thì viết plan cho spec đó. Muốn merge riêng mục 1 tới 7 thì lấy tới commit `9986e524`; mục 8 tới 13 mỗi mục một commit sau đó. Đã xong mã: `aw stats` (SP12), gỡ ba chỗ kẹt (SP13), `aw gate` cho PR (SP14), đột biến (SP15), bộ đề đo agent chấm (SP16), tìm yêu cầu mâu thuẫn (SP19), `aw lessons` (SP20), trường `Property` (SP21), `aw spec` (SP23), `AW_NOTIFY`, plugin để cài và `aw adapter text` (SP24). Đã đo và đề xuất chưa làm: task song song (SP22). Chỉ có nháp: giảm giá `aw sync` (SP17), đường nhẹ (SP18). Chưa thử với `claude` thật, công cụ đột biến thật, hay PR thật.
 
-**Mục cải tiến chưa xong (danh sách 13 mục, 2026-12-29).** Mục 1 và 2 xong mã, chỉ còn chờ merge.
+**Mục cải tiến chưa xong (danh sách 13 mục, 2026-12-29).** Mục 1, 2, 9, 10, 12 xong mã, chỉ còn chờ merge.
 
 | Mục | Đã có | Còn thiếu | Chờ ai |
 |---|---|---|---|
@@ -15,6 +15,9 @@
 | 5. Cổng PR | `aw gate`, `tools/ci/aw-gate.yml` | phát hành, bật workflow và mục bắt buộc trên GitHub, thử trên một PR thật | người, quản trị repo |
 | 6. Đo test bằng đột biến | mã, hướng dẫn | duyệt câu luật cho `CAP-verify-13` (SP15 §6), thử với công cụ thật | người |
 | 7. Đo agent chấm | bộ đề 20 ca, công cụ đo | chạy thật lần đầu (tốn hạn mức Claude); chưa có ca cho `verify`, `operate` | người cho phép |
+| 8. Yêu cầu mâu thuẫn, mơ hồ | mã, hai ca trong bộ đề | đo với agent thật, rồi quyết câu luật cho `CAP-require-02` (SP19 §6) | người |
+| 11. Task song song | công cụ đo `tools/waves.py`, bản nháp | đề xuất chưa làm: bớt nhiều nhất 5% thời gian ở năm việc cũ (SP22 §4) | người đồng ý hay không |
+| 13. Báo ra ngoài, plugin, agent khác | mã, trang hướng dẫn, `tools/plugin.py` | phát hành plugin, thử cài trong Claude Code thật, thử `AW_NOTIFY` thật và một agent khác | người |
 
 **`v2.0.0.dev12`: người chỉ gõ lệnh `/aw…` trong phiên (D-225, 2026-12-28).** Nhánh `docs/sp10-nguoi-quan-ly` và `fix/sp10a-guard-phien-cham` đã gộp vào `v2`; mười bốn điểm nghẽn đã sửa (danh sách ở D-225). **Đã phát hành** (thẻ ở `df8bc5b4`, prerelease, sha `2ecf386c…` trùng dòng ghim; tải về một repo trống: sha khớp, `init`, wrapper tự tải, `/aw` trong `claude` thật trả lời). **Người cần làm, theo thứ tự:** (1) **xong 2026-12-29:** đã duyệt lời khai của repo này trên `v2` (`a5290832`, phần `head`; không còn phần nào chờ duyệt), mở được việc engine kế; (2) **việc kế:** gõ một việc thật từ đầu tới cuối bằng bản phát hành, chỉ dùng lệnh `/aw…` — đây cũng là Task 8 của SP10a (P1–P5, spec SP10 §9), máy đã thử bằng `claude -p` thật tới báo cáo rà 1 (chấm và rà bằng lệnh trong engine), chưa ai gõ ở màn hình tương tác và chưa việc nào tới `done` theo cách này; (3) chốt bốn điểm còn lại dựa trên lần gõ đó: 6 — push, PR, merge, comment PR ngay trong phiên (SP10d); 7 — vòng rà tốn nhất, engine được tự sửa loại lỗi nào của báo cáo mà không chạy lại cả lượt; 13 — một phiên cho cả checkout chính và worktree (SP10d); 14 — đổi ý, tạm dừng, huỷ việc bằng lệnh (SP10b); (4) chọn có đánh dấu prerelease cho `v2.0.0.dev11` không — làm thì nhãn "Latest" chuyển sang `2026.10.36` (v1). Chưa có người gõ thật nên SP10a **chưa** đóng.
 
@@ -97,6 +100,12 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP16 | Đo agent chấm bằng bộ đề | xong mã ở `feat/enhance-1-7` (D-231), chưa đo lần nào | `docs/specs/SP16-do-agent-cham.md` | không cần |
 | SP17 | Giảm giá `aw sync` | spec chờ duyệt (D-232) | `docs/specs/SP17-giam-gia-sync.md` | — |
 | SP18 | Đường nhẹ cho việc nhỏ | spec chờ duyệt (D-232) | `docs/specs/SP18-duong-nhe.md` | — |
+| SP19 | Tìm yêu cầu mâu thuẫn, mơ hồ | xong mã ở `feat/enhance-1-7` (D-233); câu luật `CAP-require-02` chờ đo rồi duyệt | `docs/specs/SP19-doi-chieu-yeu-cau.md` | không cần |
+| SP20 | Đề xuất luật từ những lần người quyết, `aw lessons` | xong mã ở `feat/enhance-1-7` (D-234), chờ người xem | `docs/specs/SP20-de-xuat-luat.md` | không cần |
+| SP21 | Tính chất của yêu cầu, test sinh dữ liệu | xong mã ở `feat/enhance-1-7` (D-235), chờ người xem | `docs/specs/SP21-tinh-chat.md` | không cần |
+| SP22 | Task song song | đã đo, đề xuất chưa làm (D-236), chờ người quyết | `docs/specs/SP22-task-song-song.md` | — |
+| SP23 | Hệ thống đang phải đúng điều gì, `aw spec` | bản thử xong ở `feat/enhance-1-7` (D-237), chờ người xem | `docs/specs/SP23-spec-song.md` | không cần |
+| SP24 | Báo ra ngoài, plugin, agent khác | xong mã ở `feat/enhance-1-7` (D-238), plugin chưa phát hành | `docs/specs/SP24-bao-plugin-agent-khac.md` | không cần |
 
 Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 
@@ -127,6 +136,7 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
   Cắt lát 10a (kênh, gói) → 10b (chỉ đạo) → 10c (luật, sửa `interface/`) → 10d (merge, một phiên, tài liệu).
 - **SP11 — Log chẩn đoán.** Engine để lại log ở máy chạy; người xuất một file; repo engine đọc để sửa và cải tiến. Không gửi đi đâu, không vào git.
 - **SP12 tới SP18 — Cải tiến sau lần rà 2026-12-29.** Đo trước (SP12, SP16), gỡ chỗ kẹt (SP13), chặn ở PR (SP14), kiểm test (SP15), rồi mới giảm giá (SP17, SP18).
+- **SP19 tới SP24 — Phần “hay, nhưng để sau” của cùng danh sách.** Yêu cầu chặt hơn trước khi viết mã (SP19, SP21), học từ hồ sơ cũ (SP20, SP23), đo task song song (SP22), và dễ dùng hơn (SP24).
 
 ## Cách dừng và tiếp tục
 

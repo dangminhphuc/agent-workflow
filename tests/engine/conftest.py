@@ -46,6 +46,7 @@ def no_log(monkeypatch: pytest.MonkeyPatch) -> None:
     """No diagnostic log (spec SP11): some tests run the engine from the folder of this repo, and would write into the
     real one. The tests of the log and the end-to-end ones, which work in throwaway repos only, switch it on."""
     monkeypatch.setenv("AW_LOG", "0")
+    monkeypatch.delenv("AW_NOTIFY", raising=False)  # the command of whoever runs the tests is not theirs to ring
 
 
 def init_repo(path: Path) -> Git:
