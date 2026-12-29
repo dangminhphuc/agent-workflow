@@ -17,6 +17,18 @@ Trang này dành cho người dùng `aw` trong repo của mình. Bản đang vi�
   ```
 
 - Để merge bằng PR, repo cần một remote `origin`. Một việc có đổi mã thì cần một lệnh test chạy được.
+- **Remote qua SSH mà khoá có mật khẩu:** engine và agent gọi git không có ai ngồi gõ mật khẩu, nên lần đẩy hay lấy về nào cũng
+  hỏng với `Permission denied (publickey)`. Nạp khoá vào `ssh-agent` **trước**, rồi mở phiên Claude Code từ chính terminal đó:
+
+  ```text
+  git remote get-url origin                    # git@… hay ssh://… là SSH; https://… thì bỏ qua mục này
+  git ls-remote origin                         # git có thể hỏi mật khẩu khoá ở lần này
+  ssh-add ~/.ssh/<khoá của bạn>                # gõ mật khẩu một lần
+  GIT_SSH_COMMAND="ssh -o BatchMode=yes" git ls-remote origin   # phải in ra danh sách nhánh mà không hỏi gì
+  ```
+
+  Phiên mở từ biểu tượng ứng dụng có thể không thấy `ssh-agent` của terminal. Không muốn nạp khoá mỗi lần khởi động máy thì đổi remote sang
+  HTTPS và để git nhớ đăng nhập (với GitHub: `gh auth login`, rồi `gh auth setup-git`).
 - Hiện chỉ Linux được kiểm trong CI. macOS chưa được kiểm; Windows chưa được hỗ trợ.
 
 ## Cài đặt
@@ -75,6 +87,13 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 | `khác bản đã ghim` | File tải về không khớp sha256 trong `- Engine:`. Kiểm lại cả hai: đúng phiên bản, và `<hex>` là kết quả `sha256sum aw.pyz` của đúng file trên Release. |
 | `không tải được` | Máy không tới được trang Release và chưa có bản đệm. Đặt `AW_CACHE` tới thư mục có sẵn file theo mục dự phòng, hoặc thử lại khi có mạng. |
 | `không có lời khai ở điểm xuất phát` | Đây là thông báo của `aw next`, không phải của wrapper: lời khai chưa được duyệt ở nhánh đích. Ở checkout chính, đứng ở nhánh đích, gõ `/aw` rồi `/aw-approve <mã>` (hay chạy `python3 aw/aw.py approve declaration`), rồi đẩy nhánh đích lên `origin`. |
+
+Lỗi của git khi máy lấy về hay đẩy lên (`aw next` in kèm lời của git):
+
+| Thông báo | Việc cần làm |
+|---|---|
+| `Permission denied (publickey)`, `Host key verification failed` | Git không vào được remote khi không có ai gõ: xem mục SSH ở [Yêu cầu](#yêu-cầu). Sửa xong thì gõ `/aw tiếp`. |
+| `could not read Username`, `terminal prompts disabled` | Remote HTTPS chưa có đăng nhập được nhớ: chạy `gh auth login` rồi `gh auth setup-git`, hay cài credential helper của git. |
 
 ## Một việc tốn bao nhiêu
 

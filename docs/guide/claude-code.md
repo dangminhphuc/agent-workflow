@@ -70,6 +70,30 @@ việc `bugfix` để thêm test và rà lại. Đổi một chữ trong tài li
 - Việc đã merge thì không mở lại bằng `/aw` hay `/aw-reject`; muốn đổi thì mở việc mới.
 - Lệnh ghi được một phần rồi mới lỗi thì bạn thấy `CHƯA ghi hết`, kèm mục đã ghi và mục chưa; gõ lại lệnh để ghi nốt.
 
+### Gõ `/aw` kèm gì
+
+Không chắc thì gõ `/aw` trống: nó không đổi gì, chỉ in chỗ đang đứng và dòng phải gõ tiếp.
+
+| Đang ở đâu | Gõ |
+|---|---|
+| Checkout chính, vừa `/aw-setup` xong | `/aw` để đọc lời khai, rồi `/aw-approve <mã>` như dòng cuối nó in. Muốn đổi: `/aw <điều muốn đổi>` |
+| Worktree, việc mới mở | `/aw <việc bạn muốn>`, bằng lời thường: `/aw cho phép số có đuôi bất kỳ, trừ 00` |
+| Có gói chờ, bạn đồng ý | `/aw-approve`, hay `/aw-approve <mã>` nếu gói ghi thế |
+| Có gói chờ, bạn muốn đổi một mục | `/aw <mã của mục> <lời>`, như `/aw REQ-2 chỉ nhận chữ số` |
+| Đã làm xong điều engine nhờ (merge, sửa môi trường) | `/aw tiếp` |
+| `/aw` nói việc đã xong | làm các dòng nó liệt kê (cập nhật checkout chính, gỡ worktree); không còn gì phải duyệt |
+
+### Chữ của Claude Code trông như lỗi
+
+Các dòng sau do Claude Code in, engine không đổi được chữ. Phần cần đọc là câu tiếng Việt đi kèm.
+
+| Bạn thấy | Nghĩa là |
+|---|---|
+| `… operation blocked by hook`, ngay sau khi bạn gõ `/aw` hay `/aw-approve` | Bình thường. Engine đã đọc lệnh và trả lời ngay, không cần gọi agent; câu trả lời nằm ngay dưới dòng đó. Chỉ khi câu đó có chữ “chưa ghi” hay “chưa duyệt” thì lệnh mới chưa có tác dụng |
+| Agent bị `permission denied`, hay một lời từ chối của `aw guard` | Hook chặn một thao tác ngoài luật của stage và nói cách làm đúng. Agent tự làm theo, bạn không phải làm gì |
+| Claude Code hỏi bạn có cho sửa file không, ở `implement` | Câu hỏi quyền của Claude Code, không phải dấu duyệt của việc. Cho hay không cũng không thay `/aw-approve` |
+| `401`, hay bảo `/login` | Phiên chưa đăng nhập Claude. Gõ `/login`, rồi gõ lại lệnh vừa rồi |
+
 ### Một phiên mẫu
 
 Các dòng `>` là bạn gõ; phần dưới là chữ engine trả, lấy từ kịch bản chạy tự động trên bản engine đóng gói (người được thay
@@ -241,7 +265,8 @@ thì khai cách cài trong `aw/repo.md`, mỗi dòng một lệnh:
   task ở `## Outside plan` của `change.md` → `aw task done` (engine tự commit mã của task rồi chạy cách chứng minh).
   Bỏ `task start` thì `CAP-implement-03` chặn và trừ bộ đếm lỗi.
 - **Khuôn máy đọc:** ở `design.md`, gạch đầu dòng của `## Existing code` mở bằng đường dẫn trong backtick; ở
-  `task-plan.md`, `Based on` chỉ nhận `DEC-n`; `Risk` và `Release` là trường chỉ người ghi, để `none` trong nháp;
+  `task-plan.md`, `Based on` chỉ nhận `DEC-n`, và `Proof` phải là đúng một dòng lệnh của `implement` trong lời khai hay
+  `manual`, không phải câu văn; `Risk` và `Release` là trường chỉ người ghi, để `none` trong nháp;
   `## Performance impact` của báo cáo rà phải mở bằng `none`, kèm lý do và một con trỏ, khi không yêu cầu nào có
   `Target`. Mỗi lỗi engine đều nói rõ, sửa một lượt là xong.
 - **Một phiên agent cho một checkout:** hai phiên cùng ghi một repo (một ở worktree có hook, một ở checkout chính
@@ -299,7 +324,7 @@ lệnh của bạn; agent không gọi được `aw person`.
 | Skill | chỉ `aw-next`, `aw-approvals`; skill khác như tool mới |
 | Subagent | cho; tool của subagent chịu cùng luật |
 
-Khi máy đang chờ người, chỉ còn đọc và lệnh `aw`. Phiên chấm do engine gọi thì chỉ còn đọc. Lời từ chối luôn là một câu chỉ cách làm đúng; agent làm theo.
+Khi máy đang chờ người, hay việc đã xong, chỉ còn đọc và lệnh `aw`. Phiên chấm do engine gọi thì chỉ còn đọc. Lời từ chối luôn là một câu chỉ cách làm đúng; agent làm theo.
 `aw guard` gãy thì từ chối và nói rõ (không bao giờ cho qua).
 
 ## Mở thêm tool: `## Agent tools`
