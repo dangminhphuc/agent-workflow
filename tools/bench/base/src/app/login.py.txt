@@ -1,0 +1,10 @@
+"""Đăng nhập."""
+
+from app.accounts import Accounts
+
+WRONG = "Tên hoặc mật khẩu không đúng"
+
+
+def login(accounts: Accounts, name: str, word: str) -> str:
+    """Chuỗi rỗng khi vào được, không thì câu báo lỗi."""
+    return "" if accounts.matches(name, word) else WRONG

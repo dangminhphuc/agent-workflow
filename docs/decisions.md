@@ -2479,3 +2479,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **`interface/` chưa sửa.** Câu luật đề nghị cho `CAP-verify-13` ở SP15 §6, chờ người duyệt; cùng chỗ đó là câu hỏi việc `high` có nên chặn không.
 - **Agent tự quyết, chờ người xem:** chạy trong cây tạm thay vì worktree của việc; bỏ qua mã thoát; hạn 60 phút; kể tối đa 30 chỗ; không chạy lại lượt hỏng cho cùng phiên bản.
 - Thay thế: không.
+
+### D-231 — SP16: bộ đề có lỗi cài sẵn để đo agent chấm (2026-12-29)
+
+- **Người giao (trong phiên):** mục 7 của lời giao ở D-227. Spec: `docs/specs/SP16-do-agent-cham.md`. Nền: D-198 (cùng một `task-plan` lúc `pass` lúc `fail`).
+- `tools/bench/judge.py` và 18 ca (13 lỗi cài, 5 sạch) đo tỉ lệ bắt, tỉ lệ báo nhầm, độ ổn định và chi phí. Không có `--run` thì chỉ kiểm bộ đề, không hỏi ai.
+- **Chưa đo lần nào với agent thật:** 54 lượt hỏi ở mặc định, tốn quota của người, nên người quyết (`docs/viec-can-nguoi.md`).
+- **Agent tự quyết, chờ người xem:** đề tự soạn thay vì lấy từ năm việc thật (chúng không có đáp án); chưa đo `verify` và `operate`; không đặt ngưỡng đạt; công cụ không vào `.pyz` và không chạy trong CI ngoài phần test
+  bằng agent giả.
+- Thay thế: không.

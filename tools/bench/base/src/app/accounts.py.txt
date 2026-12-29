@@ -1,0 +1,27 @@
+"""Tài khoản, lưu trong SQLite."""
+
+import hashlib
+import hmac
+import os
+import sqlite3
+
+TABLE = "CREATE TABLE IF NOT EXISTS accounts (name TEXT PRIMARY KEY, salt BLOB NOT NULL, mark BLOB NOT NULL)"
+
+
+def _mark(word: str, salt: bytes) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", word.encode("utf-8"), salt, 200_000)
+
+
+class Accounts:
+    def __init__(self, path: str) -> None:
+        self.db = sqlite3.connect(path)
+        self.db.execute(TABLE)
+
+    def add(self, name: str, word: str) -> None:
+        salt = os.urandom(16)
+        self.db.execute("INSERT INTO accounts VALUES (?, ?, ?)", (name, salt, _mark(word, salt)))
+        self.db.commit()
+
+    def matches(self, name: str, word: str) -> bool:
+        row = self.db.execute("SELECT salt, mark FROM accounts WHERE name = ?", (name,)).fetchone()
+        return row is not None and hmac.compare_digest(_mark(word, row[0]), row[1])
