@@ -22,4 +22,4 @@
 - [x] 4. `judge`, `sync`, `pending`: bỏ phán đã mất hiệu lực, chọn đường, in cho người.
 - [x] 5. `interface/`: ba câu người đã đồng ý.
 - [x] 6. Hướng dẫn, SP3b, SP4c2, `PROGRESS.md`, `docs/viec-can-nguoi.md`.
-- [ ] 7. Merge vào `v2` sau thẻ `v2.0.0.dev13`; vào bản phát hành kế.
+- [ ] 7. Merge vào `v2`; vào bản phát hành sau `dev13`.

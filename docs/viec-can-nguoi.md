@@ -6,7 +6,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Vì sao phải là bạn |
 |---|---|---|---|
-| 2 | Merge PR giảm giá `aw sync` (SP17, D-241) | Merge **sau** khi gắn thẻ `v2.0.0.dev13`; có trong bản phát hành kế. Đọc dòng “Agent tự quyết” của D-241 | đổi `src/` và `interface/`; merge trước thẻ thì sha đã ghim không còn đúng |
+| 2 | Merge PR giảm giá `aw sync` (SP17, D-241) | Đọc dòng “Agent tự quyết” của D-241 rồi merge; có từ bản phát hành sau `dev13` | nới luật an toàn, đổi `interface/` |
 | 3 | Chọn có làm đường nhẹ cho việc nhỏ không | Trả lời năm câu ở `docs/specs/SP18-duong-nhe.md` §6. Đề xuất: có, sau SP10c | bỏ một “không mục tiêu” bạn đã duyệt ở SP10, sửa `interface/` |
 | 4 | Đồng ý chưa làm task song song | Đọc bảng đo ở `docs/specs/SP22-task-song-song.md` §2. Đề xuất: chưa làm, vì bớt nhiều nhất 5% | làm thì phải nới hai luật về bằng chứng trong `interface/` |
 

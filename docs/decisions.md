@@ -2577,5 +2577,5 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Đo lại bằng test:** lưu lại 7 → 1 (`delivery`, vì nó dựng từ báo cáo rà mới), lượt chấm 4 → 0, người gõ 2 → 1. Test máy (2), e2e (1), lượt rà (1) giữ nguyên.
 - **Giới hạn:** `sync` mang về một dòng `Engine` mới thì đụng lời khai, nên vẫn đi đường cũ. Trong sáu lần `sync` thật ở repo này, bốn lần đủ điều kiện về đường dẫn file.
 - **Agent tự quyết, chờ người xem:** ba chỗ chặt hơn câu đã duyệt: tài liệu mà lời khai giao cho stage đổi thì đi đường cũ; đoạn mà **artifact** trỏ tới đổi thì chấm lại, không chỉ đoạn phán trỏ tới; con trỏ `test:` so cả file, vì engine không biết một test kết thúc ở đâu.
-- **Merge sau khi gắn thẻ `v2.0.0.dev13`:** thay đổi này đụng `src/` và `interface/`, nên sha đã ghim không còn đúng nếu vào `v2` trước thẻ.
+- Không nằm trong `v2.0.0.dev13`: thẻ đó gắn trước khi mã này vào `v2`. Có từ bản phát hành kế.
 - Thay thế: D-232 ở phần SP17; SP4c2 §5.4 bước 4 và 5 cho trường hợp đủ điều kiện.
