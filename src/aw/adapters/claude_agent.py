@@ -114,6 +114,7 @@ _KEPT_TABLES = ("Verdicts", "Security points", "Security catalogue", "Behaviour 
 # the columns that hold pointers, by table (`formats.review`: where `Kept from` is not the last column, nothing
 # else does): the engine splits them on commas, so a `;` the model put between two is taken for part of a pointer
 _POINTER_COLUMN = {"Verdicts": 2, "Security points": 1, "Behaviour changes": 1}
+_SEMICOLON = re.compile(r";(?=\s*(?:(?:src|sig|code|test|doc|artifact):|[A-Z]+-[1-9]|none\b|;|$))")  # one in the name of a test stays
 _QUESTION = re.compile(r"Q-[1-9][0-9]{0,8}")
 PROSE = "Performance impact"
 _VERDICTS = ("met", "partial", "not-met", "pending")
@@ -485,7 +486,7 @@ def fill(frame: str, parts: Dict[str, Any]) -> Tuple[str, Optional[str]]:
             cells = [_cells(row) for row in rows]
             if name in _POINTER_COLUMN:  # `;` between two pointers is the model's, not the engine's separator
                 at = _POINTER_COLUMN[name]
-                rows = [_joined([c.replace(";", ",") if n == at else c for n, c in enumerate(cells_row)]) for cells_row in cells]
+                rows = [_joined([_SEMICOLON.sub(",", c) if n == at else c for n, c in enumerate(cells_row)]) for cells_row in cells]
                 cells = [_cells(joined) for joined in rows]
             if name == "Verdicts":
                 for req in [_cells(row)[0] for row in _rows(part)]:

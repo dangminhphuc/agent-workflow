@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Iterator, Optional
+from typing import Iterator, List, Optional
 
 import pytest
 
@@ -161,3 +161,23 @@ def test_ops_item_is_read_now(tmp_path: Path) -> None:
     ctx = context(tmp_path, {"operational-feedback.md": text})
     assert resolve("OPS-1", ctx) is None
     assert "không có mục" in (resolve("OPS-2", ctx) or "")
+
+
+@pytest.mark.parametrize(
+    "cell, parts",
+    [
+        ("test:t.js::khoá sau 5 lần, kể cả quản trị", ["test:t.js::khoá sau 5 lần, kể cả quản trị"]),
+        ("test:t.js::a, b,c, code:src/a.py#L1", ["test:t.js::a, b,c", "code:src/a.py#L1"]),
+        ("REQ-1, test:t.js::a, b, test:t.js::c, d, Q-1", ["REQ-1", "test:t.js::a, b", "test:t.js::c, d", "Q-1"]),
+        ("`test:t.js::a, b`, `code:a.py#L1`", ["`test:t.js::a, b`", "`code:a.py#L1`"]),
+        ("doc:README.md#Cài đặt, gỡ bỏ, REQ-2", ["doc:README.md#Cài đặt, gỡ bỏ", "REQ-2"]),
+        ("test:t.js::trả lỗi, HTTP-500", ["test:t.js::trả lỗi, HTTP-500"]),  # no item of a work is named so
+        # what is wrong stays seen: an empty one, and words after a pointer that holds no free text
+        ("test:t.js::a,, REQ-1,", ["test:t.js::a", "", "REQ-1", ""]),
+        ("REQ-1, chữ thừa", ["REQ-1", "chữ thừa"]),
+        ("test:t.js::a, none", ["test:t.js::a", "none"]),
+    ],
+)
+def test_a_comma_in_the_name_of_a_test_does_not_cut_the_pointer(cell: str, parts: List[str]) -> None:
+    """In the trial of 2026-12-29 the agent had to rename the test of the user (D-243)."""
+    assert split_list(cell) == parts

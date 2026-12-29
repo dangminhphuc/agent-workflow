@@ -30,7 +30,8 @@ def finding(number: int, level: str = "block", by: str = "agent", items: str = "
 class Verify:
     def __init__(
         self, repo: Git, work_item: str = WORK_ITEM, requirements: str = REQUIREMENTS,
-        files: Optional[Dict[str, str]] = None, tests: str = "passed", **sections: str,
+        files: Optional[Dict[str, str]] = None, tests: str = "passed", test_name: str = "tests.test_a::test_lock",
+        **sections: str,
     ) -> None:
         self.repo = repo
         self.write(".gitignore", ".aw/\n")
@@ -50,7 +51,7 @@ class Verify:
         head = repo.head("HEAD")
         assert head is not None
         run = {"commit": head, "change_version": repo.change_version(head), "broken": False, "problem": None,
-               "tests": {"tests.test_a::test_lock": tests}, "commands": []}
+               "tests": {test_name: tests}, "commands": []}
         ctx = self.ctx()
         evidence.save(ctx, "test", {"base": {"status": "none", "tests": {}, "broken": False}, "change": run}, "aw: test")
         evidence.save(ctx, "security", {"change_version": repo.change_version(head), "scanner": aw.__version__, "scan_format": evidence.SECURITY_FORMAT, "findings": [], "groups": {}}, "aw: quét")

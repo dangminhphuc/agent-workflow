@@ -646,6 +646,9 @@ def test_a_pending_with_a_question_and_a_semicolon_between_pointers_are_understo
     tables = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:tests/x.py::test_a; code:a.py#L1-L1 | none | none |"}
     report, problem = api.fill(FRAME, {**PARTS, "tables": tables})
     assert problem is None and "| REQ-1 | met | test:tests/x.py::test_a, code:a.py#L1-L1 | none | none |" in report  # `;` was the model's
+    tables = {**PARTS["tables"], "Verdicts": "| REQ-1 | met | test:t.js::mở; rồi đóng, cả hai; code:a.py#L1-L1 | none | none |"}
+    report, problem = api.fill(FRAME, {**PARTS, "tables": tables})
+    assert problem is None and "| REQ-1 | met | test:t.js::mở; rồi đóng, cả hai, code:a.py#L1-L1 | none | none |" in report  # but not in a name
 
 
 # --- what an ask cost (D-227) -----------------------------------------------------------------------
