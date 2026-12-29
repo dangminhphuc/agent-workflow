@@ -429,10 +429,12 @@ def test_a_broken_engine_never_holds_the_agent(monkeypatch: ...) -> None:       
 
 Đây là lần đầu ba lệnh chạy ở phiên tương tác, vì người đã bỏ qua phần thử tay trước plan (D-214). **SP10a chưa đóng khi chưa xong task này.**
 
-- [ ] **Step 1:** Người chọn một việc nhỏ có thật, `aw start` trên bản dựng mới, mở phiên ở worktree. Làm theo `docs/trial/QUY-TRINH-demo-phong-van.md`, lần này engine là thật.
-- [ ] **Step 2:** Ghi P1–P4 vào `docs/specs/SP10-poc.md`. P3 chỉ để biết cho SP10d.
-- [ ] **Step 3:** P1 không đạt thì dừng: người dùng tiếp lệnh terminal (không mất gì, vì các lệnh cũ còn nguyên), và xem lại D-211.
-- [ ] **Step 4:** Bản ghi ở `docs/trial/demo/`: số lượt quyết, hỏi, xem; bốn vướng 1–4 của W-1 có xuất hiện lại không. Ghi `D-NNN` đóng SP10a hoặc việc còn lại; sửa `PROGRESS.md`.
+**Xong 2026-12-29 (D-242):** người tự gõ bằng `v2.0.0.dev13`, bản ghi `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md`. Bản ghi thiếu số lượt hỏi, xem và đối chiếu bốn vướng W-1; D-242 nêu rõ các phần chưa chứng minh.
+
+- [x] **Step 1:** Người chọn một việc nhỏ có thật, `aw start` trên bản dựng mới, mở phiên ở worktree. Làm theo `docs/trial/QUY-TRINH-demo-phong-van.md`, lần này engine là thật.
+- [x] **Step 2:** Ghi P1–P4 vào `docs/specs/SP10-poc.md`. P3 chỉ để biết cho SP10d.
+- [x] **Step 3** (P1 đạt nên không phải dừng)**:** P1 không đạt thì dừng: người dùng tiếp lệnh terminal (không mất gì, vì các lệnh cũ còn nguyên), và xem lại D-211.
+- [x] **Step 4:** Bản ghi ở `docs/trial/demo/`: số lượt quyết, hỏi, xem; bốn vướng 1–4 của W-1 có xuất hiện lại không. Ghi `D-NNN` đóng SP10a hoặc việc còn lại; sửa `PROGRESS.md`.
 
 ## Self-review
 
