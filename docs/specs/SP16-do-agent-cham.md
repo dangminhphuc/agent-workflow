@@ -25,7 +25,7 @@ hay kém đi. Không đo thì mọi thay đổi ở phần chấm là đoán.
 ## 3. Bộ đề
 
 - `base/`: một repo nhỏ (đăng nhập) và việc “khoá tài khoản sau 5 lần sai” từ `work-item.md` tới `task-plan.md`. File mã mang đuôi `.txt` để công cụ của repo này không nhận nhầm là mã của nó.
-- `cases.json`: 18 ca. 13 ca cài một lỗi, 5 ca sạch (mỗi bước chấm một ca). Mỗi ca ghi các chỗ sửa trên `base/`, mã hay đoạn phải bị đánh, và vì sao.
+- `cases.json`: 20 ca. 15 ca cài một lỗi (hai ca là chỗ ngờ của SP19, không phải capability), 5 ca sạch (mỗi bước chấm một ca). Mỗi ca ghi các chỗ sửa trên `base/`, mã hay đoạn phải bị đánh, và vì sao.
 - Mọi mã mà agent chấm ở `plan`, `require`, `design`, `breakdown` có ít nhất một ca, trừ `CAP-design-10` (chỉ có ở việc `high`).
 - Chữ cần thay phải có đúng một chỗ ở `base/`; không thì công cụ báo bộ đề hỏng. Sửa `base/` không thể làm một ca âm thầm thành ca sạch.
 - Test chạy các checker của máy trên từng ca: lỗi cài phải là lỗi **chỉ agent chấm thấy được**.
@@ -47,9 +47,9 @@ python tools/bench/judge.py --run --runs 5 --out ket-qua.json
 
 ## 5. Giá của một lần đo
 
-Mặc định 18 ca × 3 lượt = 54 lượt hỏi. Muốn biết tiền trước thì chạy một ca một lượt (`--only plan-sach --runs 1`): dòng cuối in ước tính của Claude Code cho lượt đó.
+Mặc định 20 ca × 3 lượt = 60 lượt hỏi. Muốn biết tiền trước thì chạy một ca một lượt (`--only plan-sach --runs 1`): dòng cuối in ước tính của Claude Code cho lượt đó.
 
 ## 6. Giới hạn
 
 - Ca sạch là “sạch” theo người soạn. Agent chấm báo một lỗi có thật ở `base/` thì phải sửa `base/`, không phải trách agent: đọc `notes` trong file kết quả trước khi tin con số báo nhầm.
-- 13 lỗi cài là ít. Con số cho biết hướng (trước và sau một thay đổi), không phải chất lượng tuyệt đối.
+- 15 lỗi cài là ít. Con số cho biết hướng (trước và sau một thay đổi), không phải chất lượng tuyệt đối.

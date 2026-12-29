@@ -33,6 +33,7 @@ from aw.checks import invariants  # noqa: E402
 from aw.contract import load_contract  # noqa: E402
 from aw.declaration import Loaded, parse_declaration, split_command  # noqa: E402
 from aw.git import Git  # noqa: E402
+from aw.pointers import split_list  # noqa: E402
 from aw.state import State  # noqa: E402
 from aw.store import WorkDir  # noqa: E402
 from aw.text import digest  # noqa: E402
@@ -53,7 +54,7 @@ class Case:
     name: str
     key: str  # of the pass: `require-stage`…
     edits: Tuple[Dict[str, str], ...]
-    wanted: FrozenSet[str]  # capabilities that must fail, or paragraphs that must be reported; none: a clean case
+    wanted: FrozenSet[str]  # capabilities that must fail, or what must be reported (paragraphs, requirements); none: a clean case
     why: str
 
 
@@ -189,7 +190,8 @@ def prepare(root: Path, files: Dict[str, str], case: Case) -> Tuple[Context, jud
     if broken:
         raise SetError("ca `%s` sai khuôn, máy đã chặn trước khi tới agent chấm: %s" % (case.name, "; ".join(broken)))
     p = pass_of(ctx, case)
-    stray = sorted(w for w in case.wanted if w not in p.capabilities and not w.startswith("src:"))
+    told = "src:" if p.name == judge.ISOLATED else "REQ-" if p.stage == judge.DOUBTING else None  # what its `findings` name
+    stray = sorted(w for w in case.wanted if w not in p.capabilities and not (told and w.startswith(told)))
     if stray:
         raise SetError("ca `%s` chờ mã không thuộc bước chấm `%s`: %s" % (case.name, case.key, ", ".join(stray)))
     return ctx, p, judge.package(ctx, p)
@@ -219,7 +221,7 @@ def ask(ctx: Context, p: judge.Pass, text: str, argv: Sequence[str], timeout: fl
     if judge._no_fail(found) and invariants.unresolved_passes(ctx, found):
         return no("con trỏ không giải được", cost)  # the engine takes no such `pass` either (`judge._judged`)
     marked = {c["id"]: c["note"] for c in found["capabilities"] if c["verdict"] == "fail"}
-    marked.update((f["pointer"], f["note"]) for f in found["findings"])
+    marked.update((name, f["note"]) for f in found["findings"] for name in split_list(f["pointer"]) if name)
     notes = {name: judge._said(note) for name, note in marked.items()}
     return Answer(frozenset(marked), notes, "", time.monotonic() - start, cost)
 

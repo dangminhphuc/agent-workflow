@@ -4,7 +4,7 @@
 
 ## Bước tiếp theo
 
-**Nhánh `feat/enhance-1-7`: bảy mục cải tiến, chờ người xem và merge (2026-12-29, D-227 tới D-232).** Việc cần người, xếp theo thứ tự: `docs/viec-can-nguoi.md`. **Agent tiếp tục:** mục 8 tới 13 làm ở nhánh nối tiếp `claude/zealous-keller-48ix1e`; người chọn SP17 hay SP18 thì viết plan cho spec đó. Đã xong mã: `aw stats` (SP12), gỡ ba chỗ kẹt (SP13), `aw gate` cho PR (SP14), đột biến (SP15), bộ đề đo agent chấm (SP16). Chỉ có nháp: giảm giá `aw sync` (SP17), đường nhẹ (SP18). Chưa thử với `claude` thật, công cụ đột biến thật, hay PR thật.
+**Nhánh `feat/enhance-1-7`: bảy mục cải tiến, chờ người xem và merge (2026-12-29, D-227 tới D-232).** Việc cần người, xếp theo thứ tự: `docs/viec-can-nguoi.md`. **Agent tiếp tục:** mục 8 tới 13 làm tiếp trên cùng nhánh, mỗi mục một commit; muốn merge riêng mục 1 tới 7 thì lấy tới commit `9986e524`; người chọn SP17 hay SP18 thì viết plan cho spec đó. Đã xong mã: `aw stats` (SP12), gỡ ba chỗ kẹt (SP13), `aw gate` cho PR (SP14), đột biến (SP15), bộ đề đo agent chấm (SP16). Chỉ có nháp: giảm giá `aw sync` (SP17), đường nhẹ (SP18). Chưa thử với `claude` thật, công cụ đột biến thật, hay PR thật.
 
 **Mục cải tiến chưa xong (danh sách 13 mục, 2026-12-29).** Mục 1 và 2 xong mã, chỉ còn chờ merge.
 
@@ -14,7 +14,7 @@
 | 4. Đường nhẹ cho việc nhỏ | spec nháp SP18, test đo giá hiện nay | bỏ dòng không mục tiêu ở SP10 §2, trả lời SP18 §6, rồi viết plan và mã | người chọn |
 | 5. Cổng PR | `aw gate`, `tools/ci/aw-gate.yml` | phát hành, bật workflow và mục bắt buộc trên GitHub, thử trên một PR thật | người, quản trị repo |
 | 6. Đo test bằng đột biến | mã, hướng dẫn | duyệt câu luật cho `CAP-verify-13` (SP15 §6), thử với công cụ thật | người |
-| 7. Đo agent chấm | bộ đề 18 ca, công cụ đo | chạy thật lần đầu (tốn hạn mức Claude); chưa có ca cho `verify`, `operate` | người cho phép |
+| 7. Đo agent chấm | bộ đề 20 ca, công cụ đo | chạy thật lần đầu (tốn hạn mức Claude); chưa có ca cho `verify`, `operate` | người cho phép |
 
 **`v2.0.0.dev12`: người chỉ gõ lệnh `/aw…` trong phiên (D-225, 2026-12-28).** Nhánh `docs/sp10-nguoi-quan-ly` và `fix/sp10a-guard-phien-cham` đã gộp vào `v2`; mười bốn điểm nghẽn đã sửa (danh sách ở D-225). **Đã phát hành** (thẻ ở `df8bc5b4`, prerelease, sha `2ecf386c…` trùng dòng ghim; tải về một repo trống: sha khớp, `init`, wrapper tự tải, `/aw` trong `claude` thật trả lời). **Người cần làm, theo thứ tự:** (1) **xong 2026-12-29:** đã duyệt lời khai của repo này trên `v2` (`a5290832`, phần `head`; không còn phần nào chờ duyệt), mở được việc engine kế; (2) **việc kế:** gõ một việc thật từ đầu tới cuối bằng bản phát hành, chỉ dùng lệnh `/aw…` — đây cũng là Task 8 của SP10a (P1–P5, spec SP10 §9), máy đã thử bằng `claude -p` thật tới báo cáo rà 1 (chấm và rà bằng lệnh trong engine), chưa ai gõ ở màn hình tương tác và chưa việc nào tới `done` theo cách này; (3) chốt bốn điểm còn lại dựa trên lần gõ đó: 6 — push, PR, merge, comment PR ngay trong phiên (SP10d); 7 — vòng rà tốn nhất, engine được tự sửa loại lỗi nào của báo cáo mà không chạy lại cả lượt; 13 — một phiên cho cả checkout chính và worktree (SP10d); 14 — đổi ý, tạm dừng, huỷ việc bằng lệnh (SP10b); (4) chọn có đánh dấu prerelease cho `v2.0.0.dev11` không — làm thì nhãn "Latest" chuyển sang `2026.10.36` (v1). Chưa có người gõ thật nên SP10a **chưa** đóng.
 

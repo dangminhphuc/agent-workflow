@@ -24,7 +24,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
-| 9 | Đo agent chấm bằng bộ đề | `docs/specs/SP16-do-agent-cham.md` §4. Thử một ca trước: thêm `--only plan-sach --runs 1` | Mặc định 54 lượt hỏi, tốn hạn mức Claude |
+| 9 | Đo agent chấm bằng bộ đề | `docs/specs/SP16-do-agent-cham.md` §4. Thử một ca trước: thêm `--only plan-sach --runs 1` | Mặc định 60 lượt hỏi, tốn hạn mức Claude |
 | 10 | Xem số tiền thật trong `aw stats` | Sau một lượt chấm thật bằng bản mới, chạy `aw stats` | Chưa lượt nào chạy thật, nên trường `usd` mới chỉ thử bằng dữ liệu giả |
 | 11 | Thử lại khi `claude` thật mất mạng hay hết hạn mức | Ngắt mạng lúc đang chấm, xem engine có tự thử lại rồi nói lệnh cứu không | Mới thử bằng lệnh giả |
 | 12 | Thử đột biến với một công cụ thật | `docs/guide/dot-bien.md`, ở một repo có sẵn công cụ | Mới thử bằng công cụ giả ghi đúng khuôn |

@@ -1152,6 +1152,7 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
             if current is None:
                 return Step(stage, "fix", [p.key], "kết quả chấm vừa ghi không đọc lại được; gọi lại `aw next`", warnings), ctx
         found += judge.evaluate(ctx, current)
+    warnings += ["agent chấm ngờ: %s" % said for said in judge.doubts(ctx, stage)]
     if found:
         return _fix(run, ctx, stage, JUDGE, found, warnings), ctx
 

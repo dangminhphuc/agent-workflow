@@ -16,7 +16,7 @@ import textwrap
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import comments, decisions, exceptions, loop, machine_runs, mutation, packages, review, reviewer, target, tasks
+from aw import comments, decisions, exceptions, judge, loop, machine_runs, mutation, packages, review, reviewer, target, tasks
 from aw.checks import Context, breakdown, implement, operate
 from aw.checks import deploy as deploy_checks
 from aw.checks.breakdown import TASKS_FILE
@@ -204,6 +204,10 @@ def _requirements(ctx: Context) -> Item:
     lines = [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "REQ")]
     lines += _gone(ctx, "requirements")
     first = [line for w in breakdown.skip_warnings(ctx) for line in _whole("! " + w)] + _by_hand(ctx, "require")
+    doubts = judge.doubts(ctx, "require")
+    for said in doubts:
+        first += _under(said, "! agent chấm ngờ ", "  ")
+    first += ["  (không chặn; muốn agent sửa thì từ chối và nói chỗ nào)"] if doubts else []
     last: List[str] = []
     if doc is not None:
         for row in doc.tables.get("Skipped stages", []):

@@ -313,6 +313,19 @@ def _redo_view(ctx: Context, stage: str) -> List[str]:
     return ["", "## Làm lại", *listed, "- giữ nguyên: %s" % (", ".join("`%s`" % i for i in kept) or "không có")]
 
 
+def _doubt_lines() -> List[str]:
+    """What the agent looks for in its own requirements before it saves them (spec SP19 §3)."""
+    return [
+        "",
+        "## Tự đối chiếu trước khi lưu",
+        "Đọc lại cả danh sách yêu cầu như người chưa đọc nguồn, từng cặp một, và tìm:",
+        *("- %s" % kind for kind in judge.DOUBTS),
+        "Nguồn đã nói thì sửa yêu cầu cho khớp nguồn. Nguồn không nói thì ghi một `Q-n` nêu tên các `REQ-n` liên quan, một tình huống",
+        "cụ thể, và giả định đang dùng; đừng tự chọn. `Level: blocking` khi câu trả lời làm đổi thứ sẽ được xây. Mọi `REQ-n` dựa vào",
+        "câu đó ghi `Q-n` ở `Sources`.",
+    ]
+
+
 def work(ctx: Context, step: Step) -> str:
     """The package of a `work` or `fix` step (spec SP3b §5.4)."""
     stage = step.stage
@@ -331,6 +344,8 @@ def work(ctx: Context, step: Step) -> str:
     out += ["", "## Stage `%s`" % stage, spec["definition"]]
     if stage == "plan":
         out += _job_type_lines(ctx) + _plan_source_lines(ctx)
+    if stage == judge.DOUBTING:
+        out += _doubt_lines()
     out += ["", "## Capabilities", ""] + _capabilities(ctx, stage)
     out += ["## Invariants"] + _invariants(ctx, stage)
     out += ["", "## Not in this stage"] + ["- %s" % line for line in spec["not_in_stage"]]
@@ -497,6 +512,7 @@ def judge_view(ctx: Context, stage: str) -> List[str]:
                 out.append(
                     "  - %s: %s [%s] %s" % (shown(str(entry.get("id"))), shown(str(entry.get("verdict"))), pointers, judge._said(entry.get("note")))
                 )
+    out += ["- agent chấm ngờ (không chặn): %s" % shown_text(said) for said in judge.doubts(ctx, stage)]
     return out
 
 

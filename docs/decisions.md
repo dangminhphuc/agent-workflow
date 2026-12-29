@@ -2497,3 +2497,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Không đổi:** luật nào của engine hay câu nào trong `interface/`. Không mục tiêu “Đường ngắn cho việc sửa gấp” của SP10 vẫn còn hiệu lực.
 - **Chờ người chọn:** SP17 §6 và SP18 §6. Chọn xong thì mỗi spec cần một `D-NNN` mới.
 - Thay thế: không.
+
+### D-233 — SP19: agent tự đối chiếu yêu cầu, agent chấm báo chỗ ngờ cho người, không chặn (2026-12-29)
+
+- **Người giao (trong phiên):** “Làm tiếp các mục 8-13” của danh sách cải tiến; đây là mục 8. Spec: `docs/specs/SP19-doi-chieu-yeu-cau.md`.
+- Agent viết yêu cầu nhận danh sách năm kiểu chỗ hở trước khi lưu; agent chấm lượt `require-stage` ghi chỗ ngờ vào `findings` (trước đây luôn rỗng). Gói duyệt in chúng ở đầu, mã duyệt tính cả chúng. Không thêm lượt hỏi nào.
+- Việc mẫu của SP16 có chỗ hở thật (hết khoá thì đếm lại hay không); đã sửa, và thành một ca đo. Bộ đề nay 20 ca.
+- **`interface/` chưa sửa.** Câu đề nghị cho `CAP-require-02` ở SP19 §6; đề xuất đo trước rồi mới duyệt.
+- **Agent tự quyết, chờ người xem:** không chặn; không dịch sang logic như Kiro; in tối đa 6 chỗ; phần phỏng vấn của SP10b vẫn để SP10b.
+- Thay thế: không.

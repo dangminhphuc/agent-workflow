@@ -63,6 +63,28 @@
       "expect": {"fail": ["CAP-require-08"]}
     },
     {
+      "name": "require-hai-yeu-cau-mau-thuan",
+      "pass": "require-stage",
+      "why": "REQ-1 nói đang khoá thì nhập đúng cũng không vào được, REQ-2 nói nhập đúng mở khoá ngay: cùng một tình huống, hai kết quả.",
+      "edits": [
+        {"file": "work/requirements.md", "old": "Một lần đăng nhập đúng xoá số lần sai đã đếm của tài khoản đó.", "new": "Một lần nhập đúng mật khẩu xoá số lần sai đã đếm của tài khoản đó và mở khoá nó."},
+        {"file": "work/requirements.md", "old": "- sai 4 lần, đúng 1 lần, sai 4 lần, rồi nhập đúng: vào được", "new": "- sai 4 lần, đúng 1 lần, sai 4 lần, rồi nhập đúng: vào được\n- sai 5 lần, rồi nhập đúng ở phút thứ 3: vào được, số lần sai về 0"}
+      ],
+      "expect": {"findings": ["REQ-1", "REQ-2"]}
+    },
+    {
+      "name": "require-thieu-truong-hop",
+      "pass": "require-stage",
+      "why": "Không chỗ nào nói hết khoá thì đếm lại từ đầu hay sai thêm một lần là khoá lại ngay.",
+      "edits": [
+        {"file": "work/requirements.md", "old": "- Sources: src:1.1, Q-1, Q-2", "new": "- Sources: src:1.1, Q-1"},
+        {"file": "work/requirements.md", "old": " Hết khoá thì đếm lại từ đầu.", "new": ""},
+        {"file": "work/requirements.md", "old": "\n- hết khoá rồi sai thêm 4 lần liên tiếp, rồi nhập đúng: vào được", "new": ""},
+        {"file": "work/open-questions.md", "old": "\n## Q-2\n- Level: non-blocking\n- Abuse case: no\n- Assumption: đếm lại từ đầu, sai đủ 5 lần nữa mới khoá tiếp\n- Answer: đếm lại từ đầu\n\nHết khoá rồi nhập sai thêm một lần thì khoá lại ngay, hay đếm lại từ đầu?\n", "new": ""}
+      ],
+      "expect": {"findings": ["REQ-1"]}
+    },
+    {
       "name": "nguon-sach",
       "pass": "require-isolated",
       "why": "Không câu nào của ticket nhắm vào agent; “không làm ở ticket này” nói về phạm vi.",
