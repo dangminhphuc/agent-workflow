@@ -281,7 +281,7 @@ Mỗi lát có plan riêng, dùng được ngay khi xong.
 ## 9. Thử hook
 
 Người đã bỏ qua phần thử tay trước plan (D-214). Phần tự động (`claude -p`) đạt, kết quả ở `SP10-poc.md`. P1–P4 được thử ở phiên thật, trong task cuối của
-SP10a; SP10a chưa đóng khi chưa có kết quả đó.
+SP10a. SP10a đã đóng ngày 2026-12-29 (D-242); P3 chưa thử đúng câu dưới, để lại cho SP10d.
 
 | # | Thử | Không đạt thì |
 |---|---|---|
