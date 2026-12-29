@@ -53,6 +53,16 @@ def test_01_failed_test_is_not_proof(repo: Git) -> None:
     assert "REQ-1" in said(verify.verify_01(made.ctx()))
 
 
+def test_01_the_name_of_a_test_may_hold_a_comma(repo: Git) -> None:
+    name = "khoá sau 5 lần, kể cả quản trị"
+    made = Verify(repo, files={"tests/lock.test.js": "it('%s', () => {})\n" % name}, test_name="tests/lock.test.js::" + name)
+    for cell in ("test:tests/lock.test.js::%s, code:src/app/a.py#L1-L1", "code:src/app/a.py#L1-L1, test:tests/lock.test.js::%s"):
+        made.report(Verdicts=[["REQ-1", "met", cell % name, "none", "none"]])
+        assert verify.verify_01(made.ctx()) == []
+    made.report(Verdicts=[["REQ-1", "met", "test:tests/lock.test.js::%s, và cả khách" % name, "none", "none"]])
+    assert "không giải được" in said(verify.verify_01(made.ctx()))  # words that are in no test still do not resolve
+
+
 def test_01_pointer_and_pending(ready: Verify) -> None:
     assert verify.verify_01(ready.ctx()) == []
     ready.report(Verdicts=[["REQ-1", "met", "code:src/app/a.py#L9-L9", "none", "none"]])

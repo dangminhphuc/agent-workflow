@@ -149,6 +149,7 @@ WAITING = ("human", "stuck", "done")  # steps in which the machine waits for a p
 _REVIEW_DRAFT = re.compile(r"review/[^/]+\.md")
 _PROTECTED_FIRST = (".claude", "aw", ".git", ".aw")
 _WAIT = "Máy đang chờ người. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ."
+_OVER = "Việc này đã xong, không chờ ai duyệt gì. Dừng lại, chạy `aw next` và nói cho người những dòng còn lại; việc mới thì người mở ở checkout chính."
 
 # the declaration in force is the one at the base of the work (spec SP3c §5.5), not the file of the worktree
 _REDECLARE = (
@@ -332,12 +333,13 @@ def _cached_step(git: Git, key: str) -> Optional[Dict[str, Any]]:
     return data
 
 
-def _store_step(git: Git, key: str, stage: str, waiting: bool, patterns: List[str], prefixes: List[str]) -> None:
+def _store_step(git: Git, key: str, stage: str, waiting: bool, patterns: List[str], prefixes: List[str], over: bool = False) -> None:
     payload = {
         "format": 1,
         "key": key,
         "stage": stage,
         "waiting": waiting,
+        "over": over,
         "patterns": patterns,
         "prefixes": prefixes,
     }
@@ -379,7 +381,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         if _is_aw(command):
             return _pinned(command, git.root)
     stage = ""
-    waiting = False
+    waiting = over = False
     patterns: List[str] = []
     prefixes: List[str] = []
     why: Optional[str] = None
@@ -398,6 +400,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
             step = loop.peek(lambda: ctx)
             stage = step.stage
             waiting = step.kind in WAITING
+            over = step.kind == "done"
             declared = ctx.declaration
             patterns = []
             prefixes = _sources_of(ctx)
@@ -406,7 +409,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
                     patterns = list(declared.declaration.agent_tools(stage))
                 if "Extra sources" not in declared.unapproved_parts:
                     prefixes += [w for w in declared.declaration.extra_sources() if w.startswith(("http://", "https://"))]
-            _store_step(git, key, stage, waiting, patterns, prefixes)
+            _store_step(git, key, stage, waiting, patterns, prefixes, over)
         except loop.NotImplementedStage as e:
             stage, why = e.stage, "stage `%s` thuộc lát sau của engine nên chưa có luật; chỉ chạy `aw …` và đọc file" % shown(e.stage)
         except Exception as e:  # noqa: BLE001 — state.json or something else unreadable: the narrow rule, never the wide one
@@ -415,10 +418,11 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
     if cached is not None:
         stage = str(cached.get("stage", ""))
         waiting = bool(cached.get("waiting"))
+        over = cached.get("over") is True
         patterns = [str(p) for p in cached.get("patterns") or []]
         prefixes = [str(p) for p in cached.get("prefixes") or []]
     if waiting and why is None:
-        why = _WAIT
+        why = _OVER if over else _WAIT
     if why is not None:  # only `read`, `inert`, and what was answered above: `aw …` and the commands that only read
         return Deny(why)
     if kind == "shell":

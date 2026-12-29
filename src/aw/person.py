@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, guard, journal, loop, notify, packages, spelled, sync, taskcmd, tasks
+from aw import approvals, closing, commands, guard, journal, loop, notify, packages, spelled, sync, taskcmd, tasks
 from aw.checks import approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
@@ -610,12 +610,13 @@ def _show(work: WorkDir, package: Package, session: str) -> str:
     return screen(work, package)
 
 
-def _where(step: Optional[loop.Step]) -> Answer:
+def _where(work: WorkDir, step: Optional[loop.Step]) -> Answer:
     """`/aw` while nothing waits on the person: where the work is and whose turn it is (D-225)."""
     if step is None:
         return Answer(True, "")
     if step.kind == "done":
-        return Answer(False, _DONE)
+        rest = closing.left(commands.build(work))
+        return Answer(False, "\n".join([_DONE, *([closing.REST] + ["  - " + line for line in rest] if rest else []), _NEW]))
     turn = "agent đang sửa chỗ máy hay bước chấm báo" if step.kind == "fix" else "tới lượt agent"
     return Answer(True, "aw · %s: %s. Bạn chưa phải làm gì; agent làm tiếp." % (place(step.stage), turn))
 
@@ -683,7 +684,8 @@ def _on_reject(work: WorkDir, words: str, typed: str) -> Answer:
     return Answer(True, "aw · " + _one_line(done))
 
 
-_DONE = "aw · việc này đã xong. Việc mới: mở phiên ở checkout chính rồi gõ /aw-start."
+_DONE = "aw · việc này đã xong."
+_NEW = "Việc mới: mở phiên ở checkout chính rồi gõ /aw-start."
 _NO_SOURCE = "aw · việc chưa có nguồn. Gõ /aw <việc bạn muốn>: engine ghi đúng chữ bạn gõ, rồi agent làm tiếp."
 _NOT_ASKED = "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối."
 _TOO_SHORT = "aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối."
@@ -736,7 +738,7 @@ def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[
     if package is None:
         if not has_source(work):
             return Answer(False, _NO_SOURCE)
-        return _where(step)
+        return _where(work, step)
     return Answer(False, _show(work, package, session))
 
 

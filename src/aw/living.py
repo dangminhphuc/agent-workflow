@@ -18,6 +18,7 @@ from aw.formats.read import Doc, parse
 from aw.formats.review import NONE
 from aw.git import Git
 from aw.judge import _said
+from aw.pointers import split_list
 from aw.store import ROOT
 
 FORMAT = "aw-spec/1"
@@ -79,7 +80,7 @@ def _doc(git: Git, commit: str, name: str, rel: str) -> Optional[Doc]:
 
 
 def _refs(cell: str) -> List[str]:
-    return [r for r in (part.strip().strip("`") for part in cell.split(",")) if r.startswith(("test:", "code:"))]
+    return [r for r in (part.strip("`") for part in split_list(cell)) if r.startswith(("test:", "code:"))]
 
 
 def _pointer(git: Git, ref: str, now: str, then: Optional[str]) -> Optional[Pointer]:

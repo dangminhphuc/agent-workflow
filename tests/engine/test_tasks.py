@@ -6,8 +6,10 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List
 
+import pytest
+
 from aw import commands, evidence
-from aw.checks import implement
+from aw.checks import breakdown, implement
 from aw.git import Git
 
 from .checks_data import CHANGE_ROWS
@@ -97,16 +99,56 @@ def test_a_file_outside_code_must_be_declared_first(at_implement: Flow) -> None:
     assert at_implement.run("task", "done")[0] == 0
 
 
-def test_a_proof_that_is_not_a_declared_command_is_refused(
+PROSE = PLAN.replace("Proof: " + PROOF, "Proof: chạy bộ test và thấy đạt hết", 1)
+
+
+def test_a_proof_in_prose_is_sent_back_to_the_agent_at_breakdown(
     judged_template: Any, tmp_path: Any, monkeypatch: Any, capsys: Any
 ) -> None:
-    plan = PLAN.replace("Proof: " + PROOF, "Proof: python -c 'print(1)'", 1)
-    flow = built_flow(judged_template, tmp_path, monkeypatch, capsys, plan)
+    """In the trial of 2026-12-29 the plan passed `breakdown` and the work stopped for a person at `implement`."""
+    seen: List[Dict[str, Any]] = []
+
+    def then_right(self: Flow, plan: str) -> None:
+        said = self.run("next")[1]
+        told = said.split("## `Proof` của mỗi task")[1].split("\n## ")[0]
+        assert "- `%s *`" % PROOF in told and "- `manual`" in told and "make e2e" not in told  # a line of `verify`
+        for text in (PROSE, plan):
+            self.draft("task-plan.md", text)
+            self.ok("save", "task-plan.md")
+            seen.append(self.next())
+
+    monkeypatch.setattr(Flow, "to_breakdown_saved", then_right)
+    flow = built_flow(judged_template, tmp_path, monkeypatch, capsys, PLAN)
+    first, second = seen
+    assert (first["stage"], first["step"]) == ("breakdown", "fix"), first
+    assert len(first["items"]) == 1 and "TSK-1" in first["items"][0] and "`%s *`" % PROOF in first["items"][0], first["items"]
+    assert (second["stage"], second["step"]) == ("implement", "work"), second  # no person was needed
     start(flow)
+    assert "đạt" in flow.ok("task", "done")
+
+
+def test_a_proof_found_wrong_in_the_middle_of_a_task_keeps_the_code_and_goes_back(
+    judged_template: Any, tmp_path: Any, monkeypatch: Any, capsys: Any
+) -> None:
+    """The declaration may drop a command while a task is open: the agent commits, mends the plan and goes on."""
+    with pytest.MonkeyPatch.context() as before:
+        before.setattr(breakdown, "_provable", lambda ctx, task: True)  # the line was right when the task was opened
+        flow = built_flow(judged_template, tmp_path, monkeypatch, capsys, PROSE)
+        start(flow)
     write(flow, "src/app/a.py", "a = 1\n")
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("implement", "work"), step  # not held while the code is in the tree
     code, out = flow.run("task", "done")
-    assert code == 1 and "danh sách lệnh" in out
-    assert tasks_state(flow)["TSK-1"]["status"] == "open" and tasks_state(flow)["TSK-1"]["last"] == "unknown-proof"
+    assert code == 1 and "danh sách lệnh" in out and "`aw next`" in out
+    assert flow.git.dirty() == [] and tasks_state(flow)["TSK-1"]["last"] == "unknown-proof"
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("breakdown", "fix") and "TSK-1" in step["items"][0], step
+    flow.draft("task-plan.md", PLAN)
+    flow.ok("save", "task-plan.md")
+    step = flow.next()
+    assert (step["stage"], step["step"]) == ("implement", "work"), step
+    start(flow)
+    assert "đạt" in flow.ok("task", "done")
 
 
 def test_a_manual_task_waits_for_the_person(

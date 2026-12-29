@@ -73,7 +73,7 @@ def test_outside_any_repo_everything_passes(tmp_path: Path) -> None:
 # --- a person is awaited ----------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("kind", ["human", "stuck", "done"])
+@pytest.mark.parametrize("kind", ["human", "stuck"])
 def test_waiting_for_a_person(tree: Tree, kind: str) -> None:
     tree.at("design", kind)
     denied(tree.write(".aw/draft/%s/x.md" % NAME), "aw show")
@@ -81,6 +81,16 @@ def test_waiting_for_a_person(tree: Tree, kind: str) -> None:
     denied(tree.go("shell", "Bash", command="git status"), "aw show")
     denied(tree.go("fetch", "WebFetch", url="https://x.example/"), "aw show")
     denied(tree.go("subagent", "Agent"), "aw show")
+
+
+def test_a_finished_work_waits_for_no_one(tree: Tree) -> None:
+    """The person of 2026-12-29 asked twice whether it was over: the hook said that the machine waited for them."""
+    tree.at("operate", "done")
+    for _ in range(2):  # worked out, then from the cache
+        for found in (tree.write("src/a.py"), tree.go("shell", "Bash", command="git status"), tree.go("subagent", "Agent")):
+            denied(found, "đã xong", "aw next")
+            assert "chờ người" not in found.reason, found
+    assert tree.go("shell", "Bash", command="aw next") == Allow()
 
 
 # --- write ------------------------------------------------------------------------------------------

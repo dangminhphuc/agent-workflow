@@ -494,11 +494,6 @@ def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
         last = entry.get("last")
         if tasks.status(ctx, open_id) == tasks.WAITING:
             return Step(stage, "human", [open_id], "task `%s` chờ bản kiểm tay: người chạy `aw task record %s`" % (open_id, open_id))
-        if last == "unknown-proof":
-            return Step(
-                stage, "human", [open_id],
-                "`Proof` của %s không thuộc danh sách lệnh `implement`: sửa kế hoạch (`aw reopen breakdown`) hay lời khai" % open_id,
-            )
         if last in ("proof", "undeclared"):
             why = (
                 "cách chứng minh của %s không đạt; sửa mã rồi `aw task done`" % open_id
@@ -738,7 +733,7 @@ def _verify_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     unfixed = _unfixed(ctx)
     if unfixed:
         found = [Finding("verify:unfixed", "phát hiện chưa được sửa: `%s` đã có task mà mã không đổi" % f) for f in unfixed]
-        return _fix(run, ctx, stage, PRE, found, [], how="sửa mã qua một task (`aw reopen breakdown`), rồi gọi `aw next`"), ctx
+        return _fix(run, ctx, stage, PRE, found, [], how="mở lại kế hoạch để thêm một task sửa nó (`aw reopen breakdown --because %s <lý do>`), rồi gọi `aw next`" % unfixed[0]), ctx
     stale_said = ""
     if review.needed(ctx):
         stale_said = _review_stale_said(ctx)

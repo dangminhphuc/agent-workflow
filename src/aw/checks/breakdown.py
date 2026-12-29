@@ -6,11 +6,11 @@ from __future__ import annotations
 import re
 from typing import List, Mapping, Optional, Set, Tuple
 
-from aw import approvals, review
+from aw import approvals, review, runner
 from aw.checks import Context, Finding, approval_problem, need
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import REQUIREMENTS_FILE
-from aw.declaration import pattern_regex
+from aw.declaration import Command, pattern_regex, split_command
 from aw.formats.declaration import LIMITS
 from aw.formats.read import Item
 from aw.formats.requirements import NONE
@@ -23,8 +23,8 @@ _LIMIT = "Max files per task"
 _OWN = "docs/aw/"
 _TAIL = re.compile(r"(?:/\*\*|/)+$")
 _BLANK = ("", NONE, "TODO")
-_MANUAL = "manual"
-_ANY_MORE = " *"
+MANUAL = "manual"  # the `Proof` of a task a person checks by hand
+UNKNOWN_PROOF = "unknown-proof"  # how `aw task done` ended for a `Proof` the declaration no longer has
 _NOT_COUNTED = ("open-questions", "review-report")  # INV-005 does not count these inputs
 _REQ = re.compile(r"REQ-[1-9][0-9]{0,8}")
 _FIND = re.compile(r"FIND-[1-9][0-9]{0,8}")
@@ -95,37 +95,48 @@ def breakdown_01(ctx: Context) -> List[Finding]:
             findings.append(Finding(code, "`%s` không ghi phần mã được đụng (`Code`)" % task.id, *where))
         if _blank(task.fields.get("Proof")):
             findings.append(Finding(code, "`%s` không ghi cách chứng minh xong (`Proof`)" % task.id, *where))
+        elif not _provable(ctx, task):
+            said = (
+                "`Proof` của `%s` (`%s`) không chạy được: phải là đúng một dòng lệnh của `implement` trong lời khai, hay `manual` "
+                "(người kiểm tay); lời giải thích thì viết ở phần mô tả của task. Dùng được: %s"
+            )
+            findings.append(Finding(code, said % (task.id, shown(proof_of(task)), ", ".join(proof_lines(ctx))), *where))
     return findings
 
 
-def proof_warnings(ctx: Context) -> List[str]:
-    """`Proof` that is neither `manual` nor a command line the declaration gives `implement`."""
-    parsed = ctx.parsed(TASKS_FILE)
-    if parsed.doc is None or parsed.error is not None or ctx.declaration is None:
+def _provable(ctx: Context, task: Item) -> bool:
+    """Whether `aw task done` can prove the task. One already done was proved: its line is not read again.
+
+    While a task is being worked on nothing is held (its code is not committed yet, so the plan could not be
+    saved), until `aw task done` has committed that code and said that the line cannot run."""
+    states = ctx.state.other.get("tasks", {})
+    busy = any(s.get("status") in ("open", "waiting") and s.get("last") != UNKNOWN_PROOF for s in states.values())
+    if busy or states.get(task.id, {}).get("status") == "done" or ctx.declaration is None:
+        return True
+    return proof_of(task) == MANUAL or proof_line(ctx, proof_of(task)) is not None
+
+
+def proof_of(task: Item) -> str:
+    """The proof of a task as written, without the backticks an agent puts around a command."""
+    return task.fields.get("Proof", "").strip().strip("`").strip()
+
+
+def proof_line(ctx: Context, proof: str) -> Optional[Tuple[Command, List[str]]]:
+    """The line of the declaration for `implement` that `proof` is, and its words; None when it is no such line."""
+    try:
+        argv = split_command(proof)
+    except ValueError:
+        return None
+    commands = ctx.declaration.declaration.commands("implement") if ctx.declaration is not None else []
+    found = runner.match(commands, argv) if argv else None
+    return (found, argv) if found is not None else None
+
+
+def proof_lines(ctx: Context) -> List[str]:
+    """What a `Proof` may be, for the agent that writes the plan."""
+    if ctx.declaration is None:
         return []
-    lines = [c.argv_text for c in ctx.declaration.declaration.commands("implement")]
-    found = []
-    for task in parsed.doc.items:
-        proof = task.fields.get("Proof", "").strip().strip("`").strip()
-        if not task.id.startswith("TSK-") or _blank(proof) or proof == _MANUAL:
-            continue
-        for line in lines:
-            if proof == line:
-                break
-            if line.endswith(_ANY_MORE):
-                head = line[: -len(_ANY_MORE)]
-                if proof == head or proof.startswith(head + " "):
-                    break
-        else:
-            found.append(
-                "`Proof` của `%s` (`%s`) không phải `manual` và không khớp lệnh nào của `implement` trong lời khai; "
-                "lát `implement` sẽ không chạy được nó" % (task.id, shown(proof))
-            )
-    return found
-
-
-def warn_01(ctx: Context) -> List[Finding]:
-    return [Finding("CAP-breakdown-01", said, TASKS_FILE) for said in proof_warnings(ctx)]
+    return ["`%s`" % shown(c.argv_text) for c in ctx.declaration.declaration.commands("implement")] + ["`%s`" % MANUAL]
 
 
 def warn_04(ctx: Context) -> List[Finding]:

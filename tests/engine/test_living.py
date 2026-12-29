@@ -51,6 +51,14 @@ def test_a_requirement_comes_with_what_keeps_it(repo: Git) -> None:
     assert found.criteria and "không còn gì giữ" not in living.text([found], None)
 
 
+def test_the_name_of_a_test_may_hold_a_comma(repo: Git) -> None:
+    folder = "docs/aw/%s/" % NAME
+    named = "test:tests/t.js::khoá sau 5 lần, kể cả quản trị"
+    add_work(repo, keeps=KEEPS.replace("test:tests/t.py::test_lock[5]", named))
+    commit(repo, {"tests/t.js": "it('khoá sau 5 lần, kể cả quản trị', () => {})\n", folder + "review/1.md": VERDICTS % ("met", named + ", code:src/lock.py#L4-L5")})
+    assert [(p.ref, p.state) for p in one(repo).pointers] == [(named, living.KEPT), ("code:src/lock.py#L4-L5", living.KEPT)]
+
+
 def test_code_that_only_moved_is_the_same_code(repo: Git) -> None:
     add_work(repo)
     commit(repo, {"src/lock.py": "# thêm\n# dòng\n" + CODE})

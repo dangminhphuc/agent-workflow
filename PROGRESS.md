@@ -2,7 +2,7 @@
 
 Điểm vào duy nhất khi tiếp tục. Mở phiên mới (người hay agent bất kỳ): đọc file này, làm **Bước tiếp theo**.
 
-**Người đã gõ trọn một việc thật bằng `v2.0.0.dev13`, tới `done` (2026-12-29, SP10a Task 8).** Bản ghi, số đo và tám chỗ vướng: `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md`. **SP10a đã đóng (D-242).** Việc kế: sửa chỗ vướng cho bản sau (đề xuất: vướng 1–4, 7, 8 và điểm 6 của D-225). Mục **Bước tiếp theo** dưới đây viết trước buổi đó.
+**Người đã gõ trọn một việc thật bằng `v2.0.0.dev13`, tới `done` (2026-12-29, SP10a Task 8).** Bản ghi, số đo và tám chỗ vướng: `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md`. **SP10a đã đóng (D-242).** Vướng 1–4, 7, 8 đã sửa cho bản sau (D-243); còn vướng 5 (điểm 6 của D-225) và vướng 6. Mục **Bước tiếp theo** dưới đây viết trước buổi đó.
 
 ## Bước tiếp theo
 
@@ -20,6 +20,8 @@
 | 8. Yêu cầu mâu thuẫn, mơ hồ | mã, hai ca trong bộ đề | đo với agent thật, rồi quyết câu luật cho `CAP-require-02` (SP19 §6) | người |
 | 11. Task song song | công cụ đo `tools/waves.py`, bản nháp | đề xuất chưa làm: bớt nhiều nhất 5% thời gian ở năm việc cũ (SP22 §4) | người đồng ý hay không |
 | 13. Báo ra ngoài, plugin, agent khác | mã, trang hướng dẫn, `tools/plugin.py` | phát hành plugin, thử cài trong Claude Code thật, thử `AW_NOTIFY` thật và một agent khác | người |
+
+**Sáu chỗ vướng của buổi người gõ thật (1, 2, 3, 4, 7, 8): đã sửa, vào bản phát hành sau `dev13` (2026-12-29, D-243).** `Proof` viết bằng câu văn bị chặn ngay ở `breakdown`; `Proof` lạ ở `implement` không còn chờ người; tên test có dấu phẩy đọc đúng; `done` nói còn việc gì; hai trang hướng dẫn thêm khoá SSH, cách gõ `/aw`, chữ của Claude Code. **Còn mở:** vướng 5 (đẩy và mở PR ngay trong phiên: phải chốt thiết kế với người trước) và vướng 6 (phải mở phiên khác: chờ thêm bằng chứng). **Người cần làm:** xem các chỗ “agent tự quyết” ở D-243, rồi quyết khi nào phát hành bản kế.
 
 **`v2.0.0.dev12`: người chỉ gõ lệnh `/aw…` trong phiên (D-225, 2026-12-28).** Nhánh `docs/sp10-nguoi-quan-ly` và `fix/sp10a-guard-phien-cham` đã gộp vào `v2`; mười bốn điểm nghẽn đã sửa (danh sách ở D-225). **Đã phát hành** (thẻ ở `df8bc5b4`, prerelease, sha `2ecf386c…` trùng dòng ghim; tải về một repo trống: sha khớp, `init`, wrapper tự tải, `/aw` trong `claude` thật trả lời). **Người cần làm, theo thứ tự:** (1) **xong 2026-12-29:** đã duyệt lời khai của repo này trên `v2` (`a5290832`, phần `head`; không còn phần nào chờ duyệt), mở được việc engine kế; (2) **việc kế:** gõ một việc thật từ đầu tới cuối bằng bản phát hành, chỉ dùng lệnh `/aw…` — đây cũng là Task 8 của SP10a (P1–P5, spec SP10 §9), máy đã thử bằng `claude -p` thật tới báo cáo rà 1 (chấm và rà bằng lệnh trong engine), chưa ai gõ ở màn hình tương tác và chưa việc nào tới `done` theo cách này; (3) chốt bốn điểm còn lại dựa trên lần gõ đó: 6 — push, PR, merge, comment PR ngay trong phiên (SP10d); 7 — vòng rà tốn nhất, engine được tự sửa loại lỗi nào của báo cáo mà không chạy lại cả lượt; 13 — một phiên cho cả checkout chính và worktree (SP10d); 14 — đổi ý, tạm dừng, huỷ việc bằng lệnh (SP10b); (4) chọn có đánh dấu prerelease cho `v2.0.0.dev11` không — làm thì nhãn "Latest" chuyển sang `2026.10.36` (v1). Chưa có người gõ thật nên SP10a **chưa** đóng.
 

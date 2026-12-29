@@ -269,7 +269,19 @@ def resolve(ref: str, ctx: "Context") -> Optional[str]:
     return _item(ref, ctx)
 
 
+# the two kinds that end in words a person wrote (a test, a heading), where a comma may be a part of the name
+_WORDED = re.compile(r"\s*`?(?:test|doc):")
+# what can stand after a comma that does separate: a pointer, `none`, or nothing
+_NEXT = re.compile(r"\s*(?:`?(?:(?:src|sig|code|test|doc|artifact):\S.*|(?:%s)-[1-9][0-9]{0,8}`?)|none)?\s*" % "|".join(ITEM_FILES))
+
+
 def split_list(value: str) -> List[str]:
     """The pointers of a field such as `Sources: src:1.3, Q-1`, as written (empty ones kept, so that
-    `src:1.1,,` is seen to be wrong)."""
-    return [part.strip() for part in value.split(",")]
+    `src:1.1,,` is seen to be wrong). A comma in the name of a test or of a heading does not cut it (D-243)."""
+    parts: List[str] = []
+    for part in value.split(","):
+        if parts and _WORDED.match(parts[-1]) and not _NEXT.fullmatch(part):
+            parts[-1] += "," + part
+        else:
+            parts.append(part)
+    return [part.strip() for part in parts]

@@ -91,8 +91,9 @@ Thêm vào `formats`, theo SP3a §5.4:
 - Không task nào vượt ngưỡng thì stage không dừng chờ người.
 - Mẫu `Code` là tên một thư mục ở điểm xuất phát (không khớp file nào): **cảnh báo**, nêu cách viết `<thư mục>/**`
   (D-102).
-- `Proof` không phải `manual` và không khớp dòng lệnh nào của `implement` trong lời khai: **cảnh báo** (4b2 mới chặn
-  lúc chạy).
+- `Proof` không phải `manual` và không khớp dòng lệnh nào của `implement` trong lời khai: **không đạt**, lời báo nêu các
+  dòng dùng được (D-243, trước đó chỉ cảnh báo). Không bắt ở task đã xong, và chưa bắt khi còn task đang mở hay chờ
+  bản kiểm tay. Gói của `breakdown` in sẵn các dòng đó.
 - `Fixes` chưa giải được ở lát này (chưa có báo cáo rà): không đạt.
 
 ### 5.5 Bỏ stage
@@ -151,7 +152,7 @@ Cấu trúc module; tên mã lỗi và câu chữ; trường JSON phụ; cách t
 2. Việc `high`: `choose` rồi `confirm`; bảng bước ở §5.3; đường lưu được đặt lại `Chosen` khi `DEC` đổi. **Sửa spec 3b
    §5.1** (thêm `choose`, `redo add`).
 3. `## Existing code` là danh sách mẫu đường dẫn (§5.1). **Sửa spec 3a §5.4.**
-4. `Proof` lạ chỉ cảnh báo ở `breakdown` (§5.4).
+4. `Proof` lạ chỉ cảnh báo ở `breakdown` (§5.4). **Đã đổi ở D-243: không đạt.**
 5. Mục mới hay bị xoá chỉ được nêu trong gói; việc lưu là lời nhận đã xét — máy không chứng minh được hơn (§5.6).
 6. Thử repo thật chia hai chặng, chặng đầu thuộc lát này (§5.8).
 

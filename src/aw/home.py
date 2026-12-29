@@ -6,9 +6,10 @@ work waits. The agent of that checkout has no guard, so an approval always takes
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Dict, List, Optional
 
-from aw import commands, declaration, init, loop, scan, work
+from aw import closing, commands, declaration, init, loop, scan, work
 from aw.console import Refused
 from aw.git import Git, GitError
 from aw.pending import place
@@ -85,7 +86,7 @@ def _works(git: Git) -> List[str]:
     """Each work with a worktree on this machine: where it is, whose turn it is."""
     found = [(path, name) for path, name in ((p, work._work_of(b or "")) for p, b in git.worktrees()) if name is not None]
     out: List[str] = []
-    done = 0
+    done: List[Path] = []
     for path, name in sorted(found, key=lambda f: f[1], reverse=True)[:_WORKS]:
         try:
             step = loop.peek(commands.factory(WorkDir(Git(path), name)))
@@ -93,13 +94,14 @@ def _works(git: Git) -> List[str]:
         except (Refused, GitError, StateError, OSError, ValueError, NotImplementedError) as e:
             stage, turn = "?", "không đọc được (%s)" % type(e).__name__
         if turn == _TURNS["done"]:
-            done += 1
+            done.append(path)
             continue
         out += ["  %s · %s: %s" % (name, stage, turn), "      mở phiên ở %s rồi gõ /aw" % path]
     if len(found) > _WORKS:
         out.append("  … và %d việc cũ hơn: xem `aw status`" % (len(found) - _WORKS))
     if done:
-        out.append("  %d việc đã xong" % done)
+        out.append("  %d việc đã xong, worktree còn trên máy; không cần nữa thì gõ ở terminal:" % len(done))
+        out += ["      " + closing.removal(path) for path in done]
     return out
 
 

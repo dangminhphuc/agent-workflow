@@ -164,7 +164,7 @@ def on_decision(work: WorkDir, owner: str, value: str) -> None:
     how = (
         "ghi thành một `FIND-n` ở báo cáo rà, nêu `%s` ở tiêu đề" % owner
         if stage == "verify"
-        else "thêm lời của người duyệt thành một nguồn (`aw source add`) rồi sửa yêu cầu"
+        else "thêm lời của người duyệt thành một nguồn (`aw source add <tên việc>`) rồi sửa yêu cầu"
     )
     reason = "góp ý PR %s (%s, %s): %s — %s" % (owner, kind, where, said, how)
     if any(r.stage == stage and r.because == owner for r in ctx.state.reopen):

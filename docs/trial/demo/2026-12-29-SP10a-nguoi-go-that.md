@@ -45,6 +45,8 @@ Chưa thử ở buổi này: `/aw-reject`, câu hỏi mở, nhánh đích có co
 | 7 | Remote SSH có mật khẩu khoá thì agent không đẩy được | trang cài đặt chưa nói; phát hiện trước khi agent gặp | tài liệu |
 | 8 | Không rõ `/aw` gõ kèm gì; dòng “operation blocked by hook” và “permission denied” trông như lỗi | chữ của Claude Code, engine không đổi được; trang hướng dẫn nên nói | tài liệu |
 
+**Sau buổi này:** vướng 1, 2, 3, 4, 7, 8 đã sửa (D-243), có từ bản phát hành sau `dev13`. Vướng 5 và 6 còn mở.
+
 Điều làm tốt: nguồn ghi đúng từng chữ; agent nhận ra đây là đổi luật đã duyệt, không phải sửa lỗi; yêu cầu tự nêu trường hợp số sai mà có đuôi 00; lượt rà 1 tìm ra một lỗi thật (test dùng số ngẫu nhiên không có hạt giống) và mã đã sửa.
 
 Bốn điểm chờ của D-225: điểm 6 có bằng chứng (vướng 5); điểm 7 gặp một vòng rà thừa, mà nguyên nhân là vướng 3; điểm 13 có gặp nhưng nhẹ (vướng 6); điểm 14 không gặp.

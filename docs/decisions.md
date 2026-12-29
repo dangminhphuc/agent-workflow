@@ -2592,3 +2592,20 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Còn lại, không chặn việc đóng:** tám chỗ vướng ở mục 3 của bản ghi. Lần gõ thật kế nên thử luôn hai lệnh còn thiếu.
 - **Phạm vi:** chỉ đóng lát SP10a. SP10 còn SP10b, SP10c, SP10d và các điều kiện ở spec §10.
 - Thay thế: D-222 ở phần “SP10a chưa đóng”.
+
+### D-243 — Sửa sáu chỗ vướng của buổi người gõ thật: 1, 2, 3, 4, 7, 8 (2026-12-29)
+
+- **Người chọn (trong phiên):** “Sửa sáu chỗ vướng”, lời đáp cho danh sách 1–4, 7, 8 của `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md` §3. Vướng 5 và 6 không nằm trong lời đó. `interface/` không đổi.
+- **Vướng 1:** `CAP-breakdown-01` nay **không đạt** khi `Proof` không phải `manual` và không phải một dòng lệnh `implement` của lời khai; trước đó chỉ cảnh báo. Câu luật cũ (“một cách chứng minh xong”) đã đủ nghĩa: một câu văn máy
+  không chạy được thì không chứng minh gì. `breakdown` và `aw task done` đọc dòng đó bằng cùng một hàm. Gói của `breakdown` in sẵn các dòng dùng được.
+- **Vướng 2:** bỏ bước `human` khi `Proof` lạ ở `implement`. Việc đó nay chỉ xảy ra khi lời khai đổi giữa chừng: `aw task done` commit mã, `aw next` đưa agent về `breakdown` sửa dòng đó, không cần `aw reopen`, không cần người. Một test mới
+  đọc mọi lệnh `aw …` mà engine in ra và thử bằng chính bộ đọc lệnh; nó tìm thêm ba thông báo thiếu tham số, đã sửa.
+- **Vướng 3:** dấu phẩy trong tên test (`test:`) hay tên heading (`doc:`) không cắt con trỏ; chỉ cắt khi sau nó là một con trỏ khác, `none`, hay không còn gì. Chữ thừa sau con trỏ vẫn không giải được, nên không nới gì. Lệnh rà của Claude
+  không còn đổi dấu `;` nằm trong tên test.
+- **Vướng 4:** `aw next`, `aw show` và `/aw` ở bước `done` nói phần còn lại cho người, tính từ repo: `git pull` khi checkout chính chưa có thay đổi vừa merge, và `git worktree remove`. Hook ở bước đó nói việc đã xong, không nói chờ người.
+  `/aw` ở checkout chính kèm lệnh gỡ cho mỗi việc đã xong.
+- **Vướng 7, 8:** thêm vào `docs/guide/cai-dat-va-loi.md` (khoá SSH có mật khẩu) và `docs/guide/claude-code.md` (gõ `/aw` kèm gì, chữ của Claude Code trông như lỗi).
+- **Agent tự quyết, chờ người xem:** không bắt `Proof` ở task đã xong, và chưa bắt khi còn task đang mở hay chờ bản kiểm tay (bắt lúc đó thì mã chưa commit làm kế hoạch không lưu được); engine chỉ in lệnh dọn, không tự chạy; không gợi ý
+  xoá nhánh `aw/<việc>`.
+- Không nằm trong `v2.0.0.dev13`. Có từ bản phát hành kế.
+- Thay thế: SP4b1 §5.4 và §7 điểm 4 (`Proof` lạ chỉ cảnh báo); SP4b2 §5.3 (bước `human` khi `Proof` lạ).

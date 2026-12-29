@@ -347,7 +347,7 @@ def work(ctx: Context, step: Step) -> str:
     if stage == judge.DOUBTING:
         out += list(properties.WHEN) + _doubt_lines()
     if stage == "breakdown":
-        out += properties.for_plan(ctx)
+        out += _proof_lines(ctx) + properties.for_plan(ctx)
     out += ["", "## Capabilities", ""] + _capabilities(ctx, stage)
     out += ["## Invariants"] + _invariants(ctx, stage)
     out += ["", "## Not in this stage"] + ["- %s" % line for line in spec["not_in_stage"]]
@@ -591,6 +591,19 @@ def _high_decisions(ctx: Context) -> Optional[List[str]]:
                 "lệnh: `aw choose %s` (chọn và ghi lý do), hoặc `aw reject design <lý do>` (đòi thêm hay sửa phương án)" % dec,
             ]
     return out
+
+
+def _proof_lines(ctx: Context) -> List[str]:
+    """What the machine can run to prove a task: a plan with anything else is held at `breakdown`."""
+    lines = breakdown.proof_lines(ctx)
+    if not lines:
+        return []
+    return [
+        "",
+        "## `Proof` của mỗi task",
+        "Viết đúng một trong các dòng sau, không thêm lời; muốn giải thích thì viết ở phần mô tả của task. ` *` ở cuối dòng: thay bằng "
+        "tham số tuỳ ý. `manual`: người kiểm tay và ghi lại, chỉ dùng khi không lệnh nào chứng minh được.",
+    ] + ["- %s" % line for line in lines]
 
 
 def _implement_lines(ctx: Context) -> List[str]:

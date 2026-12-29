@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unicodedata
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import pytest
 
@@ -66,7 +66,6 @@ def test_valid_plan_passes(tmp_path: Path) -> None:
     ctx = plan(tmp_path)
     for fn in (breakdown.breakdown_01, breakdown.breakdown_04, breakdown.breakdown_06, breakdown.inv_003, breakdown.inv_004, breakdown.inv_013):
         assert fn(ctx) == [], fn.__name__
-    assert breakdown.proof_warnings(ctx) == []
 
 
 def test_warned_from_covers_every_stage_up_to_the_checked_one() -> None:
@@ -280,26 +279,46 @@ def test_inv013_a_stage_the_job_never_runs_needs_no_record(tmp_path: Path) -> No
     assert inv013(tmp_path, "chore", REQUIREMENTS) == []
 
 
-def test_proof_outside_declared_commands_only_warns(tmp_path: Path) -> None:
-    ctx = plan(tmp_path, edit("python -m pytest --junitxml=.aw/junit.xml", "make e2e"))  # a command of verify
-    warned = breakdown.proof_warnings(ctx)
-    assert len(warned) == 1 and "TSK-1" in warned[0]
-    assert breakdown.breakdown_01(ctx) == []
-    blocking, warnings = run("breakdown", "pre", ctx)
-    assert any("make e2e" in w.message for w in warnings) and not any("make e2e" in f.message for f in blocking)
-    for proof in ("manual", "`python -m pytest --junitxml=.aw/junit.xml`"):
-        text = edit("python -m pytest --junitxml=.aw/junit.xml", proof)
-        assert breakdown.proof_warnings(plan(tmp_path, text)) == [], proof
+def test_a_proof_the_machine_cannot_run_blocks(tmp_path: Path) -> None:
+    """Said at `breakdown`, where the agent can still write it anew: at `implement` it stopped a real work (D-243)."""
+    for proof in ("make e2e", "chạy lại bộ test và đọc kết quả", "manual, người xem màn hình", "python -m 'pytest"):
+        ctx = plan(tmp_path, edit("python -m pytest --junitxml=.aw/junit.xml", proof))
+        found = breakdown.breakdown_01(ctx)
+        assert codes(found) == ["CAP-breakdown-01"] and "TSK-1" in said(found), said(found)
+        assert "`python -m pytest --junitxml=.aw/junit.xml`" in said(found) and "`manual`" in said(found), said(found)
+        assert [f.message for f in found] == [f.message for f in run("breakdown", "pre", ctx)[0] if "Proof" in f.message]
+
+
+@pytest.mark.parametrize("proof", ["manual", "`python -m pytest --junitxml=.aw/junit.xml`", "python -m  pytest '--junitxml=.aw/junit.xml'"])
+def test_a_proof_the_machine_can_run_passes(tmp_path: Path, proof: str) -> None:
+    """The same reading of the line as `aw task done` makes: quotes and spaces do not matter."""
+    assert breakdown.breakdown_01(plan(tmp_path, edit("python -m pytest --junitxml=.aw/junit.xml", proof))) == []
+
+
+@pytest.mark.parametrize(
+    "states, held",
+    [
+        ({"TSK-1": {"status": "done"}}, False),
+        ({"TSK-1": {"status": "open"}}, False),  # its code is in the tree: the plan could not be saved
+        ({"TSK-9": {"status": "waiting", "last": None}}, False),  # nor may the record of the person be shut out
+        ({"TSK-1": {"status": "open", "last": "unknown-proof"}}, True),
+        ({"TSK-9": {"status": "done"}}, True),
+    ],
+)
+def test_when_a_wrong_proof_is_held_once_the_work_began(tmp_path: Path, states: Dict[str, Any], held: bool) -> None:
+    ctx = plan(tmp_path, edit("python -m pytest --junitxml=.aw/junit.xml", "make e2e"))
+    ctx.state.other["tasks"] = states
+    assert bool(breakdown.breakdown_01(ctx)) is held
 
 
 def test_proof_may_add_arguments_where_the_declaration_allows(tmp_path: Path) -> None:
     loaded = loaded_declaration(
         Commands="| Stage | Kind | Command | Report |\n|---|---|---|---|\n| implement | test | `make test *` | `.aw/junit.xml` |\n| verify | e2e | `make e2e *` | none |"
     )
-    for proof, warned in [("make test", 0), ("make test fast", 0), ("make testing", 1)]:
+    for proof, wrong in [("make test", 0), ("make test fast", 0), ("make testing", 1)]:
         text = edit("python -m pytest --junitxml=.aw/junit.xml", proof)
         ctx = context(tmp_path, {"task-plan.md": text}, declaration=loaded)
-        assert len(breakdown.proof_warnings(ctx)) == warned, proof
+        assert len(breakdown.breakdown_01(ctx)) == wrong, proof
 
 
 def test_matched_counts_names_committed_decomposed(tmp_path: Path, repo: Git) -> None:

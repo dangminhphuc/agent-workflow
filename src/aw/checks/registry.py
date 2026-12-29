@@ -117,7 +117,7 @@ REGISTRY: Dict[str, Entry] = {
     "CAP-design-08": Check(("design",), pre=design.design_08),
     "CAP-design-09": Check(("design",), pre=design.design_09),
     # breakdown
-    "CAP-breakdown-01": Check(("breakdown",), pre=breakdown.breakdown_01, warn=breakdown.warn_01),
+    "CAP-breakdown-01": Check(("breakdown",), pre=breakdown.breakdown_01),
     "CAP-breakdown-04": Check(("breakdown",), pre=breakdown.breakdown_04, warn=breakdown.warn_04),
     "CAP-breakdown-06": Check(("breakdown",), post=breakdown.breakdown_06),
     # implement
