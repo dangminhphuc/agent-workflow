@@ -2530,3 +2530,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Đo năm việc đã xong của repo này bằng `tools/waves.py`: song song bớt **nhiều nhất 5%** thời gian (157 trên 2967 phút). `CAP-implement-01` và `CAP-implement-03` đang bắt làm lần lượt, nên làm là phải nới luật về bằng chứng.
 - **Agent tự quyết, chờ người xem:** dừng ở số đo và bản nháp; xét lại khi mức trần từ 20% ở ít nhất ba việc.
 - Thay thế: không.
+
+### D-237 — SP23: `aw spec`, danh sách yêu cầu đọc lại từ hồ sơ, không file nào phải giữ (2026-12-29)
+
+- **Người giao (trong phiên):** mục 12 của lời giao ở D-233. Spec: `docs/specs/SP23-spec-song.md`.
+- Lệnh chỉ đọc: yêu cầu của các việc đã có trong nhánh, test và mã giữ chúng, và chỗ nào không còn. Lọc theo file, thư mục hay chữ.
+- Không sinh file, không cổng, không đụng `interface/`. Chưa đưa vào gói của agent: thử với người trước.
+- **Agent tự quyết, chờ người xem:** tên lệnh `spec`; mất hết test mới báo `!`, mã đổi thì chỉ đếm.
+- Thay thế: không.

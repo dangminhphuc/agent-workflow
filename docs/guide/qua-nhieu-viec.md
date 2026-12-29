@@ -23,3 +23,22 @@ Không luật nào tự có hiệu lực. Muốn đặt một ràng buộc cho c
 Từ việc sau, gói của stage đó nêu file này cho agent. Đây là lời dặn, không phải luật máy kiểm.
 
 Nếu bạn luôn bỏ qua một loại phát hiện thì hỏi trước: loại đó có đáng nêu không? Sửa chỗ sinh ra nó (ví dụ cấu hình của công cụ quét) thường tốt hơn là đặt luật bỏ qua.
+
+## Hệ thống đang phải đúng điều gì
+
+```text
+python3 aw/aw.py spec
+python3 aw/aw.py spec src/thanh-toan
+```
+
+Lệnh đầu liệt kê mọi yêu cầu của các việc đã có trong nhánh đang đứng, mỗi yêu cầu một dòng, kèm số test giữ nó. Lệnh sau chỉ in những yêu cầu dựa vào một file hay thư mục (hay có một chữ bạn gõ), đủ lời và tiêu chí. Dùng nó trước khi sửa một chỗ lạ.
+
+| Lệnh in | Nghĩa |
+|---|---|
+| dòng bắt đầu bằng `!` | không còn gì giữ yêu cầu: mọi test của nó đã mất, hay nó không có test và mã của nó đã mất |
+| `N chỗ mã đã đổi sau lượt rà` | mã mà người rà từng xem nay đã khác; chỉ dời lên xuống thì không tính |
+| `chưa rà`, `lượt rà cuối: …` | chưa có lượt rà nào nói yêu cầu này đạt |
+
+Gặp dòng `!` thì tự hỏi yêu cầu đó còn đúng không. Còn đúng thì mở việc thêm lại test. Đã có việc sau đổi ý thì không phải làm gì.
+
+Không có file nào phải cập nhật bằng tay: danh sách được đọc lại từ hồ sơ mỗi lần chạy. Lệnh không biết hai yêu cầu nói ngược nhau; khi in đủ lời, yêu cầu của việc mới nằm dưới.

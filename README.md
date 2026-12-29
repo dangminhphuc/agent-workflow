@@ -27,7 +27,7 @@ Tải engine và chạy `init` một lần ở terminal; sau đó bạn chỉ g�
 - Khi `aw` kẹt hay hỏng: [`docs/guide/khi-engine-hong.md`](docs/guide/khi-engine-hong.md)
 - Một việc đi trọn luồng trong phiên Claude Code: [`docs/guide/claude-code.md`](docs/guide/claude-code.md)
 - Đo test bằng đột biến: [`docs/guide/dot-bien.md`](docs/guide/dot-bien.md)
-- Nhìn lại nhiều việc, đề xuất luật từ những lần bạn đã quyết: [`docs/guide/qua-nhieu-viec.md`](docs/guide/qua-nhieu-viec.md)
+- Nhìn lại nhiều việc: bạn hay quyết thế nào, hệ thống đang phải đúng điều gì: [`docs/guide/qua-nhieu-viec.md`](docs/guide/qua-nhieu-viec.md)
 - Cổng merge trên pull request: [`docs/guide/cong-pr.md`](docs/guide/cong-pr.md)
 - Sau khi merge, khi nào cần `aw sync`: [`docs/guide/sau-khi-merge.md`](docs/guide/sau-khi-merge.md)
 - Tín hiệu giám sát và `operate`: [`docs/guide/signals.md`](docs/guide/signals.md)

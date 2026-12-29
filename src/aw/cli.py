@@ -138,6 +138,9 @@ def _parser() -> argparse.ArgumentParser:
     stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
     learnt = commands.add_parser("lessons", help="điều bạn hay chọn, hay từ chối qua các việc, thành luật đề xuất (chỉ đọc)")
     learnt.add_argument("--json", action="store_true", help="in một object `aw-lessons/1`")
+    living = commands.add_parser("spec", help="hệ thống đang phải đúng điều gì: yêu cầu của các việc đã xong, và thứ giữ chúng (chỉ đọc)")
+    living.add_argument("wanted", nargs="?", metavar="<file hay chữ>", help="chỉ những yêu cầu dựa vào file, thư mục này, hay có chữ này; in đủ lời")
+    living.add_argument("--json", action="store_true", help="in một object `aw-spec/1`")
     gating = commands.add_parser("gate", help="việc của nhánh này merge được chưa, cho CI của pull request (chỉ đọc)")
     gating.add_argument("--commit", metavar="<sha>", help="commit đầu của pull request: phải đúng là commit đang đứng")
     gating.add_argument("--json", action="store_true", help="in một object `aw-gate/1`")
@@ -430,6 +433,15 @@ def _stats(console: Console, git: Git, name: Optional[str], as_json: bool) -> in
     return 0
 
 
+def _spec(console: Console, git: Git, wanted: Optional[str], as_json: bool) -> int:
+    from . import living  # not loaded by the hooks
+
+    found = living.read(git)
+    said = json.dumps(living.as_json(found, wanted), ensure_ascii=False, sort_keys=True) if as_json else living.text(found, wanted)
+    console.write(said)
+    return 0
+
+
 def _lessons(console: Console, git: Git, as_json: bool) -> int:
     from . import lessons  # not loaded by the hooks
 
@@ -496,6 +508,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _stats(console, git, parsed.name, parsed.json)
     if parsed.command == "lessons":
         return _lessons(console, git, parsed.json)
+    if parsed.command == "spec":
+        return _spec(console, git, parsed.wanted, parsed.json)
     if parsed.command == "gate":
         return _gate(console, git, parsed.commit, parsed.json)
     if parsed.command == "next":
