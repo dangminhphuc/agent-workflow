@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import pytest
 
@@ -523,3 +523,59 @@ def test_a_command_of_the_project_leaves_numbers_only(repo: Git) -> None:
     assert (rule["name"], rule["problem"]) == ("rule", True)
     kept = everything(repo)
     assert not any(word in kept.lower() for word in ("mật", "không-có-lệnh", "r.xml"))
+
+
+# --- taking it home ---------------------------------------------------------------------------------
+
+
+def exported(flow: Flow, *argv: str) -> Tuple[str, List[Dict[str, Any]]]:
+    said = flow.ok("log", "export", *argv)
+    path = next(Path(word) for word in said.split() if word.endswith(".jsonl"))
+    assert path.parent == flow.repo.root / ".aw" / "log" / "export"
+    return said, [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def used(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A work with a failed judge, a refusal and a denial."""
+    failing(flow, monkeypatch, "import sys; sys.stderr.write('stderr mật'); sys.exit(3)")
+    flow.run("save", "mật.md")
+    hook(flow, "guard", monkeypatch, tool(flow, "Bash", command="rm mật"))
+
+
+def test_the_export_holds_only_codes_and_numbers(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    used(flow, monkeypatch)
+    log = flow.repo.root / ".aw" / "log" / (NAME + ".jsonl")
+    odd = {**json.loads(log.read_text(encoding="utf-8").splitlines()[-1]), "lạ": "mật"}
+    with log.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(odd) + "\n")
+    said, (head, *rest) = exported(flow)
+    assert (head["format"], head["kind"], head["full"], head["works"], head["dropped"]) == ("aw-log/1", "export", False, 1, 0)
+    assert head["lines"] == len(rest) and head["python"] and head["os"] == sys.platform and "`--full`" in said
+    assert {x["work"] for x in rest} == {"repo", "w1"}
+    whole = json.dumps(rest, ensure_ascii=False)
+    assert "mật" not in whole and NAME not in whole and str(flow.tree) not in whole and "lạ" not in whole
+    judged = next(x for x in rest if x["kind"] == "judge")
+    assert judged["cause"] == "exit:3" and judged["where"].startswith("aw/judge.py:")
+    assert flow.repo.dirty() == [] and flow.git.dirty() == []
+
+
+def test_the_full_export_keeps_the_words_and_says_so(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    used(flow, monkeypatch)
+    said, (head, *rest) = exported(flow, "--full")
+    assert head["full"] is True and "có thể có đường dẫn file" in said and "-full.jsonl" in said
+    assert any(x.get("said") == "stderr mật" for x in rest) and NAME in {x["work"] for x in rest}
+
+
+def test_a_broken_line_is_counted(flow: Flow) -> None:
+    flow.next()
+    log = flow.repo.root / ".aw" / "log" / (NAME + ".jsonl")
+    log.with_name(NAME + ".1.jsonl").write_bytes(b'{"format": "aw-log/1", "kind": "comm\n\xff\xfe\n[]\n{"format": "khac/1"}\n')
+    said, (head, *rest) = exported(flow)
+    assert head["dropped"] == 4 and "bỏ 4 dòng" in said and len(rest) == 2
+
+
+def test_nothing_to_export_is_refused(repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.chdir(repo.root)
+    assert cli.main(["log", "export"], FakeConsole([])) == 1
+    assert "chưa có log" in capsys.readouterr().err
+    assert cli.main(["log"], FakeConsole([])) == 2

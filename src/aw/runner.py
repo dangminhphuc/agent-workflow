@@ -147,8 +147,9 @@ def execute(
     timeout: float = RUN_TIMEOUT,
     git: Optional[Git] = None,
 ) -> Ran:
-    """Run `argv` (matched to `command`) at `root`; the log gets numbers, no word of it. An old report that git does not track is removed first;
-    one that it tracks stops the run. A `test` command must leave a JUnit report; `performance` and `dast` a report."""
+    """Run `argv` (matched to `command`) at `root`. An old report that git does not track is removed first;
+    one that it tracks stops the run. A `test` command must leave a JUnit report; `performance` and `dast` a report.
+    The log gets numbers of the run, no word of it."""
     with journal.timed("run", command.kind) as told:
         ran = _executed(root, command, argv, masking, timeout, git)
         told.update(exit=ran.exit_code, problem=ran.problem is not None)

@@ -130,6 +130,9 @@ def _parser() -> argparse.ArgumentParser:
     speaking.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     speaking.add_argument("--home", action="store_true", help="hook của checkout chính: im lặng trong worktree của một việc")
     commands.add_parser("read-sensitive", help="đọc mã nhạy cảm bị đụng và ghi tên (chỉ người)")
+    log = commands.add_parser("log", help="log chẩn đoán của engine trên máy này").add_subparsers(dest="action", metavar="export")
+    out = log.add_parser("export", help="gom log thành một file để đưa về repo engine (chỉ mã và số đo)")
+    out.add_argument("--full", action="store_true", help="giữ cả lời engine đã nói (có thể có đường dẫn file, tên yêu cầu)")
     lister = commands.add_parser("deplist", help="liệt kê phụ thuộc trực tiếp của dự án Python ở thư mục hiện tại (`aw-deps/1`)")
     lister.add_argument("out", help="file báo cáo JSON sẽ ghi")
     return p
@@ -407,6 +410,9 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         from .adapters import claude_agent
 
         return claude_agent.main([parsed.mode])
+    if parsed.command == "log":
+        console.write(journal.export(Path.cwd(), parsed.full))
+        return 0
     git = _repo()
     if parsed.command == "adapter":
         from .adapters import claude
@@ -481,7 +487,7 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
     parser = _parser()
     try:
         parsed = parser.parse_args(args)
-        needs_action = parsed.command in ("declaration", "source")
+        needs_action = parsed.command in ("declaration", "source", "log")
         if not parsed.version and (parsed.command is None or (needs_action and not parsed.action)):
             parser.error("thiếu lệnh")
     except SystemExit as e:  # argparse: --help (0) and wrong usage (2)
