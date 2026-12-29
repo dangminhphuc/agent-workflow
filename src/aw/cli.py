@@ -136,6 +136,9 @@ def _parser() -> argparse.ArgumentParser:
     stats = commands.add_parser("stats", help="một việc tốn bao nhiêu dấu của người, lượt chấm, thời gian chờ, chi phí")
     stats.add_argument("name", nargs="?", metavar="<việc>", help="bỏ trống: việc của worktree này, hay mọi việc ở checkout chính")
     stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
+    gating = commands.add_parser("gate", help="việc của nhánh này merge được chưa, cho CI của pull request (chỉ đọc)")
+    gating.add_argument("--commit", metavar="<sha>", help="commit đầu của pull request: phải đúng là commit đang đứng")
+    gating.add_argument("--json", action="store_true", help="in một object `aw-gate/1`")
     lister = commands.add_parser("deplist", help="liệt kê phụ thuộc trực tiếp của dự án Python ở thư mục hiện tại (`aw-deps/1`)")
     lister.add_argument("out", help="file báo cáo JSON sẽ ghi")
     return p
@@ -421,6 +424,16 @@ def _stats(console: Console, git: Git, name: Optional[str], as_json: bool) -> in
     return 0
 
 
+def _gate(console: Console, git: Git, commit: Optional[str], as_json: bool) -> int:
+    from . import gate  # not loaded by the hooks
+
+    item = work.current(git)
+    sync.refuse_while_merging(item)
+    found = gate.look(item, commands.factory(item), commit)
+    console.write(json.dumps(gate.as_json(found), ensure_ascii=False, sort_keys=True) if as_json else gate.text(found))
+    return 0 if found.open else 1
+
+
 def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command in ("guard", "person"):
         return _hook(console, parsed.command, getattr(parsed, "home", False))
@@ -467,6 +480,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _status(console, git, parsed.json, parsed.full)
     if parsed.command == "stats":
         return _stats(console, git, parsed.name, parsed.json)
+    if parsed.command == "gate":
+        return _gate(console, git, parsed.commit, parsed.json)
     if parsed.command == "next":
         return _next(console, git, parsed.json)
     if parsed.command == "show":

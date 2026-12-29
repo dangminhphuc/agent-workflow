@@ -26,6 +26,7 @@ Tải engine và chạy `init` một lần ở terminal; sau đó bạn chỉ g�
 - Cài đặt, xử lý lỗi thường gặp: [`docs/guide/cai-dat-va-loi.md`](docs/guide/cai-dat-va-loi.md)
 - Khi `aw` kẹt hay hỏng: [`docs/guide/khi-engine-hong.md`](docs/guide/khi-engine-hong.md)
 - Một việc đi trọn luồng trong phiên Claude Code: [`docs/guide/claude-code.md`](docs/guide/claude-code.md)
+- Cổng merge trên pull request: [`docs/guide/cong-pr.md`](docs/guide/cong-pr.md)
 - Sau khi merge, khi nào cần `aw sync`: [`docs/guide/sau-khi-merge.md`](docs/guide/sau-khi-merge.md)
 - Tín hiệu giám sát và `operate`: [`docs/guide/signals.md`](docs/guide/signals.md)
 

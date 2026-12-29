@@ -2461,3 +2461,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Không đổi D-209:** đã giao lượt chấm cho phiên khác thì `aw next` không tự chạy lại lệnh; người chạy `aw continue`. Vì vậy hết hạn mức kéo dài hàng giờ vẫn cần người.
 - **Agent tự quyết, chờ người xem:** mã 75 (`EX_TEMPFAIL` của sysexits); hai quãng chờ; hệ số 2; lệnh cứu dùng `git stash` thay vì xoá; `stats.py` vào danh sách module được nêu tên `approvals.json` (nó chỉ đọc từ commit).
 - Thay thế: không.
+
+### D-229 — SP14: `aw gate`, câu trả lời “merge được chưa” cho CI của pull request (2026-12-29)
+
+- **Người giao (trong phiên):** mục 5 của lời giao ở D-227. Spec: `docs/specs/SP14-cong-pr.md`. Hướng dẫn: `docs/guide/cong-pr.md`.
+- `aw gate` chỉ đọc, hỏi chính vòng lặp (`loop.peek`) trên bản đã commit, sau khi kiểm: đúng commit của PR, cây sạch, file của việc đúng như `state.json`, không mất dấu duyệt nào từ đầu lịch sử nhánh.
+- Workflow mẫu ở `tools/ci/aw-gate.yml`. **Không bật trong repo này:** thêm vào `.github/workflows/` là đụng file hàng rào, và mục bắt buộc phải đặt ở GitHub. Cả hai là việc của người (`docs/viec-can-nguoi.md`).
+- **Không đổi D-131:** chữ ký vẫn để sau, nên cổng không chứng minh ai đã gõ dấu.
+- **Agent tự quyết, chờ người xem:** engine lấy từ nhánh đích; nhánh không phải `aw/…` thì cho qua kèm thông báo; việc đã qua merge thì cổng mở.
+- Thay thế: không.
