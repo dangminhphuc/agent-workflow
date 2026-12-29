@@ -30,7 +30,7 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 | Phát hiện  | Điều `verify` thấy sai hay thiếu trong thay đổi, ghi trong artifact `review-report`. Phát hiện cần sửa thành task ở `breakdown` — trực tiếp khi chỉ mã sai, hoặc sau khi `design` hay `require` sửa nếu sửa nó cần đổi một quyết định hay một yêu cầu; sửa nó cần đổi loại việc thì việc quay lại `plan`. |
 | Phát hiện quét | Điều một lần quét bảo mật báo (`CAP-implement-05`, và quét động ở `CAP-verify-14`). Khác "Phát hiện": nó không phải phát hiện của `verify`. |
 | Phán quyết | Kết luận của agent rà ở `verify`, ghi trong `review-report`. Phán quyết hợp lệ cho một yêu cầu là "đạt", "đạt một phần", "không đạt", hoặc "chưa quyết" (kèm câu hỏi mở đang chờ); phán quyết merge cho cả thay đổi là "nên merge" hoặc "không nên merge". Mỗi phát hiện có mức "chặn" (phải sửa trước khi merge) hoặc "nên sửa" (người duyệt quyết sửa hay không). |
-| Phiên bản (artifact) | Nội dung của một artifact tại một lúc; nội dung đổi là phiên bản mới. |
+| Phiên bản (artifact) | Nội dung của một artifact tại một lúc; nội dung đổi là phiên bản mới. Riêng `work-item`: điểm xuất phát do máy dời theo `CAP-plan-03` không làm thành phiên bản mới. |
 | Task       | Một phần việc nhỏ của kế hoạch, do `breakdown` tạo. Kế hoạch — danh sách task có thứ tự — là artifact `task-plan`. Mỗi task có cách chứng minh xong: thường là test máy chạy, hoặc kiểm tay khi kế hoạch ghi vậy. |
 | Bằng chứng | Kết quả do máy chạy và ghi, không do agent kể (riêng bản ghi kiểm tay do người hay agent đã kiểm ghi, và lý do đề nghị ngoại lệ do agent viết): `test-evidence` (chạy test), `task-evidence` (từng task xong, bản ghi kiểm tay), `security-evidence` (quét bảo mật, luật máy của repo, kiểm danh tiếng phụ thuộc), và theo job type `reproduction-evidence`, `performance-evidence`. Do `implement` tạo, `verify` đọc. |
 | Con trỏ    | Tham chiếu tới một đoạn nguồn, một chỗ trong mã, một test hay một mục của artifact; máy giải được, tức kiểm được chỗ đó có thật. |
@@ -81,7 +81,9 @@ Một stage xong khi mọi capability của nó đạt và mọi invariant phả
 
 Artifact cần duyệt là artifact ghi Approval `yes` ở bảng Output. Nội dung do agent viết đổi sau bước 1, kể
 cả sửa theo câu trả lời của người duyệt, thì quay lại bước 1; kết quả máy ghi từ hệ thống bên ngoài (như kết
-quả phát hành) không làm quay lại. Bước kiểm cuối cùng luôn do máy. Riêng `design` của việc `high`: người duyệt chọn
+quả phát hành) không làm quay lại. Khi máy dời điểm xuất phát theo `CAP-plan-03`, phán "đạt" của agent chấm được
+giữ nếu artifact không đổi và mọi đoạn mà phán đó trỏ tới không đổi; phán khác thì chấm lại. Máy ghi phán nào được
+giữ và giữ từ đâu. Bước kiểm cuối cùng luôn do máy. Riêng `design` của việc `high`: người duyệt chọn
 phương án trước bước 1 (`CAP-design-07`).
 
 ## Nội dung không tin cậy

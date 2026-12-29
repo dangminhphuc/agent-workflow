@@ -2566,3 +2566,16 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Đo bằng `claude` thật (2.1.358), máy chủ không tới được:** nó tự thử lại 173 giây rồi thoát 1 với `is_error`. Lệnh chấm hỏi hai lần nên tự chịu được mất mạng khoảng sáu phút; phần chạy lại của engine (D-228) chủ yếu giúp với lỗi hỏng nhanh.
 - **Ghim lại `dev13`:** thẻ chưa gắn, lời khai chưa duyệt, nên không đổi số phiên bản. sha ở D-239 (`d08631f0…`) không còn dùng; sha đúng là dòng `Engine` của `aw/repo.md`.
 - Thay thế: D-239 ở phần sha ghim.
+
+### D-241 — SP17: máy tự dời điểm xuất phát sau `aw sync` khi nhánh đích không đụng gì của việc (2026-12-29)
+
+- **Người chọn (trong phiên):** phương án B của SP17 (nấc 1 và 2), trên thẻ chọn. Người đồng ý từng câu chữ của ba chỗ sửa trong `interface/`: `CAP-plan-03`, dòng “Phiên bản (artifact)” và mục “Khi nào một stage xong” ở trang tổng quan.
+  `INV-001` và `INV-005` giữ nguyên chữ, vì cả hai dựa vào nghĩa của “phiên bản”.
+- **Khác nháp SP17:** phán chấm được giữ theo **đoạn** mà con trỏ chỉ tới, không theo cả file. Ở repo này `docs/decisions.md` đổi gần như mỗi lần `sync` và phán chấm `plan` trỏ tới nó, nên so cả file thì lượt đó luôn mất.
+- **Cách làm:** `src/aw/moves.py` xét điều kiện, dời `Base` và ghi `evidence/base.json` (từ đâu, tới đâu, phán nào giữ, phán nào bỏ). Phiên bản của `work-item` tính bằng `Base` người đã xác nhận, chỉ khi `Base` đang ghi đúng là chỗ máy đã dời tới;
+  `Base` khác là người hay agent sửa, và cần duyệt như cũ.
+- **Đo lại bằng test:** lưu lại 7 → 1 (`delivery`, vì nó dựng từ báo cáo rà mới), lượt chấm 4 → 0, người gõ 2 → 1. Test máy (2), e2e (1), lượt rà (1) giữ nguyên.
+- **Giới hạn:** `sync` mang về một dòng `Engine` mới thì đụng lời khai, nên vẫn đi đường cũ. Trong sáu lần `sync` thật ở repo này, bốn lần đủ điều kiện về đường dẫn file.
+- **Agent tự quyết, chờ người xem:** ba chỗ chặt hơn câu đã duyệt: tài liệu mà lời khai giao cho stage đổi thì đi đường cũ; đoạn mà **artifact** trỏ tới đổi thì chấm lại, không chỉ đoạn phán trỏ tới; con trỏ `test:` so cả file, vì engine không biết một test kết thúc ở đâu.
+- **Merge sau khi gắn thẻ `v2.0.0.dev13`:** thay đổi này đụng `src/` và `interface/`, nên sha đã ghim không còn đúng nếu vào `v2` trước thẻ.
+- Thay thế: D-232 ở phần SP17; SP4c2 §5.4 bước 4 và 5 cho trường hợp đủ điều kiện.

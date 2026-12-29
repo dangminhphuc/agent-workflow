@@ -195,7 +195,7 @@ giả là qua được, như dấu duyệt (spec 3a §5.7).
   lần) và trước khi merge. Thiếu thì bước kế là `aw sync`:
   - máy fetch, merge (không rebase, để commit đã rà còn đọc được) đầu nhánh đích vào nhánh việc;
   - xung đột: agent giải, mỗi file giải được khai ở `Outside plan` với task cuối; máy hoàn tất merge;
-  - mở lại `plan` với điểm xuất phát mới là đầu nhánh đích; người xác nhận, chỉ thấy phần đổi;
+  - mở lại `plan` với điểm xuất phát mới là đầu nhánh đích; người xác nhận, chỉ thấy phần đổi (từ D-241, máy tự dời khi nhánh đích không đụng gì của việc: SP17 §8);
   - máy chạy lại test và quét trên điểm xuất phát mới và trên thay đổi; agent xét điểm xuất phát mới với thiết kế và kế
     hoạch, thêm vào danh sách làm lại nếu cần; rà phần đổi (D-076).
   - Cái giá: repo đông người lặp vòng này thường xuyên. Phần khác giữa hai lượt rà gồm cả thay đổi từ nhánh đích, nên

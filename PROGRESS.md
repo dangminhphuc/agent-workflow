@@ -4,13 +4,13 @@
 
 ## Bước tiếp theo
 
-**`v2.0.0.dev13`: đã chuẩn bị, chờ người merge và gắn thẻ (2026-12-29, D-239).** Bản này có log chẩn đoán (SP11) và mười ba mục cải tiến (D-227 tới D-238, đã merge vào `v2` ở `f8afbe15`). sha `60969a09…` (ghim lại ở D-240), dựng hai lần trùng nhau. **Người cần làm, theo thứ tự:** (1) merge PR nhân bản vào `v2`; (2) gắn và đẩy thẻ `v2.0.0.dev13` ở đầu `v2`, đợi workflow `release` xanh, so sha của `aw.pyz` trên Release với dòng `Engine` của `aw/repo.md`; (3) duyệt lời khai trên `v2`: `.venv/bin/python -m aw approve declaration`, trước khi mở việc engine kế; (4) gõ một việc thật từ đầu tới cuối bằng bản đó (SP10a Task 8). Đừng sửa `src/` hay `interface/` trên `v2` giữa (1) và (2): sha đổi thì phải ghim lại. Lệnh cụ thể: `docs/viec-can-nguoi.md`. **Agent tiếp tục:** không còn mục nào làm được mà không cần người; người chọn SP17 hay SP18 thì viết plan cho spec đó. Đã xong mã: `aw stats` (SP12), gỡ ba chỗ kẹt (SP13), `aw gate` cho PR (SP14), đột biến (SP15), bộ đề đo agent chấm (SP16), tìm yêu cầu mâu thuẫn (SP19), `aw lessons` (SP20), trường `Property` (SP21), `aw spec` (SP23), `AW_NOTIFY`, plugin để cài và `aw adapter text` (SP24). Đã đo và đề xuất chưa làm: task song song (SP22). Chỉ có nháp: giảm giá `aw sync` (SP17), đường nhẹ (SP18). Chưa thử với `claude` thật, công cụ đột biến thật; `aw gate` chưa chạy trên PR nào.
+**`v2.0.0.dev13`: đã chuẩn bị, chờ người merge và gắn thẻ (2026-12-29, D-239).** Bản này có log chẩn đoán (SP11) và mười ba mục cải tiến (D-227 tới D-238, đã merge vào `v2` ở `f8afbe15`). sha `60969a09…` (ghim lại ở D-240), dựng hai lần trùng nhau. **Người cần làm, theo thứ tự:** (1) merge PR nhân bản vào `v2`; (2) gắn và đẩy thẻ `v2.0.0.dev13` ở đầu `v2`, đợi workflow `release` xanh, so sha của `aw.pyz` trên Release với dòng `Engine` của `aw/repo.md`; (3) duyệt lời khai trên `v2`: `.venv/bin/python -m aw approve declaration`, trước khi mở việc engine kế; (4) gõ một việc thật từ đầu tới cuối bằng bản đó (SP10a Task 8). Đừng sửa `src/` hay `interface/` trên `v2` giữa (1) và (2): sha đổi thì phải ghim lại. Lệnh cụ thể: `docs/viec-can-nguoi.md`. **Agent tiếp tục:** không còn mục nào làm được mà không cần người; người chọn SP18 thì viết plan cho spec đó. Đã xong mã: `aw stats` (SP12), gỡ ba chỗ kẹt (SP13), `aw gate` cho PR (SP14), đột biến (SP15), bộ đề đo agent chấm (SP16), tìm yêu cầu mâu thuẫn (SP19), `aw lessons` (SP20), trường `Property` (SP21), `aw spec` (SP23), `AW_NOTIFY`, plugin để cài và `aw adapter text` (SP24). Đã đo và đề xuất chưa làm: task song song (SP22). Đã làm, chờ merge sau thẻ `dev13`: giảm giá `aw sync` (SP17, D-241). Chỉ có nháp: đường nhẹ (SP18). Chưa thử với `claude` thật, công cụ đột biến thật; `aw gate` chưa chạy trên PR nào.
 
 **Mục cải tiến chưa xong (danh sách 13 mục, 2026-12-29).** Mục 1, 2, 9, 10, 12 xong, đã merge.
 
 | Mục | Đã có | Còn thiếu | Chờ ai |
 |---|---|---|---|
-| 3. Giảm giá `aw sync` | spec nháp SP17, test đo giá hiện nay | chọn nấc (SP17 §6), rồi viết plan và mã | người chọn |
+| 3. Giảm giá `aw sync` | mã nấc 1 và 2, hướng dẫn (SP17 §8, D-241) | merge sau thẻ `v2.0.0.dev13`, vào bản phát hành kế | người |
 | 4. Đường nhẹ cho việc nhỏ | spec nháp SP18, test đo giá hiện nay | bỏ dòng không mục tiêu ở SP10 §2, trả lời SP18 §6, rồi viết plan và mã | người chọn |
 | 5. Cổng PR | `aw gate`, `tools/ci/aw-gate.yml` | phát hành, bật workflow và mục bắt buộc trên GitHub, thử trên một PR thật | người, quản trị repo |
 | 6. Đo test bằng đột biến | mã, hướng dẫn | duyệt câu luật cho `CAP-verify-13` (SP15 §6), thử với công cụ thật | người |
@@ -23,7 +23,7 @@
 
 **Rà cả engine `v2.0.0.dev12` (2026-12-29, agent rà, bơm lỗi vào đúng `.pyz` đã phát hành):** khả quan để **thí điểm** (một người, repo nhỏ hay vừa, Linux, Claude Code), **chưa** đủ cho nhóm dùng hằng ngày. Kiểm: unit 3449 đạt, 2 bỏ qua; e2e và trang hướng dẫn 85 đạt; mypy sạch; dựng lại trùng sha `2ecf386c…`. Mạnh: `kill -9` giữa `aw next` thì cây vẫn sạch và chạy tiếp được; trạng thái nằm hết trong file và git; repo 10.000 file: `aw next` lặp lại 1,8 giây, guard 0,6 giây. Yếu: 10 việc đã tới `done` thì 9 việc là sửa chính engine, chưa việc nào người gõ trọn vòng; trung vị mỗi việc 26 dấu của người, 16 lượt chấm, 2 vòng rà; bộ quét secret báo nhầm `secretName: …`, `tokenUrl: https://…`.
 
-Chỗ có thể kẹt (đã tái hiện; **2, 3, 4 đã sửa**, có từ `dev13`, D-228; 5, 6 có trang hướng dẫn gỡ tay; 1 có spec nháp SP17; 7 chưa sửa):
+Chỗ có thể kẹt (đã tái hiện; **2, 3, 4 đã sửa**, có từ `dev13`, D-228; 5, 6 có trang hướng dẫn gỡ tay; 1 đã giảm giá ở SP17, D-241; 7 chưa sửa):
 
 1. Nhánh đích có commit mới, dù không liên quan, khi việc chờ merge: `aw sync` bắt duyệt lại work item, chấm lại 4 lượt, mở vòng rà mới. `main` đổi nhanh hơn một vòng rà thì có thể không bao giờ merge được.
 2. Lệnh chấm hỏng một lần (mạng, hạn mức): đứng ở `session` mãi dù lệnh đã chạy lại được; chỉ người gõ `/aw tiếp` mới thoát.
@@ -98,7 +98,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP14 | Cổng PR, `aw gate` | xong mã, đã merge (D-229), chờ người bật | `docs/specs/SP14-cong-pr.md` | không cần |
 | SP15 | Đo test bằng đột biến | xong mã, đã merge (D-230); câu luật `CAP-verify-13` chờ duyệt | `docs/specs/SP15-dot-bien.md` | không cần |
 | SP16 | Đo agent chấm bằng bộ đề | xong mã, đã merge (D-231), chưa đo lần nào | `docs/specs/SP16-do-agent-cham.md` | không cần |
-| SP17 | Giảm giá `aw sync` | spec chờ duyệt (D-232) | `docs/specs/SP17-giam-gia-sync.md` | — |
+| SP17 | Giảm giá `aw sync` | nấc 1 và 2 đã làm (D-241), chờ merge | `docs/specs/SP17-giam-gia-sync.md` | `docs/plans/SP17-giam-gia-sync.md` |
 | SP18 | Đường nhẹ cho việc nhỏ | spec chờ duyệt (D-232) | `docs/specs/SP18-duong-nhe.md` | — |
 | SP19 | Tìm yêu cầu mâu thuẫn, mơ hồ | xong mã, đã merge (D-233); câu luật `CAP-require-02` chờ đo rồi duyệt | `docs/specs/SP19-doi-chieu-yeu-cau.md` | không cần |
 | SP20 | Đề xuất luật từ những lần người quyết, `aw lessons` | xong, đã merge (D-234) | `docs/specs/SP20-de-xuat-luat.md` | không cần |

@@ -34,6 +34,7 @@ ROOT = "docs/aw"
 DRAFTS = ".aw/draft"
 APPROVALS_FILE = "approvals.json"
 WORK_ITEM_FILE = "work-item.md"
+BASE_FILE = "evidence/base.json"  # the starting points the machine moved the work to (`aw.moves`, spec SP17)
 # not covered by the digests of `state.json`: it holds them, and approvals are appended by their own command
 UNTRACKED = (STATE_FILE, APPROVALS_FILE)
 
@@ -144,11 +145,26 @@ def _files_of(texts: Mapping[str, str], artifact: str) -> Dict[str, str]:
     return found
 
 
+def _as_confirmed(texts: Mapping[str, str], item: str) -> str:
+    """The work item `item` with the `Base` the person confirmed in place of the one the machine moved it to: the move
+    makes no new version (`CAP-plan-03`, spec SP17). Any other `Base` is somebody's edit, and counts as one."""
+    try:
+        found = json.loads(texts.get(BASE_FILE, "null"))
+    except ValueError:
+        return item
+    if not isinstance(found, dict) or not found.get("now") or not found.get("confirmed"):
+        return item
+    head, mark, rest = item.partition("\n## ")
+    moved, confirmed = "\n- Base: %s\n" % found["now"], "\n- Base: %s\n" % found["confirmed"]
+    return (head + "\n").replace(moved, confirmed, 1)[:-1] + mark + rest
+
+
 def _version(texts: Mapping[str, str], artifact: str) -> Optional[str]:
     files = _files_of(texts, artifact)
     if artifact == WORK_ITEM.kind:
         if WORK_ITEM_FILE not in files:
             return None
+        files[WORK_ITEM_FILE] = _as_confirmed(texts, files[WORK_ITEM_FILE])
         return set_digest({rel: digest(text) for rel, text in files.items()})
     if len(files) != 1:
         return None

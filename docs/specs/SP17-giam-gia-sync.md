@@ -1,6 +1,6 @@
 # SP17 — Giảm giá của `aw sync`
 
-Trạng thái: **nháp, chờ người chọn** (D-232). Chưa có mã; engine vẫn chạy như trước. Nền: SP4c2 §5.4, SP4c1 §5.7, D-184, D-198, `CAP-plan-03`, `CAP-verify-18`, `CAP-deploy-01`.
+Trạng thái: **người đã chọn B, đã làm nấc 1 và 2** (D-241; §8 ghi chỗ khác nháp). Nấc 3 chưa làm. §2 là số đo trước khi sửa. Nền: SP4c2 §5.4, SP4c1 §5.7, D-184, D-198, `CAP-plan-03`, `CAP-verify-18`, `CAP-deploy-01`.
 Phép đo của ngày hôm nay: `tests/engine/test_cost_today.py`.
 
 ## 1. Vì sao
@@ -73,3 +73,24 @@ GitHub làm điều gần giống khi dời một chồng PR: giữ lời duyệ
 - Test ở `tests/engine/test_cost_today.py` đổi số theo nấc đã chọn. Kèm test ngược cho từng điều kiện ở §3: vi phạm một điều thì phải đi đường cũ.
 - Mỗi kết luận được giữ có ghi giữ từ đâu, để người đọc báo cáo thấy.
 - Hướng dẫn (`docs/guide/`) nói rõ `aw sync` đã giữ gì và bỏ gì, ngay trong lời in ra.
+
+## 8. Đã làm (D-241)
+
+Plan: `docs/plans/SP17-giam-gia-sync.md`.
+
+- **Điều kiện** (`moves.why_not`): work item đang có dấu duyệt; không còn lần `sync` nào chờ người xác nhận; đầu nhánh đích mới nối tiếp điểm xuất phát cũ; bản ghép đúng bằng hai phần cộng lại, không chỗ nào giải bằng tay;
+  và mỗi điều ở §3. Thêm một điều: tài liệu mà lời khai giao cho stage không đổi. Không đọc được `task-plan.md` hay `design.md` thì đi đường cũ.
+- **Phiên bản:** `evidence/base.json` ghi `confirmed` (điểm người đã xác nhận) và `now` (chỗ máy dời tới). Phiên bản của `work-item` tính với `confirmed` khi `Base` đang ghi là `now`. Nhờ vậy dấu duyệt, `built_from` và phán chấm còn khớp mà không
+  phải ghi lại từng cái. File này đi qua đường lưu, nên sửa tay thì `INV-015` báo.
+- **Phán chấm** được giữ khi mọi capability `pass` và mọi đoạn mà phán đó, hay artifact nó chấm, trỏ tới bằng `code:`, `doc:`, `test:` không đổi. `code:` so đúng các dòng đó, `doc:` so mục đó tới tiêu đề kế cùng cấp, `test:` so cả file.
+  Không giải được con trỏ ở một trong hai điểm thì coi là đã đổi. Phán bị bỏ thì không bao giờ có hiệu lực lại.
+- **Người thấy:** lời in của `aw sync` và gói duyệt báo cáo rà.
+
+| Phải làm lại | Trước | Sau |
+|---|---|---|
+| Agent lưu lại artifact | 7 | 1 (`delivery`, vì báo cáo rà mới) |
+| Lượt chấm | 4 | 0 |
+| Lượt test máy, e2e, lượt rà | 2, 1, 1 | 2, 1, 1 |
+| Người gõ | 2 | 1 |
+
+**Nếu sau này làm nấc 3:** cần thêm điều kiện là file mà báo cáo rà trỏ tới không đổi. Ở việc D-198 điều này đã xảy ra hai lần. Nấc 3 cũng không bỏ được lượt test và e2e, nên việc vẫn có thể phải `sync` lại nếu nhánh đích đổi trong lúc chúng chạy.

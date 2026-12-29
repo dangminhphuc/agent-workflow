@@ -6,7 +6,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Vì sao phải là bạn |
 |---|---|---|---|
-| 2 | Chọn cách giảm giá `aw sync` | Trả lời ba câu ở `docs/specs/SP17-giam-gia-sync.md` §6. Đề xuất: B (nấc 1 và 2) | nới luật an toàn |
+| 2 | Merge PR giảm giá `aw sync` (SP17, D-241) | Merge **sau** khi gắn thẻ `v2.0.0.dev13`; có trong bản phát hành kế. Đọc dòng “Agent tự quyết” của D-241 | đổi `src/` và `interface/`; merge trước thẻ thì sha đã ghim không còn đúng |
 | 3 | Chọn có làm đường nhẹ cho việc nhỏ không | Trả lời năm câu ở `docs/specs/SP18-duong-nhe.md` §6. Đề xuất: có, sau SP10c | bỏ một “không mục tiêu” bạn đã duyệt ở SP10, sửa `interface/` |
 | 4 | Đồng ý chưa làm task song song | Đọc bảng đo ở `docs/specs/SP22-task-song-song.md` §2. Đề xuất: chưa làm, vì bớt nhiều nhất 5% | làm thì phải nới hai luật về bằng chứng trong `interface/` |
 
@@ -57,6 +57,6 @@ Không cần bạn quyết ngay, chỉ để khỏi quên:
 
 - Lựa chọn agent tự quyết ở D-227 tới D-239 đã vào `v2` nhưng chưa được bạn xem từng cái: dòng **“Agent tự quyết, chờ người xem”** của mỗi mục.
 - Mất mạng khi máy chưa có engine trong đệm thì hook vẫn chặn mọi tool; nay có trang chỉ cách gỡ tay (`docs/guide/khi-engine-hong.md`).
-- Engine lỗi giữa một việc: vẫn phải phát hành, ghim, `aw sync`. SP17 làm đường này rẻ hơn, không bỏ được nó.
+- Engine lỗi giữa một việc: vẫn phải phát hành, ghim, `aw sync`. SP17 không giúp ở đây: dòng `Engine` đổi là lời khai đổi, nên việc vẫn chấm lại từ `plan`.
 - Squash-merge khi đồng đội vừa sửa cùng file: engine chưa nhận ra là đã merge.
 - `aw adapter text` cho agent khác Claude Code chỉ là lời dặn, không có hook canh; chưa agent nào khác đi hết một việc bằng nó.

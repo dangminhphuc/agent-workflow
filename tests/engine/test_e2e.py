@@ -1743,7 +1743,10 @@ def test_e2e_deploy_3_sync_clean_and_conflict(verifying: Callable[..., Verifying
     with_origin(world.git, tmp_path)
     commit_files(world.git, {"mới.txt": b"x\n"}, "nhánh đích đi tiếp")
     assert world.git.push("refs/heads/main", "refs/heads/main") is None
-    assert "plan" in world.ok("sync").out
+    assert "máy đã dời điểm xuất phát" in world.ok("sync").out  # it touches nothing of the work (SP17)
+    commit_files(world.git, {"src/app/khac.py": b"y = 1\n"}, "đích thêm mã ở chỗ của task")
+    assert world.git.push("refs/heads/main", "refs/heads/main") is None
+    assert "`plan` mở lại" in world.ok("sync").out
     assert world.next()["stage"] == "plan"
     # a conflict: the target writes the file the work wrote
     commit_files(world.git, {"src/app/lock.py": b"khac = 1\n"}, "đích sửa cùng file")

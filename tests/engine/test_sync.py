@@ -33,6 +33,10 @@ def synced(at_verify: VerifyFlow, tmp_path: Path) -> VerifyFlow:
     return at_verify
 
 
+# a file of the code the plan and the design name: the person confirms the new starting point (spec SP17)
+NEAR = {"src/app/mới.py": b"y = 1\n"}
+
+
 def move_target(v: Any, files: dict[str, bytes]) -> str:
     """`main` goes on, here and on `origin`."""
     head = commit_files(v.flow.repo, files, "nhánh đích đi tiếp")
@@ -59,7 +63,7 @@ def test_sync_refuses_without_origin(at_verify: VerifyFlow) -> None:
 
 
 def test_sync_refuses_dirty_tree(synced: VerifyFlow) -> None:
-    move_target(synced, {"mới.txt": b"x\n"})
+    move_target(synced, NEAR)
     (synced.flow.git.root / "lạ.txt").write_text("x\n", encoding="utf-8")
     with pytest.raises(Refused, match="lạ.txt"):
         sync.start(synced.flow.work)
@@ -70,7 +74,7 @@ def test_sync_when_up_to_date_says_so(synced: VerifyFlow) -> None:
 
 
 def test_sync_clean_merge_reopens_plan_with_new_base(synced: VerifyFlow) -> None:
-    new = move_target(synced, {"mới.txt": b"x\n"})
+    new = move_target(synced, NEAR)
     said = sync.start(synced.flow.work)
     assert "plan" in said
     git = synced.flow.git
@@ -86,14 +90,14 @@ def test_sync_clean_merge_reopens_plan_with_new_base(synced: VerifyFlow) -> None
 def test_after_a_sync_the_work_is_read_at_the_new_starting_point(synced: VerifyFlow) -> None:
     """D-225: the work item keeps its approval at the old base, and the declaration gate was read there until the
     person rejected it by hand (D-183, finding 3). The open request of the sync says the base moved."""
-    new = move_target(synced, {"mới.txt": b"x\n"})
+    new = move_target(synced, NEAR)
     assert ctx(synced).base != new
     sync.start(synced.flow.work)
     assert ctx(synced).base == new
 
 
 def test_a_sync_asks_nothing_of_the_person_first(synced: VerifyFlow) -> None:
-    move_target(synced, {"mới.txt": b"x\n"})
+    move_target(synced, NEAR)
     said = sync.start(synced.flow.work)
     reason = ctx(synced).state.reopen[0].reason
     for text in (said, reason):
@@ -105,7 +109,7 @@ def test_a_sync_past_a_declaration_the_engine_refuses_lets_the_agent_save(synced
     from aw.store import WORK_ITEM_FILE
 
     v = synced
-    head = move_target(v, {"mới.txt": b"x\n"})
+    head = move_target(v, NEAR)
     old = v.flow.work.read(WORK_ITEM_FILE) or ""
     before = ctx(v).base
     assert before is not None and before in old
@@ -164,7 +168,7 @@ def test_abort_restores_branch(synced: VerifyFlow) -> None:
 def test_plan_01_wants_synced_base(synced: VerifyFlow) -> None:
     from aw.checks import plan
 
-    new = move_target(synced, {"mới.txt": b"x\n"})
+    new = move_target(synced, NEAR)
     sync.start(synced.flow.work)
     found = plan.plan_01(ctx(synced))
     assert any(new in f.message for f in found), [str(f) for f in found]
@@ -172,15 +176,15 @@ def test_plan_01_wants_synced_base(synced: VerifyFlow) -> None:
 
 def test_files_from_target_are_not_agent_edits(synced: VerifyFlow) -> None:
     old_base = ctx(synced).state.proposed_base
-    new = move_target(synced, {"mới.txt": b"x\n"})
+    new = move_target(synced, NEAR)
     sync.start(synced.flow.work)
     git = synced.flow.git
-    assert "mới.txt" in [p for _, p in git.changed(old_base, "HEAD")]
-    assert "mới.txt" not in [p for _, p in git.changed(new, "HEAD")]
+    assert "src/app/mới.py" in [p for _, p in git.changed(old_base, "HEAD")]
+    assert "src/app/mới.py" not in [p for _, p in git.changed(new, "HEAD")]
 
 
 def test_sync_killed_between_merge_and_state_is_finished_by_the_next_sync(synced: VerifyFlow, monkeypatch: pytest.MonkeyPatch) -> None:
-    new = move_target(synced, {"mới.txt": b"x\n"})
+    new = move_target(synced, NEAR)
     real = sync.save_state  # type: ignore[attr-defined]
     monkeypatch.setattr(sync, "save_state", lambda *a, **k: (_ for _ in ()).throw(Refused("chết giữa chừng")))
     with pytest.raises(Refused):
@@ -205,7 +209,7 @@ def test_sync_refreshes_the_pending_of_visited_stages(at_deploy: Deploy) -> None
 
     saved = save_state(work, stale, "aw: pending cũ của test")
     assert saved.ok, saved.messages()
-    move_target(at_deploy, {"mới.txt": b"x\n"})
+    move_target(at_deploy, NEAR)
     sync.start(work)
     state = at_deploy.ctx().state
     assert state.pending["deploy"] == loop.input_versions(at_deploy.ctx(), "deploy")
