@@ -795,11 +795,12 @@ def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer
         return Answer(True, broken) if broken else None
     if not again:
         return Answer(False, _REPRINT % text)
-    notify.tell(work, package)
+    broken = notify.tell(work, package)
+    more = "\n" + broken if broken else ""
     signs = ["aw · %s" % package.work, "CHỜ BẠN DUYỆT", "CẦN LỜI CỦA BẠN", "CẦN BẠN LÀM"]
     if any(sign in last for sign in signs + (["Mã %s" % package.code] if package.code else [])):
         code = " " + package.code if package.items else ""
-        return Answer(True, "aw · agent in không đúng gói%s: đừng dựa vào khối nó vừa in. Gõ /aw để xem gói thật." % code)
+        return Answer(True, "aw · agent in không đúng gói%s: đừng dựa vào khối nó vừa in. Gõ /aw để xem gói thật.%s" % (code, more))
     named = "gói %s đang chờ bạn" % package.code if package.items else "đang chờ bạn"
-    return Answer(True, "aw · %s; gõ /aw để xem" % named)
+    return Answer(True, "aw · %s; gõ /aw để xem%s" % (named, more))
 

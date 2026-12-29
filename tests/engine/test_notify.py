@@ -73,6 +73,12 @@ def test_a_command_that_fails_never_holds_the_turn_or_shows_itself(asked: Flow, 
     assert person.stop(asked.work, printed, False, "s1") is None  # said once
 
 
+def test_the_broken_command_is_told_when_the_package_was_not_printed(asked: Flow, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
+    monkeypatch.setenv(notify.VARIABLE, "/khong/co/lenh")
+    found = person.stop(asked.work, "Xong rồi.", True, "s1")
+    assert found is not None and found.go_on and "gõ /aw để xem" in found.text and "không báo ra ngoài được" in found.text
+
+
 def test_slow_and_failing_commands_are_told_apart(asked: Flow, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     package = now(asked.work)
     python = shlex.quote(sys.executable)
