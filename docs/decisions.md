@@ -2433,3 +2433,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   cầu lẫn thiết kế, nên phải duyệt lại. Nay dòng nào chắc chắn bị chặn thì nói ngay ở gói `require`, cho cả agent và người. Việc thử dừng ở báo cáo rà 1 (lệnh e2e của repo tạm khai sai), chưa tới `done`. Chưa thử: gõ tay trong màn hình tương tác; file lệnh mới ghi giữa phiên.
 - Thay thế: D-213 ở điểm “`/aw-reject` khi không có gói nào chờ thì rút lần duyệt gần nhất” (spec SP10 §7.2); D-183 phát hiện 3 ở câu bảo người `aw reject work-item` sau `aw sync`; D-195 ở việc chép
   `tools/agent/claude.py` vào repo đích.
+
+### D-226 — SP11: log chẩn đoán ở máy chạy, không bao giờ lên GitHub của repo engine (2026-12-29)
+
+- **Người yêu cầu:** “Implement thêm phần logging trong khi chạy với repo đích thực tế, để repo engine debug và enhance được repo engine sau này”. Đây cũng là phần D-047 và D-048 giao cho SP4 mà chưa ai làm.
+- **Người chọn (trong phiên):** “ok, theo đề xuất nhưng chỉ ghi ra file không được push lên lại github của repo engine”. Nghĩa là: phương án A (file ở máy chạy, luôn bật, `aw log export` gom lại); bản xuất mặc
+  định chỉ có mã, số đo và traceback của engine, `--full` mới có lời đầy đủ; file log không được vào git của repo engine.
+- Loại: B (đẩy lên nhánh `aw-records`: nằm lại trong lịch sử git), C (dựng lại từ commit: thiếu đúng thứ đang mất).
+- **Agent tự quyết, chờ người xem:** thư mục log tự có `.gitignore` là `*`, nên không lên git của repo đích nữa, không chỉ repo engine; `tools/log_report.py` từ chối đọc file log nằm trong repo engine mà git không bỏ qua;
+  mỗi lời từ chối ghi kèm chỗ trong mã engine (`where`) để bản rút gọn vẫn tra ra câu đã nói; tên việc đổi thành `w1`, `w2` ở bản rút gọn; ghi cả lần guard cho qua (để đo giờ), không chỉ lần chặn; trần 4 MiB một file.
+- Log không phải bằng chứng: không checker nào đọc. Spec: `docs/specs/SP11-log-chan-doan.md`.
