@@ -2506,3 +2506,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **`interface/` chưa sửa.** Câu đề nghị cho `CAP-require-02` ở SP19 §6; đề xuất đo trước rồi mới duyệt.
 - **Agent tự quyết, chờ người xem:** không chặn; không dịch sang logic như Kiro; in tối đa 6 chỗ; phần phỏng vấn của SP10b vẫn để SP10b.
 - Thay thế: không.
+
+### D-234 — SP20: `aw lessons`, thói quen của người thành luật đề xuất, chưa luật nào có hiệu lực (2026-12-29)
+
+- **Người giao (trong phiên):** mục 9 của lời giao ở D-233. Spec: `docs/specs/SP20-de-xuat-luat.md`.
+- Lệnh chỉ đọc, máy đếm lựa chọn `fix`, `skip` của phát hiện nên sửa qua mọi việc, in nguyên văn lời từ chối và câu trả lời khác giả định. Không sửa gì, không cổng nào đọc nó.
+- Trên năm việc của repo này: phát hiện quét không chặn của nhóm secret bị bỏ qua 60/60 lần. Nên sửa chỗ sinh ra nó (việc riêng, chưa làm) hay đặt luật là người quyết.
+- **Không đổi SP10 §5.5:** luật tự quyết vẫn chờ `/aw-rule` (SP10c) và danh sách đóng.
+- **Agent tự quyết, chờ người xem:** ba ngưỡng 5 lần, 3 việc, 90%; tên lệnh; một dòng nhắc khi việc tới `done`.
+- Thay thế: không.

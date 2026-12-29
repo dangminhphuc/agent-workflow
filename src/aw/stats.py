@@ -50,10 +50,10 @@ class Stats:
 # --- the files of the work --------------------------------------------------------------------------
 
 
-def _ref(git: Git, name: str) -> Optional[str]:
+def ref(git: Git, name: str) -> Optional[str]:
     """Where the files of the work are read: its branch here, at origin, or what is checked out."""
-    for ref in ("refs/heads/%s%s" % (work.BRANCH_PREFIX, name), "refs/remotes/origin/%s%s" % (work.BRANCH_PREFIX, name), "HEAD"):
-        commit = git.head(ref)
+    for place in ("refs/heads/%s%s" % (work.BRANCH_PREFIX, name), "refs/remotes/origin/%s%s" % (work.BRANCH_PREFIX, name), "HEAD"):
+        commit = git.head(place)
         if commit is not None and git.show(commit, "%s/%s/state.json" % (ROOT, name)) is not None:
             return commit
     return None
@@ -67,6 +67,11 @@ def _json(raw: Optional[bytes]) -> Dict[str, Any]:
     return found if isinstance(found, dict) else {}
 
 
+def records(git: Git, name: str, commit: str) -> List[approvals.Record]:
+    """The marks of the person on the work, as `commit` holds them."""
+    return approvals.records_in_file(git.show(commit, "%s/%s/approvals.json" % (ROOT, name)) or b"")
+
+
 def _choice(record: approvals.Record) -> str:
     values = record.extra.get("values")
     chosen = [str(v) for k, v in values.items() if str(k).endswith(".Choice")] if isinstance(values, dict) else []
@@ -76,7 +81,7 @@ def _choice(record: approvals.Record) -> str:
 def _from_files(git: Git, found: Stats, commit: str) -> None:
     folder = "%s/%s/" % (ROOT, found.name)
     times: List[datetime] = []
-    for record in approvals.records_in_file(git.show(commit, folder + "approvals.json") or b""):
+    for record in records(git, found.name, commit):
         found.marks[record.kind if record.kind in approvals.KINDS else "khác"] += 1
         if record.target.startswith(_FINDING) and record.kind == "set":
             found.findings[_choice(record)] += 1
@@ -160,7 +165,7 @@ def _from_log(found: Stats, lines: Sequence[Dict[str, Any]]) -> None:
 
 
 def of(git: Git, name: str) -> Stats:
-    commit = _ref(git, name)
+    commit = ref(git, name)
     if commit is None:
         raise Refused("không có việc `%s` ở nhánh `%s%s` hay ở nhánh đang đứng; xem tên bằng `aw status`" % (name, work.BRANCH_PREFIX, name))
     found = Stats(name)
@@ -170,7 +175,7 @@ def of(git: Git, name: str) -> Stats:
 
 
 def every(git: Git) -> List[Stats]:
-    return [of(git, s.name) for s in work.status(git) if _ref(git, s.name) is not None]
+    return [of(git, s.name) for s in work.status(git) if ref(git, s.name) is not None]
 
 
 # --- how it is told ---------------------------------------------------------------------------------

@@ -136,6 +136,8 @@ def _parser() -> argparse.ArgumentParser:
     stats = commands.add_parser("stats", help="một việc tốn bao nhiêu dấu của người, lượt chấm, thời gian chờ, chi phí")
     stats.add_argument("name", nargs="?", metavar="<việc>", help="bỏ trống: việc của worktree này, hay mọi việc ở checkout chính")
     stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
+    learnt = commands.add_parser("lessons", help="điều bạn hay chọn, hay từ chối qua các việc, thành luật đề xuất (chỉ đọc)")
+    learnt.add_argument("--json", action="store_true", help="in một object `aw-lessons/1`")
     gating = commands.add_parser("gate", help="việc của nhánh này merge được chưa, cho CI của pull request (chỉ đọc)")
     gating.add_argument("--commit", metavar="<sha>", help="commit đầu của pull request: phải đúng là commit đang đứng")
     gating.add_argument("--json", action="store_true", help="in một object `aw-gate/1`")
@@ -256,6 +258,10 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     person.keep_step(item, step)
     ctx = commands.build(item)
     _adapter_gap(git, item, ctx, step)
+    if step.kind == "done":
+        from . import lessons
+
+        step.warnings.extend(lessons.hint(git))
     if as_json:
         console.write(json.dumps(packages.as_json(ctx, step), ensure_ascii=False, sort_keys=True))
     else:
@@ -424,6 +430,14 @@ def _stats(console: Console, git: Git, name: Optional[str], as_json: bool) -> in
     return 0
 
 
+def _lessons(console: Console, git: Git, as_json: bool) -> int:
+    from . import lessons  # not loaded by the hooks
+
+    found = lessons.read(git)
+    console.write(json.dumps(lessons.as_json(found), ensure_ascii=False, sort_keys=True) if as_json else lessons.text(found))
+    return 0
+
+
 def _gate(console: Console, git: Git, commit: Optional[str], as_json: bool) -> int:
     from . import gate  # not loaded by the hooks
 
@@ -480,6 +494,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _status(console, git, parsed.json, parsed.full)
     if parsed.command == "stats":
         return _stats(console, git, parsed.name, parsed.json)
+    if parsed.command == "lessons":
+        return _lessons(console, git, parsed.json)
     if parsed.command == "gate":
         return _gate(console, git, parsed.commit, parsed.json)
     if parsed.command == "next":
