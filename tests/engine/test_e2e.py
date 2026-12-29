@@ -1914,6 +1914,8 @@ def test_e2e_the_log_of_a_work_can_be_taken_home(world: World) -> None:
     guard_of(world, "Bash", {"command": "rm x"})
     out = world.ok("log", "export").out
     path = next(x.strip() for x in out.splitlines() if x.strip().endswith(".jsonl"))
+    head = json.loads(Path(path).read_text(encoding="utf-8").splitlines()[0])
+    assert head["sha256"] == hashlib.sha256(world.pyz.read_bytes()).hexdigest()
     told = run_process([sys.executable, str(REPO / "tools" / "log_report.py"), path], REPO, None)
     assert told.code == 0, told
     flat = " ".join(told.out.split())

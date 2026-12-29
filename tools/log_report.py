@@ -30,19 +30,27 @@ STOPPED = ("KeyboardInterrupt", "SystemExit")
 Line = Dict[str, Any]
 Lookup = Callable[[str, str], Optional[str]]
 _WHERE = re.compile(r"(aw(?:_compiler)?/[\w/]+\.py):([1-9][0-9]{0,5})")
+_PIN = re.compile(r"^- Engine: (\S+) sha256:([0-9a-f]{64})\s*$", re.MULTILINE)
 _VERSION = re.compile(r"[0-9][0-9A-Za-z.+-]{0,40}")
 
 
 class Source:
-    """The line of the engine a place names, read at the tag of its version; None when there is no such tag."""
+    """The line of the engine a place names, read at the tag of its version; None when there is no such tag, or when
+    the engine that made the export (`head`) has another sha256 than the release that tag pins in `aw/repo.md`."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, head: Optional[Line] = None) -> None:
         self._root = root
         self._files: Dict[Tuple[str, str], List[str]] = {}
+        self.unreleased = ""  # a version whose number the engine of the log bears without being it
+        engine, sha256 = str((head or {}).get("engine")), (head or {}).get("sha256")
+        if isinstance(sha256, str) and _VERSION.fullmatch(engine):
+            pinned = _PIN.search(_git(root, "show", "v%s:aw/repo.md" % engine).stdout)
+            if pinned is not None and pinned.groups() != (engine, sha256):
+                self.unreleased = engine
 
     def __call__(self, engine: str, where: str) -> Optional[str]:
         found = _WHERE.fullmatch(where)
-        if found is None or not _VERSION.fullmatch(engine):
+        if found is None or not _VERSION.fullmatch(engine) or engine == self.unreleased:
             return None
         key = (engine, found.group(1))
         if key not in self._files:
@@ -319,7 +327,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not lines:
         print("log_report: %s không có dòng log nào đọc được" % path, file=sys.stderr)
         return 1
-    print(report(lines, Source(ROOT)))
+    source = Source(ROOT, next((x for x in lines if x.get("kind") == "export"), None))
+    print(report(lines, source))
+    if source.unreleased:
+        print("\nBản `.pyz` này không phải bản phát hành v%s (khác sha256), nên không kèm được dòng mã của engine." % source.unreleased)
     return 0
 
 

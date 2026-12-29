@@ -124,6 +124,19 @@ def test_the_source_comes_from_the_tag_of_the_version(tool: ModuleType, repo: Gi
     assert source("2.0.0", "../../etc/passwd:1") is None and source("2.0.0", "json.py:1") is None
 
 
+def test_a_build_that_is_not_the_release_shows_no_line_of_it(tool: ModuleType, repo: Git) -> None:
+    """Builds tried before a release carry its number: the lines of the tag are not theirs."""
+    for rel, text in (("src/aw/guard.py", "return Deny('không')\n"), ("aw/repo.md", "- Engine: 2.0.0 sha256:%s\n" % ("a" * 64))):
+        (repo.root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo.root / rel).write_text(text, encoding="utf-8")
+    repo.commit(["src/aw/guard.py", "aw/repo.md"], "một")
+    repo.run("tag", "v2.0.0")
+    where = ("2.0.0", "aw/guard.py:1")
+    assert tool.Source(repo.root, {**HEAD, "sha256": "a" * 64})(*where) == "return Deny('không')"
+    assert tool.Source(repo.root, {**HEAD, "sha256": "b" * 64})(*where) is None
+    assert tool.Source(repo.root, {**HEAD, "engine": "2.0.1", "sha256": "b" * 64})(*where) == "return Deny('không')"  # says nothing of 2.0.0
+
+
 # --- no log gets into git ---------------------------------------------------------------------------
 
 

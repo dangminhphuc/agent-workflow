@@ -64,7 +64,7 @@ chúng nằm trong `text`.
 ## 5. Mang về: `aw log export [--full]`
 
 - Gom mọi file log của repo thành `.aw/log/export/aw-log-<ngày>-<giờ>[-full].jsonl` ở checkout chính (git bỏ qua), in ra đường dẫn. Dòng đầu là `kind: export` với phiên bản
-  engine, Python, hệ điều hành.
+  và sha256 của engine, Python, hệ điều hành.
 - **Mặc định** chỉ giữ các trường của một danh sách cho phép: mã, số đo, chỗ trong mã engine. Bỏ `text`, `said`; tên việc đổi thành `w1`, `w2`…
 - **`--full`** giữ nguyên mọi trường (có thể có đường dẫn file, tên yêu cầu); lệnh nói rõ điều đó.
 - Dòng không đọc được thì bỏ và đếm. Chưa có log thì từ chối.
@@ -72,7 +72,8 @@ chúng nằm trong `text`.
 ## 6. Đọc ở repo engine: `python tools/log_report.py <file>`
 
 In ra: bước và lệnh tốn thời gian nhất; phát hiện lặp từ 3 lần liền; chỗ dừng và thời gian chờ; guard chặn; engine từ chối; lệnh chấm, rà hỏng; engine lỗi; lần bị cắt
-ngang. Với mỗi `where`, nếu repo có thẻ `v<phiên bản>` thì in kèm dòng mã đó: bản rút gọn vẫn đọc được câu engine đã nói.
+ngang. Với mỗi `where`, nếu repo có thẻ `v<phiên bản>` thì in kèm dòng mã đó: bản rút gọn vẫn đọc được câu engine đã nói. Engine đã xuất log có sha256 khác bản
+mà thẻ ghim (bản dựng thử mang cùng số) thì không in dòng nào, vì đó là dòng của mã khác.
 
 **Không lên GitHub của repo engine:** `.gitignore` có `.aw/` và `aw-log-*` (kể cả báo cáo người lưu cạnh nó); một test đòi không file log nào được git theo dõi; `log_report.py` **từ chối** đọc một file
 nằm trong repo engine mà git không bỏ qua (đã đổi tên chẳng hạn), nên không ai làm việc với một file có thể bị `git add` kéo theo. Báo cáo chỉ in ra màn hình.

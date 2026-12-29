@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from aw.console import Refused
+from aw.enginepin import running_sha256
 from aw.journal import ENGINE, FOLDER, FORMAT, OFF, OUTSIDE, place_of
 
 # what the default export keeps: codes, numbers, places in the engine; a field added later stays out until it is put here
@@ -66,6 +67,7 @@ def export(here: Path, full: bool) -> str:
             "kind": "export",
             "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "engine": ENGINE,
+            "sha256": running_sha256(),  # builds tried before a release bear its number
             "python": "%d.%d.%d" % sys.version_info[:3],
             "os": sys.platform,
             "full": full,
