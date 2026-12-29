@@ -86,13 +86,13 @@ _ATX = re.compile(r" {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
 
 
-def anchors(text: str) -> List[str]:
-    """The anchors of the headings of a Markdown file outside fenced code (duplicates numbered `-1`…),
-    and each heading's text as written."""
-    found: List[str] = []
+def headings(text: str) -> List[Tuple[int, int, str, str]]:
+    """(line from 0, level, anchor, text as written) of each heading of a Markdown file outside fenced code; the
+    anchors of headings that read the same are numbered `-1`…"""
+    found: List[Tuple[int, int, str, str]] = []
     seen: Dict[str, int] = {}
     fence: Optional[str] = None
-    for line in text.split("\n"):
+    for number, line in enumerate(text.split("\n")):
         m = _FENCE.match(line)
         if m:
             run = m.group(1)
@@ -111,9 +111,24 @@ def anchors(text: str) -> List[str]:
         base = slug(title)
         count = seen.get(base, 0)
         seen[base] = count + 1
-        found.append(base if count == 0 else "%s-%d" % (base, count))
-        found.append(title)
+        found.append((number, len(h.group(1)), base if count == 0 else "%s-%d" % (base, count), title))
     return found
+
+
+def anchors(text: str) -> List[str]:
+    """What a `doc:` pointer may name in a Markdown file: the anchor of each heading, and its text as written."""
+    return [name for _, _, anchor, title in headings(text) for name in (anchor, title)]
+
+
+def section(text: str, anchor: str) -> Optional[str]:
+    """The part of a Markdown file under the heading `anchor`, down to the next one of its level or above."""
+    found = headings(text)
+    at = next((n for n, (_, _, name, title) in enumerate(found) if anchor in (name, title)), None)
+    if at is None:
+        return None
+    start, level = found[at][0], found[at][1]
+    end = next((line for line, other, _, _ in found[at + 1 :] if other <= level), None)
+    return "\n".join(text.split("\n")[start:end])
 
 
 def _source(ref: str, ctx: "Context") -> Optional[str]:

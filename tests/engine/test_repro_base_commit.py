@@ -107,21 +107,23 @@ def test_a_record_without_a_commit_is_asked_again(bugfix: Flow) -> None:
     assert len(found) == 1 and "không rõ" in found[0].message and "aw repro %s" % POINTER in found[0].message, found
 
 
-def _synced_to_fix(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+def _synced_to_fix(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, by_hand: bool) -> Any:
     """A `bugfix` whose starting point moved by a real `aw sync`, run on to `implement` `fix` (where INV-008 is asked).
-    Returns (flow, found, the new starting point)."""
+    `by_hand`: the target touched the code of a task, so the person confirms the new starting point; else the machine
+    moves it (SP17). Returns (flow, found, the context before, the new starting point)."""
     from aw import sync
 
     flow = bugfix
     ctx = standing(flow)
     assert ctx.base is not None
     with_origin(flow.repo, tmp_path)
-    moved = commit_files(flow.repo, {"nhánh-đích.txt": b"x\n"}, "nhánh đích đi tiếp")
+    moved = commit_files(flow.repo, {"src/app/đích.py" if by_hand else "nhánh-đích.txt": b"x = 1\n"}, "nhánh đích đi tiếp")
     assert flow.repo.push("refs/heads/main", "refs/heads/main") is None
     real_applies = registry._applies
     monkeypatch.setattr(registry, "_applies", lambda c, code: True if code == "INV-008" else real_applies(c, code))
-    assert "plan" in sync.start(flow.work)
-    flow.ok("reject", "work-item", "điểm xuất phát mới sau sync", answers=["yes"])
+    assert ("`plan` mở lại" if by_hand else "máy đã dời điểm xuất phát") in sync.start(flow.work)
+    if by_hand:
+        flow.ok("reject", "work-item", "điểm xuất phát mới sau sync", answers=["yes"])
     seen: List[Any] = []
     for _ in range(16):
         found = flow.next()
@@ -144,11 +146,12 @@ def _synced_to_fix(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     return flow, found, ctx, moved
 
 
-def test_after_a_real_sync_the_reproduction_is_asked_again(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("by_hand", [True, False])
+def test_after_a_real_sync_the_reproduction_is_asked_again(by_hand: bool, bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The path the bug slipped through (finding 14 of the first review): the target goes on, the person syncs the
-    work, the starting point is set again by hand and approved, the machine runs at the new starting point and on
+    work, the starting point is set again by hand and approved, or moved by the machine, the machine runs at the new starting point and on
     the change; at `implement` INV-008 asks for the test to be run at the starting point the work has now."""
-    _, found, ctx, moved = _synced_to_fix(bugfix, tmp_path, monkeypatch)
+    _, found, ctx, moved = _synced_to_fix(bugfix, tmp_path, monkeypatch, by_hand)
     mine = [i for i in found["items"] if str(i).startswith("INV-008: evidence/reproduction.json")]
     assert len(mine) == 1, found["items"]
     said = str(mine[0])
@@ -158,7 +161,7 @@ def test_after_a_real_sync_the_reproduction_is_asked_again(bugfix: Flow, tmp_pat
 def test_aw_repro_at_the_new_starting_point_meets_inv_008(bugfix: Flow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """FIND-21 of D-206: the real `aw repro` at the starting point the work has now, not a record written by hand. The
     record must name the new commit, and INV-008 must then be met."""
-    flow, _, _, moved = _synced_to_fix(bugfix, tmp_path, monkeypatch)
+    flow, _, _, moved = _synced_to_fix(bugfix, tmp_path, monkeypatch, by_hand=True)
     flow.ok("repro", POINTER)
     saved = evidence.load(commands.build(flow.work), "reproduction")
     assert saved is not None and saved["base"] == {"status": "failure", "commit": moved}, saved

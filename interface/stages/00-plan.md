@@ -30,7 +30,7 @@ Thiếu stage này thì mọi yêu cầu về sau không có chung một gốc, 
 - Pass example: nguồn là ticket PROJ-42, và câu của người duyệt chép nguyên văn: "Đăng nhập chậm quá, sửa đi."
 
 ### CAP-plan-03 — Người duyệt xác nhận loại việc, nguồn, điểm xuất phát và nhánh đích
-- Rule: người duyệt xác nhận loại việc, danh sách nguồn, nhãn tin cậy của từng nguồn, điểm xuất phát và nhánh đích; cùng lúc đó duyệt các chỗ đã che dữ liệu cá nhân (`CAP-plan-07`) nếu có; sự xác nhận này là việc nhận việc vào quy trình, và có trước khi yêu cầu nào được viết.
+- Rule: người duyệt xác nhận loại việc, danh sách nguồn, nhãn tin cậy của từng nguồn, điểm xuất phát và nhánh đích; cùng lúc đó duyệt các chỗ đã che dữ liệu cá nhân (`CAP-plan-07`) nếu có; sự xác nhận này là việc nhận việc vào quy trình, và có trước khi yêu cầu nào được viết. Sau khi work item đã được xác nhận, máy được dời điểm xuất phát tới đầu nhánh đích đã xác nhận mà người duyệt không phải xác nhận lại, chỉ khi: nhánh đích được ghép vào không có xung đột; và phần nhánh đích mới thêm không đụng lời khai của repo, file hàng rào, tài liệu tri thức mà thiết kế dựa vào, file nào của thay đổi, phần mã của task nào, hay mã hiện có mà thiết kế nêu. Thiếu một điều thì người duyệt xác nhận lại như lần đầu. Máy ghi mỗi lần dời: từ đâu, tới đâu.
 - Judged by: human
 - Artifact: work-item
 - Fail example: agent ghi work item, đặt loại việc là sửa lỗi, rồi chuyển sang `require` khi người duyệt chưa xác nhận.

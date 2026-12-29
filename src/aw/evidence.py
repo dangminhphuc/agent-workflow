@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from datetime import date
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import aw
 from aw import deps, groupscan, measure, reputation, runner, sarif, scan, treesetup
@@ -18,7 +18,7 @@ from aw.console import Refused
 from aw.declaration import Command, Declaration, PATH, load_at, split_command
 from aw.formats.read import render
 from aw.git import Git, GitError
-from aw.store import save_json
+from aw.store import BASE_FILE, save_json
 from aw.text import digest
 
 TEST_FILE = "evidence/test.json"
@@ -33,7 +33,7 @@ MUTATION_FILE = "evidence/mutation.json"  # information, no gate (spec SP15)
 ADAPTER_FILE = "evidence/adapter.json"  # runs that had no hook (spec SP5a §5.6)
 FORMAT = 1
 SECURITY_FORMAT = 2  # of `security.json` itself (the groups that run a command, SP4d1); an older one counts as not made
-_FILES = {"test": TEST_FILE, "security": SECURITY_FILE, "task": TASK_FILE, "reproduction": REPRODUCTION_FILE, "review": REVIEW_FILE, "performance": PERFORMANCE_FILE, "signals": SIGNALS_FILE, "release": RELEASE_FILE, "adapter": ADAPTER_FILE, "mutation": MUTATION_FILE}
+_FILES = {"test": TEST_FILE, "security": SECURITY_FILE, "task": TASK_FILE, "reproduction": REPRODUCTION_FILE, "review": REVIEW_FILE, "performance": PERFORMANCE_FILE, "signals": SIGNALS_FILE, "release": RELEASE_FILE, "adapter": ADAPTER_FILE, "mutation": MUTATION_FILE, "base": BASE_FILE}
 _RANK = {"passed": 0, "skipped": 1, "failure": 2, "error": 3}
 
 
@@ -54,6 +54,17 @@ def save(ctx: Context, name: str, found: Dict[str, Any], message: str) -> None:
     result = save_json(ctx.work, _FILES[name], found, message)
     if not result.ok:
         raise Refused("; ".join(result.messages()))
+
+
+def base_moves(ctx: Context) -> List[Dict[str, Any]]:
+    """The moves of the starting point the machine made (`aw.moves`), oldest first."""
+    found = (load(ctx, "base") or {}).get("moves")
+    return [m for m in found if isinstance(m, dict)] if isinstance(found, list) else []
+
+
+def dropped_judgements(ctx: Context) -> Set[str]:
+    """The judgements a move of the starting point put out of force: their pass is judged again."""
+    return {str(path) for move in base_moves(ctx) for path in move.get("dropped", [])}
 
 
 def note_adapter_gap(ctx: Context, stage: str, reason: str, at: str) -> None:

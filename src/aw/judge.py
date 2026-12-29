@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import journal, knowledge, process, spelled
+from aw import evidence, journal, knowledge, process, spelled
 from aw.checks import Context, Finding, need
 from aw.checks import invariants as inv
 from aw.checks.design import DESIGN_FILE, code_patterns, is_high
@@ -545,6 +545,8 @@ def current(ctx: Context, p: Pass) -> Optional[Dict[str, Any]]:
             return None
         if obj.get("pass") != p.name:
             continue
+        if record_path(p.stage, number) in evidence.dropped_judgements(ctx):
+            return None  # the starting point moved, and what it rests on with it (spec SP17)
         return obj if _counts(ctx, p, obj) else None
     return None
 
@@ -568,6 +570,8 @@ def _standing(ctx: Context, p: Pass) -> Optional[str]:
             )
         if obj.get("pass") != p.name:
             continue
+        if record_path(p.stage, number) in evidence.dropped_judgements(ctx):
+            return None
         by = obj.get("by")
         unresolved = no_verdict(ctx, obj)  # D-197
         if by in (COMMAND, MACHINE) and obj.get("versions") == versions and not unresolved:

@@ -105,9 +105,17 @@ Lệnh `signals` (hai mẫu có sẵn, và quy ước viết một lệnh) ở t
 
 **Việc chưa merge.** Nhánh đích nhận commit khác trong khi việc còn mở thì `aw next` dừng và bảo chạy `aw sync`
 (ở `verify`: “nhánh đích `main` đã đi tiếp: chạy `aw sync` rồi `aw next`, chưa mở lượt rà”; ở `deploy`:
-“nhánh đích `main` đã đi tiếp: chạy `aw sync`”). Sau `aw sync`, điểm xuất phát của việc là đầu nhánh đích mới:
-agent đặt lại `Base`, rồi các stage chấm lại từ `plan` (duyệt lại, lưu lại artifact, lượt rà mới,
-chạy e2e). Tránh bằng cách gộp các việc đang mở trước, rồi mới đẩy thứ khác lên nhánh đích.
+“nhánh đích `main` đã đi tiếp: chạy `aw sync`”). Sau `aw sync`, điểm xuất phát của việc là đầu nhánh đích mới.
+Có hai đường, và lời in ra của `aw sync` nói việc đi đường nào:
+
+- **Commit mới không đụng gì mà việc dựa vào:** máy tự dời điểm xuất phát và giữ dấu duyệt của work item. Phán chấm đạt
+  được giữ khi đoạn nó trỏ tới không đổi. Vẫn làm lại: test ở điểm xuất phát mới và trên bản đã ghép, lượt rà, e2e, lưu
+  lại `delivery.md`, và bạn duyệt báo cáo rà. Gói duyệt báo cáo ghi máy đã dời từ đâu tới đâu, giữ phán nào.
+- **Có xung đột, hay commit mới đụng** lời khai của repo (kể cả dòng `Engine`), file hàng rào, tài liệu lời khai giao cho
+  stage, tài liệu tri thức về mã của việc, file của thay đổi, phần mã của một task, hay mã hiện có mà thiết kế nêu: agent
+  đặt lại `Base`, rồi các stage chấm lại từ `plan` (duyệt lại, lưu lại artifact, lượt rà mới, chạy e2e). Dòng
+  “máy không tự dời được điểm xuất phát vì” nói lý do. Tránh bằng cách gộp các việc đang mở trước, rồi mới đẩy thứ khác
+  lên nhánh đích.
 
 **Việc đã merge.** Thay đổi của lượt rà đã duyệt đã nằm trên nhánh đích thì `deploy` và `operate` chạy tiếp, kể cả khi
 nhánh đích vừa đổi dòng `Engine` (ghim bản engine mới). `aw next` không đòi `aw sync`; nó in một dòng dưới

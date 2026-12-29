@@ -1,4 +1,4 @@
-"""What two things cost today: one commit on the target that has nothing to do with the work (draft spec SP17 §2), and the
+"""What two things cost today: one commit on the target that has nothing to do with the work (spec SP17), and the
 smallest work there is (draft spec SP18 §2). A record of the present, not a wish: the slices that make them cheaper change
 these numbers on purpose."""
 
@@ -26,7 +26,7 @@ FILES = {
 
 
 class Again:
-    """Takes a synced work back to the gate, changing no word of it but `Base`, and counts what that takes."""
+    """Takes a synced work back to the gate and counts what that takes."""
 
     def __init__(self, d: Deploy, base: str) -> None:
         self.d, self.base = d, base
@@ -87,11 +87,10 @@ def test_a_commit_that_touches_nothing_of_the_work(at_deploy: Deploy, monkeypatc
     monkeypatch.setattr(runner, "execute", counted)
     sync.start(at_deploy.flow.work)
     assert again.drive().items == ["merge"]
-    # the agent looks at every artifact again and saves it, word for word the same but for `Base`
-    assert again.saved == ["work-item", "requirements", "open-questions", "design", "task-plan", "change", "delivery"]
-    # every judge says again what it said; the marks of `requirements`, `design` and the way back hold (same digest)
-    assert at_deploy.flow.judge.calls == ["plan-stage", "require-stage", "design-stage", "breakdown-stage"]
-    assert again.typed == ["approve work-item", "approve review-report"]
+    # the machine moved the starting point (spec SP17): no judge is asked again, and only `delivery` is saved again,
+    # because it is built from the review report and that one is new
+    assert again.saved == ["delivery"] and at_deploy.flow.judge.calls == []
+    assert again.typed == ["approve review-report"]
     assert review.current(at_deploy.ctx()) == 2
     assert ran.count("test") == 2 and ran.count("e2e") == 1  # at the new starting point, and at the merge of the two
 

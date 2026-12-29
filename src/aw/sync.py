@@ -3,7 +3,8 @@
 `git merge --no-ff`, never a rebase: the commits that were reviewed stay readable. A clean merge is finished
 here. A conflicted one stays open (git cannot commit anything else meanwhile): the agent settles each file
 and declares it in a draft of `change.md`, and `--continue` checks both, makes the merge commit, saves the
-declaration, and reopens `plan` with the head of the target as the new starting point.
+declaration, and reopens `plan` with the head of the target as the new starting point. After a clean merge that
+touches nothing the work rests on, the machine moves the starting point itself and `plan` stays closed (`aw.moves`).
 """
 
 from __future__ import annotations
@@ -11,9 +12,9 @@ from __future__ import annotations
 import json
 import re
 from contextlib import suppress
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
-from aw import checks, commands, loop, target
+from aw import checks, commands, loop, moves, target
 from aw.console import Refused
 from aw.formats import CHANGE
 from aw.formats.read import parse
@@ -128,7 +129,7 @@ def continue_(work: WorkDir) -> str:
     saved = save_files(work, {CHANGE_FILE: text}, "aw: khai file giải xung đột khi sync")
     note = "" if saved.ok else "; chưa lưu được `change.md` (%s): sửa bản nháp rồi `aw save change.md`" % "; ".join(saved.messages())
     _scratch(work).unlink(missing_ok=True)
-    return _finish(work, str(data["target_head"]), note)
+    return _finish(work, str(data["target_head"]), note, "nhánh đích và nhánh việc xung đột")
 
 
 def _row(doc: Any, name: str) -> Dict[str, str]:
@@ -146,10 +147,14 @@ def abort(work: WorkDir) -> str:
     return "đã bỏ lần `aw sync`; nhánh việc về như trước"
 
 
-def _finish(work: WorkDir, head: str, note: str) -> str:
-    """The merge is made: the head of the target is the new starting point, `plan` is asked again."""
+def _finish(work: WorkDir, head: str, note: str, conflicted: Optional[str] = None) -> str:
+    """The merge is made: the head of the target is the new starting point. The machine moves the work there when it
+    may (spec SP17); else `plan` is asked again."""
     ctx = commands.build(work)
     merge = work.git.head("HEAD") or ""
+    why = conflicted or moves.why_not(ctx, head)
+    if why is None:
+        return _moved(moves.make(ctx, head, merge)) + note
     reason = (
         "nhánh đích đi tiếp tới %s: agent đặt `Base` của work-item.md là %s, lưu lại và xin người duyệt phần đổi"
         % (head[:12], head)
@@ -172,5 +177,19 @@ def _finish(work: WorkDir, head: str, note: str) -> str:
         raise Refused("đã merge nhưng không ghi được trạng thái: %s" % "; ".join(saved.messages()))
     return (
         "đã kéo nhánh đích về (commit %s); `plan` mở lại, điểm xuất phát mới là %s; agent gọi `aw next`, đặt `Base` "
-        "của work-item.md là %s, lưu và trình người duyệt lại%s" % (merge[:12], head[:12], head, note)
+        "của work-item.md là %s, lưu và trình người duyệt lại%s\nmáy không tự dời được điểm xuất phát vì: %s"
+        % (merge[:12], head[:12], head, note, why)
     )
+
+
+def _moved(move: moves.Move) -> str:
+    said = [
+        "đã kéo nhánh đích về (commit %s); nó không đụng gì mà việc dựa vào, nên máy đã dời điểm xuất phát tới %s và "
+        "giữ dấu duyệt của work item; agent gọi `aw next`" % (move.merge[:12], move.new[:12])
+    ]
+    if move.kept:
+        said.append("- phán chấm còn hiệu lực: %s" % ", ".join("`%s`" % p for p in move.kept))
+    if move.dropped:
+        said.append("- phán chấm bỏ, sẽ chấm lại nếu còn cần: %s" % ", ".join("`%s`" % p for p in move.dropped))
+    said.append("- vẫn làm lại: test ở điểm xuất phát mới và trên bản đã ghép, lượt rà, e2e, người duyệt báo cáo rà")
+    return "\n".join(said)
