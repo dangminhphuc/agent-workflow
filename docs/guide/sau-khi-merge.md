@@ -45,7 +45,12 @@ Trước đó, ở cổng `verify`, `aw next` liệt kê các lệnh chờ bạn
    `aw-records` (`Merge commit`, `Merged by`, `Detected`, …). Nếu bản đã merge khác bản đã rà, engine không quay lại
    sửa: nó dừng và bảo mở việc mới, trỏ về việc này.
 
-Với `Release: no`, việc xong ngay sau bước 6: `aw next` in “mọi stage đã xong”.
+Với `Release: no`, việc xong ngay sau bước 6: `aw next` in “mọi stage đã xong”, kèm phần còn lại cho bạn. Cả hai đều làm ở checkout chính, lúc nào
+cũng được:
+
+- `git pull` ở nhánh đích, khi checkout của bạn chưa có thay đổi vừa merge;
+- `git worktree remove <worktree của việc>`, sau khi đóng phiên đang mở ở đó. Nhánh `aw/<tên>` và hồ sơ của việc vẫn còn. Git từ chối khi
+  trong worktree còn file chưa commit; xem các file đó trước khi quyết.
 
 ## 2. Có phát hành (`Release: yes`)
 

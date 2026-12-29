@@ -10,7 +10,7 @@ from typing import Any, Dict
 
 import pytest
 
-from aw import approvals, cli, declaration, init, work
+from aw import approvals, cli, declaration, init, loop, work
 from aw.adapters import claude, claude_agent
 from aw.console import Refused
 from aw.git import Git
@@ -141,6 +141,14 @@ def test_the_works_and_where_each_waits(judged_repo: Git, monkeypatch: pytest.Mo
     tree = work.start(repo, NAME, "main")
     said = blocked(repo, monkeypatch, "aw")
     assert "%s · plan (1/8): tới lượt agent" % NAME in said and str(tree) in said and "/aw-start" in said, said
+
+
+def test_a_finished_work_comes_with_the_command_that_clears_it(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo = with_wrapper(judged_repo)
+    tree = work.start(repo, NAME, "main")
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("operate", "done", [], "mọi stage đã xong"))
+    said = blocked(repo, monkeypatch, "aw")
+    assert "1 việc đã xong" in said and "git worktree remove %s" % tree in said and "mở phiên ở" not in said, said
 
 
 def test_its_hook_is_silent_in_the_worktree_of_a_work(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -137,6 +137,27 @@ def test_merge_not_pushed_is_not_seen(at_deploy: Deploy) -> None:
     assert step.kind == "human" and step.items == ["merge"], step
 
 
+def test_done_says_what_is_left_to_the_person(at_deploy: Deploy) -> None:
+    """Merged elsewhere (a pull request): the checkout the person works in does not have it yet."""
+    at_deploy.to_gate()
+    main, tree = at_deploy.repo.root, at_deploy.flow.git.root
+    assert at_deploy.repo.push("refs/heads/aw/" + NAME, "refs/heads/main") is None
+    out = at_deploy.flow.ok("next")
+    assert "step: done" in out and "mọi stage đã xong" in out and "báo người là đã xong" in out, out
+    assert "checkout chính (`%s`)" % main in out and "chạy `git pull`" in out, out
+    assert "`git worktree remove %s`" % tree in out and "`aw/%s`" % NAME in out, out
+    shown = at_deploy.flow.ok("show")
+    assert "`git worktree remove %s`" % tree in shown and "chạy `git pull`" in shown, shown
+    at_deploy.repo.run("switch", "-q", "-c", "khac")
+    assert "`git switch main` rồi `git pull`" in at_deploy.flow.ok("next")
+    at_deploy.repo.run("switch", "-q", "main")
+    at_deploy.repo.run("pull", "-q", "origin", "main")
+    out = at_deploy.flow.ok("next")
+    assert "git pull" not in out and "git worktree remove" in out, out
+    at_deploy.repo.run("worktree", "remove", str(tree))  # the command does what it says, and the records stay
+    assert at_deploy.repo.head("refs/heads/aw/" + NAME) is not None
+
+
 def test_fast_forward_merge_finishes_work(at_deploy: Deploy) -> None:
     at_deploy.to_gate()
     at_deploy.merge_ff()

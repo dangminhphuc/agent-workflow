@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Dict, FrozenSet, List, NoReturn, Optional
 
@@ -264,9 +265,10 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     ctx = commands.build(item)
     _adapter_gap(git, item, ctx, step)
     if step.kind == "done":
-        from . import lessons
+        from . import closing, lessons
 
         step.warnings.extend(lessons.hint(git))
+        step = replace(step, text="%s\n\n%s" % (step.text, closing.said(ctx)))
     if as_json:
         console.write(json.dumps(packages.as_json(ctx, step), ensure_ascii=False, sort_keys=True))
     else:
@@ -289,6 +291,10 @@ def _show(console: Console, git: Git, package: bool = False) -> int:
         stage, kind = e.stage, "-"
     ctx = commands.build(item)
     console.write("step: %s\n%s" % (kind, prompts.annotate(packages.human(ctx, stage))))
+    if kind == "done":
+        from . import closing
+
+        console.write(closing.said(ctx))
     return 0
 
 

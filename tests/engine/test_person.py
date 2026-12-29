@@ -665,7 +665,9 @@ def test_aw_on_a_finished_work_says_so(new_flow: Flow, monkeypatch: pytest.Monke
     new_flow.to_plan_approved()
     monkeypatch.setattr(loop, "peek", lambda _: loop.Step("operate", "done", [], "mọi stage đã xong"))
     found = send(new_flow, "aw")
-    assert found == person.Answer(False, "aw · việc này đã xong. Việc mới: mở phiên ở checkout chính rồi gõ /aw-start.")
+    assert not found.go_on and found.text.startswith("aw · việc này đã xong.\nCòn lại cho người"), found
+    assert "git worktree remove %s" % new_flow.git.root in found.text
+    assert found.text.endswith("Việc mới: mở phiên ở checkout chính rồi gõ /aw-start.")
 
 
 # --- words without a code: a source of the person until the work item is approved (D-220) -------------
