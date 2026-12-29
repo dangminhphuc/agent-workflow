@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, operate, records, redo, release, review, reviewer, target, tasks, treesetup
+from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, mutation, operate, records, redo, release, review, reviewer, target, tasks, treesetup
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
@@ -519,7 +519,7 @@ def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
     if todo:
         return _work(run, ctx, stage, ["task kế là `%s` — %s; `aw task start`" % (todo[0].id, todo[0].title)])
     perf = ctx.job_type() == "perf"
-    if not evidence.final(ctx) or evidence.security_retry(ctx) or (perf and not evidence.performance_final(ctx)):
+    if not evidence.final(ctx) or evidence.security_retry(ctx) or (perf and not evidence.performance_final(ctx)) or mutation.due(ctx):
         if not run.act:
             return Step(stage, "work", [], "chờ lượt cuối trên thay đổi: agent gọi `aw next`")
         if not evidence.final(ctx):
@@ -528,6 +528,8 @@ def _implement_gate(run: _Run, ctx: Context) -> Optional[Step]:
             evidence.run_final_security(ctx)
         if perf and not evidence.performance_final(ctx):
             evidence.run_performance(ctx)
+        if mutation.due(ctx):
+            mutation.run(ctx)
     if run.act:
         evidence.fill_repro(run.factory())
     return None

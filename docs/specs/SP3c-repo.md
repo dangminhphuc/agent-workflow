@@ -115,6 +115,7 @@ Bảng `Commands`: `Stage` (`implement`, `verify`, `deploy`), `Kind`, `Command`,
 | `test` | `implement` | JUnit XML ở `Report` (mẫu đường dẫn) | ít nhất một |
 | `e2e` | `verify` | mã thoát; JUnit XML nếu khai | ít nhất một |
 | `performance` | `implement`, `verify` | JSON: danh sách `{"metric", "value", "unit"}` | khi việc cần đo |
+| `mutation` | `implement` | JSON `mutation-testing-elements` (SP15) | không bao giờ |
 | `dast` | `verify` | SARIF | khi việc `high` |
 | `release` | `deploy` | kết quả do hệ thống triển khai báo (SP6) | khi phát hành |
 | `other` | bất kỳ | mã thoát | — |

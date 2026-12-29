@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, journal, judge, keep, knowledge, review, spelled
+from aw import approvals, journal, judge, keep, knowledge, mutation, review, spelled
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
 from aw.checks.design import is_high
@@ -151,6 +151,8 @@ def package(ctx: Context, n: int, errors: Sequence[str]) -> str:
     out += ["- `%s` (phủ: %s)" % (shown(d.path), ", ".join("`%s`" % shown(f) for f in files[:20])) for d, files in documents]
     if not documents:
         out.append("none")
+    told = mutation.lines(ctx)
+    out += ["", "## Mutation testing", ""] + told if told else []
     frame = judge._clean(report)
     out += ["", "## Frame", "", "Điền vào khung này; phần `By: machine` và bảng chỉ máy ghi giữ nguyên.", "", judge._fenced("frame", frame)]
     kept = keep.from_entry(entry.get("kept"))

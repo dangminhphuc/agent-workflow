@@ -16,7 +16,7 @@ import textwrap
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import comments, decisions, exceptions, loop, machine_runs, packages, review, reviewer, target, tasks
+from aw import comments, decisions, exceptions, loop, machine_runs, mutation, packages, review, reviewer, target, tasks
 from aw.checks import Context, breakdown, implement, operate
 from aw.checks import deploy as deploy_checks
 from aw.checks.breakdown import TASKS_FILE
@@ -407,6 +407,7 @@ def _report(ctx: Context) -> Item:
             done = [f.id for f in review.finds(report) if f.fields.get("Level") != "block" and f.fields.get("Choice") == choice]
             lines += _whole("bạn đã chọn %s: %s" % (said, ", ".join(done))) if done else []
         lines += _machine(report.tables.get("Machine results", []))
+        lines += [_line("đột biến: %s" % told) for told in mutation.lines(ctx)[:1]]
     return Item(review.ARTIFACT, "báo cáo rà", _held(lines, review.path(number), first=first), ctx.work.version(review.ARTIFACT) or "")
 
 

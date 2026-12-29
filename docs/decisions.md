@@ -2470,3 +2470,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Không đổi D-131:** chữ ký vẫn để sau, nên cổng không chứng minh ai đã gõ dấu.
 - **Agent tự quyết, chờ người xem:** engine lấy từ nhánh đích; nhánh không phải `aw/…` thì cho qua kèm thông báo; việc đã qua merge thì cổng mở.
 - Thay thế: không.
+
+### D-230 — SP15: đo test bằng đột biến, repo khai lệnh, engine đọc báo cáo, mức “nên sửa” (2026-12-29)
+
+- **Người giao (trong phiên):** mục 6 của lời giao ở D-227. Spec: `docs/specs/SP15-dot-bien.md`. Hướng dẫn: `docs/guide/dot-bien.md`.
+- `Kind` mới `mutation` (stage `implement`, báo cáo JSON `mutation-testing-elements`), không bắt buộc. Engine chỉ tính đột biến ở dòng thay đổi đã thêm hay sửa, và không bao giờ chặn.
+- Đột biến sống thành **một** phát hiện `should-fix` của máy trong báo cáo rà.
+- **`interface/` chưa sửa.** Câu luật đề nghị cho `CAP-verify-13` ở SP15 §6, chờ người duyệt; cùng chỗ đó là câu hỏi việc `high` có nên chặn không.
+- **Agent tự quyết, chờ người xem:** chạy trong cây tạm thay vì worktree của việc; bỏ qua mã thoát; hạn 60 phút; kể tối đa 30 chỗ; không chạy lại lượt hỏng cho cùng phiên bản.
+- Thay thế: không.
