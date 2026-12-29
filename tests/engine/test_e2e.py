@@ -355,7 +355,7 @@ class World:
         assert (step["stage"], step["step"], step["items"]) == ("design", "human", ["DEC-1", "design"]), step
         self.okp("approve", "design", answers=["yes", "yes"])
 
-    def to_breakdown_saved(self, plan: str = TASK_PLAN) -> None:
+    def to_breakdown_saved(self, plan: str = PLAN) -> None:
         step = self.next()
         assert (step["stage"], step["step"]) == ("breakdown", "work"), step
         self.draft("task-plan.md", plan)
@@ -675,7 +675,7 @@ NO_DECISION = (
     "# Design\n\n## Existing code\n\nnone\n\n## Knowledge\n\nnone\n\n"
     "## DES-1 — Khoá tài khoản\n- Serves: REQ-1\n\nĐặt cờ khoá.\n"
 )
-UNDECIDED = replaced(TASK_PLAN, "- Based on: DEC-1\n", "")
+UNDECIDED = replaced(PLAN, "- Based on: DEC-1\n", "")
 
 
 def at(world: World) -> Tuple[str, str]:
@@ -693,7 +693,11 @@ def approve_requirements(world: World, requirements: str, job: str = "feature") 
 
 def test_e2e_feature_through_breakdown(world: World) -> None:
     world.to_design_done()
-    world.to_breakdown_saved()
+    world.to_breakdown_saved(TASK_PLAN)  # its `Proof` is no command of this repo: the agent is told which are (D-243)
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("breakdown", "fix") and "`%s *`" % RUN in step["items"][0], step
+    world.draft("task-plan.md", PLAN)
+    world.ok("save", "task-plan.md")
     world.assert_implement_is_next()
     assert world.judge_calls() == ["plan-stage", "require-stage", "design-stage", "breakdown-stage"]
     paths = world.git.run("log", "--name-only", "--format=", "main..aw/%s" % NAME).split()
@@ -785,7 +789,7 @@ def test_e2e_wide_task_confirm_then_widen(new_world: World) -> None:
     new_world.start()
     world = new_world
     world.to_design_done()
-    wide = replaced(TASK_PLAN, "- Code:", "- Over threshold reason: đổi tên một hàm dùng khắp nơi\n- Code:")
+    wide = replaced(PLAN, "- Code:", "- Over threshold reason: đổi tên một hàm dùng khắp nơi\n- Code:")
     world.to_breakdown_saved(wide)
     step = world.next()
     assert (step["stage"], step["step"], step["items"]) == ("breakdown", "human", ["TSK-1"]), step
@@ -821,7 +825,7 @@ def test_e2e_reopen_require_lists_redo(world: World) -> None:
     world.okp("approve", "design", answers=["yes", "yes"])
     package = world.ok("next").out
     assert "stage: breakdown" in package and "`TSK-1`" in package.split("## Redo")[1]
-    world.draft("task-plan.md", replaced(TASK_PLAN, "ở lần thứ năm", "ở lần thứ ba"))
+    world.draft("task-plan.md", replaced(PLAN, "ở lần thứ năm", "ở lần thứ ba"))
     world.ok("save", "task-plan.md")
     world.assert_implement_is_next()
     assert world.state()["redo"] == [] and world.state()["reopen"] == []
