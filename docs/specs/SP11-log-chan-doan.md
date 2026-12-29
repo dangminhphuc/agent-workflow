@@ -37,7 +37,7 @@ Người thêm: file log **không được đẩy lên GitHub của repo engine*
 
 ## 4. Ghi gì
 
-Mỗi dòng là một đối tượng JSON `aw-log/1`: `at` (UTC), `engine`, `run` (mã của tiến trình), `work`, `kind`, `name`, `ms`, và tuỳ loại:
+Mỗi dòng là một đối tượng JSON `aw-log/1`: `at` (UTC), `engine` (phiên bản; chạy từ mã nguồn thì thêm `+src`, vì dòng mã không phải của thẻ), `run` (mã của tiến trình), `work`, `kind`, `name`, `ms`, và tuỳ loại:
 
 | `kind` | Khi nào | Trường thêm |
 |---|---|---|

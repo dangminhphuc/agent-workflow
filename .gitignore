@@ -7,3 +7,5 @@ __pycache__/
 build/
 dist/
 .openidea/
+.aw/
+aw-log-*.jsonl

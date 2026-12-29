@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Tuple
 
 import pytest
 
-from aw import cli, commands, journal, judge, reviewer, runner, scan
+from aw import __version__, cli, commands, journal, judge, reviewer, runner, scan
 from aw.adapters import claude
 from aw.checks import registry
 from aw.console import Refused
@@ -58,6 +58,12 @@ def test_a_run_leaves_one_line_in_the_main_checkout(repo: Git, tmp_path: Path) -
     with journal.timed("command", "status", here=repo.root):
         pass
     assert [x["name"] for x in lines(repo)] == ["status"]
+
+
+def test_a_run_from_the_source_does_not_pass_for_the_release(repo: Git) -> None:
+    with journal.timed("command", "next", here=repo.root):
+        pass
+    assert lines(repo)[0]["engine"] == __version__ + "+src"  # its lines are not those of the tag `v<version>`
 
 
 def test_what_is_nested_shares_the_run_and_comes_first(repo: Git) -> None:

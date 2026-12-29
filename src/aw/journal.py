@@ -43,6 +43,8 @@ _HIDDEN = "(một dòng bị ẩn: giống secret)"
 _ENCODED = re.compile(r"\s*[A-Za-z0-9+/=]{40,}\s*")  # a line of a key whose head was cut off
 _BRANCH = re.compile(r"ref: refs/heads/aw/([0-9A-Za-z][0-9A-Za-z-]{0,99})\s*")
 _SOURCE = os.path.dirname(os.path.dirname(__file__))  # a folder, or the `.pyz`
+# a `where` is a line of the released version; a run from the source tree says it is not that
+_ENGINE = __version__ + ("+src" if os.path.isdir(_SOURCE) else "")
 
 # a code of the interface, the id of an item, or the engine's own name of something: nothing of the repo
 _CODE = re.compile(
@@ -139,7 +141,7 @@ def _write(run: _Run, kind: str, name: str, fields: Dict[str, Any]) -> None:
         line: Dict[str, Any] = {
             "format": FORMAT,
             "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "engine": __version__,
+            "engine": _ENGINE,
             "run": run.id,
             "work": work,
             "kind": kind,
@@ -312,7 +314,7 @@ def export(here: Path, full: bool) -> str:
             "format": FORMAT,
             "kind": "export",
             "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "engine": __version__,
+            "engine": _ENGINE,
             "python": "%d.%d.%d" % sys.version_info[:3],
             "os": sys.platform,
             "full": full,
