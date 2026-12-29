@@ -65,6 +65,16 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 | `không tải được` | Máy không tới được trang Release và chưa có bản đệm. Đặt `AW_CACHE` tới thư mục có sẵn file theo mục dự phòng, hoặc thử lại khi có mạng. |
 | `không có lời khai ở điểm xuất phát` | Đây là thông báo của `aw next`, không phải của wrapper: lời khai chưa được duyệt ở nhánh đích. Ở checkout chính, đứng ở nhánh đích, gõ `/aw` rồi `/aw-approve <mã>` (hay chạy `python3 aw/aw.py approve declaration`), rồi đẩy nhánh đích lên `origin`. |
 
+## Một việc tốn bao nhiêu
+
+```text
+python3 aw/aw.py stats
+```
+
+Ở worktree của một việc, lệnh in số dấu bạn đã ghi, số lượt chấm, số vòng rà, và khoảng thời gian của việc đó. Ở checkout chính, nó in bảng mọi việc. Nêu tên việc để xem đúng việc ấy; `--json` cho máy đọc.
+
+Thời gian chờ và chi phí chấm, rà lấy từ log của máy này, nên máy khác không thấy. Tiền là con số Claude Code ước tính, không phải hoá đơn, và không gồm phiên viết mã.
+
 ## Lấy log về để sửa engine
 
 Mỗi lần chạy, engine ghi một dòng vào `.aw/log/<việc>.jsonl` ở checkout chính: lệnh nào, dừng ở bước nào, mất bao lâu, bị chặn ở đâu, lệnh chấm hỏng vì sao, engine lỗi ở dòng nào. File chỉ nằm ở máy đó: git bỏ qua cả thư mục và engine không gửi đi đâu. Nó không ghi chữ bạn gõ, mã nguồn, hay đầu ra của lệnh.

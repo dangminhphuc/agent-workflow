@@ -133,6 +133,9 @@ def _parser() -> argparse.ArgumentParser:
     log = commands.add_parser("log", help="log chẩn đoán của engine trên máy này").add_subparsers(dest="action", metavar="export")
     out = log.add_parser("export", help="gom log thành một file để đưa về repo engine (chỉ mã và số đo)")
     out.add_argument("--full", action="store_true", help="giữ cả lời engine đã nói (có thể có đường dẫn file, tên yêu cầu)")
+    stats = commands.add_parser("stats", help="một việc tốn bao nhiêu dấu của người, lượt chấm, thời gian chờ, chi phí")
+    stats.add_argument("name", nargs="?", metavar="<việc>", help="bỏ trống: việc của worktree này, hay mọi việc ở checkout chính")
+    stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
     lister = commands.add_parser("deplist", help="liệt kê phụ thuộc trực tiếp của dự án Python ở thư mục hiện tại (`aw-deps/1`)")
     lister.add_argument("out", help="file báo cáo JSON sẽ ghi")
     return p
@@ -401,6 +404,23 @@ def _hook(console: Console, name: str, home: bool = False) -> int:
     return 0
 
 
+def _stats(console: Console, git: Git, name: Optional[str], as_json: bool) -> int:
+    from . import stats  # not loaded by the hooks
+
+    name = name or work._work_of(git.run("branch", "--show-current").strip())
+    if name is not None and not work._is_name(name):
+        raise Refused("tên việc không đúng dạng `<YYYY-MM-DD>-<tên ngắn a-z0-9->`")
+    found = [stats.of(git, name)] if name is not None else stats.every(git)
+    if as_json:
+        for s in found:
+            console.write(json.dumps(stats.as_json(s), ensure_ascii=False, sort_keys=True))
+    elif not found:
+        console.write("không có việc nào")
+    else:
+        console.write(stats.text(found[0]) if name is not None else stats.table(found))
+    return 0
+
+
 def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command in ("guard", "person"):
         return _hook(console, parsed.command, getattr(parsed, "home", False))
@@ -445,6 +465,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return 0
     if parsed.command == "status":
         return _status(console, git, parsed.json, parsed.full)
+    if parsed.command == "stats":
+        return _stats(console, git, parsed.name, parsed.json)
     if parsed.command == "next":
         return _next(console, git, parsed.json)
     if parsed.command == "show":

@@ -518,6 +518,25 @@ def test_a_secret_cut_by_the_end_of_the_buffer_is_left_out(repo: Git) -> None:
     assert lines(repo)[0]["said"].endswith("cuối") and "zzzz" not in everything(repo)
 
 
+def test_what_a_judge_cost_is_kept_as_numbers(repo: Git) -> None:
+    body = "import sys; print('x'); sys.stderr.write('nói\\naw-usage: {\"asks\": 2, \"usd\": 0.03, \"input\": 30, \"output\": 40, \"cached\": 600, \"model\": \"lạ\"}\\n')"
+    with journal.timed("judge", "plan-stage", here=repo.root):
+        judge.execute([PY, "-c", body], repo.root, b"", 60)
+    line = lines(repo)[0]
+    assert {k: line[k] for k in ("asks", "usd", "tokens_in", "tokens_out", "tokens_cached")} == {
+        "asks": 2, "usd": 0.03, "tokens_in": 30, "tokens_out": 40, "tokens_cached": 600,
+    }
+    assert line["said"] == "nói\n" and "lạ" not in everything(repo)
+
+
+@pytest.mark.parametrize("said", ["{", "[]", '{"usd": "1", "input": -1, "asks": true}', '{"usd": 1e99}', '{"usd": NaN}'])
+def test_a_cost_that_is_no_number_is_left_out(repo: Git, said: str) -> None:
+    body = "import sys; print('x'); sys.stderr.write('aw-usage: ' + %r)" % said
+    with journal.timed("judge", "plan-stage", here=repo.root):
+        judge.execute([PY, "-c", body], repo.root, b"", 60)
+    assert not {"usd", "asks", "tokens_in"} & set(lines(repo)[0])
+
+
 def test_a_review_leaves_a_line(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(*_: Any, **__: Any) -> Any:
         raise Refused("không rà được")

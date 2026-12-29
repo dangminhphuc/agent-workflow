@@ -25,6 +25,9 @@ command is declared.
 
 The model is the one Claude Code is set to use; `AW_CLAUDE` names another `claude` program.
 
+The last line on stderr is `aw-usage: {…}`: how often Claude Code was asked, and the tokens and the estimated USD it
+told, added up. The engine keeps the numbers in its log (spec SP12 §3); a command that says nothing of the kind is fine.
+
 `review` does not ask for the report itself: the model gives the parts it fills in (its verdict on merging, its
 findings, the rows of each table, the prose of `Performance impact`), and this script puts them into the frame of
 the package and hands the engine the report it reads (D-201). Asked for the whole report, the model wrote it in a
@@ -34,6 +37,7 @@ shape of its own in most of the real runs (D-198, D-199): the machine's parts of
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
@@ -570,6 +574,28 @@ def _said(text: str, limit: int = 300) -> str:
     return " ".join(text.split())[:limit] or "(trống)"
 
 
+# what `claude` tells of an ask -> the name of the number in the line for the engine
+_TOKENS = {"input_tokens": "input", "cache_creation_input_tokens": "input", "output_tokens": "output", "cache_read_input_tokens": "cached"}
+
+
+def _add_cost(spent: Dict[str, float], stdout: str) -> None:
+    """Add what one ask cost, as its answer tells it; an answer that does not tell adds nothing."""
+    try:
+        envelope = json.loads(stdout)
+    except ValueError:
+        return
+    if not isinstance(envelope, dict):
+        return
+    usd = envelope.get("total_cost_usd")
+    if isinstance(usd, (int, float)) and not isinstance(usd, bool) and math.isfinite(usd) and usd >= 0:
+        spent["usd"] = round(spent.get("usd", 0) + usd, 6)
+    usage = envelope.get("usage")
+    for key, name in _TOKENS.items():
+        count = usage.get(key) if isinstance(usage, dict) else None
+        if type(count) is int and count >= 0:
+            spent[name] = spent.get(name, 0) + count
+
+
 def answer(out: "subprocess.CompletedProcess[str]", mode: Mode, cwd: Path, package: str = "") -> Any:
     """The object in what `claude --output-format json` printed, or a string saying why there is none: a judge's
     result as it is; for a review, the object with the report made from the frame and the parts (D-201)."""
@@ -610,7 +636,15 @@ def answer(out: "subprocess.CompletedProcess[str]", mode: Mode, cwd: Path, packa
 
 
 def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
-    """The one ```json block for the engine, or None after saying why on stderr."""
+    """The one ```json block for the engine, or None after saying why on stderr; what it cost on stderr either way."""
+    spent: Dict[str, float] = {"asks": 0}
+    try:
+        return _run(mode, package, program, cwd, spent)
+    finally:
+        sys.stderr.write("aw-usage: %s\n" % json.dumps(spent))
+
+
+def _run(mode: Mode, package: str, program: str, cwd: Path, spent: Dict[str, float]) -> Optional[str]:
     deadline = time.monotonic() + mode.budget
     again = ""
     for attempt in (1, 2):
@@ -618,6 +652,7 @@ def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
         if left < 20:
             break
         share = left if attempt == 2 else min(left - 20, max(60.0, mode.budget * 0.6))
+        spent["asks"] += 1
         try:
             out = ask(program, command(mode, cwd), prompt(package, mode, again), cwd, share)
         except subprocess.TimeoutExpired:
@@ -625,6 +660,7 @@ def run(mode: Mode, package: str, program: str, cwd: Path) -> Optional[str]:
         except OSError as e:
             again = "không chạy được claude: %s" % (e.strerror or type(e).__name__)
         else:
+            _add_cost(spent, out.stdout)
             if out.returncode != 0:
                 again = "claude thoát mã %d: %s" % (out.returncode, _said(out.stderr or out.stdout))
             else:

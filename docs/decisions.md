@@ -2443,3 +2443,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Agent tự quyết, chờ người xem:** thư mục log tự có `.gitignore` là `*`, nên không lên git của repo đích nữa, không chỉ repo engine; `tools/log_report.py` từ chối đọc file log nằm trong repo engine mà git không bỏ qua;
   mỗi lời từ chối ghi kèm chỗ trong mã engine (`where`) để bản rút gọn vẫn tra ra câu đã nói; tên việc đổi thành `w1`, `w2` ở bản rút gọn; ghi cả lần guard cho qua (để đo giờ), không chỉ lần chặn; trần 4 MiB một file.
 - Log không phải bằng chứng: không checker nào đọc. Spec: `docs/specs/SP11-log-chan-doan.md`.
+
+### D-227 — SP12: lệnh chấm tự nói giá, `aw stats` đọc lại (2026-12-29)
+
+- **Người giao (trong phiên):** “Làm tất cả, xong take note lại những việc cần người”, cho bảy mục cải tiến của `v2`, trên nhánh `feat/enhance-1-7`, không merge, không phát hành. Mục này là mục 1.
+- **Làm:** lệnh chấm, rà có thể in một dòng `aw-usage: {…}` ở stderr; engine ghi số vào log của SP11; `aw stats` gộp hồ sơ của việc với log. Spec: `docs/specs/SP12-chi-phi-va-stats.md`.
+- **Agent tự quyết, chờ người xem:** giá không vào `judgements/` (không đổi khuôn bằng chứng, không đưa giá vào git của repo đích); lệnh chấm không nói giá thì vẫn hợp lệ; thời gian chờ gồm cả giờ người không ngồi máy; bảng nhiều việc dùng trung vị;
+  tên lệnh `stats`.
+- Số liệu không phải bằng chứng: không checker nào đọc.

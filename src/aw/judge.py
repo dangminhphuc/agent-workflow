@@ -723,6 +723,35 @@ def _spawn(argv: Sequence[str], cwd: Path) -> "subprocess.Popen[bytes]":
     )
 
 
+# the line a judge or review command may end its stderr with: what it cost (spec SP12 §3) -> the field of the log
+_USAGE = "aw-usage: "
+_COSTS = {"asks": "asks", "input": "tokens_in", "output": "tokens_out", "cached": "tokens_cached"}
+_MOST = 10**12  # a number past it is no count of tokens
+
+
+def _usage(said: str) -> Tuple[str, Dict[str, float]]:
+    """(`said` without its `aw-usage:` lines, the numbers of the last one). Only numbers: the line is the command's."""
+    kept: List[str] = []
+    told = ""
+    for line in said.splitlines(keepends=True):
+        if line.startswith(_USAGE):
+            told = line[len(_USAGE) :]
+        else:
+            kept.append(line)
+    try:
+        found = json.loads(told) if told else {}
+    except (ValueError, RecursionError):
+        found = {}
+    numbers: Dict[str, float] = {}
+    if isinstance(found, dict):
+        for key, name in _COSTS.items():
+            if type(found.get(key)) is int and 0 <= found[key] <= _MOST:
+                numbers[name] = found[key]
+        if type(found.get("usd")) in (int, float) and 0 <= found["usd"] <= _MOST:
+            numbers["usd"] = round(float(found["usd"]), 6)
+    return "".join(kept), numbers
+
+
 def execute(
     argv: Sequence[str], cwd: Path, data: bytes, timeout: float, limit: int = OUTPUT_LIMIT
 ) -> Tuple[Optional[bytes], str]:
@@ -746,7 +775,8 @@ def execute(
         said.join(1)  # a process it left may hold stderr
         raw = bytes(end)
         raw = raw.partition(b"\n")[2] if len(raw) >= _SAID else raw  # half a line may be half a secret
-        journal.attach(said=raw.decode("utf-8", "replace"), **({"cause": cause} if cause else {}))
+        words, cost = _usage(raw.decode("utf-8", "replace"))
+        journal.attach(said=words, **({"cause": cause} if cause else {}), **cost)
 
     threading.Thread(target=_feed, args=(proc.stdin, data), daemon=True).start()
     threading.Thread(target=_drain, args=(proc.stdout, box, done, limit), daemon=True).start()
