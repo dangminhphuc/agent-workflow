@@ -38,8 +38,8 @@ Dấu của `requirements`, `design`, đường lui và lời chấp nhận thì
 
 | Nấc | Làm gì | Bớt được | Nới luật nào |
 |---|---|---|---|
-| **1. Giữ phán chấm** | Phán `pass` cũ còn hiệu lực khi artifact chỉ khác ở `Base`, và mọi con trỏ `code:`, `test:`, `doc:` của nó trỏ tới file không đổi. Phán `fail` luôn chấm lại | 4 lượt chấm | không câu nào trong `interface/`; đổi luật của engine “một phán cho một phiên bản” |
-| **2. Máy đặt `Base`** | `aw sync` tự ghi `Base` mới, giữ dấu của `work-item`, và máy ghi lại `built_from` cho các artifact sau | 7 lần lưu, 1 lần người gõ | `CAP-plan-03`: người không còn xác nhận điểm xuất phát mới, chỉ xác nhận nhánh đích |
+| **1. Giữ phán chấm** | Phán `pass` cũ còn hiệu lực khi artifact chỉ khác ở `Base`, và mọi con trỏ `code:`, `test:`, `doc:` của nó trỏ tới file không đổi. Phán `fail` luôn chấm lại | 4 lượt chấm | trang tổng quan, mục “Khi nào một stage xong”: nội dung agent viết đổi thì quay lại bước chấm; nay trừ dòng `Base` |
+| **2. Máy đặt `Base`** | `aw sync` tự ghi `Base` mới, giữ dấu của `work-item`, và máy ghi lại `built_from` cho các artifact sau | 7 lần lưu, 1 lần người gõ | `CAP-plan-03`: người không còn xác nhận điểm xuất phát mới, chỉ xác nhận nhánh đích. `INV-001`, `INV-005`: phiên bản của `work-item` không còn tính `Base` |
 | **3. Giữ lượt rà** | Báo cáo đã duyệt còn hiệu lực cho bản đã ghép, khi test, e2e và quét của máy trên bản đó đều đạt | 1 lượt rà, 1 lần người gõ | `CAP-deploy-01` và `CAP-verify-18`: merge một phiên bản mà agent rà và người **chưa đọc** đúng y như vậy |
 
 Hai lượt test máy còn nguyên ở cả ba nấc. Lượt ở điểm xuất phát mới cho biết test nào vốn đã đỏ; lượt ở bản đã ghép là thứ duy nhất bắt được hai thay đổi đúng riêng lẻ mà sai khi đứng cạnh nhau.
@@ -65,7 +65,7 @@ GitHub làm điều gần giống khi dời một chồng PR: giữ lời duyệ
 ## 6. Câu người cần chọn
 
 1. Chọn nấc nào: B, C, D hay A?
-2. Nếu có nấc 2: đồng ý sửa `CAP-plan-03` thành “…; điểm xuất phát do `aw sync` dời tới đầu nhánh đích đã xác nhận thì không phải xác nhận lại” không?
+2. Đồng ý sửa `interface/` theo cột “Nới luật nào” không? Với `CAP-plan-03`, câu đề nghị thêm: “điểm xuất phát do máy dời tới đầu nhánh đích đã xác nhận thì không phải xác nhận lại”.
 3. Nếu có nấc 3: ai bật, người duyệt lời khai của repo (đề xuất) hay từng việc?
 
 ## 7. Khi làm
