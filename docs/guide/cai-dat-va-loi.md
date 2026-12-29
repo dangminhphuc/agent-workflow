@@ -5,7 +5,18 @@ Trang này dành cho người dùng `aw` trong repo của mình. Bản đang vi�
 ## Yêu cầu
 
 - Python 3 (`python3 --version`). CI chỉ kiểm bản Python 3 mới nhất trên Linux; Python 3.9 và các bản cũ hơn chưa được kiểm.
-- Repo đích là một git repo.
+- Repo đích là một git repo **đã có ít nhất một commit** trên nhánh đích, và git biết tên, email của bạn: engine commit từng bước dưới tên đó. Thiếu một trong hai thì
+  `init` không commit được file của nó, và việc không mở được. Kiểm và sửa ở thư mục gốc của repo:
+
+  ```text
+  git log --oneline -1                         # phải in ra một commit
+  git config user.name; git config user.email  # phải in ra tên và email
+  git config --global user.name "Tên bạn"      # chưa có thì đặt
+  git config --global user.email "email của bạn"
+  git commit --allow-empty -m "khởi tạo"       # repo mới tinh thì tạo commit đầu
+  ```
+
+- Để merge bằng PR, repo cần một remote `origin`. Một việc có đổi mã thì cần một lệnh test chạy được.
 - Hiện chỉ Linux được kiểm trong CI. macOS chưa được kiểm; Windows chưa được hỗ trợ.
 
 ## Cài đặt
@@ -74,6 +85,8 @@ python3 aw/aw.py stats
 Ở worktree của một việc, lệnh in số dấu bạn đã ghi, số lượt chấm, số vòng rà, và khoảng thời gian của việc đó. Ở checkout chính, nó in bảng mọi việc. Nêu tên việc để xem đúng việc ấy; `--json` cho máy đọc.
 
 Thời gian chờ và chi phí chấm, rà lấy từ log của máy này, nên máy khác không thấy. Tiền là con số Claude Code ước tính, không phải hoá đơn, và không gồm phiên viết mã.
+
+Việc đang làm dở mà bị kẹt: xem [Khi `aw` kẹt hay hỏng](khi-engine-hong.md).
 
 ## Lấy log về để sửa engine
 

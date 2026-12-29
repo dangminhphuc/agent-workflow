@@ -28,7 +28,7 @@ from aw.formats.work_item import MAX_SOURCE_NUMBER, SOURCE_COLUMNS, SOURCE_NUMBE
 from aw.git import Git, GitError
 from aw.markdown import Heading, Table, lex_blocks
 from aw.secrets import scan_secrets
-from aw.state import State
+from aw.state import State, StateError, rescue
 from aw.store import (
     DRAFTS,
     ROOT,
@@ -409,6 +409,8 @@ def current(git: Git, name: Optional[str] = None) -> WorkDir:
     _no_symlinks(git, here)
     item = WorkDir(git, here)
     if not item.state().path.is_file():
+        if git.show("HEAD", "%s/state.json" % item.rel) is not None:  # it was there: the file is lost, not the work
+            raise StateError("mất file %s/state.json%s" % (item.rel, rescue(item.state().path)))
         raise Refused("nhánh `%s%s` không có %s/state.json: việc phải được tạo bằng `aw start`" % (BRANCH_PREFIX, here, item.rel))
     return item
 

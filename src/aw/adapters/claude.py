@@ -18,7 +18,7 @@ from aw import guard, journal, judge, spelled, work
 from aw.console import Refused
 from aw.git import Git, GitError
 from aw.pointers import shown
-from aw.state import write_atomic
+from aw.state import RESCUE, write_atomic
 from aw.store import WorkDir
 
 _READ = ("Read", "Grep", "Glob", "LS")
@@ -276,6 +276,10 @@ def person(stdin_text: str, home: bool = False) -> str:
         journal.attach(decision="broken")
         if ends:
             return "{}"
+        _, mark, way = str(e).partition(RESCUE)
+        if mark:
+            here = way.replace("rồi nhắn “tiếp”", "gõ ngay trong phiên sau dấu `!` cũng được, rồi gõ lại lệnh vừa gõ")
+            return _block("aw · CHƯA ghi gì: không đọc được trạng thái của việc%s" % (mark + here))
         return _block("aw · CHƯA ghi gì: engine lỗi (%s). Xem `aw show` ở terminal." % shown("%s: %s" % (type(e).__name__, e)))
 
 

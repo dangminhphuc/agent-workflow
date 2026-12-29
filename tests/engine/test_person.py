@@ -620,7 +620,36 @@ def test_aw_says_when_another_session_has_to_judge(new_flow: Flow, monkeypatch: 
     found = send(new_flow, "aw")
     assert not found.go_on and "CẦN BẠN LÀM" in found.text and "stage: require (2/8)" in found.text
     assert "require-stage" in found.text and str(new_flow.work.git.root) in found.text
-    assert "/aw-judge" in found.text and "/aw-next" in found.text and "/aw tiếp" not in found.text
+    assert "/aw-judge" in found.text and "/aw-next" in found.text
+
+
+def test_a_judge_command_that_failed_can_be_run_again_from_the_session(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    """D-240: only the step of the agent said it. It also says when not to: the answer of the open session is lost."""
+    new_flow.to_plan_approved()
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("require", "session", ["require-stage"], "lượt chấm …"))
+    said = send(new_flow, "aw").text
+    assert "/aw tiếp" in said and "chưa mở phiên đó" in said and "bị bỏ" in said
+
+
+def test_without_a_judge_command_there_is_nothing_to_run_again(
+    declared_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    flow = Flow(declared_repo, monkeypatch, capsys)
+    # `declared_repo` names a `Judge` only: neither `Judge isolated` nor `Review`
+    for step in (loop.Step("require", "session", ["require-isolated"], "…"), loop.Step("verify", "session", [], "…")):
+        monkeypatch.setattr(loop, "peek", lambda _, step=step: step)
+        said = send(flow, "aw").text
+        assert "/aw-judge" in said and "/aw tiếp" not in said
+
+
+def test_the_package_of_a_stuck_step_keeps_the_way_out(new_flow: Flow) -> None:
+    """D-240: the words that say what to type come last in a finding, and the package cut them off."""
+    new_flow.to_plan_saved()
+    for n in range(3):
+        (new_flow.tree / ("mot-file-la-co-ten-kha-dai-%d.txt" % n)).write_text("x", encoding="utf-8")
+    assert [new_flow.next()["step"] for _ in range(6)][-1] == "stuck"
+    said = " ".join(send(new_flow, "aw").text.split())
+    assert "`git stash push --include-untracked -- <file>`" in said and "/aw tiếp" in said
 
 
 def test_the_end_of_a_turn_tells_the_person_to_open_the_judging_session(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:

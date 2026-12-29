@@ -613,6 +613,17 @@ def _saved(ctx: Context, stage: str, items: Sequence[Item], files: Sequence[str]
     return _build(ctx, stage, items, files=files, check=_last_commit(ctx, files), change=change)
 
 
+def _names_a_command(ctx: Context, step: loop.Step) -> bool:
+    """Whether the declaration names a command for what `step` asks of a session: the command gave no answer then."""
+    if ctx.declaration is None or ctx.declaration.unapproved_parts:
+        return False
+    declared = ctx.declaration.declaration
+    if step.stage == loop.STAGE_VERIFY:
+        return declared.review is not None
+    isolated = any(i.endswith("-" + judge.ISOLATED) for i in step.items)
+    return (declared.judge_isolated if isolated else declared.judge) is not None
+
+
 def _another_session(ctx: Context, step: loop.Step) -> str:
     """What the person does when an agent that did not write the artifacts has to judge or review them (D-225)."""
     what = "rà thay đổi" if step.stage == loop.STAGE_VERIFY else "chấm `%s`" % (step.items[0] if step.items else step.stage)
@@ -623,6 +634,15 @@ def _another_session(ctx: Context, step: loop.Step) -> str:
             "2. trong phiên mới gõ /aw-judge, đợi nó báo đã lưu kết quả",
             "3. quay lại đây",
         ]
+        + (
+            [
+                "Lệnh %s đã khai nhưng chưa cho kết quả. Nếu chỉ do mạng hay hạn mức và bạn chưa mở phiên đó: gõ /aw tiếp để chạy lại lệnh."
+                % ("rà" if step.stage == loop.STAGE_VERIFY else "chấm"),
+                "Đã mở phiên đó thì đừng gõ: kết quả của nó sẽ bị bỏ.",
+            ]
+            if _names_a_command(ctx, step)
+            else []
+        )
     )
 
 
@@ -634,7 +654,7 @@ def current(ctx: Context, step: loop.Step) -> Optional[Package]:
         return None
     said = [_line(line, 400) for line in step.text.split("\n") if line.strip()]
     if step.kind == "stuck":
-        said += [_line("- " + i, 200) for i in step.items[:_CRITERIA]]
+        said += [_line("- " + i, 600) for i in step.items[:_CRITERIA]]  # the end of a finding says how to get out
         return _build(ctx, step.stage, note="\n".join(said))
     wanted = [t for t in map(_target, step.items) if t is not None]
     for make in (_asked, _apart, _common):

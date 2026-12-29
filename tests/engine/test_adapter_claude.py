@@ -399,6 +399,20 @@ def test_a_broken_engine_never_holds_the_agent(asked: Flow, monkeypatch: pytest.
     assert json.loads(claude.person('{"hook_event_name": "UserPromptExpansion"'))["decision"] == "block"
 
 
+@pytest.mark.parametrize("gone", [False, True])
+def test_a_broken_state_file_tells_the_person_what_to_type(asked: Flow, gone: bool) -> None:
+    """D-240: `/aw` said only that the engine failed, or, with the file gone, to open the session where it was open."""
+    rel = "docs/aw/%s/state.json" % asked.work.name
+    file = asked.work.path / "state.json"
+    file.unlink() if gone else file.write_text("{", encoding="utf-8")
+    out = spoken(asked.tree, "aw")
+    assert out["decision"] == "block" and "`git checkout HEAD -- %s`" % rel in out["reason"] and "gõ lại" in out["reason"], out
+    code, said = asked.run("next")
+    assert code == 1 and "`git checkout HEAD -- %s`" % rel in said
+    asked.git.run("checkout", "HEAD", "--", rel)
+    assert asked.run("next")[0] == 0
+
+
 def test_the_cli_reads_the_hook_from_stdin(asked: Flow, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     event = {"hook_event_name": "UserPromptExpansion", "command_name": "aw", "command_args": "", "session_id": "s1", "cwd": str(asked.tree)}
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(event)))

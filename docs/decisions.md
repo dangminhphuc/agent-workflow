@@ -2555,3 +2555,14 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Theo checklist của spec SP4d4 §3, cùng `pyproject.toml` và `README.md`. sha ghim `d08631f0…`: dựng hai lần trùng nhau. Dựng lại `dev12` từ thẻ của nó ở cùng máy thì trùng sha của Release `dev12`.
 - **Agent tự quyết, chờ người xem:** thẻ gắn ở đầu `v2` sau khi merge, không ở nhánh nhân bản.
 - Thay thế: không.
+
+### D-240 — Bổ sung `v2.0.0.dev13` trước khi gắn thẻ: lệnh cứu phải tới được màn hình phiên (2026-12-29)
+
+- **Người chọn (trong phiên):** “làm bước 2”, lời đáp cho một danh sách gồm ba chỗ sửa (a), (b), (c), ý về commit đầu và tên git ở trang cài đặt, đánh dấu `dev11` là prerelease, dọn nhánh cũ, và phát hành `dev13`.
+- **Bối cảnh:** một phiên khác đã làm (a), (b), (c) ở SP13 (D-228) và ghim `dev13` (D-239) trong lúc phiên này làm cùng việc. Giữ bản SP13, bỏ bản trùng. Chạy các tình huống của bản trùng trên `dev13` thì bốn cái hỏng,
+  đều ở thứ người thấy khi chỉ gõ `/aw…`; đường terminal thì đạt.
+- **Sửa:** gói của bước `stuck` cắt mỗi phát hiện ở 200 ký tự nên mất lệnh cứu ở cuối, nay 600; gói “cần một phiên khác” nói `/aw tiếp` khi lời khai có lệnh chấm hay rà, và khi nào thì đừng gõ; `/aw` khi `state.json` hỏng in lệnh cứu
+  thay cho “engine lỗi”; `state.json` mất mà `HEAD` còn thì nói lệnh cứu, thay cho “mở phiên ở worktree của việc” ngay trong worktree đó. Trang cài đặt nói repo cần ít nhất một commit và tên, email của git.
+- **Đo bằng `claude` thật (2.1.358), máy chủ không tới được:** nó tự thử lại 173 giây rồi thoát 1 với `is_error`. Lệnh chấm hỏi hai lần nên tự chịu được mất mạng khoảng sáu phút; phần chạy lại của engine (D-228) chủ yếu giúp với lỗi hỏng nhanh.
+- **Ghim lại `dev13`:** thẻ chưa gắn, lời khai chưa duyệt, nên không đổi số phiên bản. sha ở D-239 (`d08631f0…`) không còn dùng; sha đúng là dòng `Engine` của `aw/repo.md`.
+- Thay thế: D-239 ở phần sha ghim.
