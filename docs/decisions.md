@@ -2515,3 +2515,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Không đổi SP10 §5.5:** luật tự quyết vẫn chờ `/aw-rule` (SP10c) và danh sách đóng.
 - **Agent tự quyết, chờ người xem:** ba ngưỡng 5 lần, 3 việc, 90%; tên lệnh; một dòng nhắc khi việc tới `done`.
 - Thay thế: không.
+
+### D-235 — SP21: trường `Property` ở yêu cầu, chuyển tới người duyệt, agent viết test và agent rà (2026-12-29)
+
+- **Người giao (trong phiên):** mục 10 của lời giao ở D-233. Spec: `docs/specs/SP21-tinh-chat.md`.
+- Trường tuỳ chọn “với mọi …, …” ở `REQ-n`. Người duyệt đọc nó cùng yêu cầu; agent làm task được dặn cố định hạt giống vì engine chạy lại test nhiều lần; agent rà được hỏi thẳng có test cho nó không.
+- Không checker mới, không cổng mới, không nêu công cụ nào, không đụng `interface/`.
+- **Agent tự quyết, chờ người xem:** tuỳ chọn thay vì bắt buộc ở việc `high`; thiếu test là `should-fix`, không chặn.
+- Thay thế: không.

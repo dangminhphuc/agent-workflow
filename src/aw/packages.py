@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, evidence, judge, keep, redo, review, reviewer, tasks
+from aw import approvals, decisions, evidence, judge, keep, properties, redo, review, reviewer, tasks
 from aw.checks import Context, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
@@ -345,7 +345,9 @@ def work(ctx: Context, step: Step) -> str:
     if stage == "plan":
         out += _job_type_lines(ctx) + _plan_source_lines(ctx)
     if stage == judge.DOUBTING:
-        out += _doubt_lines()
+        out += list(properties.WHEN) + _doubt_lines()
+    if stage == "breakdown":
+        out += properties.for_plan(ctx)
     out += ["", "## Capabilities", ""] + _capabilities(ctx, stage)
     out += ["## Invariants"] + _invariants(ctx, stage)
     out += ["", "## Not in this stage"] + ["- %s" % line for line in spec["not_in_stage"]]
@@ -611,6 +613,7 @@ def _implement_lines(ctx: Context) -> List[str]:
         stray = tasks.outside(ctx, item.id, [p for p in ctx.git.dirty() if not p.startswith("docs/aw/")])
         if stray:
             out.append("- file đang sửa ngoài `Code`, chưa khai ở `Outside plan`: %s" % ", ".join("`%s`" % shown(p) for p in stray))
+        out += properties.for_task(ctx, item.id)
     if ctx.declaration is not None:
         commands = ctx.declaration.declaration.commands("implement")
         if commands:
