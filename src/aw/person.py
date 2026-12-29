@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, guard, loop, packages, spelled, sync, taskcmd, tasks
+from aw import approvals, commands, guard, journal, loop, packages, spelled, sync, taskcmd, tasks
 from aw.checks import approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
@@ -91,6 +91,7 @@ def _written(target: str) -> str:
 
 def _partly(work: WorkDir, before: int, left: Sequence[str], error: Exception) -> Exception:
     """What to raise for `error`: itself while nothing was written, else what was written and what was not."""
+    journal.unexpected(error)
     written = list(dict.fromkeys(_written(r.target) for r in _records(work)[before:]))
     if not written:
         return error

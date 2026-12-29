@@ -12,12 +12,12 @@ import json
 import os
 import re
 import shlex
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Union
 from urllib.parse import unquote, urlsplit
 
-from aw import commands, judge, loop, reviewer, spelled, work
+from aw import commands, journal, judge, loop, reviewer, spelled, work
 from aw.declaration import PATH as DECLARATION
 from aw.git import Git
 from aw.pointers import shown
@@ -35,6 +35,8 @@ class Allow:
 @dataclass(frozen=True)
 class Deny:
     reason: str
+    # the line of this file that made it: what the log can say of a denial without a word of the repo (SP11 §4)
+    at: str = field(default_factory=lambda: journal.caller(3), compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -354,6 +356,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         git = Git(Path(Git(base).run("rev-parse", "--show-toplevel").rstrip("\r\n")))
         name = work._work_of(git.run("branch", "--show-current").strip())
     except Exception as e:  # noqa: BLE001
+        journal.unexpected(e)
         if _has_git(base):  # git is there but fails: never let a call through (spec §5.1.2)
             return Deny("`aw guard` không chạy được (git: %s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi." % shown(str(e)))
         return Allow()  # not a repo at all: not the worktree of a work
@@ -381,6 +384,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         key = _cache_key(item, git)
         cached = _cached_step(git, key)
     except Exception as e:  # noqa: BLE001
+        journal.unexpected(e)
         cached = None
         why = "không đọc được trạng thái của việc (%s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi" % shown(str(e))
     if cached is None and why is None:
@@ -401,6 +405,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         except loop.NotImplementedStage as e:
             stage, why = e.stage, "stage `%s` thuộc lát sau của engine nên chưa có luật; chỉ chạy `aw …` và đọc file" % shown(e.stage)
         except Exception as e:  # noqa: BLE001 — state.json or something else unreadable: the narrow rule, never the wide one
+            journal.unexpected(e)
             why = "không đọc được trạng thái của việc (%s). Dừng lại và báo người; người chạy `aw next` ở terminal để xem lỗi" % shown(str(e))
     if cached is not None:
         stage = str(cached.get("stage", ""))

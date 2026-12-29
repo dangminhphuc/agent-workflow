@@ -11,9 +11,15 @@ from typing import Any, Dict, List
 
 import pytest
 
-from aw import journal
+from aw import cli, commands, journal
+from aw.adapters import claude
+from aw.checks import registry
 from aw.console import Refused
 from aw.git import Git
+
+from .checks_data import NAME, QUESTIONS, REQUIREMENTS
+from .conftest import FakeConsole
+from .flow_data import Flow
 
 SECRET = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"
 SRC = Path(journal.__file__).parents[1]
@@ -261,3 +267,157 @@ def test_the_place_of_a_caller() -> None:
         return journal.caller()
 
     assert re.fullmatch(r"test_journal\.py:\d+", said())
+
+
+# --- the commands and the hooks ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def flow(judged_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> Flow:
+    return Flow(judged_repo, monkeypatch, capsys)
+
+
+def hook(flow: Flow, name: str, monkeypatch: pytest.MonkeyPatch, text: str) -> str:
+    import io
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO(text))
+    console = FakeConsole([])
+    assert cli.main([name, "--format", "claude"], console) == 0
+    return "\n".join(console.output)
+
+
+def tool(flow: Flow, name: str, **given: str) -> str:
+    return json.dumps({"tool_name": name, "tool_input": given, "cwd": str(flow.tree)})
+
+
+def test_next_leaves_its_step(flow: Flow) -> None:
+    flow.ok("next")
+    assert [x["name"] for x in lines(flow.repo)] == ["start"]
+    line = lines(flow.repo, NAME)[-1]
+    assert (line["kind"], line["name"], line["exit"], line["stage"], line["step"]) == ("command", "next", 0, "plan", "work")
+    assert line["items"] >= 1 and "text" not in line
+
+
+def test_a_failed_check_is_told_by_its_codes(flow: Flow) -> None:
+    flow.to_plan_saved()
+    flow.judge.fail = ["CAP-plan-02"]
+    assert flow.next()["step"] == "fix"
+    line = [x for x in lines(flow.repo, NAME) if x["kind"] == "command"][-1]
+    assert line["step"] == "fix" and line["codes"] == ["CAP-plan-02"] and "CAP-plan-02" in line["text"]
+
+
+def test_a_refusal_names_where_it_was_said(flow: Flow) -> None:
+    code, _ = flow.run("save", "không-có.md")
+    line = lines(flow.repo, NAME)[-1]
+    assert code == 1 and (line["name"], line["exit"], line["error"]) == ("save", 1, "Refused")
+    file, number = line["where"].split(":")
+    assert "raise" in (SRC / file).read_text(encoding="utf-8").splitlines()[int(number) - 1]
+
+
+def test_a_wrong_call_is_kept_without_its_words(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(repo.root)
+    assert cli.main(["next", "--lời-lạ"], FakeConsole([])) == 2
+    assert cli.main(["lời-lạ"], FakeConsole([])) == 2
+    assert [(x["name"], x["exit"], x["error"]) for x in lines(repo)] == [("next", 2, "usage"), ("?", 2, "usage")]
+    assert "lời-lạ" not in everything(repo)
+
+
+@pytest.mark.parametrize(
+    "argv, name",
+    [
+        (["task", "start", "TSK-1"], "task start"),
+        (["approve", "design"], "approve design"),
+        (["agent", "claude", "judge"], "agent claude judge"),
+        (["sync", "--continue"], "sync --continue"),
+        (["confirm", "lời lạ"], "confirm"),
+        (["redo", "add", "TSK-1", "lời lạ"], "redo add"),
+        (["exception", "add", "INV-005", "lời lạ"], "exception add"),
+        (["source", "add", "lời-lạ"], "source add"),
+    ],
+)
+def test_a_command_is_named_without_its_words(argv: List[str], name: str) -> None:
+    assert cli._called(cli._parser().parse_args(argv)) == name
+
+
+def test_what_the_person_types_is_never_kept(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    strange = "quả dưa hấu"
+    flow.to_plan_saved()
+    flow.next()
+    assert flow.run("reject", "work-item", strange, answers=["yes"])[0] == 0
+    assert strange in flow.run("next")[1]  # the agent is told; the log is not
+    assert flow.run("reject", "không-có", strange, answers=["yes"])[0] == 1
+    assert flow.run("answer", "Q-1", answers=[strange])[0] == 1
+    event = {"hook_event_name": "UserPromptExpansion", "command_name": "aw", "command_args": strange, "prompt": "/aw " + strange}
+    hook(flow, "person", monkeypatch, json.dumps({**event, "session_id": "s", "cwd": str(flow.tree)}))
+    names = [x["name"] for x in lines(flow.repo, NAME)]
+    assert names.count("reject") == 2 and "answer" in names and "person" in names
+    assert strange not in everything(flow.repo)
+    line = lines(flow.repo, NAME)[-1]
+    assert (line["kind"], line["event"], line["asked"]) == ("person", "UserPromptExpansion", "aw") and line["decision"] in ("say", "block", "none")
+
+
+def test_a_crash_is_kept_and_still_raised(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(*_: Any) -> int:
+        raise KeyError("x")
+
+    monkeypatch.chdir(repo.root)
+    monkeypatch.setattr(cli, "_run", boom)
+    with pytest.raises(KeyError):
+        cli.main(["status"], FakeConsole([]))
+    crash, command = lines(repo)
+    assert (crash["kind"], crash["error"]) == ("crash", "KeyError") and crash["frames"][0].startswith("aw/cli.py:")
+    assert (command["name"], command["exit"], command["error"]) == ("status", 1, "KeyError")
+
+
+def test_the_guard_says_which_rule(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    denied = hook(flow, "guard", monkeypatch, tool(flow, "Bash", command="rm -rf mật"))
+    assert "deny" in denied
+    hook(flow, "guard", monkeypatch, tool(flow, "Read", file_path="mật.py"))
+    hook(flow, "guard", monkeypatch, tool(flow, "Bash", command="git diff"))  # flags are added to it
+    hook(flow, "guard", monkeypatch, tool(flow, "mcp__mật__đọc", x="y"))
+    found = [x for x in lines(flow.repo, NAME) if x["kind"] == "guard"]
+    assert [(x["tool"], x["decision"]) for x in found] == [("Bash", "deny"), ("Read", "allow"), ("Bash", "rewrite"), ("other", "deny")]
+    file, number = found[0]["where"].split(":")
+    assert file == "aw/guard.py" and "Deny(" in (SRC / file).read_text(encoding="utf-8").splitlines()[int(number) - 1]
+    assert "where" not in found[1] and "text" not in found[1] and found[0]["text"]
+
+
+def test_a_broken_hook_is_a_crash(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    hook(flow, "guard", monkeypatch, "không phải json")
+    crash, guard = lines(flow.repo, NAME)[-2:]
+    assert crash["kind"] == "crash" and guard["decision"] == "broken"
+
+
+def test_a_crash_the_guard_turns_into_a_denial_is_kept(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(*_: Any) -> Any:
+        raise KeyError("x")
+
+    monkeypatch.setattr(commands, "build", boom)
+    assert "deny" in hook(flow, "guard", monkeypatch, tool(flow, "Bash", command="git status"))
+    crash, guard = lines(flow.repo, NAME)[-2:]
+    assert (crash["kind"], crash["error"], guard["decision"]) == ("crash", "KeyError", "deny")
+
+
+def test_a_checker_that_fails_leaves_its_place(repo: Git) -> None:
+    def boom(_: Any) -> Any:
+        raise KeyError("x")
+
+    with journal.timed("command", "next", here=repo.root):
+        assert len(registry._call("CAP-plan-01", boom, None)) == 1  # type: ignore[arg-type]
+    assert [(x["kind"], x["name"]) for x in lines(repo)] == [("crash", "CAP-plan-01"), ("command", "next")]
+
+
+@pytest.mark.parametrize("argv", [["status"], ["next"], ["save", "không-có.md"], ["next", "--sai"]])
+def test_the_log_changes_nothing_a_command_says(flow: Flow, monkeypatch: pytest.MonkeyPatch, argv: List[str]) -> None:
+    flow.to_plan_saved()
+    flow.next()
+    said = [flow.run(*argv)]
+    monkeypatch.setenv(journal.OFF, "0")
+    said.append(flow.run(*argv))
+    monkeypatch.delenv(journal.OFF)
+    folder = flow.repo.root / ".aw" / "log"
+    folder.rename(folder.with_name("log.old"))
+    folder.write_bytes(b"")
+    said.append(flow.run(*argv))
+    assert said[0] == said[1] == said[2]
+    assert flow.git.dirty() == []

@@ -6,12 +6,12 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Dict, List, NoReturn, Optional
+from typing import Any, Dict, FrozenSet, List, NoReturn, Optional
 
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
+from . import __version__, comments, commands, declaration, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
 from .checks import Context
 from .console import Console, Refused, TtyConsole
 from .git import Git, GitError
@@ -21,6 +21,11 @@ from .store import WorkDir
 
 # commands of SP3b / SP3c that this slice does not have, with the slice that brings each
 LATER_COMMANDS: Dict[str, str] = {}
+
+# commands that take words of a person: the log keeps no text of their run (spec SP11 §4)
+PERSONAL: FrozenSet[str] = frozenset(
+    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue")
+)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -219,8 +224,8 @@ def _adapter_gap(git: Git, item: WorkDir, ctx: Context, step: loop.Step) -> None
     step.warnings.append("%s; chạy `aw adapter claude` rồi mở phiên agent mới" % reason)
     try:
         evidence.note_adapter_gap(ctx, step.stage, reason, loop.now())
-    except Exception:  # noqa: BLE001 — never stop the step for a record
-        pass  # the warning above stands; the evidence is a record, not a gate
+    except Exception as e:  # noqa: BLE001 — never stop the step for a record
+        journal.crash(e)  # the warning above stands; the evidence is a record, not a gate
 
 
 def _next(console: Console, git: Git, as_json: bool) -> int:
@@ -238,6 +243,7 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
         return 1
     from . import person
 
+    journal.step(step.stage, step.kind, step.items, step.text)
     person.keep_step(item, step)
     ctx = commands.build(item)
     _adapter_gap(git, item, ctx, step)
@@ -443,6 +449,26 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     return _work_command(console, git, parsed)
 
 
+def _called(parsed: argparse.Namespace) -> str:
+    """The command as the log names it: the words the parser knows, none that were typed."""
+    said = [str(parsed.command)]
+    for part in ("action", "task_command", "redo_command", "exception_command", "agent", "mode"):
+        if getattr(parsed, part, None):
+            said.append(str(getattr(parsed, part)))
+    if parsed.command == "approve":
+        said.append(parsed.target)
+    said += ["--" + flag.rstrip("_") for flag in ("continue_", "abort", "run", "full") if getattr(parsed, flag, False) is True]
+    return " ".join(said)
+
+
+def _misused(parser: argparse.ArgumentParser, args: List[str]) -> None:
+    """A call the parser refused: which command, if there is one of that name; what was typed stays out."""
+    known: List[Any] = [a.choices for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
+    name = args[0] if args and any(args[0] in choices for choices in known) else "?"
+    with journal.timed("command", name, here=Path.cwd()):
+        journal.attach(exit=2, error="usage")
+
+
 def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) -> int:
     """`console` is where the person's commands talk to them; only a test in this process replaces it."""
     utf8_output()  # here, not only at the entry point: `main` is also called on its own
@@ -459,16 +485,27 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
         if not parsed.version and (parsed.command is None or (needs_action and not parsed.action)):
             parser.error("thiếu lệnh")
     except SystemExit as e:  # argparse: --help (0) and wrong usage (2)
+        if e.code:
+            _misused(parser, args)
         return e.code if isinstance(e.code, int) else 2
     if parsed.version:
         print(__version__)
         return 0
+    hook = parsed.command in ("guard", "person")
     root = spelled.root_of(Path.cwd())
-    if root is not None and parsed.command not in ("guard", "person"):  # a hook answers in JSON, spelled by its adapter
+    if root is not None and not hook:  # a hook answers in JSON, spelled by its adapter
         console = spelled.Spelled(console, root)
-    try:
-        return _run(console, parsed)
-    except (Refused, GitError, StateError) as e:
-        said = "aw: %s" % e
-        print(said if root is None else spelled.text(said, root), file=sys.stderr)
-        return 1
+    kind = parsed.command if hook else "command"
+    with journal.timed(kind, _called(parsed), here=Path.cwd(), quiet=parsed.command in PERSONAL) as told:
+        told["exit"] = 1
+        try:
+            told["exit"] = _run(console, parsed)
+        except (Refused, GitError, StateError) as e:
+            journal.refused(e)
+            said = "aw: %s" % e
+            print(said if root is None else spelled.text(said, root), file=sys.stderr)
+        except BaseException as e:
+            journal.crash(e)
+            told["error"] = type(e).__name__
+            raise
+        return int(told["exit"])

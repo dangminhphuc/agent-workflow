@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, List, Mapping, Optional, Set, Tuple, Union
 
+from aw import journal
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
 from aw.checks import breakdown, deploy, design, implement, operate, plan, require, verify
@@ -229,6 +230,7 @@ def _call(code: str, fn: CheckFn, ctx: Context) -> List[Finding]:
     try:
         found = fn(ctx)
     except Exception as e:  # noqa: BLE001 — fail closed on whatever the input made the checker do
+        journal.crash(e, code)
         return [Finding(code, "kiểm không chạy được (%s); sửa chỗ sai khuôn rồi chạy lại" % type(e).__name__)]
     out = []
     for f in found:

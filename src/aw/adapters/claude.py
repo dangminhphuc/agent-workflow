@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
-from aw import guard, judge, spelled, work
+from aw import guard, journal, judge, spelled, work
 from aw.console import Refused
 from aw.git import Git, GitError
 from aw.pointers import shown
@@ -68,6 +68,17 @@ def _broken(why: str) -> str:
     return _answer("deny", permissionDecisionReason=reason)
 
 
+def _project() -> Optional[str]:
+    """The project the session was opened in, when Claude Code says it and it is there."""
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    return project if project and Path(project).is_dir() else None
+
+
+def _denied(refused: guard.Deny, said: str) -> str:
+    journal.attach(decision="deny", where=refused.at, text=refused.reason)
+    return _answer("deny", permissionDecisionReason=said)
+
+
 def _decide(event: Any) -> str:
     if not isinstance(event, dict):
         raise ValueError("JSON của hook không phải một đối tượng")
@@ -80,6 +91,8 @@ def _decide(event: Any) -> str:
     raw_cwd = event.get("cwd", os.getcwd())
     if not isinstance(raw_cwd, str) or not Path(raw_cwd).is_dir():
         raise ValueError("cwd không phải một thư mục")
+    journal.move(Path(_project() or raw_cwd))
+    journal.attach(tool=tool if tool in TOOL_KINDS or tool == _SKILL else "other")  # another name tells what is installed
     kind = "inert" if tool == _SKILL and tool_input.get("skill") in _OPEN_SKILLS else kind_of(tool)
     payload: Dict[str, str] = {}
     if kind in _NAMES:
@@ -91,20 +104,22 @@ def _decide(event: Any) -> str:
     if os.environ.get(judge.HEADLESS):
         refused = guard.reads_only(kind, str(payload.get("command", "")))
         if refused is not None:
-            return _answer("deny", permissionDecisionReason=refused.reason)
-    project = os.environ.get("CLAUDE_PROJECT_DIR")
-    if project and Path(project).is_dir():
+            return _denied(refused, refused.reason)
+    project = _project()
+    if project:
         decision = guard.decide(kind, tool, payload, Path(raw_cwd), root=Path(project))
     else:
         decision = guard.decide(kind, tool, payload, Path(raw_cwd))
     if isinstance(decision, guard.Deny):
-        return _answer("deny", permissionDecisionReason=_spelled(decision.reason, Path(project or raw_cwd)))
+        return _denied(decision, _spelled(decision.reason, Path(project or raw_cwd)))
     if isinstance(decision, guard.Rewrite):
+        journal.attach(decision="rewrite")
         changed: Mapping[str, Any] = {**tool_input, "command": decision.command}
         return _answer("allow", updatedInput=dict(changed))
     # I4: an explicit `allow` would skip Claude Code's own permission system (its `ask` rules), so a
     # plain `Allow` says nothing and Claude Code decides as it always does; only `Deny` and `Rewrite`
     # answer. A broken guard still denies (`_broken`), and `|| exit 2` covers a wrapper failure.
+    journal.attach(decision="allow")
     return "{}"
 
 
@@ -113,12 +128,15 @@ def handle(stdin_text: str) -> str:
     try:
         return _decide(json.loads(stdin_text))
     except Exception as e:  # noqa: BLE001 — the whole point: nothing gets out as a traceback
+        journal.crash(e)
+        journal.attach(decision="broken")
         return _broken("%s: %s" % (type(e).__name__, e))
 
 
 # --- the two hooks through which the person speaks (spec SP10 §5.2) ---------------------------------
 
 _PERSON_NAMES = ("aw", "aw-approve", "aw-reject")  # the slash commands `aw person` answers
+_EVENTS = ("UserPromptSubmit", "UserPromptExpansion", "Stop")
 _ELSEWHERE = "aw · mở phiên ở worktree của việc rồi gõ lại"
 _NOT_KEPT = "aw · chưa ghi: /aw-next chỉ chạy tiếp. Giao việc thì gõ /aw <lời>."
 
@@ -149,12 +167,14 @@ def _say(text: str) -> str:
     return json.dumps({"systemMessage": " ".join(text.split("\n"))}, ensure_ascii=False)
 
 
+def _base_of_session(event: Mapping[str, Any]) -> Path:
+    return Path(_project() or str(event.get("cwd") or os.getcwd()))
+
+
 def _repo_of_session(event: Mapping[str, Any]) -> Optional[Git]:
     """The project the session was opened in; None when it is no git repo."""
-    project = os.environ.get("CLAUDE_PROJECT_DIR")
-    base = Path(project) if project and Path(project).is_dir() else Path(str(event.get("cwd") or os.getcwd()))
     try:
-        return Git(Path(Git(base).run("rev-parse", "--show-toplevel").rstrip("\r\n")))
+        return Git(Path(Git(_base_of_session(event)).run("rev-parse", "--show-toplevel").rstrip("\r\n")))
     except (GitError, OSError):
         return None
 
@@ -243,8 +263,17 @@ def person(stdin_text: str, home: bool = False) -> str:
     try:
         event = json.loads(stdin_text)
         ends = event.get("hook_event_name") != "UserPromptExpansion"
-        return "{}" if home and _in_a_work(event) else _person(event)
+        journal.move(_base_of_session(event))
+        asked = event.get("command_name")
+        journal.attach(event=event.get("hook_event_name") if event.get("hook_event_name") in _EVENTS else "other")
+        if asked:
+            journal.attach(asked=asked if asked in _PERSON_NAMES + _OPEN_SKILLS else "other")
+        said = "{}" if home and _in_a_work(event) else _person(event)
+        journal.attach(decision="none" if said == "{}" else "block" if "decision" in json.loads(said) else "say")
+        return said
     except Exception as e:  # noqa: BLE001 — nothing gets out as a traceback
+        journal.crash(e)
+        journal.attach(decision="broken")
         if ends:
             return "{}"
         return _block("aw · CHƯA ghi gì: engine lỗi (%s). Xem `aw show` ở terminal." % shown("%s: %s" % (type(e).__name__, e)))

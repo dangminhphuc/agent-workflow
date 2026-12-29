@@ -248,6 +248,8 @@ def crash(error: BaseException, name: str = "") -> None:
 
 
 def unexpected(error: BaseException) -> None:
-    """`crash`, unless `error` is one the engine raises on purpose."""
-    if not isinstance(error, (Refused, GitError, StateError)):
+    """For an error that is turned into an answer: `crash`, or only its name when the engine raised it on purpose."""
+    if isinstance(error, (Refused, GitError, StateError)):
+        attach(error=type(error).__name__)
+    else:
         crash(error)
