@@ -125,6 +125,11 @@ def test_the_sample_takes_the_engine_from_the_target_and_runs_nothing_of_the_pul
     assert "pull_request_target" not in text and "secrets." not in text
 
 
-def test_the_sample_is_not_switched_on_here() -> None:
-    """Turning it on is for the person (a file of the fence, and a rule on GitHub)."""
-    assert not (REPO / ".github" / "workflows" / "aw-gate.yml").exists()
+def test_the_gate_of_this_repo_is_the_sample_run_from_the_source_of_the_target() -> None:
+    """This repo has no `aw/aw.py`: the engine is `src/` of the target branch, and nothing else differs."""
+    sample = SAMPLE.read_text(encoding="utf-8")
+    here = (REPO / ".github" / "workflows" / "aw-gate.yml").read_text(encoding="utf-8")
+    env = "          PYTHONPATH: ${{ github.workspace }}/base/src\n"
+    assert here.count(env) == 1
+    as_sample = here.replace(env, "").replace("run: python3 -m aw gate", "run: python3 ../base/aw/aw.py gate")
+    assert as_sample[as_sample.index("name: aw-gate"):] == sample[sample.index("name: aw-gate"):]
