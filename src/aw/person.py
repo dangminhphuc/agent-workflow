@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, guard, journal, loop, packages, spelled, sync, taskcmd, tasks
+from aw import approvals, commands, guard, journal, loop, notify, packages, spelled, sync, taskcmd, tasks
 from aw.checks import approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
@@ -791,9 +791,11 @@ def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer
     text = screen(work, package)
     if _printed(last, text):
         _remember(work, session, package.code)
-        return None
+        broken = notify.tell(work, package)
+        return Answer(True, broken) if broken else None
     if not again:
         return Answer(False, _REPRINT % text)
+    notify.tell(work, package)
     signs = ["aw · %s" % package.work, "CHỜ BẠN DUYỆT", "CẦN LỜI CỦA BẠN", "CẦN BẠN LÀM"]
     if any(sign in last for sign in signs + (["Mã %s" % package.code] if package.code else [])):
         code = " " + package.code if package.items else ""

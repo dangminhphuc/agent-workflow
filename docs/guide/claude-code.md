@@ -173,6 +173,20 @@ việc:
 `show` in đúng tên lệnh và các dòng sẽ được hỏi. File hook bị mất hay sửa thì `python3 aw/aw.py adapter claude` ghi lại, rồi
 mở phiên mới.
 
+### Báo khi việc chờ bạn
+
+Rời máy mà muốn biết lúc agent dừng chờ mình thì đặt biến môi trường `AW_NOTIFY` bằng một lệnh của bạn, trước khi mở Claude Code:
+
+```text
+export AW_NOTIFY='notify-send aw'
+```
+
+- Khi một lượt của agent kết thúc mà việc đang chờ bạn, engine chạy lệnh đó một lần cho mỗi gói. Lời báo là đối số cuối, ví dụ
+  `aw · 2026-12-30-khoa-tai-khoan: chờ bạn duyệt ở require (2/8)`.
+- Lời báo có tên việc và stage, không có mã duyệt: muốn duyệt thì phải mở gói ra đọc. Lệnh gửi ra ngoài máy thì tên việc cũng đi theo.
+- Lệnh không qua shell, nên không dùng được `|` hay `$BIẾN`; cần thế thì đặt chúng vào một script rồi gọi script. Quá 10 giây thì engine bỏ.
+- Lệnh hỏng thì phiên hiện một dòng `aw · không báo ra ngoài được`, và lượt của agent vẫn kết thúc bình thường.
+
 ### Giới hạn chống giả
 
 Trong worktree của việc, agent không ghi được dấu của bạn: tool `Skill` với lệnh của người, `claude -p`, `aw person` và sửa file dấu đều bị chặn.

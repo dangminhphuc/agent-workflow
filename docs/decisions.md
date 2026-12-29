@@ -2538,3 +2538,12 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Không sinh file, không cổng, không đụng `interface/`. Chưa đưa vào gói của agent: thử với người trước.
 - **Agent tự quyết, chờ người xem:** tên lệnh `spec`; mất hết test mới báo `!`, mã đổi thì chỉ đếm.
 - Thay thế: không.
+
+### D-238 — SP24: `AW_NOTIFY`, plugin chỉ để cài, lời dặn cho agent khác (2026-12-29)
+
+- **Người giao (trong phiên):** mục 13 của lời giao ở D-233. Spec: `docs/specs/SP24-bao-plugin-agent-khac.md`.
+- `AW_NOTIFY`: lệnh của người, hook `Stop` chạy một lần cho mỗi gói chờ; lời báo không có mã duyệt.
+- Plugin: `tools/plugin.py` đóng gói file engine của Release và một lệnh `/aw:install`. Không chứa hook, vì hook của plugin chạy thêm vào hook của dự án. **Chưa phát hành ở đâu.**
+- Agent khác: `aw adapter text [--judge]` in lời dặn; không có hàng rào, và tài liệu nói rõ điều đó.
+- **Agent tự quyết, chờ người xem:** cả ba lựa chọn trên; không viết adapter riêng cho agent nào.
+- Thay thế: không.

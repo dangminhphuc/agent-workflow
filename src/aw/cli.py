@@ -115,9 +115,11 @@ def _parser() -> argparse.ArgumentParser:
     mode.add_argument("--continue", dest="continue_", action="store_true", help="hoàn tất sau khi giải xung đột")
     mode.add_argument("--abort", action="store_true", help="bỏ lần sync đang dở")
     adapter = commands.add_parser("adapter", help="ghi lại file adapter của agent vào worktree của việc").add_subparsers(
-        dest="agent", metavar="claude", required=True
+        dest="agent", metavar="claude|text", required=True
     )
     adapter.add_parser("claude", help="ghi lại `.claude/` và dấu vân (agent và người đều chạy được)")
+    plain = adapter.add_parser("text", help="in lời dặn vòng làm việc cho một agent khác Claude Code; không hook nào canh nó")
+    plain.add_argument("--judge", action="store_true", help="lời dặn cho phiên chấm riêng")
     asking = commands.add_parser("agent", help="lệnh chấm và rà cho `## Agent commands` của lời khai (engine gọi)").add_subparsers(
         dest="agent", metavar="claude", required=True
     )
@@ -475,6 +477,11 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         console.write(logexport.export(Path.cwd(), parsed.full))
         return 0
     git = _repo()
+    if parsed.command == "adapter" and parsed.agent == "text":
+        from .adapters import plain
+
+        console.write((plain.JUDGE if parsed.judge else plain.LOOP).rstrip("\n"))
+        return 0
     if parsed.command == "adapter":
         from .adapters import claude
 
