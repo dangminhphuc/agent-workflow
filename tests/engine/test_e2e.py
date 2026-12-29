@@ -21,7 +21,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
 import pytest
 
@@ -181,6 +181,26 @@ def change_md(outside: str = "", deps: str = "") -> str:
     )
 
 
+WORLDS: List["World"] = []  # those of the test that runs
+
+
+@pytest.fixture(autouse=True)
+def the_log_is_clean() -> Iterator[None]:
+    """Whatever a scenario does, its diagnostic log (spec SP11) holds whole lines, no secret, no word the person
+    typed as a source and no error of the engine, and git sees nothing of it."""
+    WORLDS.clear()
+    yield
+    for world in WORLDS:
+        folder = world.repo / ".aw" / "log"
+        assert folder.is_dir()
+        for path in folder.glob("*.jsonl"):
+            text = path.read_text(encoding="utf-8")
+            assert SECRET not in text and SOURCE_TEXT.split("\n")[0] not in text
+            for line in map(json.loads, text.splitlines()):
+                assert line["kind"] != "crash", line
+        assert not [x for x in world.git.dirty() if x.startswith(".aw/log")]
+
+
 class World:
     """One repo, one judge command, and the two sides that talk to the `.pyz`."""
 
@@ -188,6 +208,7 @@ class World:
         self, pyz: Path, template: Path, tmp: Path, scans_off: bool = True,
         review: str = "none", commands: str = "", sections: Optional[Dict[str, str]] = None,
     ) -> None:
+        WORLDS.append(self)
         self.pyz = pyz
         self.git = copy_repo_from(template, tmp / "my repo")
         self.repo = self.git.root
@@ -1881,6 +1902,24 @@ def test_e2e_guard_denies_rewrites_and_allows(world: World) -> None:
     assert code["permissionDecision"] == "deny"  # at `plan`, only drafts
     draft = guard_of(world, "Write", {"file_path": str(world.tree / ".aw" / "draft" / NAME / "requirements.md")})
     assert draft == {}
+
+
+def test_e2e_the_log_of_a_work_can_be_taken_home(world: World) -> None:
+    world.to_plan_saved()
+    world.judge(fail=["CAP-plan-02"])
+    for _ in range(3):
+        world.next()
+    world.refused(world.agent("save", "khong-co.md"))
+    guard_of(world, "Bash", {"command": "rm x"})
+    out = world.ok("log", "export").out
+    path = next(x.strip() for x in out.splitlines() if x.strip().endswith(".jsonl"))
+    told = run_process([sys.executable, str(REPO / "tools" / "log_report.py"), path], REPO, None)
+    assert told.code == 0, told
+    flat = " ".join(told.out.split())
+    assert "w1 plan CAP-plan-02 3 lần, cùng một nội dung 3" in flat and "judge plan-stage" in flat
+    assert "1 Bash aw/guard.py:" in flat and "1 save aw/commands.py:" in flat
+    assert NAME not in told.out and str(world.repo) not in Path(path).read_text(encoding="utf-8")
+    assert world.git.dirty() == [] and Git(world.tree).dirty() == []
 
 
 def test_e2e_guard_time(world: World) -> None:
