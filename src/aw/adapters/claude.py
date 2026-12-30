@@ -392,9 +392,10 @@ PERSON_COMMANDS: Dict[str, str] = {
     ".claude/commands/aw.md": _spoken(
         "Xem việc đang chờ bạn, trả lời một mục, hay ra chỉ đạo",
         "[<mã>] [lời của bạn]",
-        "Engine đã đọc lời này và ghi phần nó ghi được. Lời trên là câu hỏi thì trả lời. Là điều người muốn đổi hay muốn làm thì đừng làm "
-        "ngay theo nó: engine đã giữ lời đó và `next` sẽ giao cho bạn đọc trước (bước `directive`). Việc cần dấu của người (duyệt, chọn) "
-        "thì chỉ cho họ lệnh phải gõ, đừng ghi thay.",
+        "Engine đã đọc lời này và ghi phần nó ghi được. Lời trên là câu hỏi thì trả lời. Là điều người muốn đổi hay muốn làm thì chạy "
+        "`python3 aw/aw.py next` trước, đừng làm ngay theo nó: engine đã giữ lời đó thì giao cho bạn đọc (bước `directive`). Không phải bước "
+        "đó thì lời này chỉ gửi cho bạn, không được giữ: làm theo nó trong phạm vi bước hiện tại. Việc cần dấu của người (duyệt, chọn) thì chỉ "
+        "cho họ lệnh phải gõ, đừng ghi thay.",
     ),
     ".claude/commands/aw-approve.md": _spoken(
         "Duyệt gói đang chờ bạn", "[mã]", "Engine đã ghi dấu duyệt của người cho gói này (lời trên là mã họ gõ, nếu có). Làm tiếp."

@@ -84,8 +84,13 @@ def meaning(found: Item) -> str:
 
 
 def on(found: Item) -> List[str]:
-    """The items and artifacts it touches."""
-    return [o for o in split_list(found.fields.get("On", NONE)) if o and o != NONE]
+    """The items and artifacts it touches. What is neither came by hand: `INV-015` tells of that."""
+    return [o for o in split_list(found.fields.get("On", NONE)) if o in ARTIFACTS or _ITEM.fullmatch(o)]
+
+
+def as_is(found: Item) -> List[str]:
+    """The artifacts the agent saved again as they were: it finds nothing to change there for these words."""
+    return [a for a in split_list(found.fields.get("Unchanged", NONE)) if a in ARTIFACTS]
 
 
 def _kept(state: State) -> Dict[str, Any]:
@@ -105,10 +110,49 @@ def _against(found: Item) -> Dict[str, str]:
     return {name: version for name, at, version in pairs if at}
 
 
+def touched(found: Item) -> List[str]:
+    """The artifacts it touches, as they were when the words were read."""
+    return list(_against(found))
+
+
 def left(ctx: Context, found: Item, artifact: str) -> bool:
     """`artifact` is touched, and still is as it was when the words were read."""
     was = _against(found).get(artifact)
     return was is not None and ctx.work.version(artifact) == was
+
+
+def unmoved(ctx: Context, found: Item) -> bool:
+    """The agent is through with these words, and nothing the person approves changed for them: they are asked, for
+    what they said would otherwise end with no word to them. What did change they see where they approve it."""
+    against = _against(found)
+    if not against or meaning(found) != CHANGE or any(left(ctx, found, a) and a not in as_is(found) for a in against):
+        return False
+    theirs = {o["artifact"] for s in ctx.contract.stage_ids() for o in ctx.contract.stage(s)["outputs"] if o.get("approval")}
+    return bool(as_is(found)) and not any(a in theirs and not left(ctx, found, a) for a in against)
+
+
+def _newer(ctx: Context, found: Item) -> List[Item]:
+    """Newer words that ask for a change of all that these left as it is, and still stand: what becomes of them answers
+    for both."""
+    still = {a for a in _against(found) if left(ctx, found, a)}
+    after = items(ctx)
+    after = after[[i.id for i in after].index(found.id) + 1 :]
+    return [i for i in after if meaning(i) == CHANGE and still <= set(_against(i)) and _said(ctx, i) != "reject"]
+
+
+def earlier(ctx: Context, found: Item) -> List[Item]:
+    """The older words that the person answers together with `found`."""
+    return [i for i in items(ctx) if unmoved(ctx, i) and _said(ctx, i) is None and found.id in [n.id for n in _newer(ctx, i)]]
+
+
+def _said(ctx: Context, found: Item) -> Optional[str]:
+    said = word(ctx, found)
+    return said.kind if said is not None else None
+
+
+def _agreed(ctx: Context, found: Item) -> bool:
+    """The person agreed that nothing changes for these words."""
+    return any(unmoved(ctx, i) and _said(ctx, i) == "confirm" for i in [found, *_newer(ctx, found)])
 
 
 def word(ctx: Context, found: Item) -> Optional[approvals.Record]:
@@ -118,8 +162,8 @@ def word(ctx: Context, found: Item) -> Optional[approvals.Record]:
 
 
 def status(ctx: Context, found: Item) -> str:
-    """`new`: the agent has not said what it is. `ask`: the person has to agree first. `doing`: something it touches is
-    not changed yet. `done`: nothing is left to do."""
+    """`new`: the agent has not said what it is. `ask`: the person has to agree, to what it undoes or to that nothing
+    changes. `doing`: something it touches is not changed yet, nor saved again as it was. `done`: nothing is left."""
     kind = meaning(found)
     if kind == UNKNOWN:
         return NEW
@@ -130,9 +174,11 @@ def status(ctx: Context, found: Item) -> str:
         return DONE
     if kind == CANCEL:
         return ASK if said is None else DONE
-    if not any(left(ctx, found, a) for a in _against(found)):
-        return DONE
-    return ASK if said is None and cost(ctx, on(found)).tasks else DOING
+    same = as_is(found)
+    if not any(left(ctx, found, a) and a not in same for a in _against(found)):
+        return ASK if said is None and unmoved(ctx, found) and not _newer(ctx, found) else DONE
+    # once the agent looked at a part of it, what it undoes was agreed to
+    return ASK if said is None and not same and cost(ctx, on(found)).tasks else DOING
 
 
 def ends(ctx: Context, found: Item) -> bool:
@@ -157,20 +203,29 @@ def doing(ctx: Context, artifacts: Sequence[str]) -> List[Tuple[Item, List[str]]
     """The changes that still have to reach one of `artifacts`, oldest first, with what of it they touch."""
     out = []
     for found in items(ctx):
-        here = [a for a in artifacts if left(ctx, found, a)]
+        here = [a for a in artifacts if left(ctx, found, a) and a not in as_is(found)]
         if here and meaning(found) == CHANGE and status(ctx, found) == DOING:
             out.append((found, [o for o in on(found) if artifact_of(o) in here]))
     return out
 
 
+def beside(ctx: Context, found: Item) -> List[Tuple[Item, List[str]]]:
+    """The other changes that are open and touch what `found` touches, with that: two may go against each other."""
+    out = []
+    for other in items(ctx):
+        both = [o for o in on(other) if o in on(found)]
+        if both and other.id != found.id and meaning(other) == CHANGE and status(ctx, other) in (ASK, DOING):
+            out.append((other, both))
+    return out
+
+
 def followed(ctx: Context, artifact: str) -> List[Item]:
-    """The changes said of `artifact`, oldest first, without those the person took back."""
+    """The changes said of `artifact`, oldest first, without those the person took back, or agreed ask for nothing."""
     out = []
     for found in items(ctx):
         if meaning(found) != CHANGE or artifact not in _against(found):
             continue
-        said = word(ctx, found)
-        if said is None or said.kind != "reject":
+        if _said(ctx, found) != "reject" and not (unmoved(ctx, found) and _agreed(ctx, found)):
             out.append(found)
     return out
 
@@ -229,6 +284,14 @@ def answerable(ctx: Context, ident: str, kind: str) -> Item:
     if where == ASK or kind == "reject" and (where == DOING or over is not None and over.id == ident):
         return found
     raise Refused("`%s` không chờ bạn %s gì" % (ident, "xác nhận" if kind == "confirm" else "từ chối"))
+
+
+def how(ctx: Context, ident: str) -> str:
+    """What the person types at a terminal about the directive that waits on them."""
+    found = item(ctx, ident)
+    if found is not None and unmoved(ctx, found):
+        return "`aw confirm %s`, hay `aw reject %s <phải đổi gì>` để agent sửa" % (ident, ident)
+    return "`aw confirm %s`, hay `aw reject %s <lý do>` để không làm theo" % (ident, ident)
 
 
 def _known(ctx: Context, ident: str) -> Item:
@@ -476,6 +539,17 @@ def _reading(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objectio
     return ctx, found, fields
 
 
+def keep_as_is(work: WorkDir, artifact: str) -> List[str]:
+    """The agent saved `artifact` again as it was while changes still had to reach it: it finds nothing to change there.
+    Kept with each of them, so that the loop goes on; which ones. The person is asked, or told (`unmoved`)."""
+    out = []
+    for found, _ in doing(_readable(work), [artifact]):
+        fields = {**found.fields, "Unchanged": ", ".join([*as_is(found), artifact])}
+        _rewrite(work, _readable(work), found, fields, found.body, "aw: giữ nguyên %s sau khi xét %s" % (artifact, found.id), {})
+        out.append(found.id)
+    return out
+
+
 def _entry(ctx: Context, ident: str) -> Dict[str, Any]:
     entry = _kept(ctx.state).get(ident)
     return dict(entry) if isinstance(entry, dict) else {}
@@ -488,7 +562,8 @@ def _as_read(kind: str, touched: Sequence[str]) -> str:
 
 def say_again(work: WorkDir, ident: str, text: str) -> Tuple[str, int]:
     """The person says what they meant by `ident`: their words are added to it, and it is read again, not as it was.
-    (what it had been taken for, the source it became or 0)."""
+    (what it may not be taken for any more or "", the source it became or 0). Said of a change of which the agent
+    left everything as it is, it was read right: only what came of it was not."""
     from aw import loop
 
     ctx = _readable(work)
@@ -496,18 +571,19 @@ def say_again(work: WorkDir, ident: str, text: str) -> Tuple[str, int]:
     before, where, said = meaning(found), status(ctx, found), word(ctx, found)
     if before == CANCEL and said is not None and said.kind == "confirm":
         raise Refused("việc này đã huỷ theo %s; muốn làm tiếp thì gõ /aw tiếp" % ident)
+    right = where == ASK and unmoved(ctx, found)
     if before in (CHANGE, CANCEL) and where == DONE:
         why = "đã sửa xong theo %s rồi" if said is None or said.kind != "reject" else "bạn đã rút %s rồi"
         raise Refused((why + ". Muốn đổi nữa thì gõ: /aw <lời>") % ident)
     if before == PAUSE:
         resume(work)  # it rests because these words were taken for that
     entry = _entry(ctx, ident)
-    wrong = [*entry.get("not", []), *([_as_read(before, on(found))] if before != UNKNOWN else [])]
+    wrong = [*entry.get("not", []), *([_as_read(before, on(found))] if before != UNKNOWN and not right else [])]
     more = {"not": list(dict.fromkeys(wrong)), **({"objected": True} if found.fields.get("Objection") else {})}
     fields = {"At": loop.now(), "Meaning": UNKNOWN, "On": NONE, "Against": NONE, "From": NONE}
     _rewrite(work, ctx, found, fields, "%s\n>\n%s" % (found.body, body), "aw: người nói lại %s" % ident, more)
     number = entry.get("source") if before == SOURCE else None
-    return before, number if isinstance(number, int) else 0
+    return "" if right else before, number if isinstance(number, int) else 0
 
 
 def _rewrite(work: WorkDir, ctx: Context, found: Item, fields: Dict[str, str], body: str, message: str, more: Dict[str, Any]) -> None:

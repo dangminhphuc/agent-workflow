@@ -132,7 +132,8 @@ GÕ TIẾP
   /aw-reject <lý do>            thôi, giữ như cũ
 ```
 
-Bản sửa theo lời bạn hiện trước và sau ở đầu gói. Mục bạn nói tới mà agent không đổi thì có dòng `!` nói ra.
+Bản sửa theo lời bạn hiện trước và sau ở đầu gói. Mục bạn nói tới mà agent không đổi thì có dòng `!` nói ra. Đổi một task mà yêu cầu, thiết kế vẫn thế thì không có gói riêng:
+kế hoạch task không chờ bạn duyệt.
 
 ```text
 CHỜ BẠN DUYỆT · một mã duyệt cả gói
@@ -145,19 +146,52 @@ CHỜ BẠN DUYỆT · một mã duyệt cả gói
                 REQ-1: lần sai thứ 3 thì khoá
 ```
 
+**Không phải đổi gì** cũng có thể xảy ra, ví dụ bạn đổi ý rồi lại thôi. Agent giữ nguyên bản đang có và bạn là người xác nhận điều đó; task đã xong không phải làm lại:
+
+```text
+CHỜ BẠN DUYỆT · giữ nguyên như đang có
+  lời bạn       “thôi, cứ giữ khoá theo IP”
+  lời trước     “bỏ khoá theo IP đi” (DIR-1)
+  tôi hiểu      nói về REQ-1
+  kết quả       không đổi chữ nào: agent thấy bản đang có đã đúng ý bạn
+
+GÕ TIẾP
+  /aw-approve                   đúng, giữ nguyên
+  /aw DIR-2 <phải đổi gì>       chưa đúng, agent phải sửa
+```
+
 **Dừng, tiếp, huỷ** thì engine tự hiểu, không qua agent:
 
 - `/aw dừng`, hay `/aw dừng: <lý do>` (`tạm dừng` cũng được): agent không làm gì nữa, và phiên mới mở sau đó cũng biết việc đang nghỉ và vì sao. Không mất dấu duyệt nào. Lời bạn nói trong lúc nghỉ được giữ,
-  agent đọc khi việc chạy tiếp. `/aw tiếp` thì chạy tiếp từ đúng chỗ cũ.
-- `/aw huỷ việc`, hay `/aw huỷ việc: <lý do>`: gói huỷ hiện ngay và luôn cần gõ mã. Huỷ rồi thì không làm tiếp, không merge được; [cổng trên pull request](cong-pr.md) cũng đóng. Nhánh, hồ sơ và worktree còn nguyên.
-  PR đã mở thì gói huỷ in địa chỉ: bạn tự đóng nó.
+  agent đọc khi việc chạy tiếp. `/aw tiếp` thì chạy tiếp từ đúng chỗ cũ. PR đang mở thì chưa biết việc đang nghỉ: đừng merge nó.
+- `/aw huỷ việc`, hay `/aw huỷ việc: <lý do>`: gói huỷ hiện ngay và luôn cần gõ mã. Huỷ rồi thì không làm tiếp. Nhánh, hồ sơ và worktree còn nguyên.
+- Huỷ khi PR đang mở: [cổng trên pull request](cong-pr.md) chỉ thấy điều đã đẩy lên `origin`. PR do engine mở, và mã chưa đổi từ đó, thì engine đẩy dấu huỷ ngay khi bạn gõ mã. Không thì gói huỷ in dòng
+  `! git push origin …` cho bạn chạy: chưa đẩy thì cổng vẫn mở. Đóng PR là việc của bạn; gói in địa chỉ nếu engine biết.
 - Huỷ nhầm thì gõ `/aw tiếp` hai lần.
+
+```text
+> /aw huỷ việc: khách không cần nữa
+
+CHỜ BẠN DUYỆT · huỷ việc này
+  lời bạn       “huỷ việc: khách không cần nữa”
+  sẽ dừng       mọi stage; thay đổi không được merge
+  còn giữ       nhánh aw/2026-11-30-khoa-tai-khoan, hồ sơ, worktree
+
+GÕ TIẾP
+  /aw-approve DF20              huỷ việc này
+  /aw-reject <lý do>            không huỷ
+  /aw DIR-1 <nói lại>           tôi hiểu chưa đúng ý bạn
+
+> /aw-approve DF20
+aw · đã huỷ việc này. Nhánh, hồ sơ và worktree còn nguyên; đổi ý thì gõ /aw tiếp.
+```
 
 Vài điều nên biết:
 
-- **Nói lại thì agent phải đọc khác đi:** `/aw DIR-1 <nói lại>` nối lời mới vào lời cũ, và agent không được chọn lại đúng cách hiểu cũ. Nó đã sửa xong theo lời cũ rồi thì gõ `/aw <lời>` mới.
+- **Nói lại thì agent phải đọc khác đi:** `/aw DIR-1 <nói lại>` nối lời mới vào lời cũ, và agent không được chọn lại đúng cách hiểu cũ. Nó hiểu đúng rồi mà bạn chỉ muốn thêm chi tiết, hay nó đã sửa xong
+  theo lời cũ, thì gõ `/aw <lời>` mới.
 - **Đổi hẳn ý định sửa:** ở terminal, `python3 aw/aw.py reject DIR-1 <lý do>` để không làm theo lời đó nữa.
-- **Hai lời trái nhau** thì cả hai được giữ, agent làm theo lời sau.
+- **Hai lời trái nhau** thì cả hai được giữ, agent làm theo lời sau. Có task đã xong bị đụng thì gói hỏi của lời này in cả lời kia.
 - Câu hỏi (kết thúc bằng `?`…) và lời dưới ba chữ không có dấu chấm chỉ gửi cho agent, không được giữ. Đang gỡ xung đột với nhánh đích cũng vậy.
 - `/aw REQ-1 <lời>` vẫn như cũ: engine tự hiểu, không qua agent, và trả yêu cầu đó lại.
 - Việc đã merge hay đã huỷ không nhận lời mới; mở việc khác.

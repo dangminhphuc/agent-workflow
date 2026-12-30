@@ -7,7 +7,7 @@ from typing import Any, Dict
 
 import pytest
 
-from aw import cli, commands, directives, gate, guard, home, loop
+from aw import cli, commands, directives, gate, home, loop
 from aw.checks import approval_problem
 
 from .checks_data import NAME
@@ -184,7 +184,7 @@ def test_words_said_before_a_merge_do_not_hold_what_follows_it(at_deploy: Deploy
 def test_every_kind_of_step_has_words_everywhere() -> None:
     assert set(loop.SAID) < set(loop.KINDS)
     for kind in loop.SAID:
-        assert kind in home._TURNS and cli._WHO[kind] and guard.HELD[kind]
+        assert kind in home._TURNS and cli._WHO[kind] and loop.HELD[kind]
         why = gate._why(loop.Step("deploy", kind, ["DIR-1"], "x"))
         assert not re.search(r"chờ agent: ", why[0])
         assert not gate._passed(loop.Step("deploy", kind, ["merge"])) and not gate._passed(loop.Step("operate", kind))

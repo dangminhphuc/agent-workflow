@@ -161,7 +161,7 @@ def test_a_work_that_rests_lets_the_agent_stop(at_implement: Flow) -> None:
     assert ends(at_implement) is None
 
 
-@pytest.mark.parametrize("words, why", [(SAID, "đọc lời đó"), ("dừng", "tạm dừng"), ("huỷ việc", "chờ người xác nhận huỷ")])
+@pytest.mark.parametrize("words, why", [(SAID, "xếp loại trước"), ("dừng", "tạm dừng"), ("huỷ việc", "đang chờ người")])
 def test_the_engine_itself_holds_the_agent(at_implement: Flow, words: str, why: str) -> None:
     """An agent with no hooks is stopped here only."""
     at_implement.ok("task", "start")
@@ -169,10 +169,24 @@ def test_the_engine_itself_holds_the_agent(at_implement: Flow, words: str, why: 
     send(at_implement, "aw", words)
     at_implement.draft("task-plan.md", text)
     before = at_implement.git.head("HEAD")
-    for argv in (("task", "start"), ("task", "done"), ("save", "task-plan.md")):
+    for argv in (
+        ("task", "start"), ("task", "done"), ("save", "task-plan.md"), ("sync",), ("redo", "add", "TSK-1", "sai"),
+        ("exception", "add", "CAP-implement-05", "nhầm"), ("repro", "test:tests/test_app.py::test_x"), ("rule", "use", "FIND-1 skip: nhỏ"),
+    ):
         code, out = at_implement.run(*argv)
         assert code == 1 and why in out, (argv, out)
     assert at_implement.git.head("HEAD") == before
+
+
+@pytest.mark.parametrize("words", ["rủi ro cao", "REQ-1 khoá sau ba lần", "Q-1 đúng", "cứ viết đi", SAID, "chấp nhận An: ổn"])
+def test_a_cancelled_work_takes_nothing_more(at_implement: Flow, words: str) -> None:
+    send(at_implement, "aw", "huỷ việc")
+    send(at_implement, "aw-approve", package(at_implement).code)
+    before = at_implement.git.head("HEAD")
+    found = send(at_implement, "aw", words)
+    assert found == person.Answer(False, "aw · CHƯA ghi: việc này đã huỷ. Muốn làm tiếp thì gõ /aw tiếp, rồi nói lại.")
+    assert at_implement.git.head("HEAD") == before
+    assert send(at_implement, "aw", "sao lại huỷ vậy?").go_on  # a question is still for the agent
 
 
 # --- saying it again ----------------------------------------------------------------------------------------
@@ -331,6 +345,18 @@ def test_nothing_is_approved_over_words_not_dealt_with(at_implement: Flow) -> No
     assert marks(at_implement)[-1] == ("approve", "requirements")
 
 
+@pytest.mark.parametrize("also", ["dừng", "huỷ việc"])
+def test_nor_at_the_terminal_while_something_else_holds_the_work(at_implement: Flow, also: str) -> None:
+    """The rest, or the end that waits for its code, hides the words nobody read: they still stand."""
+    edit(at_implement, "liên tiếp", "liền nhau")
+    send(at_implement, "aw", SAID)
+    send(at_implement, "aw", also)
+    code, out = at_implement.run("approve", "requirements", answers=["yes"])
+    assert code == 1 and "lời bạn vừa nói (DIR-1) chưa được xử lý" in out, out
+    if also == "huỷ việc":  # the end is about the whole work, whatever else was said
+        assert "đã huỷ" in at_implement.ok("confirm", "DIR-2", answers=["yes"])
+
+
 def test_a_rejected_version_is_not_approved_over_new_words(at_implement: Flow) -> None:
     edit(at_implement, "liên tiếp", "liền nhau")
     at_implement.next()
@@ -480,6 +506,19 @@ def test_say_is_the_way_of_the_terminal(at_implement: Flow) -> None:
     assert (last.kind, last.target) == ("reject", "requirements") and "via" not in last.by  # not from a session
     out = at_implement.ok("say", "huỷ việc", answers=["yes"])
     assert "aw confirm DIR-2" in out and directives.item(commands.build(at_implement.work), "DIR-2") is not None
+
+
+def test_say_never_says_that_an_agent_hears_it(at_implement: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nobody is called from a terminal: words that are not kept went nowhere."""
+    for words, why in (("khoá mấy lần vậy", "đọc như câu hỏi"), ("bỏ khoá", "ngắn quá")):
+        out = at_implement.ok("say", words, answers=["yes"])
+        assert "chưa ghi gì" in out and why in out and "dấu chấm" in out, out
+        assert "agent trả lời" not in out and "gửi cho agent" not in out, out
+    monkeypatch.setattr(Git, "merging", lambda self: True)
+    monkeypatch.setattr("aw.sync.refuse_while_merging", lambda work: None)
+    out = at_implement.ok("say", SAID, answers=["yes"])
+    assert "chưa ghi gì" in out and "đang gộp" in out and "gửi cho agent" not in out, out
+    assert at_implement.work.read(directives.FILE) is None
 
 
 @pytest.mark.parametrize("argv", [("confirm", "DIR-1"), ("reject", "DIR-1", "thôi"), ("say", "làm tiếp đi nhé")])

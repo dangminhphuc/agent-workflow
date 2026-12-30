@@ -39,7 +39,7 @@ RULE = "rule"  # the item of a rule that waits for the person's yes (`aw.propose
 PUBLISH = "publish"  # an item that only says what approving does: no mark is written for it
 MERGE = "merge"  # an item that is done, not marked: the merge, inside the command of the person (`aw.merging`)
 _OF_MERGE = MERGE + ":"  # the items that only show what is merged
-_BESIDE_WORDS = re.compile(r"DIR-[0-9]+:[a-z]+")  # the items that only show what words of the person come to
+_BESIDE_WORDS = re.compile(r"DIR-[0-9]+:[a-z]+(?:-[0-9]+)?")  # the items that only show what words of the person come to
 _WIDE, _MANY, _CRITERIA = 100, 24, 12  # a line, the lines of an item, the lines to check by hand
 _LEAST = 8  # lines of a list shown however long what may not be cut is
 _QUOTED = 3  # the paragraphs of a source shown
@@ -180,6 +180,9 @@ def _by_hand(ctx: Context, stage: str) -> List[str]:
 NAMES = {"work-item": "phạm vi", "requirements": "yêu cầu", "design": "thiết kế", "task-plan": "kế hoạch task", "review-report": "báo cáo rà"}
 
 
+KEPT_AS_IS = "same"  # the item of a package that says that nothing had to change
+
+
 def named(refs: Sequence[str]) -> str:
     """What words touch, as the person calls it."""
     return ", ".join(NAMES.get(r, r) for r in refs)
@@ -198,17 +201,33 @@ def of_words(ctx: Context, ident: str) -> List[Item]:
         out.append(Item("%s:%s" % (ident, name), label, tuple(said for line in lines for said in _whole(line)), ""))
 
     if directives.meaning(found) == CANCEL:
-        add("ends", "sẽ dừng", "mọi stage; thay đổi không được merge")
+        sends = ["engine đẩy dấu huỷ lên nhánh, để cổng của PR đóng"] if publish.follows(ctx) else []
+        add("ends", "sẽ dừng", "mọi stage; thay đổi không được merge", *sends)
         add("stays", "còn giữ", "nhánh %s, hồ sơ, worktree" % publish.branch(ctx))
-        url = publish.opened(ctx)
-        if url is not None:
-            add("yours", "bạn tự làm", "đóng PR %s" % url)
+        if publish.out(ctx):
+            url = publish.opened(ctx)
+            theirs = ["đóng PR %s" % url if url is not None else "đóng pull request của nhánh này, nếu đã mở"]
+            if not sends:
+                theirs.append("đẩy dấu huỷ, chưa đẩy thì cổng của PR vẫn mở: ! git push origin %s" % publish.branch(ctx))
+            add("yours", "bạn tự làm", *theirs)
+    elif directives.unmoved(ctx, found):
+        for one in directives.earlier(ctx, found):
+            add("before-" + one.id[4:], "lời trước", "“%s” (%s)" % (directives.words(one), one.id))
+        add("on", "tôi hiểu", "nói về %s" % named(refs))
+        changed = [a for a in directives.touched(found) if a not in directives.as_is(found)]
+        if changed:
+            add("done", "đã sửa", named(changed))
+            add(KEPT_AS_IS, "giữ nguyên", "%s: agent thấy bản đang có đã đúng ý bạn" % named(directives.as_is(found)))
+        else:
+            add(KEPT_AS_IS, "kết quả", "không đổi chữ nào: agent thấy bản đang có đã đúng ý bạn")
     else:
         cost = directives.cost(ctx, refs)
         marks = ["%s lượt %s" % (NAMES[m], review.current(ctx) or "?") if m == review.ARTIFACT else NAMES.get(m, m) for m in cost.marks]
         add("on", "tôi hiểu", "đổi %s" % named(refs))
         add("marks", "mất dấu", ", ".join(marks) or "không dấu nào")
         add("tasks", "làm lại", ", ".join(cost.tasks) or "không task nào")
+        for one, both in directives.beside(ctx, found):
+            add("beside-" + one.id[4:], "lời khác", "“%s” (%s) cũng đụng %s" % (directives.words(one), one.id, named(both)))
     if but:
         add("but", "agent nghĩ", but)
     return out
@@ -904,6 +923,9 @@ def _own_words(package: Package) -> Optional[Tuple[str, List[Tuple[str, str]]]]:
     if package.needs_code:
         yes, no = ("/aw-approve %s" % package.code, "huỷ việc này"), ("/aw-reject <lý do>", "không huỷ")
         return "huỷ việc này", [yes, no, again]
+    if any(i.id.endswith(":" + KEPT_AS_IS) for i in package.items):
+        ident = package.items[0].id
+        return "giữ nguyên như đang có", [("/aw-approve", "đúng, giữ nguyên"), ("/aw %s <phải đổi gì>" % ident, "chưa đúng, agent phải sửa")]
     yes, no = ("/aw-approve", "đồng ý, làm lại những thứ trên"), ("/aw-reject <lý do>", "thôi, giữ như cũ")
     return "đổi ý này làm lại việc đã xong", [yes, again, no]
 

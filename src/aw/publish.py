@@ -322,6 +322,44 @@ def _push(ctx: Context, commit: str) -> Tuple[str, str]:
     return ("done", "") if why is None else ("failed", git_reason(why))
 
 
+def out(ctx: Context) -> bool:
+    """The branch of the work is on `origin`, as far as this clone knows: nothing is asked of the network."""
+    return opened(ctx) is not None or ctx.git.head("refs/remotes/origin/" + branch(ctx)) is not None
+
+
+def follows(ctx: Context) -> bool:
+    """The engine sends the end of the work after a pull request it opened: only while the code is what it sent then,
+    for later code nobody reviewed."""
+    found = kept(ctx)
+    return found is not None and found.url is not None and command(ctx) is not None and by_hand(ctx) is None and elsewhere(ctx) is None
+
+
+def follow(ctx: Context, ends: bool) -> str:
+    """The work ended (`ends`), or goes on after all: tell the gate of its pull request, which reads what is on `origin`.
+    One line for the person; `""` when the branch never left this machine."""
+    found = kept(ctx)
+    if found is None or not follows(ctx):
+        if not out(ctx):
+            return ""
+        if ends and opened(ctx) is not None:
+            return "Engine không đẩy thay được ở đây nên cổng của PR vẫn mở: đóng PR đó, hay tự đẩy: " + _paste(ctx)
+        return "Cổng của PR chỉ %s khi bạn đẩy: %s" % ("đóng" if ends else "mở lại", _paste(ctx))
+    commit = ctx.git.head("HEAD") or ""
+    outcome, why = _push(ctx, commit)
+    if outcome != "done":
+        return not_followed(ctx, ends, why)
+    _keep(ctx, replace(found, pushed=True, commit=commit, problem=""))
+    return "Đã đẩy dấu huỷ: cổng của PR đóng." if ends else "Đã đẩy lên nhánh: cổng của PR xét lại."
+
+
+def not_followed(ctx: Context, ends: bool, why: str) -> str:
+    return "CHƯA đẩy được nên cổng của PR vẫn %s: %s. Tự đẩy: %s" % ("mở" if ends else "đóng", why, _paste(ctx))
+
+
+def _paste(ctx: Context) -> str:
+    return "! git push origin %s" % branch(ctx)
+
+
 def _usable(url: object) -> bool:
     """A link that may be shown and kept: `http(s)`, one word, no login, nothing like a secret."""
     if not isinstance(url, str) or len(url) > _URL_LIMIT or not url.isprintable() or " " in url or scan_secrets(url):
@@ -480,7 +518,7 @@ def lines(ctx: Context) -> List[str]:
     """What stands at the wait for the merge; `[]` when nothing is declared."""
     if command(ctx) is None:
         return []
-    paste = "! git push origin %s" % branch(ctx)
+    paste = _paste(ctx)
     found = kept(ctx)
     if found is not None and found.url is not None and found.problem:
         name = branch(ctx)

@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, closing, commands, directives, guard, journal, loop, notify, packages, proposed, rules, spelled, sync, target, taskcmd, tasks
-from aw.checks import approval_of, approval_problem, implement
+from aw import approvals, closing, commands, directives, guard, journal, loop, notify, packages, proposed, publish, rules, spelled, sync, target, taskcmd, tasks
+from aw.checks import Context, approval_of, approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
 from aw.console import Console, Refused, require_human
@@ -111,7 +111,8 @@ def _refuse_merged(work: WorkDir) -> None:
         raise Refused("việc này đã merge. Muốn đổi thì mở việc mới.")
 
 
-def _approve_one(work: WorkDir, item: Item, mark: Mapping[str, str], typed: str) -> None:
+def _approve_one(work: WorkDir, item: Item, mark: Mapping[str, str], typed: str) -> str:
+    """Record it as the commands of the terminal do. What came of it, for words of the person themselves; else `""`."""
     ident = item.id
     field = next((name for prefix, name in _FIELDS if ident.startswith(prefix)), None)
     if ident == "touched":
@@ -130,7 +131,9 @@ def _approve_one(work: WorkDir, item: Item, mark: Mapping[str, str], typed: str)
         name = approvals.identity(work.git)["name"]
         commands.read_sensitive(Reply([("Tên người đã đọc", name)], mark), work)
     else:
-        commands.confirm(Reply(mark=mark), work, ident)
+        said = commands.confirm(Reply(mark=mark), work, ident)
+        return said if ident.startswith("DIR-") else ""
+    return ""
 
 
 def approve(work: WorkDir, package: Package, typed: str) -> str:
@@ -142,13 +145,13 @@ def approve(work: WorkDir, package: Package, typed: str) -> str:
     typed = commands._typed(typed, "lệnh")
     mark = {"via": VIA, "code": package.code, "words": typed}
     before = len(_records(work))
-    items = [i for i in package.items if marked(i)]
+    items, said = [i for i in package.items if marked(i)], ""
     for n, item in enumerate(items):
         try:
-            _approve_one(work, item, mark, typed)
+            said = _approve_one(work, item, mark, typed)
         except Exception as e:  # noqa: BLE001 — what is written stays, so it is said
             raise _partly(work, before, [i.id for i in items[n:]], e) from None
-    return "đã duyệt gói %s" % package.code
+    return said if said and package.needs_code else "đã duyệt gói %s" % package.code
 
 
 # --- sending a package back ---------------------------------------------------------------------------
@@ -796,7 +799,7 @@ def _on_approve(work: WorkDir, words: str, typed: str, session: str) -> Answer:
     if wanted is not None:
         return _merged(work, commands.merge_now(work, wanted, package.code, commands._typed(typed, "lệnh")), done, session)
     if directives.cancelled(commands.build(work)):
-        return Answer(False, "aw · đã huỷ việc này. Nhánh, hồ sơ và worktree còn nguyên; đổi ý thì gõ /aw tiếp.")
+        return Answer(False, "aw · %s." % _one_line(done).rstrip("."))
     sent = commands.send(work, False) if any(i.id == "rollback" for i in package.items) else ""
     return Answer(True, "aw · " + (_one_line("%s. %s" % (done, sent)) if sent else done))
 
@@ -838,6 +841,8 @@ _NOT_ASKED = "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. L�
 _TOO_SHORT = "aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối."
 _ONLY_SENT = "aw · chưa ghi: lời ngắn quá để là chỉ đạo, chỉ gửi cho agent. Là chỉ đạo thì gõ lại, thêm dấu chấm ở cuối."
 _WHILE_MERGING = "aw · chưa ghi: đang gộp nhánh đích dở, lời này chỉ gửi cho agent."
+_BEHIND = " PR đang mở chưa biết điều này: đừng merge nó lúc này."
+_BRANCH_BEHIND = " Nhánh ở origin chưa biết điều này: có PR thì đừng merge lúc này."
 _NEXT_TO_READ = " Agent xem nó đụng gì rồi mới làm tiếp."
 _RESTS = " Việc đang tạm dừng nên chưa ai đọc; gõ /aw tiếp để chạy tiếp."
 _OVER = "việc này đã huỷ. Muốn làm tiếp thì gõ /aw tiếp, rồi nói lại."
@@ -874,6 +879,11 @@ def _words(work: WorkDir, words: str) -> Answer:
     return Answer(True, _one_line(" ".join(["aw · " + said, *console.said])))
 
 
+def _behind(ctx: Context) -> str:
+    """The gate of a pull request reads what is on `origin`, where words of the person never go on their own."""
+    return _BEHIND if publish.opened(ctx) is not None else _BRANCH_BEHIND if publish.out(ctx) else ""
+
+
 def _directive(work: WorkDir, words: str) -> Answer:
     """Words said of a work whose scope is approved: `DIR-n`, which the agent reads before it does anything else."""
     if work.git.merging():
@@ -891,7 +901,7 @@ def _directive(work: WorkDir, words: str) -> Answer:
     said = "aw · đã ghi lời bạn (%s)" % ident
     said += ", đã che dữ liệu cá nhân. Chữ đã lưu: “%s”." % stored if _MASKED in stored else "."
     rests = directives.paused(before) is not None
-    return Answer(not rests, said + (_RESTS if rests else _NEXT_TO_READ))
+    return Answer(not rests, said + (_RESTS if rests else _NEXT_TO_READ) + _behind(before))
 
 
 _REST = re.compile(r"(?i)(?:%s)(?:\s*:\s*(.+))?" % "|".join(map(_either, ("dừng", "tạm dừng", "dừng lại"))), re.DOTALL)
@@ -919,7 +929,7 @@ def _order(work: WorkDir, words: str, typed: str, session: str, again: bool, via
     _forget(work)
     if rest is not None:
         directives.pause(work, rest.group(1) or words)
-        return Answer(False, "aw · việc tạm dừng, agent không làm gì thêm. Gõ /aw tiếp để chạy tiếp.")
+        return Answer(False, "aw · việc tạm dừng, agent không làm gì thêm. Gõ /aw tiếp để chạy tiếp." + _behind(commands.build(work)))
     ctx = commands.build(work)
     waits = directives.opened(ctx)
     if waits is None or not directives.ends(ctx, waits):
@@ -962,6 +972,9 @@ def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[
             ordered = _order(work, unicodedata.normalize("NFC", words).strip(), typed, session, again, via)
             if ordered is not None:
                 return ordered
+            now = loop.held_by_words(commands.factory(work))
+            if now is not None and now.kind == "cancelled" and not _question(words):
+                raise Refused(_OVER)
             done = decide(work, words, typed, again, via)
         except Unsure:
             data = {"format": 1, "session": session, "typed": typed}
@@ -1007,6 +1020,12 @@ def command(work: WorkDir, name: str, words: str, typed: str, session: str) -> A
 
 
 _AT_TERMINAL = "terminal"  # the session of `aw say`
+# what `/aw` says of words it leaves to the agent; at a terminal no agent hears them
+_NOBODY_HEARD = {
+    _NOT_ASKED: "chưa ghi gì: đọc như câu hỏi. Hỏi thì hỏi thẳng agent của bạn; là điều muốn đổi thì gõ lại, thêm dấu chấm ở cuối.",
+    _ONLY_SENT: "chưa ghi gì: lời ngắn quá để là chỉ đạo. Là chỉ đạo thì gõ lại, thêm dấu chấm ở cuối.",
+    _WHILE_MERGING: "chưa ghi gì: đang gộp nhánh đích dở. Nói thẳng với agent của bạn, hay gõ lại khi gộp xong.",
+}
 
 
 def say(console: Console, work: WorkDir, words: str) -> str:
@@ -1019,10 +1038,10 @@ def say(console: Console, work: WorkDir, words: str) -> str:
     console.write("Lời của bạn: “%s”" % packages.shown_text(words))
     approvals.confirm(console, work.git)
     found = _on_aw(work, words, "aw say %s" % words, _AT_TERMINAL, _take_asked(work), via="")
-    out = found.text.replace("/aw ", "aw say ") or "chưa ghi gì; nói với agent"
+    out = _NOBODY_HEARD.get(found.text, found.text.replace("/aw ", "aw say ")) or "chưa ghi gì; nói với agent"
     package = _look(work)[0]
     if package is not None and package.items and package.items[0].id.startswith("DIR-") and marked(package.items[0]):
-        out += "\nỞ terminal: `aw confirm %s`, hoặc `aw reject %s <lý do>` để không làm theo" % ((package.items[0].id,) * 2)
+        out += "\nỞ terminal: " + directives.how(commands.build(work), package.items[0].id)
     return out
 
 
@@ -1056,16 +1075,21 @@ def _know(work: WorkDir, keys: Sequence[str]) -> None:
 
 
 def _told(work: WorkDir) -> List[str]:
-    """What the agent took the words of the person for, one line for each reading they were not told of yet. From
-    then on they were."""
+    """What the agent took the words of the person for, one line for each reading they were not told of yet; and what
+    it left as it is where the rest did change, for no package tells of that. From then on they were."""
     known, lines, keys = _known(work), [], []
     for item in directives.readings(work):
-        if _key(item) in known:
-            continue
-        keys.append(_key(item))
-        said = _TAKEN_FOR[directives.meaning(item)]
-        said = said % named(directives.on(item)) if "%s" in said else said
-        lines.append("aw · hiểu lời bạn (%s) %s. Không đúng thì gõ: /aw %s <nói lại>" % (item.id, said, item.id))
+        if _key(item) not in known:
+            keys.append(_key(item))
+            said = _TAKEN_FOR[directives.meaning(item)]
+            said = said % named(directives.on(item)) if "%s" in said else said
+            lines.append("aw · hiểu lời bạn (%s) %s. Không đúng thì gõ: /aw %s <nói lại>" % (item.id, said, item.id))
+        same = directives.as_is(item)
+        key = " ".join([_key(item), "=", *same])
+        seen = [a for a in directives.touched(item) if a not in same and a != "task-plan"]  # a plan alone: they are asked
+        if same and seen and key not in known:
+            keys.append(key)
+            lines.append("aw · theo lời bạn (%s), agent giữ nguyên %s: thấy không phải đổi gì ở đó. Không đúng thì gõ: /aw <phải đổi gì>" % (item.id, named(same)))
     if keys:
         _know(work, keys)
     return lines

@@ -159,12 +159,6 @@ WAITING = ("human", "stuck", "done", *loop.SAID)  # steps in which the agent cha
 _REVIEW_DRAFT = re.compile(r"review/[^/]+\.md")
 _PROTECTED_FIRST = (".claude", "aw", ".git", ".aw")
 _WAIT = "Máy đang chờ người. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ."
-# the words of the person come first (`loop.SAID`): what the agent is told instead of `_WAIT`
-HELD = {
-    "directive": "Người vừa nói thêm (%s): chạy `aw next` rồi xếp loại trước.",
-    "paused": "Người cho việc này tạm dừng. Dừng lại, đừng sửa gì; người gõ `/aw tiếp` thì việc chạy tiếp.",
-    "cancelled": "Người đã huỷ việc này. Dừng lại, đừng sửa gì; việc mới thì người mở ở checkout chính.",
-}
 _OVER = "Việc này đã xong, không chờ ai duyệt gì. Dừng lại, chạy `aw next` và nói cho người những dòng còn lại; việc mới thì người mở ở checkout chính."
 
 # the declaration in force is the one at the base of the work (spec SP3c §5.5), not the file of the worktree
@@ -363,8 +357,8 @@ def _store_step(git: Git, key: str, stage: str, why: Optional[str], patterns: Li
 
 def _held(step: loop.Step) -> Optional[str]:
     """What the agent is told when `step` is not its own to do; None when it is."""
-    if step.kind in HELD:
-        return HELD[step.kind] % shown(", ".join(step.items)) if "%s" in HELD[step.kind] else HELD[step.kind]
+    if step.kind in loop.SAID:
+        return loop.held(step)
     return _OVER if step.kind == "done" else _WAIT if step.kind in WAITING else None
 
 

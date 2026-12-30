@@ -336,10 +336,16 @@ def save(work: WorkDir, arg: str, cwd: Path) -> str:
     if number is not None:
         human = reviewer.human_values(ctx, number, text)
     _refuse_long_interview(ctx, rel, text)
-    built = ctx.state.pending.get(stage)
+    built, before = ctx.state.pending.get(stage), work.version(spec.kind)
     saved = save_files(work, {rel: text}, "aw: lưu %s" % rel, human, built, high_records=_high_records(ctx, spec, ctx.records))
     _refuse_unless(saved, "không lưu `%s`" % rel)
-    return "đã lưu %s/%s; gọi `aw next`" % (work.rel, rel)
+    return "đã lưu %s/%s%s; gọi `aw next`" % (work.rel, rel, _as_it_was(work, spec.kind, before))
+
+
+def _as_it_was(work: WorkDir, artifact: str, before: Optional[str]) -> str:
+    """The agent saved `artifact` with nothing changed: said of the words of the person that still had to reach it."""
+    same = directives.keep_as_is(work, artifact) if before is not None and work.version(artifact) == before else []
+    return "; đã ghi: giữ nguyên, không đổi chữ nào theo %s" % ", ".join(same) if same else ""
 
 
 def _refuse_long_interview(ctx: Context, rel: str, text: str) -> None:
@@ -380,12 +386,13 @@ def _save_work_item(ctx: Context) -> str:
                 drafts[int(m.group(1))] = path.read_bytes().decode("utf-8")
             except UnicodeDecodeError:
                 raise Refused("nháp nguồn `%s` không phải UTF-8" % path.name) from None
+    before = ctx.work.version("work-item")
     saved = save_sources(ctx.work, drafts, masking, "aw: lưu work item", None, ctx.state.pending.get("plan"))
     _refuse_unless(saved, "không lưu work item")
     notes = ["đã lưu %s/%s%s" % (ctx.work.rel, WORK_ITEM_FILE, " cùng %d nguồn" % len(drafts) if drafts else "")]
     if saved.secrets or any("[redacted: secret]" in (ctx.work.read(r) or "") for r in ["sources/%d.md" % n for n in drafts]):
         notes.append("có đoạn chứa secret nên máy đã bỏ cả đoạn và thêm NOTICE")
-    return "; ".join(notes) + "; gọi `aw next`"
+    return "; ".join(notes) + _as_it_was(ctx.work, "work-item", before) + "; gọi `aw next`"
 
 
 # --- approve, reject --------------------------------------------------------------------------------
@@ -558,25 +565,31 @@ def _on_directive(console: Console, work: WorkDir, ident: str, kind: str, reason
         raise Refused(ctx.problems["approvals"])
     if loop.is_merged(ctx):
         raise Refused("việc này đã merge. Muốn đổi thì mở việc mới.")
-    directives.answerable(ctx, ident, kind)
-    if kind == "confirm":
+    waits = directives.answerable(ctx, ident, kind)
+    if kind == "confirm" and directives.meaning(waits) != CANCEL:
         _refuse_unread(work)
     ended, seen = directives.cancelled(ctx), pending.of_words(ctx, ident)
+    kept = directives.unmoved(ctx, waits) and directives.status(ctx, waits) == directives.ASK
     console.write("\n".join(pending.rows(seen)))
     if reason is not None:
-        console.write("\nKhông làm theo `%s`, lý do: %s" % (ident, packages.shown_text(reason)))
+        console.write("\n%s: %s" % ("Phải đổi" if kept else "Không làm theo `%s`, lý do" % ident, packages.shown_text(reason)))
     by = approvals.confirm(console, work.git)
     fresh = _build(work)
     said = directives.answerable(fresh, ident, kind)
     if pending.of_words(fresh, ident) != seen:
         raise Refused("`%s` hay cái giá của nó đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % ident)
+    if kept and reason is not None:  # the agent says that nothing has to change, and the person says that it has to
+        directives.say_again(work, ident, reason)
+        return "đã ghi thêm vào `%s`: agent đọc lại rồi sửa; agent gọi `aw next`" % ident
     found = approvals.record(kind, ident, seen[0].digest, by, note=reason, after=approvals.newest_at(fresh.records, ident))
     cancels = directives.meaning(said) == CANCEL
     if kind == "confirm":
-        what = "huỷ việc" if cancels else "đồng ý đổi"
+        what = "huỷ việc" if cancels else "đồng ý giữ nguyên" if kept else "đồng ý đổi"
         done = (
-            "đã huỷ việc này: không stage nào chạy nữa, thay đổi không được merge. Nhánh, hồ sơ và worktree còn nguyên"
+            "đã huỷ việc này. Nhánh, hồ sơ và worktree còn nguyên; đổi ý thì gõ /aw tiếp"
             if cancels
+            else "đã ghi: giữ nguyên, không đổi gì theo `%s`; agent gọi `aw next`" % ident
+            if kept
             else "đã đồng ý làm lại %s theo `%s`; agent gọi `aw next`" % (", ".join(directives.cost(fresh, directives.on(said)).tasks), ident)
         )
     else:
@@ -584,7 +597,18 @@ def _on_directive(console: Console, work: WorkDir, ident: str, kind: str, reason
         done = "đã rút lệnh huỷ: việc chạy tiếp" if ended else "đã thôi: không huỷ việc này" if cancels else "đã rút `%s`: không đổi gì theo lời đó" % ident
         done += "; agent gọi `aw next`"
     _refuse_unless(save_record(work, found, "aw: người %s (%s)" % (what, ident)), "không ghi được dấu")
-    return done
+    told = _to_the_pull_request(work, not ended) if cancels and (ended or kind == "confirm") else ""
+    return "%s. %s" % (done, told) if told else done
+
+
+def _to_the_pull_request(work: WorkDir, ends: bool) -> str:
+    """The gate of a pull request reads what is on `origin`: send it that the work ended, or goes on. What to tell the
+    person, `""` when the branch never left this machine. It never raises: the mark is written."""
+    try:
+        return publishing.follow(_build(work), ends)
+    except Exception as e:  # noqa: BLE001 — see above
+        journal.unexpected(e)
+        return publishing.not_followed(_build(work), ends, publishing.git_reason(str(e) or type(e).__name__))
 
 
 def refuse_held(work: WorkDir) -> None:
@@ -592,14 +616,15 @@ def refuse_held(work: WorkDir) -> None:
     is stopped here only (spec SP10 §5.4)."""
     held = loop.held_by_words(factory(work))
     if held is not None:
-        raise Refused(held.text)
+        raise Refused(loop.held(held))  # not the step's own text: it has their words, and a refusal is kept in the log
 
 
 def _refuse_unread(work: WorkDir) -> None:
-    """Nothing is approved over words the agent has not read: they may be about the very thing."""
-    held = loop.held_by_words(factory(work))
-    if held is not None and held.kind == "directive":
-        raise Refused("lời bạn vừa nói (%s) chưa được xử lý: để agent gọi `aw next` và đọc lời đó trước, rồi duyệt" % ", ".join(held.items))
+    """Nothing is approved over words the agent has not read: they may be about the very thing. They count while the
+    work rests too, or while an end waits for its code: a step then speaks of that alone."""
+    unread = loop.unread(factory(work))
+    if unread:
+        raise Refused("lời bạn vừa nói (%s) chưa được xử lý: để agent gọi `aw next` và đọc lời đó trước, rồi duyệt" % ", ".join(unread))
 
 
 def _refuse_once_merged(ctx: Context) -> None:

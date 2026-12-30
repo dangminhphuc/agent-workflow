@@ -26,11 +26,17 @@ python3 aw/aw.py gate
 | `cổng mở: …` (mã thoát 0) | mọi bước đã xong, chỉ còn merge | merge |
 | `việc đang ở …, chờ người: …` | còn chờ một dấu duyệt | làm đúng dòng nó in, như `aw next` |
 | `việc đang ở …, chờ agent: …` | mã đổi sau khi rà, hay còn việc phải làm | cho agent chạy `aw next` |
+| `… có lời của người mà agent chưa xếp loại: …` | bạn vừa nói thêm, agent chưa đọc | cho agent chạy `aw next` |
+| `… người cho tạm dừng: …` | việc đang nghỉ | `/aw tiếp`, hay `aw say "tiếp"` ở terminal, khi muốn làm tiếp |
+| `… người đã huỷ: …` | việc đã huỷ, không được merge | đóng pull request; huỷ nhầm thì gõ `/aw tiếp` hai lần rồi đẩy nhánh |
 | `mất … dấu duyệt đã commit` | một dấu của người đã bị bỏ khỏi lịch sử nhánh | xem [`khi-engine-hong.md`](khi-engine-hong.md) |
-| `file của việc khác bản aw save đã ghi` | file của việc bị sửa tay | `git checkout` lại file, hoặc `aw save` nó |
+| `file của việc khác bản aw save đã ghi` | file của việc bị sửa tay | `git checkout` lại file, hoặc `aw save` nó; `directives.md` thì chỉ `git checkout` được |
 | `commit đang đứng là …, không phải … của PR` | pull request từ một fork, hay nhánh vừa có commit mới | chạy lại mục đó; từ fork thì phải mở lại từ nhánh trong repo |
 
 `--json` in một object `aw-gate/1` cho script.
+
+Cổng chỉ thấy điều đã đẩy lên `origin`. Bạn nói thêm, cho dừng, hay huỷ việc ở máy mình mà chưa đẩy thì cổng trên pull request vẫn như cũ. Riêng lúc huỷ, và lúc rút lại lệnh huỷ, engine tự đẩy nếu chính nó đã mở PR đó và mã chưa đổi;
+không thì nó in dòng `git push` cho bạn chạy.
 
 ## Điều cổng này không chứng minh
 

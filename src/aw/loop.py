@@ -37,13 +37,20 @@ from aw.git import GitError
 from aw.formats.read import Doc, Item
 from aw.formats.requirements import NONE
 from aw.formats.scaffold import skeleton
-from aw.pointers import split_list
+from aw.pointers import shown, split_list
 from aw.state import Reopen, State
 from aw.store import save_state, write_draft
 from aw.text import digest, set_digest
 from aw.work import draft_item
 
 SAID = ("directive", "paused", "cancelled")  # what the words of the person make of a step (`aw.directives`)
+# the agent is told so when it goes on all the same; no word of the person is in it: a refusal is kept in the log
+HELD = {
+    "directive": "Người vừa nói thêm (%s): chạy `aw next` rồi xếp loại trước.",
+    "paused": "Người cho việc này tạm dừng. Dừng lại, đừng sửa gì; người gõ `/aw tiếp` thì việc chạy tiếp.",
+    "cancelled": "Người đã huỷ việc này. Dừng lại, đừng sửa gì; việc mới thì người mở ở checkout chính.",
+    "human": "Lời người nói (%s) đang chờ người trả lời. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ.",
+}
 KINDS = ("work", "fix", "human", "session", "stuck", "done", *SAID)
 PRE, JUDGE, POST = "pre", "judge", "post"
 _PHASES = (PRE, JUDGE, POST)
@@ -1327,16 +1334,30 @@ def _steered(factory: ContextFactory, ctx: Context, act: bool) -> Optional[Step]
         return Step(stage, "directive", [found.id], text)
     if directives.meaning(found) == CANCEL:
         why = "chờ người xác nhận huỷ việc (%s)" % found.id
+    elif directives.unmoved(ctx, found):
+        why = "chờ người đồng ý rằng lời đổi ý (%s) không phải đổi gì: agent xét rồi và giữ nguyên" % found.id
     else:
         redone = directives.cost(ctx, directives.on(found)).tasks
         why = "chờ người đồng ý làm lại task đã xong vì lời đổi ý (%s): %s" % (found.id, ", ".join(redone))
-    how = "`aw confirm %s`, hay `aw reject %s <lý do>` để không làm theo" % (found.id, found.id)
-    return Step(stage, "human", [found.id], "%s (%s). In gói cho người bằng `aw show`; %s" % (why, how, decisions.THEN))
+    return Step(stage, "human", [found.id], "%s (%s). In gói cho người bằng `aw show`; %s" % (why, directives.how(ctx, found.id), decisions.THEN))
 
 
 def held_by_words(factory: ContextFactory) -> Optional[Step]:
     """The step the words of the person make of the work, worked out only; None when they hold nothing."""
     return _steered(factory, factory(), False)
+
+
+def unread(factory: ContextFactory) -> List[str]:
+    """The words of the person that the agent has not read, whatever else holds the work; none once it is merged."""
+    ctx = factory()
+    found = [i.id for i in directives.items(ctx) if directives.status(ctx, i) == directives.NEW]
+    return [] if not found or _behind(ctx, fetch=False) else found
+
+
+def held(step: Step) -> str:
+    """What the agent is told when it goes on while the words of the person come first."""
+    said = HELD[step.kind]
+    return said % shown(", ".join(step.items)) if "%s" in said else said
 
 
 def _stepped(factory: ContextFactory, act: bool) -> Step:

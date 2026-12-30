@@ -25,6 +25,7 @@ DIRECTIVES = FileSpec(
                 FieldSpec("Against"),
                 FieldSpec("From"),
                 FieldSpec("Objection", required=False),
+                FieldSpec("Unchanged", required=False),  # the artifacts saved again as they were, for these words
             ),
             quote=True,
             title=TITLE_NONE,

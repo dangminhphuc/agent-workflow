@@ -474,7 +474,8 @@ def _changed_words(ctx: Context, stage: str) -> List[str]:
         "",
         "## Lời người duyệt phải theo",
         "Làm đúng lời, và chỉ sửa mục bị đụng cùng những gì buộc phải đổi theo; mục khác giữ nguyên chữ. Hai lời ngược nhau thì",
-        "theo lời sau. Yêu cầu mới hay đã đổi trỏ thêm tới `DIR-n` ở `Sources`.",
+        "theo lời sau. Yêu cầu mới hay đã đổi trỏ thêm tới `DIR-n` ở `Sources`. Xét rồi mà",
+        "không phải đổi chữ nào thì lưu lại đúng bản đang có: engine ghi vậy, và người được hỏi. Đừng sửa cho có.",
         "",
     ]
     for one, _ in found:

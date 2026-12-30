@@ -2756,3 +2756,42 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   3. Với GitHub, engine đọc PR trước khi merge: PR đã bị đổi nhánh đích trên web thì không merge.
   4. `aw init` ghi `Merge` cùng lúc với `Open`, như plan: repo GitHub cài mới có gói merge ngay từ đầu.
 - Thay thế: không.
+
+### D-254 — SP10b: nói thêm giữa chừng, và hỏi trước khi viết yêu cầu, xong mã ở nhánh làm việc (2026-12-30)
+
+- Sau khi phạm vi đã duyệt, `/aw <lời>` không còn chỉ gửi cho agent: engine giữ lời đó nguyên văn (`DIR-n`, file `directives.md`) và nó đi trước mọi việc khác. Agent nói lời đó là gì và đụng mục nào (`aw directive`), người thấy một dòng
+  và nói lại được. Đổi ý thì việc quay về stage sớm nhất bị đụng; có task đã xong phải làm lại thì hỏi trước, kèm cái giá. Gói của bản đã sửa hiện trước và sau. Hướng dẫn: `docs/guide/claude-code.md`, mục “Nói thêm giữa chừng”.
+- `/aw dừng`, `/aw tiếp`, `/aw huỷ việc` engine tự hiểu. Việc đã huỷ thì cổng PR đóng; huỷ luôn cần mã; gõ `/aw tiếp` hai lần thì rút lại được.
+- Trước khi viết yêu cầu, agent hỏi một lượt, tối đa ba câu, mỗi câu có giả định; `/aw cứ viết đi` nhận hết các giả định (vướng 5 của demo, D-213).
+- Người không dùng Claude Code có `aw say "<lời>"` ở terminal.
+- `interface/` đổi đúng câu chữ đã duyệt ở D-248. Agent không tự đồng ý, không tự huỷ, không sửa được lời của người.
+- **Chưa thử với người thật:** hai kịch bản e2e chạy bằng JSON của hook trên `.pyz`. **Mã chưa vào `v2`:** chờ thẻ `v2.0.0.dev14`; SP10b nằm trên SP25, SP10c, SP10d phần A, cùng nhánh.
+- **Agent tự quyết, chờ người xem** (ngoài những điều đã duyệt ở cuối plan):
+  1. Lệnh ghi của agent cũng bị engine từ chối khi việc đang nghỉ, đã huỷ, hay còn lời chưa đọc. Plan chỉ nói tới hook; kịch bản e2e cho thấy agent không có hook vẫn mở được task.
+  2. Điều agent không được chọn lại là **đúng cách hiểu cũ**: cùng loại, và nếu là đổi ý thì cùng các mục. Plan nói cùng loại; nhưng “không phải REQ-2, là REQ-3” vẫn là đổi ý.
+  3. Còn lời chưa đọc thì cũng không trả lại được gì, và `aw approve`, `aw confirm` ở terminal cũng bị từ chối. Trả lời câu hỏi, chọn phương án thì vẫn được.
+  4. Yêu cầu chỉ thêm `DIR-n` vào `Sources` mà chữ không đổi thì coi là chưa đổi: gói có dòng `!` nói ra.
+  5. Artifact mà người đã đổi ý thì luật uỷ quyền không duyệt thay, tới khi người duyệt một bản sau đó.
+  6. Lời nói trong lúc việc nghỉ được giữ, agent đọc khi việc chạy tiếp. Đang gỡ xung đột với nhánh đích thì lời chỉ gửi cho agent, không giữ được.
+  7. Lệnh huỷ đi trước cả lời cũ chưa đọc và cả lúc đang nghỉ, để gói huỷ hiện ngay.
+  8. “Hỏi một lần” được giữ cả lúc lưu: người trả lời rồi thì câu `blocking` mới chỉ lưu được sau `requirements.md`.
+  9. Đổi hẳn ý định sửa giữa lúc agent đang sửa thì làm ở terminal: `aw reject DIR-n <lý do>`. Trong phiên thì nói lại bằng `/aw <lời>`.
+- Thay thế: không.
+
+### D-255 — SP10b: sửa sau lượt rà cuối: cổng PR khi huỷ, lời không phải đổi gì, lời của người trong log (2026-12-30)
+
+- Một agent mới rà cả nhánh SP10b: không lỗi nặng, 5 lỗi đáng sửa, 11 lỗi nhỏ. Nó không tìm được cách nào để agent tự duyệt, tự huỷ hay bỏ lời của người.
+- **Huỷ việc mà cổng trên pull request vẫn mở:** cổng đọc nhánh ở `origin`, còn dấu huỷ chỉ nằm trên máy. Nay huỷ, hay rút lại lệnh huỷ, thì engine đẩy nhánh ngay trong lệnh của người, và gói huỷ nói trước điều đó.
+  Chỉ khi chính engine đã mở PR đó và mã chưa đổi từ lần đẩy trước; không thì in dòng `git push` cho người. Không ép đẩy, không đụng commit lạ.
+- **Lời đổi ý không phải sửa gì thì việc quay vòng mãi** (hai lời trái nhau, nói tới nhiều mục hơn cần). Plan định nghĩa xong là “version khác”; nay agent lưu lại đúng bản đang có thì engine ghi vậy và **người xác nhận** “giữ nguyên”.
+  Agent không tự khép lời của người được. Có phần người duyệt đã đổi rồi thì không hỏi thêm, chỉ báo một dòng lúc agent dừng.
+- **Lời của người lọt vào log chẩn đoán** khi một lệnh của agent bị từ chối lúc việc nghỉ hay đã huỷ. Câu từ chối nay không trích lời.
+- **Lời nói là “gửi cho agent” mà không ai nhận:** gói `/aw` bảo agent bỏ qua lời không được giữ; `aw say` ở terminal nói “agent trả lời”. Cả hai đã sửa câu chữ.
+- Sửa luôn, vì người gặp phải: `aw approve` ở terminal duyệt được khi còn lời chưa đọc mà việc đang nghỉ; việc đã huỷ vẫn nhận lời mới rồi báo “agent làm tiếp”; `aw sync` và vài lệnh ghi khác của agent chưa bị chặn;
+  `directives.md` sửa tay làm `aw next` hỏng.
+- **Chờ người chọn:** “nói lại” chỉ để thêm chi tiết (“đúng là bỏ khoá theo IP, nhưng vẫn giữ cho tài khoản quản trị”) thì agent bị buộc đọc khác đi, vì plan đã duyệt cấm chọn lại cách hiểu cũ. Giữ nguyên tới khi người trả lời.
+- **Agent tự quyết, chờ người xem:**
+  1. Đẩy nhánh lúc huỷ là một lần ra mạng mới của engine; nó chỉ chạy trong lệnh có mã của người và dùng đúng các chốt của SP25.
+  2. Cho dừng, hay nói thêm, khi PR đang mở thì không đẩy gì: engine chỉ nhắc “đừng merge nó lúc này”. Đẩy thì cổng PR đỏ cho tới lần đẩy sau, kể cả khi lời đó chỉ là câu hỏi.
+  3. Hai lời cùng đụng một chỗ mà đều không phải đổi gì thì hỏi một lần, ở lời sau; gói in cả lời trước.
+- Thay thế: không.

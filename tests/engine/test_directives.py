@@ -82,8 +82,9 @@ def test_empty_words_are_refused(at_implement: Flow, said: str) -> None:
 
 def test_the_agent_cannot_save_the_file(at_implement: Flow) -> None:
     directives.add(at_implement.work, SAID)
+    directives.classify(at_implement.work, "DIR-1", "question", [], "")  # unread words would stop every save
     saved = at_implement.work.read(directives.FILE) or ""
-    for text in (saved.replace("chỉ khoá", "không khoá"), saved.replace("Meaning: unknown", "Meaning: question"), "# Directives\n"):
+    for text in (saved.replace("chỉ khoá", "không khoá"), saved.replace("Meaning: question", "Meaning: source"), "# Directives\n"):
         at_implement.draft(directives.FILE, text)
         code, out = at_implement.run("save", directives.FILE)
         assert code == 1 and "`aw directive`" in out
@@ -105,6 +106,30 @@ def test_words_changed_by_hand_no_longer_resolve(at_implement: Flow) -> None:
         with pytest.raises(Refused, match="git checkout HEAD"):
             change()
     assert "không có mục `DIR-2`" in (resolve("DIR-2", commands.build(at_implement.work)) or "")
+
+
+@pytest.mark.parametrize("old, new", [("On: REQ-1", "On: FOO-1"), ("On: REQ-1", "On: REQ-1, FOO"), ("Against: requirements@", "Against: foo@")])
+def test_an_item_changed_by_hand_never_breaks_the_loop(at_implement: Flow, old: str, new: str) -> None:
+    directives.add(at_implement.work, SAID)
+    directives.classify(at_implement.work, "DIR-1", "change", ["REQ-1"], "")
+    finish(at_implement, "TSK-1")
+    path = at_implement.work.path / directives.FILE
+    path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+    assert new in path.read_text(encoding="utf-8")
+    code, out = at_implement.run("next")
+    assert code == 0, out
+    at_implement.git.run("commit", "-qam", "sửa tay")
+    code, out = at_implement.run("next")
+    assert code == 0, out
+
+
+def test_changed_by_hand_it_says_how_to_put_it_back(at_implement: Flow) -> None:
+    directives.add(at_implement.work, SAID)
+    directives.classify(at_implement.work, "DIR-1", "question", [], "")
+    path = at_implement.work.path / directives.FILE
+    path.write_text(path.read_text(encoding="utf-8").replace("IP", "ip"), encoding="utf-8")
+    out = at_implement.ok("next")
+    assert "git checkout HEAD -- " in out and "lưu nó bằng `aw save`" not in out, out
 
 
 def test_a_requirement_may_point_at_a_directive(at_implement: Flow) -> None:

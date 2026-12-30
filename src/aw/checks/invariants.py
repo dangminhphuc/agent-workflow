@@ -9,7 +9,7 @@ from typing import Any, List, Mapping, Optional, Sequence
 from aw.checks import Context, Finding, approval_problem
 from aw.checks.breakdown import optional_skips
 from aw.git import GitError
-from aw.pointers import resolve, shown
+from aw.pointers import ITEM_FILES, resolve, shown
 from aw.secrets import scan_secrets
 from aw.state import StateError
 from aw.store import tampered
@@ -99,7 +99,10 @@ def inv_015(ctx: Context) -> List[Finding]:
     except StateError as e:
         return findings + [Finding("INV-015", str(e))]
     for rel in changed:
-        findings.append(Finding("INV-015", "file không đi qua đường lưu (khác bản ghi ở state.json); lưu nó bằng `aw save`", rel))
+        way = "lưu nó bằng `aw save`"
+        if rel == ITEM_FILES["DIR"]:  # only the engine writes it
+            way = "chỉ engine ghi file này, nên khôi phục nó: `git checkout HEAD -- \"%s/%s\"`" % (ctx.work.rel, rel)
+        findings.append(Finding("INV-015", "file không đi qua đường lưu (khác bản ghi ở state.json); %s" % way, rel))
     return findings
 
 

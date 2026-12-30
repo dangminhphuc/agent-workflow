@@ -178,6 +178,25 @@ def test_the_log_has_the_code_and_the_kind_but_no_word(at_implement: Flow, monke
     assert "IP" not in text and "mật khẩu" not in text
 
 
+@pytest.mark.parametrize("ends", [False, True])
+def test_a_refused_command_leaves_no_word_in_the_log(at_implement: Flow, monkeypatch: pytest.MonkeyPatch, ends: bool) -> None:
+    """What the engine refuses is kept in the log as it was said (`journal.refused`), and people send that log."""
+    monkeypatch.delenv("AW_LOG")
+    work = at_implement.work
+    if ends:
+        directives.classify(work, "DIR-%d" % directives.add(work, "huỷ việc: khách Bánh Mì chưa trả tiền"), "cancel", [], "")
+        word(at_implement, "confirm")
+    else:
+        directives.pause(work, "khách Bánh Mì chưa trả tiền")
+    at_implement.draft("task-plan.md", work.read("task-plan.md") or "")
+    for argv in (("save", "task-plan.md"), ("task", "start"), ("sync",)):
+        code, out = at_implement.run(*argv)
+        assert code == 1 and "Dừng lại" in out and "Bánh Mì" not in out, out
+    at_implement.next()
+    text = (at_implement.repo.root / ".aw" / "log" / (NAME + ".jsonl")).read_text(encoding="utf-8")
+    assert "Bánh Mì" not in text
+
+
 def test_after_the_merge_there_is_nothing_to_direct(at_implement: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
     say(at_implement, SAID)
     monkeypatch.setattr(loop, "is_merged", lambda ctx, fetch=True: True)

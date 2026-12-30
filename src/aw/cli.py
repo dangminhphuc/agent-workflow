@@ -347,7 +347,7 @@ def _show(console: Console, git: Git, package: bool = False) -> int:
         return 0
     if kind == "human" and directives.asked(step.items):
         ident = step.items[0]
-        how = "lệnh: `aw confirm %s`, hoặc `aw reject %s <lý do>` để không làm theo" % (ident, ident)
+        how = "lệnh: " + directives.how(ctx, ident)
         console.write("\n".join(["step: human", *pending.rows(pending.of_words(ctx, ident)), prompts.annotate(how)]))
         return 0
     console.write("step: %s\n%s" % (kind, prompts.annotate(packages.human(ctx, stage))))
@@ -404,9 +404,13 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
 def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> int:
     command = parsed.command
     if command == "sync":
+        if not parsed.abort and not parsed.continue_:  # one that is under way is brought to its end first
+            commands.refuse_held(item)
         console.write(sync.abort(item) if parsed.abort else sync.continue_(item) if parsed.continue_ else sync.start(item))
         return 0
     sync.refuse_while_merging(item)
+    if command in ("repro", "exception", "redo"):
+        commands.refuse_held(item)
     if command == "import":
         said = importing.add(console, item, parsed.artifact, parsed.file)
     elif command == "comment":
@@ -565,6 +569,7 @@ def _rule_use(console: Console, item: WorkDir, said: str, wait: float) -> str:
     from . import ruled  # not loaded by the hooks
 
     with work.exclusive(item, wait):
+        commands.refuse_held(item)
         return ruled.use(console, item, said)
 
 
