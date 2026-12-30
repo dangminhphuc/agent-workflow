@@ -69,6 +69,11 @@ def approved(ctx: Context) -> Optional[int]:
     return next((n for n in reversed(numbers(ctx)) if _stands(ctx, n)), None)
 
 
+def approved_rounds(ctx: Context) -> List[int]:
+    """Every round whose report, as it is now, a person approved."""
+    return [n for n in numbers(ctx) if _stands(ctx, n)]
+
+
 def _must_fix(item: Item) -> bool:
     level = item.fields.get("Level")
     return level == BLOCK or (level == SHOULD_FIX and item.fields.get("Choice") == "fix")

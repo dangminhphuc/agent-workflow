@@ -38,6 +38,7 @@ Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md`
 | 15 | Xem engine làm gì khi `claude` thật hết hạn mức | Khi gặp thật: xem nó có nói `/aw tiếp` không, rồi gửi log | Mất mạng đã thử bằng `claude` thật: engine chạy lệnh chấm ba lần rồi dừng và nói lý do (D-240) |
 | 16 | Thử đột biến với một công cụ thật | `docs/guide/dot-bien.md`, ở một repo có sẵn công cụ | Mới thử bằng công cụ giả ghi đúng khuôn |
 | 17 | Thử `AW_NOTIFY` với công cụ báo bạn dùng | `docs/guide/claude-code.md`, mục “Báo khi việc chờ bạn” | Mới thử bằng lệnh giả |
+| 23 | Thử đẩy và mở PR bằng `gh` thật (SP25) | Sau bản phát hành có SP25: thêm mục `## Pull request` vào lời khai của một repo ở GitHub (`docs/guide/sau-khi-merge.md` mục 1), duyệt lời khai, rồi đi một việc thật tới gói `deploy`. Xem: link hiện ngay sau `/aw-approve`, lời PR đọc được, góp ý rồi rà lại thì vẫn là PR đó | Mới thử bằng `origin` giả và `gh` giả; chưa gọi GitHub thật lần nào |
 | 18 | `claude setup-token` | Chạy ở máy bạn | Đăng nhập nhập tay có thể hết hạn giữa chừng |
 
 ## 4. Dọn trên GitHub
@@ -50,8 +51,9 @@ Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md`
 
 Không cần bạn quyết ngay, chỉ để khỏi quên:
 
-- Lựa chọn agent tự quyết ở D-227 tới D-244 đã vào `v2` nhưng chưa được bạn xem từng cái: dòng **“Agent tự quyết, chờ người xem”** của mỗi mục.
+- Lựa chọn agent tự quyết ở D-227 tới D-244 đã vào `v2`, và D-249 (SP25, chưa vào `v2`), nhưng chưa được bạn xem từng cái: dòng **“Agent tự quyết, chờ người xem”** của mỗi mục.
 - Mất mạng khi máy chưa có engine trong đệm thì hook vẫn chặn mọi tool; nay có trang chỉ cách gỡ tay (`docs/guide/khi-engine-hong.md`).
 - Engine lỗi giữa một việc: vẫn phải phát hành, ghim, `aw sync`. SP17 không giúp ở đây: dòng `Engine` đổi là lời khai đổi, nên việc vẫn chấm lại từ `plan`.
+- Góp ý PR quyết `sửa` thì sau khi sửa và rà lại vẫn chặn merge, ở mọi bản tới hết `dev14`. Đã sửa cùng SP25 (D-249). Gặp trước đó thì gõ `/aw CMT-n bỏ qua: đã sửa ở FIND-m`.
 - Squash-merge khi đồng đội vừa sửa cùng file: engine chưa nhận ra là đã merge.
 - `aw adapter text` cho agent khác Claude Code chỉ là lời dặn, không có hook canh; chưa agent nào khác đi hết một việc bằng nó.

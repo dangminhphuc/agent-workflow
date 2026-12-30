@@ -19,7 +19,9 @@ Vòng làm việc của `aw` chỉ cần một agent chạy được lệnh và 
    ```
 
 4. Khi agent dừng và bảo tới lượt bạn, chạy `python3 aw/aw.py show` trong terminal của bạn. Lệnh in ra từng lệnh cần gõ.
-5. Khi agent bảo cần một phiên chấm riêng, mở phiên mới và đưa cho nó lời dặn của `python3 aw/aw.py adapter text --judge`.
+5. Lời khai có mục `## Pull request` thì sau khi duyệt đường lui ở `deploy`, chạy `python3 aw/aw.py publish` trong terminal của bạn để engine đẩy nhánh và mở
+   pull request ([cách khai](sau-khi-merge.md#để-engine-đẩy-nhánh-và-mở-pull-request)).
+6. Khi agent bảo cần một phiên chấm riêng, mở phiên mới và đưa cho nó lời dặn của `python3 aw/aw.py adapter text --judge`.
 
 ## Bạn mất gì so với Claude Code
 

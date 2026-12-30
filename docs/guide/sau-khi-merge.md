@@ -3,7 +3,7 @@
 Trang này dành cho người dùng `aw` trong repo của mình, nối trang [Cài đặt](cai-dat-va-loi.md) và trang
 [Dùng với Claude Code](claude-code.md). Sau `verify` một việc còn hai stage: `deploy` (người quyết có phát hành hay
 không, rồi merge) và `operate` (theo dõi bản phát hành). Engine không merge và không phát hành hộ: nó kiểm điều kiện,
-ghi kết quả, và in bước kế.
+đẩy nhánh và mở pull request nếu repo khai thế, ghi kết quả, và in bước kế.
 
 Mọi lệnh dưới đây chạy trong worktree của việc, dưới dạng `python3 aw/aw.py <lệnh>`. `python3 aw/aw.py next` luôn in
 đúng những gì còn chờ; trang này giải nghĩa phần in ra. Khi chữ trong trang và chữ engine in khác nhau, tin engine.
@@ -39,7 +39,8 @@ Trước đó, ở cổng `verify`, `aw next` liệt kê các lệnh chờ bạn
    (`main` là nhánh đích của bạn.) Sau câu này engine còn in “lần fetch cuối …” và “file chưa khớp bản đã rà …”: đó chỉ
    là so sánh với nhánh đích chưa merge, tự hết sau khi merge. Điều kiện nào chưa đạt thì `aw next` nói điều kiện đó
    thay cho câu trên.
-5. Bạn merge và đẩy lên nhánh đích, bằng cách của bạn. Không sửa gì giữa lúc báo cáo được duyệt và lúc merge: sửa thì
+5. Bạn merge và đẩy lên nhánh đích, bằng cách của bạn; muốn engine đẩy nhánh và mở pull request sẵn thì xem
+   [mục dưới](#để-engine-đẩy-nhánh-và-mở-pull-request). Không sửa gì giữa lúc báo cáo được duyệt và lúc merge: sửa thì
    bản sắp merge không còn là bản đã rà, engine báo và việc phải rà lại.
 6. `aw next`: máy nhận ra merge (merge ff, merge commit, hay khớp nội dung) và ghi `delivery-result.md` lên nhánh
    `aw-records` (`Merge commit`, `Merged by`, `Detected`, …). Nếu bản đã merge khác bản đã rà, engine không quay lại
@@ -51,6 +52,90 @@ cũng được:
 - `git pull` ở nhánh đích, khi checkout của bạn chưa có thay đổi vừa merge;
 - `git worktree remove <worktree của việc>`, sau khi đóng phiên đang mở ở đó. Nhánh `aw/<tên>` và hồ sơ của việc vẫn còn. Git từ chối khi
   trong worktree còn file chưa commit; xem các file đó trước khi quyết.
+
+### Để engine đẩy nhánh và mở pull request
+
+Mặc định bước 5 là việc tay của bạn. Khai thêm một mục ở `aw/repo.md` thì duyệt gói `deploy` xong, engine đẩy nhánh
+của việc lên `origin` và mở pull request; bạn chỉ còn việc merge:
+
+```text
+## Pull request
+- Open: `python3 aw/aw.py forge github`
+```
+
+- **Ở đâu:** ngay sau mục `## Agent commands`, ở nhánh đích, rồi duyệt lại lời khai. `aw init` tự viết mục này khi máy có `gh` và
+  `origin` ở github.com. Repo đã cài từ trước thì lên bản engine có tính năng này **trước**: bản cũ báo mục lạ là lỗi.
+- **Cần gì:** `gh auth login` một lần (engine dùng đăng nhập của `gh`, không đọc mã truy cập), và git đẩy được lên `origin` mà
+  không hỏi mật khẩu ([mục SSH](cai-dat-va-loi.md#yêu-cầu)).
+- **Tắt:** để `none`, hay bỏ cả mục. Việc đang làm dở dùng lời khai ở điểm xuất phát của nó, nên nó giữ cách cũ cho tới khi `aw sync`.
+
+Gói `deploy` khi đó có thêm dòng `đẩy, mở PR`, nói nhánh nào, lên đâu, vào nhánh nào. Gõ mã duyệt là cho phép đúng việc đó:
+
+```text
+> /aw-approve 8BB7
+aw · đã duyệt gói 8BB7. Đã đẩy nhánh, đã mở PR: https://github.com/acme/shop/pull/12
+```
+
+Bạn merge PR đó, rồi gõ `/aw tiếp`. Không dùng Claude Code thì `python3 aw/aw.py publish` trong terminal của bạn làm phần đẩy và mở PR.
+Agent không gọi được lệnh nào trong hai cách đó.
+
+- **Lời PR** do engine ghép từ hồ sơ đã duyệt: yêu cầu kèm phán quyết, máy đã chạy gì, cách tự kiểm, đường lui. Bạn sửa được trên
+  web; muốn engine đừng đụng tới nữa thì xoá hai dấu `aw:begin`, `aw:end` trong lời.
+- **Sửa rồi rà lại** (góp ý PR quyết `sửa`): vẫn là PR đó. Phần mới được đẩy khi bạn duyệt gói `deploy` mới; đường lui không đổi thì không có
+  gói mới, engine nói PR chưa có phần mới sửa, và bạn gõ `/aw tiếp`.
+- **Không bao giờ ghi đè** (`force`) nhánh trên `origin`. PR bạn đã đóng thì engine không mở lại cho cùng một bản, trừ khi bạn chạy
+  `aw publish`.
+
+Đẩy hay mở PR hỏng thì dấu duyệt vẫn còn. `/aw` và `aw next` nói lý do; sửa xong thì gõ `/aw tiếp` để thử lại:
+
+| Engine in | Việc cần làm |
+|---|---|
+| `CHƯA đẩy được nhánh: … Permission denied (publickey)` | khoá SSH cần mật khẩu mà không có ai gõ: nạp khoá vào `ssh-agent` ([mục SSH](cai-dat-va-loi.md#yêu-cầu)) |
+| nhánh trên `origin` có commit máy này chưa có | ai đó đã đẩy vào nhánh, hay bấm “Update branch” trên web. Commit đó chưa được rà nên engine không đẩy đè. Xem nó: `! git fetch origin`, rồi `! git log aw/<việc>..origin/aw/<việc>`. Cần nội dung đó thì nhờ agent làm lại trong việc (`aw comment`). Rồi chính bạn đẩy đè: `! git push --force-with-lease origin aw/<việc>`, và gõ `/aw tiếp` |
+| commit cũ có chữ giống secret mà bản hiện tại đã bỏ | một commit giữa chừng đã lưu một khoá rồi xoá. Đẩy nhánh là đẩy cả commit đó: **thu hồi khoá trước**. Engine nêu commit và file, không in giá trị. Báo nhầm thì tự đẩy bằng dòng `! git push …` nó in |
+| repo có hook `pre-push`, mà engine không chạy hook của repo | dán dòng `! git push …` nó in (hook của bạn chạy như thường), rồi gõ `/aw tiếp` để engine mở PR. File Git LFS cũng vậy |
+| `CHƯA mở được PR: … chưa đăng nhập` | nhánh đã lên. Chạy `gh auth login`, rồi `/aw tiếp`; hay tự mở PR trên web |
+| không thấy chương trình `gh` | cài GitHub CLI, rồi `/aw tiếp`; hay tự mở PR trên web |
+
+#### Nơi không phải GitHub
+
+Engine không biết trang nào: nó chạy lệnh ở `Open` (không qua shell, ở worktree của việc, chờ 60 giây), đưa một JSON ở stdin và đọc
+một JSON ở stdout:
+
+```json
+{"format": "aw-pr/1", "base": "main", "head": "aw/2026-11-30-khoa-tai-khoan", "commit": "<sha>", "title": "…", "body": "…"}
+{"format": "aw-pr/1", "url": "https://gitlab.com/acme/shop/-/merge_requests/12"}
+```
+
+Lệnh của bạn phải: tìm PR đang mở của đúng `head` và `base` trước khi tạo cái mới, vì nó được gọi lại; thoát khác 0 khi hỏng, dòng cuối
+của stderr là lý do bạn sẽ đọc; không in mã truy cập. `@tên` và `#12` trong lời là chữ của hồ sơ: trang của bạn có gọi tên hay đóng issue
+theo các chữ đó thì lệnh tự tách chúng ra. Ví dụ cho GitLab, đặt ở `tools/open_mr.py` (đã chạy với máy chủ giả, chưa thử với GitLab thật):
+
+```python
+import json, os, sys, urllib.parse, urllib.request
+
+SITE = os.environ.get("GITLAB_URL", "https://gitlab.com")
+PROJECT = "acme/shop"
+
+
+def call(query="", data=None):
+    url = "%s/api/v4/projects/%s/merge_requests%s" % (SITE, urllib.parse.quote(PROJECT, safe=""), query)
+    headers = {"PRIVATE-TOKEN": os.environ["GITLAB_TOKEN"], "Content-Type": "application/json"}
+    sent = None if data is None else json.dumps(data).encode("utf-8")
+    with urllib.request.urlopen(urllib.request.Request(url, sent, headers), timeout=20) as reply:
+        return json.load(reply)
+
+
+asked = json.load(sys.stdin)
+where = {"source_branch": asked["head"], "target_branch": asked["base"]}
+found = call("?" + urllib.parse.urlencode({"state": "opened", **where}))
+if not found:
+    found = [call(data={"title": asked["title"], "description": asked["body"], **where})]
+print(json.dumps({"format": "aw-pr/1", "url": found[0]["web_url"]}))
+```
+
+Khai ``- Open: `python3 tools/open_mr.py` ``, và ghi file đó vào `## Fence files` của lời khai: nó chạy với quyền của bạn, nên thay đổi nào
+đụng tới nó phải được bạn xem.
 
 ## 2. Có phát hành (`Release: yes`)
 
@@ -152,6 +237,7 @@ Mỗi dòng ở cột trái là chữ engine in ở `aw next`; cột phải là 
 |---|---|
 | người quyết có phát hành không: chưa đặt `Release` | `aw set head Release …` (mục 1) |
 | người xác nhận đường lui của bản phát hành trước khi merge | `aw confirm rollback`, sau khi đọc `delivery.md` (mục 1) |
+| `CHƯA đẩy được nhánh: …`, `CHƯA mở được PR: …` | bảng ở mục 1, [để engine đẩy nhánh và mở pull request](#để-engine-đẩy-nhánh-và-mở-pull-request) |
 | nhánh đích `main` đã đi tiếp: chạy `aw sync` | mục 4 |
 | đã thấy merge nhưng chưa ghi được lên `aw-records`; xem lời trên rồi nhắn “tiếp” | máy không đẩy được nhánh `aw-records`: mạng, hay quyền đẩy |
 | không lấy được kết quả phát hành; làm theo lời trên rồi nhắn “tiếp” | lệnh `release` không hỏi được (mục 2) |

@@ -167,6 +167,11 @@ def _version(ctx: Context) -> str:
 
 def kept(ctx: Context) -> Optional[Kept]:
     """What came of the last run; None when there was none, or it was for another version of the change."""
+    found = _last(ctx)
+    return found if found is not None and found.version == _version(ctx) else None
+
+
+def _last(ctx: Context) -> Optional[Kept]:
     try:
         data = json.loads(_file(ctx).read_text(encoding="utf-8"))
         if data["format"] != 1:
@@ -177,7 +182,7 @@ def kept(ctx: Context) -> Optional[Kept]:
     right = isinstance(found.problem, str) and type(found.pushed) is bool and type(found.by_hand) is bool
     if not right or not (found.url is None or _usable(found.url)):
         return None
-    return found if found.version == _version(ctx) else None
+    return found
 
 
 def _keep(ctx: Context, found: Kept) -> Kept:
@@ -388,5 +393,8 @@ def lines(ctx: Context) -> List[str]:
     if hand is not None:
         return ["Bạn tự đẩy nhánh, vì %s:" % hand, paste, "Đẩy xong thì chạy `aw publish` để engine mở PR."]
     if found is None:
+        before = _last(ctx)  # of the round before this one
+        if before is not None and before.url is not None:
+            return ["PR đang mở (%s) chưa có phần mới sửa: chạy `aw publish`." % before.url]
         return ["Chưa đẩy nhánh, chưa mở PR: chạy `aw publish`."]
     return [answer(found), "Sửa xong thì chạy `aw publish` để engine thử lại, hay tự đẩy:", paste]

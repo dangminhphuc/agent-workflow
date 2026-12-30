@@ -325,6 +325,11 @@ def test_another_version_of_the_change_starts_over(site: Site) -> None:
     assert publish.kept(site.ctx()) is not None  # a record of the work is not the change
     commit_files(site.git, {"src/app/more.py": b"y = 1\n"})
     assert publish.kept(site.ctx()) is None
+    assert site.lines() == ["PR đang mở (%s) chưa có phần mới sửa: chạy `aw publish`." % URL]
+    site.opener.say(code=1)
+    site.run()
+    commit_files(site.git, {"src/app/more.py": b"y = 2\n"})  # and this time no link is known
+    assert site.lines() == ["Chưa đẩy nhánh, chưa mở PR: chạy `aw publish`."]
 
 
 @pytest.mark.parametrize("text", ["", "[]", '{"format": 2}', '{"format": 1, "version": "x"}', "{"])

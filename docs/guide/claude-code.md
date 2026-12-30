@@ -19,7 +19,8 @@ gõ dòng đó sau dấu `!` cũng được.
 4. **Quyết** bằng ba lệnh ở mục dưới. Không nhớ đang ở đâu thì gõ `/aw`: nó nói stage, tới lượt ai, phải gõ gì. `/aw` ở checkout chính
    liệt kê mọi việc và chỗ mở phiên của từng việc.
 5. **Sau khi báo cáo rà được duyệt:** `deploy` (quyết phát hành, merge) rồi `operate` (theo dõi bản phát hành):
-   `docs/guide/sau-khi-merge.md`.
+   `docs/guide/sau-khi-merge.md`. Lời khai có mục `## Pull request` thì duyệt gói `deploy` xong là nhánh đã lên `origin` và pull request
+   đã mở; bạn merge nó rồi gõ `/aw tiếp`.
 
 Lệnh engine trong mọi thông báo viết là `python3 aw/aw.py <lệnh>`: `aw` trần trong `PATH` có thể là bản engine khác.
 
@@ -81,6 +82,7 @@ Không chắc thì gõ `/aw` trống: nó không đổi gì, chỉ in chỗ đan
 | Có gói chờ, bạn đồng ý | `/aw-approve`, hay `/aw-approve <mã>` nếu gói ghi thế |
 | Có gói chờ, bạn muốn đổi một mục | `/aw <mã của mục> <lời>`, như `/aw REQ-2 chỉ nhận chữ số` |
 | Đã làm xong điều engine nhờ (merge, sửa môi trường) | `/aw tiếp` |
+| Engine nói `CHƯA đẩy được nhánh` hay `CHƯA mở được PR` | sửa theo lý do nó nêu, rồi `/aw tiếp` để engine thử lại |
 | `/aw` nói việc đã xong | làm các dòng nó liệt kê (cập nhật checkout chính, gỡ worktree); không còn gì phải duyệt |
 
 ### Chữ của Claude Code trông như lỗi

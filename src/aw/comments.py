@@ -117,11 +117,11 @@ def unreplied(ctx: Context) -> List[str]:
 
 
 def _in_report(ctx: Context, cmt: str) -> bool:
-    n = review.approved(ctx)
-    report = review.doc(ctx, n) if n is not None else None
-    return report is not None and any(
-        re.search(r"\b%s\b" % re.escape(cmt), " ".join([f.title, f.body, *f.fields.values()])) for f in review.finds(report)
-    )
+    """Whether an approved report names the comment in a finding. Any round will do: from there the finding goes its own
+    way, and the round that says it is fixed lists it no more."""
+    named = re.compile(r"\b%s\b" % re.escape(cmt))
+    reports = [review.doc(ctx, n) for n in review.approved_rounds(ctx)]
+    return any(named.search(" ".join([f.title, f.body, *f.fields.values()])) for r in reports if r is not None for f in review.finds(r))
 
 
 def open_fixes(ctx: Context) -> List[str]:

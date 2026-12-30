@@ -2669,3 +2669,19 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Giữ nguyên: D-211; mã không vào `v2` trước khi thẻ `v2.0.0.dev14` có trên `origin`; mỗi plan vẫn có những bước “dừng cho người” của nó; merge và phát hành là của người. Câu chữ `interface/` chỉ được đổi đúng như bảng đã duyệt; cần câu khác thì hỏi lại.
 - **Agent tự quyết, chờ người xem:** người chưa nói cách làm, nên theo cách đã đề xuất: agent tự làm từng task của SP25 trong phiên này, mỗi task một commit ở nhánh làm việc, rồi một agent mới rà cả nhánh như mục “Kết thúc” của plan.
 - Thay thế: không.
+
+### D-249 — SP25: duyệt gói `deploy` là engine đẩy nhánh, mở PR; mã xong ở nhánh làm việc (2026-12-30)
+
+- Có mục `## Pull request` ở lời khai thì gõ mã duyệt gói `deploy` xong, nhánh của việc đã lên `origin` và pull request đã mở; hỏng thì dấu duyệt vẫn còn, `/aw tiếp` hay `aw publish` thử lại. Không khai thì như cũ. Hướng dẫn: `docs/guide/sau-khi-merge.md` mục 1.
+- Mã **chưa vào `v2`**: chờ thẻ `v2.0.0.dev14` (D-248), rồi người bảo mở PR. Chưa thử với `gh` và tài khoản thật (`docs/viec-can-nguoi.md`).
+- `interface/` không đổi. Không nới luật nào: agent không gọi được `aw publish`, `aw forge`; không bao giờ `force`; merge vẫn của người.
+- **Agent tự quyết, chờ người xem** (ngoài những điều đã duyệt ở spec §7 và cuối plan):
+  1. `/aw tiếp` chỉ im khi **đúng commit** đang đứng đã có PR. Hồ sơ thêm sau đó (như góp ý PR được bỏ qua) thì `/aw tiếp` đẩy tiếp. Plan viết theo phiên bản thay đổi; spec §5.2 viết theo commit.
+  2. Lý do hỏng của git lấy dòng đầu có nghĩa, không lấy dòng cuối: git và ssh kết bằng “and the repository exists.”.
+  3. Secret ở commit cũ được tìm trước câu hỏi hook `pre-push`, nên người tự đẩy cũng được báo.
+  4. Sửa lời PR cũ mà hỏng thì không coi là lỗi: link vẫn đúng, chỉ lời có thể là của vòng trước, và engine không nói gì.
+  5. Tiêu đề PR giữ `@tên`, `#12` như trong hồ sơ, vì tiêu đề không chèn được dấu tách. Squash merge lấy tiêu đề làm lời commit, nên yêu cầu nào có tiêu đề “Fix #12” thì merge kiểu đó sẽ đóng issue 12.
+  6. Mọi lỗi lạ ở bước đẩy đều thành một dòng “CHƯA đẩy được nhánh” cho người, chi tiết ở log chẩn đoán: dấu duyệt đã lưu thì lệnh của người không được hỏng vì bước sau.
+  7. Rà lại vòng hai mà đường lui không đổi thì dấu `confirm rollback` còn hiệu lực (như trước nay), nên không có gói mới để duyệt. Engine không tự đẩy phần mới: nó nói PR đang mở chưa có phần đó, người gõ `/aw tiếp`.
+- **Lỗi có sẵn, sửa cùng lát này (e2e lộ ra):** góp ý PR quyết `fix` (loại `code`) chặn cổng `deploy` mãi sau khi đã sửa và rà lại, vì engine đòi báo cáo duyệt **mới nhất** còn nêu góp ý đó, mà báo cáo cho merge thì không thể nêu một phát hiện `block` nữa. Nay một báo cáo đã duyệt ở vòng nào nêu nó cũng đủ: từ đó phát hiện đi đường của phát hiện (spec SP4c2 §5.5). Bản đã phát hành và `dev14` còn lỗi này; cách thoát là `aw set CMT-n Decision "skip: đã sửa ở FIND-m"`.
+- Thay thế: không.

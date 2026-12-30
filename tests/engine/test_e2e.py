@@ -1356,7 +1356,13 @@ def to_second_round(world: Verifying, code: str, rel: str) -> str:
     step = world.next()
     found = agent_find(world.report())
     assert (step["stage"], step["step"]) == ("breakdown", "work") and found in " ".join(step["items"]), step
-    world.draft("task-plan.md", UNDECIDED_RUN.replace("- Based on: DEC-1\n", "") if False else world.saved("task-plan.md") + FIX_TASK % (found, code, RUN))
+    fix_and_review(world, found, code, rel)
+    return found
+
+
+def fix_and_review(world: Verifying, found: str, code: str, rel: str) -> None:
+    """A task that fixes `found` by writing `rel`, and the second round of review, which finds nothing."""
+    world.draft("task-plan.md", world.saved("task-plan.md") + FIX_TASK % (found, code, RUN))
     world.ok("save", "task-plan.md")
     step = world.next()
     if step["stage"] == "breakdown":
@@ -1371,7 +1377,6 @@ def to_second_round(world: Verifying, code: str, rel: str) -> str:
         world.finish_implement()
         world.next()
     assert world.report(2), "chưa mở lượt 2"
-    return found
 
 
 @pytest.mark.parametrize("code, rel, kept", [("src/lib/**", "src/lib/n.py", True), ("src/app/**", "src/app/lock.py", False)])
@@ -1661,6 +1666,83 @@ def test_e2e_deploy_10_the_after_merge_page_quotes_the_engine(verifying: Callabl
     world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: 2d" + item)
     world.ok("save", "operational-feedback.md")
     said(world.ok("next").out, UNDECIDED)
+
+
+def test_e2e_deploy_11_the_approval_pushes_and_opens(verifying: Callable[..., Verifying], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec SP25: the code typed for the package of `deploy` puts the branch on `origin` and opens its pull request; a
+    comment on it that is to be fixed sends the work round once more, and `/aw tiếp` gives the same pull request the rest."""
+    from .publish_data import URL, Opener
+
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    opener = Opener(tmp_path / "opener")
+    world = verifying(Pull_request="- Open: `%s`" % opener.command)
+    origin, branch = Git(at_deploy(world, tmp_path)), "refs/heads/aw/" + NAME
+    tree, person = Git(world.tree), Typing(world)
+
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("deploy", "work"), step
+    head = world.read_draft("delivery.md").partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
+    world.ok("save", "delivery.md")
+    assert world.next()["step"] == "human"
+    assert person.types("aw", "phát hành không: chưa cần")["systemMessage"].startswith("aw · ")
+    assert world.next()["items"] == ["aw confirm rollback"] and origin.head(branch) is None
+    opener.say(code=1, err="chưa đăng nhập\n")
+    text = person.types("aw")["reason"]
+    assert "đẩy, mở PR" in text and "duyệt gói này là đẩy nhánh aw/%s lên " % NAME in text, text
+    code = person.package_code(text)
+    said = person.types("aw-approve", code)["systemMessage"]
+    assert said == "aw · đã duyệt gói %s. Đã đẩy nhánh, CHƯA mở được PR: chưa đăng nhập" % code
+    assert origin.head(branch) == tree.head("HEAD")
+    found = world.ok("next")
+    assert "CHƯA mở được PR: chưa đăng nhập" in found.out and "`aw publish`" in found.out, found
+    opener.opens()
+    assert person.types("aw", "tiếp")["systemMessage"] == "aw · Đã đẩy nhánh, đã mở PR: " + URL
+    assert world.next()["items"] == ["merge"]
+    package = world.ok("show", "--package").out
+    assert "PR đã mở: " + URL in package and "Merge PR đó xong thì gõ `/aw tiếp`." in package
+    assert person.ends("Chờ bạn merge.\n\n```text\n%s```" % package) == {}
+    calls = len(opener.asked())
+    assert "PR đang mở: %s; chưa thấy merge." % URL in person.types("aw", "tiếp")["systemMessage"] and len(opener.asked()) == calls
+
+    # a comment on the pull request, to be fixed: reviewed again, approved again
+    first = origin.head(branch)
+    assert first is not None
+    note = tmp_path / "góp ý.md"
+    note.write_text("nên kiểm cả số âm\n", encoding="utf-8")
+    world.okp("comment", str(note))
+    assert world.next()["items"] == ["CMT-1"]
+    world.draft("comments.md", replaced(world.saved("comments.md"), "- Proposed: unknown", "- Proposed: code"))
+    world.ok("save", "comments.md")
+    assert "CMT-1" in person.types("aw", "CMT-1 sửa")["systemMessage"]
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("verify", "work") and "CMT-1" in step["items"][0], step
+    report = replaced(world.report(), "- Merge verdict: merge", "- Merge verdict: do-not-merge")
+    find = "FIND-%d" % (1 + max([int(n) for n in re.findall(r"(?m)^## FIND-(\d+)", report)] or [0]))
+    block = AGENT_FIND.format(n=find[5:], level="block").replace("thiếu kiểm", "thiếu kiểm số âm (CMT-1)")
+    world.draft("review/1.md", report.replace("## Verdicts", block + "## Verdicts", 1))
+    world.say("do-not-merge")
+    world.ok("save", "review/1.md")
+    world.skip_open_choices(world.human_items())
+    world.approve_report()
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("breakdown", "work") and find in " ".join(step["items"]), step
+    fix_and_review(world, find, "src/app/**", "src/app/lock.py")
+    world.merge_through()
+    world.draft("delivery.md", world.saved("delivery.md"))  # the same words, for the report of the second round
+    world.ok("save", "delivery.md")
+    # the way back is the one already confirmed: there is no package, and nothing goes out by itself
+    assert "PR đang mở (%s) chưa có phần mới sửa" % URL in world.ok("next").out and origin.head(branch) == first
+    assert person.types("aw", "tiếp")["systemMessage"] == "aw · Đã đẩy nhánh, đã mở PR: " + URL
+    assert origin.head(branch) == tree.head("HEAD") != first and tree.is_ancestor(first, "HEAD")
+    asked = opener.asked()
+    assert len(asked) == calls + 1 and {(a["base"], a["head"]) for a in asked} == {("main", "aw/" + NAME)}
+    assert "REQ-1" in asked[-1]["body"] and "/2.md" in asked[-1]["body"]
+
+    # the person merges it on the web: a fast-forward of the target on `origin`
+    origin.run("update-ref", "refs/heads/main", tree.head("HEAD") or "")
+    assert "mọi stage đã xong" in world.ok("next").out
+    assert len(opener.asked()) == len(asked)
 
 
 def test_e2e_deploy_8_release_rolled_back(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
