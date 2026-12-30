@@ -376,7 +376,7 @@ def _finds(ctx: Context, idents: Sequence[str]) -> List[Item]:
     return out
 
 
-_VERDICT = {"met": "đạt", "partial": "! đạt một phần", "not-met": "! KHÔNG đạt", "pending": "! chưa kết luận"}
+VERDICT = {"met": "đạt", "partial": "! đạt một phần", "not-met": "! KHÔNG đạt", "pending": "! chưa kết luận"}
 
 
 def _machine(rows: Sequence[Dict[str, str]]) -> List[str]:
@@ -410,7 +410,7 @@ def _report(ctx: Context) -> Item:
         grouped: Dict[str, List[str]] = {}
         for row in report.tables.get("Verdicts", []):
             grouped.setdefault(row.get("Verdict", ""), []).append(row.get("Requirement", ""))
-        lines += [_line("%s: %s" % (_VERDICT.get(v, v), ", ".join(reqs))) for v, reqs in grouped.items()]
+        lines += [_line("%s: %s" % (VERDICT.get(v, v), ", ".join(reqs))) for v, reqs in grouped.items()]
         for choice, said in (("skip", "bỏ qua"), ("fix", "sửa")):
             done = [f.id for f in review.finds(report) if f.fields.get("Level") != "block" and f.fields.get("Choice") == choice]
             lines += _whole("bạn đã chọn %s: %s" % (said, ", ".join(done))) if done else []
