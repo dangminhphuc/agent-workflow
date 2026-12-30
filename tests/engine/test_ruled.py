@@ -401,7 +401,8 @@ def test_the_agent_marks_what_is_kept_before_the_approval(flow: Flow) -> None:
 def test_the_loop_waits_for_the_person_when_a_rule_spoke_in_their_place(
     flow: Flow, stage: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Every record of the person replaced by one of a rule with the same content: nothing is approved."""
+    """Every record of the person replaced by one of a rule with the same content: no rule stands behind it, so the
+    person is asked (INV-019; a rule that does stand: `test_delegated.py`)."""
     if stage == "plan":
         flow.to_plan_approved()
     elif stage == "require":
@@ -419,10 +420,8 @@ def test_the_loop_waits_for_the_person_when_a_rule_spoke_in_their_place(
     assert (lost["stage"], lost["step"]) == ("plan", "human") and lost["items"][0].startswith(waited), lost  # a mark is gone
     monkeypatch.setattr(kept_records, "check", lambda *a, **k: ([], None))
     beyond = flow.next()
-    assert (beyond["stage"], beyond["step"]) == (stage, "human") and beyond["items"][0].startswith("INV-019: "), beyond
-    monkeypatch.setattr(ruled, "inv_019", lambda ctx, stage: [])
-    step = flow.next()
-    assert step["stage"] == stage and step["step"] in ("human", "stuck"), step
+    assert (beyond["stage"], beyond["step"], beyond["items"]) == (stage, "human", [waited]), beyond
+    assert "luật đã duyệt thay mà không có hiệu lực" in flow.ok("next")
 
 
 def test_a_decision_that_does_not_hold_waits_for_the_person_not_the_agent(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:

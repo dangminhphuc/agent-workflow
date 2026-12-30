@@ -1079,7 +1079,7 @@ def sources_in(records: Sequence[approvals.Record]) -> Dict[str, Set[str]]:
     """`approved_sources` of these records."""
     found: Dict[str, Set[str]] = {}
     for record in records:
-        if record.kind != "approve" or record.target != WORK_ITEM.kind or not record.parts:
+        if record.kind not in ("approve", approvals.RULE) or record.target != WORK_ITEM.kind or not record.parts:
             continue
         for rel, value in record.parts.items():
             if isinstance(rel, str) and _SOURCE_FILE.fullmatch(rel):

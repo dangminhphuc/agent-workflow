@@ -37,7 +37,7 @@ Thiếu stage này thì lựa chọn kỹ thuật nằm lẫn trong văn xuôi h
 - Fail example: phần mô tả "kiến trúc dịch vụ đăng nhập" ghi phục vụ yêu cầu "đăng nhập trả kết quả trong 2 giây", nhưng không nói gì về thời gian trả kết quả.
 
 ### CAP-design-04 — Người duyệt duyệt từng quyết định
-- Rule: người duyệt đọc và duyệt từng quyết định (ở việc `normal`, phương án được chọn là do agent chọn), rồi duyệt thiết kế; thiết kế không có quyết định nào vẫn phải được duyệt. Người duyệt không đồng ý điều nào thì agent sửa và trình lại (về bước 1 ở mục "Khi nào một stage xong" của trang tổng quan); yêu cầu hay mức rủi ro sai thì việc quay lại `require`.
+- Rule: người duyệt đọc và duyệt từng quyết định (ở việc `normal`, phương án được chọn là do agent chọn), rồi duyệt thiết kế; thiết kế không có quyết định nào vẫn phải được duyệt. Người duyệt không đồng ý điều nào thì agent sửa và trình lại (về bước 1 ở mục "Khi nào một stage xong" của trang tổng quan); yêu cầu hay mức rủi ro sai thì việc quay lại `require`. Một luật uỷ quyền còn hiệu lực cho việc này thay được việc duyệt các quyết định và thiết kế, chỉ khi việc ở mức `normal`.
 - Judged by: human
 - Artifact: design
 - Fail example: thiết kế có ba quyết định, người duyệt mới duyệt hai, nhưng việc đã chuyển sang `breakdown`.

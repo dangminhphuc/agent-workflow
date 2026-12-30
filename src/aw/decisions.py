@@ -60,10 +60,15 @@ def chosen(ctx: Context, doc: Doc, dec: str) -> bool:
     return approvals.valid(ctx.records, dec + CHOICE, choice_digest(doc, dec), ("set",)) is not None
 
 
-def kept(ctx: Context, doc: Doc, dec: str, high: bool) -> bool:
-    """The person agreed to the decision as it is now; in a `high` job they also chose in it."""
+def kept(ctx: Context, doc: Doc, dec: str, high: bool, by_person: bool = False) -> bool:
+    """The person agreed to the decision as it is now; in a `high` job they also chose in it. A rule that approved the
+    whole design of a `normal` job agreed to each (not when `by_person`: only their own word counts then)."""
+    from aw.checks import approved_by_rule  # that package imports this module
+
     if high and not chosen(ctx, doc, dec):
         return False
+    if not high and not by_person and approved_by_rule(ctx, "design") is not None:
+        return True
     return approvals.valid(ctx.records, dec, kept_digest(doc, dec), ("confirm",)) is not None
 
 

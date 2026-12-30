@@ -314,19 +314,32 @@ def _gate_closed_because(on_pin: bool, declared: str, commit: str, detected: str
 
 
 ARTIFACT_KINDS = ("approve", "reject")  # the records about a whole artifact (spec SP3a §5.7)
+DELEGABLE = ("work-item", "requirements", "design")  # what a rule of the person may approve in their place (INV-019)
+
+
+def approval_of(ctx: Context, artifact: str) -> Optional[approvals.Record]:
+    """The newest word about the whole of `artifact`: the person's `approve` or `reject`, or the approval of a rule of
+    theirs for what one may approve. Whether a rule could decide it is INV-019's to say (`aw.ruled`)."""
+    return approvals.in_force(ctx.records, artifact, (*ARTIFACT_KINDS, approvals.RULE) if artifact in DELEGABLE else ARTIFACT_KINDS)
+
+
+def approved_by_rule(ctx: Context, artifact: str) -> Optional[approvals.Record]:
+    """The record of the rule that approved `artifact` as it is now; None when the person did, or nobody."""
+    found = approval_of(ctx, artifact)
+    return found if found is not None and found.kind == approvals.RULE and found.digest == ctx.work.version(artifact) else None
 
 
 def approval_problem(ctx: Context, artifact: str) -> Optional[str]:
-    """Why `artifact` as saved now has no approval in force (newest `approve`/`reject` by `at`, its
-    digest the current version); None when it has one."""
+    """Why `artifact` as saved now has no approval in force (the newest word about it is no `reject` and its
+    digest is the current version); None when it has one."""
     version = ctx.work.version(artifact)
     if version is None:
         return "chưa có `%s`" % artifact
     if "approvals" in ctx.problems:
         return ctx.problems["approvals"]
-    if approvals.valid(ctx.records, artifact, version, ARTIFACT_KINDS) is not None:
+    newest = approval_of(ctx, artifact)
+    if newest is not None and newest.kind != "reject" and newest.digest == version:
         return None
-    newest = approvals.in_force(ctx.records, artifact, ARTIFACT_KINDS)
     if newest is None:
         return "`%s` chưa được người duyệt" % artifact
     if newest.kind == "reject":

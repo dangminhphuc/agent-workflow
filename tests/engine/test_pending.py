@@ -9,7 +9,7 @@ from typing import Any, Dict, List
 
 import pytest
 
-from aw import loop, review
+from aw import loop, review, rules
 from aw.checks import Context, breakdown, deploy, implement
 from aw.declaration import Command, Declaration
 from aw.formats.read import parse
@@ -45,6 +45,12 @@ def found(ctx: Context, stage: str, *items: str) -> Package:
     got = current(ctx, human(stage, *items))
     assert got is not None
     return got
+
+
+@pytest.fixture(autouse=True)
+def no_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A context of these tests is a folder, not a repo: there is no branch to read the rules from."""
+    monkeypatch.setattr(rules, "load", lambda git: [])
 
 
 def ids(items: Any) -> List[str]:

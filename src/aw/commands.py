@@ -412,8 +412,9 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
         if alerts:
             raise Refused("xử lý lời báo trước: `aw set %s Resolution not-followed|legitimate`" % alerts[0])
     reopened = any(r.stage == stage for r in ctx.state.reopen)
-    each = loop.unkept(ctx) if artifact == "design" else []
-    if approval_problem(ctx, artifact) is None and not reopened and not each:
+    ruled = checks.approved_by_rule(ctx, artifact) is not None  # the person may still put their own word on it
+    each = loop.unkept(ctx, by_person=ruled) if artifact == "design" else []
+    if approval_problem(ctx, artifact) is None and not reopened and not each and not ruled:
         return "`%s` đã được duyệt ở phiên bản này; không có gì để duyệt" % artifact
     for decision in each:
         _agree(console, work, ctx, decision, seen)

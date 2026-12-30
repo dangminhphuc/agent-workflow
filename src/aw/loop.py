@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, mutation, operate, publish, records, redo, release, review, reviewer, target, tasks, treesetup
-from aw.checks import Context, Finding, approval_problem
+from aw.checks import Context, Finding, approval_of, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
 from aw.checks import operate as operate_checks
@@ -183,13 +183,13 @@ def unresolved_alerts(ctx: Context) -> List[str]:
     return [i.id for i in doc.items if i.id.startswith("ALERT-") and _blank(i.fields.get("Resolution"))]
 
 
-def unkept(ctx: Context) -> List[str]:
-    """The decisions of the design the person has not agreed to as they are now."""
+def unkept(ctx: Context, by_person: bool = False) -> List[str]:
+    """The decisions of the design the person has not agreed to as they are now (`by_person`: with their own word)."""
     doc = _doc(ctx, decisions.DESIGN_FILE)
     if doc is None:
         return []
     high = is_high(ctx)
-    return [i.id for i in doc.items if i.id.startswith("DEC-") and not decisions.kept(ctx, doc, i.id, high)]
+    return [i.id for i in doc.items if i.id.startswith("DEC-") and not decisions.kept(ctx, doc, i.id, high, by_person)]
 
 
 def unconfirmed(ctx: Context) -> List[str]:
@@ -375,7 +375,7 @@ def _fix(
 def _rejection(ctx: Context, stage: str) -> Optional[str]:
     """The person's rejection of an output of `stage`, while that output is as they rejected it."""
     for artifact in outputs(ctx, stage):
-        newest = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
+        newest = approval_of(ctx, artifact)
         if newest is not None and newest.kind == "reject" and newest.digest == ctx.work.version(artifact):
             return "người duyệt từ chối `%s`: %s" % (artifact, newest.note or "(không ghi lý do)")
     return None
@@ -543,9 +543,9 @@ def _closable(ctx: Context, entry: Reopen) -> bool:
     for artifact in approved:
         if not isinstance(recorded, dict) or recorded.get(artifact) != ctx.work.version(artifact):
             return True
-        found = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
+        found = approval_of(ctx, artifact)
         at = approvals.moment(found.at) if found is not None else None
-        if found is not None and found.kind == "approve" and at is not None and asked is not None and at > asked:
+        if found is not None and found.kind != "reject" and at is not None and asked is not None and at > asked:
             return True
     return False
 
@@ -1071,6 +1071,9 @@ def _unruled(ctx: Context, stage: str) -> Optional[Step]:
     found = ruled.inv_019(ctx, stage)
     if not found:
         return None
+    own = ruled.unheld(ctx, stage)
+    if own:  # one package, that the person reads and approves
+        return Step(stage, "human", own, "luật đã duyệt thay mà không có hiệu lực: %s" % "; ".join(f.message for f in found))
     said = "\n".join("- " + str(f) for f in found)  # `text` is what the person is shown
     text = "có quyết định theo luật không có hiệu lực, agent không tự sửa được. Dừng: người quyết lại từng mục:\n" + said
     return Step(stage, "human", _findings_text(found), text)

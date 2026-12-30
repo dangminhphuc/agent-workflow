@@ -181,6 +181,13 @@ def _start(ctx: Context, base: str) -> str:
     return _line("điểm xuất phát: %s “%s”" % (base[:7], subject))
 
 
+def _by_rule(ctx: Context, artifact: str) -> List[str]:
+    """That a rule covers this artifact and still leaves it to the person, or approved it when it could not."""
+    from aw import ruled
+
+    return [line for said in ruled.about(ctx, artifact) for line in _whole("! " + said)]
+
+
 def _work_item(ctx: Context) -> Item:
     doc = ctx.parsed(WORK_ITEM_FILE).doc
     lines: List[str] = []
@@ -196,7 +203,7 @@ def _work_item(ctx: Context) -> Item:
             lines += ["  “%s”" % _line(p.body.replace("> ", ""), _WIDE - 4) for p in said[:_QUOTED]]
             if len(said) > _QUOTED:
                 lines.append("  … và %d đoạn nữa trong sources/%s.md" % (len(said) - _QUOTED, _line(str(row.get("Source")))))
-    return Item("work-item", "phạm vi", _held(lines, WORK_ITEM_FILE, first=_by_hand(ctx, "plan")), ctx.work.version("work-item") or "")
+    return Item("work-item", "phạm vi", _held(lines, WORK_ITEM_FILE, first=_by_rule(ctx, "work-item") + _by_hand(ctx, "plan")), ctx.work.version("work-item") or "")
 
 
 def _requirements(ctx: Context) -> Item:
@@ -208,7 +215,7 @@ def _requirements(ctx: Context) -> Item:
         lines.append(_line("%s %s" % (req.id, req.title)) + mark(req.id))
         lines += _under(held[req.id], "  tính chất: ", "    ") if req.id in held else []
     lines += _gone(ctx, "requirements")
-    first = [line for w in breakdown.skip_warnings(ctx) for line in _whole("! " + w)] + _by_hand(ctx, "require")
+    first = _by_rule(ctx, "requirements") + [line for w in breakdown.skip_warnings(ctx) for line in _whole("! " + w)] + _by_hand(ctx, "require")
     doubts = judge.doubts(ctx, "require")
     for said in doubts:
         first += _under(said, "! agent chấm ngờ ", "  ")
@@ -259,7 +266,7 @@ def _design(ctx: Context) -> Item:
                 decided += _under(named, "  không chọn %s: " % other, "    ")
     lines = [_line("%s %s" % (i.id, i.title)) + mark(i.id) for i in _numbers(doc, "DES")]
     lines += _gone(ctx, "design")
-    first = [*_by_hand(ctx, "design"), *decided]
+    first = [*_by_rule(ctx, "design"), *_by_hand(ctx, "design"), *decided]
     return Item("design", "thiết kế", _held(lines, DESIGN_FILE, first=first), ctx.work.version("design") or "")
 
 

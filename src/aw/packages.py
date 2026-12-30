@@ -11,7 +11,7 @@ import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from aw import approvals, decisions, evidence, judge, keep, properties, redo, review, reviewer, rules, tasks
-from aw.checks import Context, approval_problem
+from aw.checks import Context, approval_of, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE, is_high
@@ -379,7 +379,7 @@ def work(ctx: Context, step: Step) -> str:
     rejected = [
         (a, found)
         for a in outputs(ctx, stage)
-        for found in [approvals.in_force(ctx.records, a, ("approve", "reject"))]
+        for found in [approval_of(ctx, a)]
         if found is not None and found.kind == "reject" and (a in approvable or found.digest == ctx.work.version(a))
     ]
     if rejected:
@@ -419,7 +419,8 @@ def _changed(old: Optional[Mapping[str, str]], now: Mapping[str, str]) -> Option
 
 
 def previous_parts(ctx: Context, artifact: str) -> Optional[Dict[str, str]]:
-    """The parts of the newest `approve` of `artifact` (by time), whatever its digest."""
+    """The parts of the newest `approve` of `artifact` (by time), whatever its digest. Not what a rule approved:
+    the person has not read that."""
     found = approvals.in_force(ctx.records, artifact, ("approve",))
     if found is None or not isinstance(found.parts, dict):
         return None

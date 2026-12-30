@@ -9,17 +9,24 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, lessons, loop, review, rules
+from aw import approvals, commands, lessons, loop, packages, records, review, rules
 from aw.approvals import RULE, Record
-from aw.checks import Context, Finding, approval_problem
+from aw.checks import ARTIFACT_KINDS, DELEGABLE, Context, Finding, approval_problem, approved_by_rule
+from aw.checks.deploy import RESULT_FILE
+from aw.checks.plan import REDACTED_PII
+from aw.checks.require import REQUIREMENTS_FILE, effective_risk
 from aw.console import Console, Refused
+from aw.formats import source_path
 from aw.formats.read import Doc, Item
 from aw.formats.review import DECIDED, NONE, SHOULD_FIX
-from aw.rules import DECIDE, DURABLE, FINDING, Rule
-from aw.store import WorkDir
+from aw.rules import DECIDE, DELEGATE, DURABLE, FINDING, Rule
+from aw.store import WORK_ITEM_FILE, WorkDir, _parts, save_record
 
 CODE = "INV-019"
 _FIND = "review-report:FIND"
+_STAGE = {"plan": "work-item", "require": "requirements", "design": "design"}  # stage -> what a rule may approve there
+_NAMED = {"work-item": rules.SCOPE, "requirements": rules.NEEDS, "design": rules.DESIGN}
+_APPROVE = "approve"
 _SAID = {"skip": "bỏ qua", "fix": "sửa", "durable": "lưu bền"}
 _BACK = {"skip": "sửa", "fix": "bỏ qua", "durable": "không lưu bền"}  # what the person types to turn it round
 _BY_ITSELF = "luật chọn sẵn, không ai xem riêng mục này"
@@ -33,7 +40,9 @@ def _item(record: Record) -> str:
 
 
 def _value(record: Record) -> str:
-    """`skip` | `fix` | `durable`; `""` for a record of another shape."""
+    """`skip` | `fix` | `durable` | `approve`; `""` for a record of another shape."""
+    if record.target in DELEGABLE:
+        return _APPROVE
     values = record.extra.get("values")
     if not isinstance(values, dict) or len(values) != 1:
         return ""
@@ -43,10 +52,11 @@ def _value(record: Record) -> str:
 
 
 def standing(records: Sequence[Record]) -> List[Record]:
-    """The decisions of rules that nobody took back: the person said nothing about that item since, nor before."""
+    """The decisions of rules that nobody took back: the person said nothing about that item since, nor before; for a
+    whole artifact, nothing since."""
     ordered = approvals.by_time(records)
     said = {r.target for r in ordered if r.kind in approvals.VALUE_KINDS}
-    newest = {r.target: r for r in ordered if r.kind == RULE}
+    newest = {r.target: r for r in ordered if r.kind in (RULE, *ARTIFACT_KINDS)}
     return [r for r in ordered if r.kind == RULE and newest[r.target] is r and r.target not in said]
 
 
@@ -90,13 +100,16 @@ def tell(doc: Doc, records: Sequence[Record]) -> None:
 
 
 def lines(ctx: Context) -> List[str]:
-    """One line for each decision on a finding of the current round, for who approves its report."""
+    """One line for each decision that stands, for who approves the report of the review."""
     out = []
     number = review.current(ctx)
     report = review.doc(ctx, number) if number is not None else None
     have = {i.id: i for i in review.finds(report)} if report is not None else {}
     for record in standing(ctx.records):
         item, value = _item(record), _value(record)
+        if value == _APPROVE:
+            where = ctx.work.rel + "/" + loop.FILE_OF[item]
+            out.append("luật %s đã duyệt thay %s, bạn chưa đọc: %s; làm lại: `/aw-reject %s: <lý do>`" % (_number(record), _NAMED[item], where, item))
         if value not in _SAID or (item.startswith("FIND-") and item not in have):
             continue
         title = " %s" % have[item].title if item in have else ""
@@ -108,9 +121,9 @@ def lines(ctx: Context) -> List[str]:
 # --- deciding --------------------------------------------------------------------------------------------
 
 
-def _held(ctx: Context) -> List[Rule]:
-    """The rules that decide in this work now. Refused when they cannot be read: then none does."""
-    return [r for r in rules.standing(rules.load(ctx.git), ctx.work.name) if r.kind == DECIDE]
+def _held(ctx: Context, kind: str = DECIDE) -> List[Rule]:
+    """The rules of `kind` that hold in this work now. Refused when they cannot be read: then none does."""
+    return [r for r in rules.standing(rules.load(ctx.git), ctx.work.name) if r.kind == kind]
 
 
 def _open(ctx: Context) -> List[Item]:
@@ -124,10 +137,13 @@ def _by(rule: Rule) -> Dict[str, str]:
     return {"name": "agent, theo luật %d" % rule.number, "email": NONE}
 
 
-def _record(ctx: Context, rule: Rule, target: str, digest: str, artifact: str, values: Mapping[str, str], reason: str) -> Record:
+def _record(
+    ctx: Context, rule: Rule, target: str, digest: str, artifact: str, values: Mapping[str, str], reason: str,
+    parts: Optional[Mapping[str, str]] = None,
+) -> Record:
     times = [t for t in (approvals.newest_at(ctx.records, target), approvals.moment(rule.at)) if t is not None]
     return approvals.record(
-        RULE, target, digest, _by(rule), note=reason,
+        RULE, target, digest, _by(rule), parts, note=reason,
         extra={"rule": rule.to_dict(), "artifact": artifact, "values": dict(values)}, after=max(times, default=None),
     )
 
@@ -153,6 +169,8 @@ def decide(work: WorkDir, step: loop.Step) -> List[str]:
     """What the rules decided of what `step` waits on the person for, one line each; [] when nothing. Rules set or dropped on
     another machine count from here on."""
     ctx = commands.build(work)
+    if step.kind == "human" and step.stage in _STAGE:
+        return _approve(work, ctx, step)
     if step.kind != "human" or step.stage != loop.STAGE_VERIFY or not _open(ctx):
         return []
     rules.refresh(ctx.git)
@@ -169,6 +187,91 @@ def decide(work: WorkDir, step: loop.Step) -> List[str]:
         _choose(work, rule, item.id, value, _BY_ITSELF)
         out.append("luật %d: %s %s. Người đổi được: `/aw %s %s`" % (rule.number, item.id, _SAID[value], item.id, _BACK[value]))
     return out
+
+
+# --- approving a whole artifact, in one work ---------------------------------------------------------------
+
+
+def _delegation(found: Sequence[Rule], artifact: str) -> Optional[Rule]:
+    return next((r for r in found if any(artifact in rules.ALLOWED[(DELEGATE, w)] for w in rules.meaning(r.line).what)), None)
+
+
+def stops(ctx: Context, artifact: str, before: Optional[Record] = None) -> Optional[str]:
+    """Why no rule may approve `artifact` as it is; None when one may. `before`: a decision made already that is looked
+    at: what the person said since does not count, nor a question asked since."""
+    item = ctx.parsed(WORK_ITEM_FILE).doc
+    if item is None:
+        return "không đọc được work item"
+    strangers = [row.get("Source", "?") for row in item.tables.get("Sources", []) if row.get("Trust") != "trusted"]
+    if strangers:
+        return "nguồn %s do người ngoài viết (không tin cậy)" % ", ".join(strangers)
+    ordered = approvals.by_time(ctx.records)
+    earlier = ordered[: ordered.index(before)] if before is not None else ordered
+    about = [r.kind for r in earlier if r.target == artifact]
+    if "reject" in about:
+        return "bạn đã từ chối %s một lần trong việc này" % _NAMED[artifact]
+    stage = next(s for s, a in _STAGE.items() if a == artifact)
+    by_hand = packages.manual_judged(ctx, stage)
+    if by_hand:
+        return "lượt %s chấm bằng tay dù lời khai có lệnh chấm" % ", ".join(by_hand)
+    if artifact == "work-item":
+        if any(REDACTED_PII in (ctx.work.read(source_path(n)) or "") for n in ctx.source_numbers()):
+            return "nguồn có dữ liệu cá nhân đã che, cần bạn xem chỗ che"
+        return "luật chỉ thay được lần xác nhận đầu, mà phạm vi đã được xác nhận một lần rồi" if set(about) & {_APPROVE, RULE} else None
+    wanted = ctx.parsed(REQUIREMENTS_FILE).doc
+    if wanted is None:
+        return "không đọc được yêu cầu"
+    if wanted.head.get("Proposed risk") != "normal" or effective_risk(wanted) != "normal":
+        return "việc này rủi ro cao (agent đề xuất: %s)" % wanted.head.get("Proposed risk", "?")
+    asked = loop.unanswered(ctx)
+    if asked and before is None:
+        return "câu hỏi chặn %s chưa có lời bạn" % ", ".join(asked)
+    alerts = [i.id for i in wanted.items if i.id.startswith("ALERT-")]
+    return "có lời báo %s về nguồn đáng ngờ" % ", ".join(alerts) if alerts else None
+
+
+def _merged(ctx: Context) -> bool:
+    return records.read(ctx.git, ctx.work.name, RESULT_FILE) is not None
+
+
+def _approve(work: WorkDir, ctx: Context, step: loop.Step) -> List[str]:
+    """Approve the artifact `step` waits for, when a rule of this work covers it: all that waits, or nothing."""
+    artifact = _STAGE[step.stage]
+    beside = [i for i in step.items if i != artifact and not (artifact == "design" and i.startswith("DEC-"))]
+    if "declaration" in step.items or "approvals" in ctx.problems or _merged(ctx):
+        return []
+    rules.refresh(ctx.git)
+    try:
+        rule = _delegation(_held(ctx, DELEGATE), artifact)
+    except Refused as e:
+        return [str(e)]
+    if rule is None:
+        return []
+    why = stops(ctx, artifact) or ("%s chờ lời bạn" % ", ".join(beside) if beside else None)
+    if why is not None:
+        return ["luật %d uỷ quyền duyệt %s, nhưng lần này vẫn chờ người: %s" % (rule.number, _NAMED[artifact], why)]
+    version = ctx.work.version(artifact)
+    if version is None or artifact not in step.items or loop.not_ready(ctx, step.stage):
+        return []
+    found = _record(ctx, rule, artifact, version, artifact, {}, "luật uỷ quyền, không ai đọc", _parts(work.texts(), artifact))
+    commands._refuse_unless(save_record(work, found, "aw: luật %d duyệt thay %s" % (rule.number, artifact)), "không ghi được dấu")
+    return ["luật %d: duyệt thay %s. Người làm lại được: `/aw-reject %s: <lý do>`" % (rule.number, _NAMED[artifact], artifact)]
+
+
+def about(ctx: Context, artifact: str) -> List[str]:
+    """For the package of `artifact`: that a rule covers it, and why it still waits for the person."""
+    if "approvals" in ctx.problems:
+        return []
+    decided = approved_by_rule(ctx, artifact)
+    try:
+        if decided is not None:
+            why = _problem(ctx, decided, rules.load(ctx.git))
+            return ["luật %s đã duyệt thay mà không có hiệu lực: %s" % (_number(decided), why)] if why is not None else []
+        rule = _delegation(_held(ctx, DELEGATE), artifact)
+    except Refused:
+        return []
+    why = stops(ctx, artifact) if rule is not None else None
+    return ["luật %d uỷ quyền duyệt %s, nhưng lần này vẫn cần bạn: %s" % (rule.number, _NAMED[artifact], why)] if rule is not None and why is not None else []
 
 
 def choices_for_agent(ctx: Context) -> List[str]:
@@ -274,6 +377,8 @@ def _problem(ctx: Context, record: Record, found: Sequence[Rule]) -> Optional[st
     report = review.doc(ctx, number) if number is not None else None
     if record.target.startswith(_FIND + "-") and report is not None and report.item(_item(record)) is None:
         return None
+    if record.target in DELEGABLE and record.digest != ctx.work.version(record.target):
+        return None  # it is no approval of what is there now
     try:
         rule = rules.from_dict(record.extra.get("rule"))
     except ValueError:
@@ -303,6 +408,9 @@ def _beyond(ctx: Context, record: Record, rule: Rule) -> Optional[str]:
     meant, value = rules.meaning(rule.line), _value(record)
     kind, _, number = record.target.rpartition("-")
     outside = "luật %d không quyết được mục này" % rule.number
+    if record.target in DELEGABLE:
+        covered = meant.kind == DELEGATE and rule.work is not None and _delegation([rule], record.target) is not None
+        return stops(ctx, record.target, record) if covered else outside
     if not number.isdigit() or not any(kind in rules.ALLOWED.get((meant.kind, what), ()) for what in meant.what):
         return outside
     if kind != _FIND:
@@ -318,6 +426,15 @@ def _beyond(ctx: Context, record: Record, rule: Rule) -> Optional[str]:
         if rules.for_finding([rule], lessons.kind_of(item)) is None:
             return "luật %d chỉ nói về loại phát hiện khác" % rule.number
     return None
+
+
+def unheld(ctx: Context, stage: str) -> List[str]:
+    """The artifacts of `stage` that a rule approved without being able to: the person reads them whole."""
+    made = [r for r in standing(ctx.records) if _STAGE.get(stage) == r.target]
+    try:
+        return [r.target for r in made if _problem(ctx, r, rules.load(ctx.git)) is not None]
+    except Refused:
+        return []
 
 
 def inv_019(ctx: Context, stage: str) -> List[Finding]:
@@ -343,6 +460,6 @@ def inv_019(ctx: Context, stage: str) -> List[Finding]:
             out.append(Finding(CODE, "quyết định theo luật cho `%s` không có hiệu lực: %s; %s" % (ident, why, how)))
     number = review.current(ctx)
     report = review.doc(ctx, number) if number is not None and stage == loop.STAGE_VERIFY else None
-    if report is not None and report.tables.get(DECIDED, []) != rows(ctx.records):
+    if report is not None and [r for r in rows(ctx.records) if r not in report.tables.get(DECIDED, [])]:
         out.append(Finding(CODE, "bảng `%s` của báo cáo không khớp các quyết định theo luật đã ghi" % DECIDED, review.path(number or 0)))
     return out

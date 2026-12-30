@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from aw import packages, properties, review, reviewer
+from aw import packages, properties, review, reviewer, rules
 from aw.checks import require
 from aw.formats.read import parse
 from aw.formats.requirements import REQUIREMENTS as SPEC
@@ -37,7 +37,8 @@ def test_the_field_is_optional_and_a_blank_one_says_nothing(tmp_path: Path) -> N
         assert properties.of(plain) == {} and properties.for_plan(plain) == properties.for_review(plain) == properties.for_task(plain, "TSK-1") == []
 
 
-def test_the_person_reads_it_with_the_requirement(tmp_path: Path) -> None:
+def test_the_person_reads_it_with_the_requirement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rules, "load", lambda git: [])  # a folder, not a repo
     ctx = context(tmp_path, {"requirements.md": stating(SAID)})
     lines = found(ctx, "require", "requirements").items[0].lines
     assert "  tính chất: %s" % SAID in lines

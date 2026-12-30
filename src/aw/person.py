@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from aw import approvals, closing, commands, guard, journal, loop, notify, packages, spelled, sync, taskcmd, tasks
-from aw.checks import approval_problem, implement
+from aw.checks import approval_of, approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
 from aw.console import Refused
@@ -157,13 +157,13 @@ _NAMES_ONE = re.compile(r"(?i)(%s)\s*:\s*(.*)" % "|".join(commands.REJECTABLE), 
 
 
 def _approved(work: WorkDir) -> List[str]:
-    """The artifacts that stand as the person approved them, the newest approval first."""
-    records = commands.build(work).records
+    """The artifacts that stand as the person, or a rule of theirs, approved them, the newest approval first."""
+    ctx = commands.build(work)
     out: List[str] = []
-    for found in reversed(approvals.by_time(records)):
-        if found.kind != "approve" or found.target not in commands.REJECTABLE or found.target in out:
+    for found in reversed(approvals.by_time(ctx.records)):
+        if found.kind not in ("approve", approvals.RULE) or found.target not in commands.REJECTABLE or found.target in out:
             continue
-        if approvals.in_force(records, found.target, ("approve", "reject")) is found and work.version(found.target) == found.digest:
+        if approval_of(ctx, found.target) is found and work.version(found.target) == found.digest:
             out.append(found.target)
     return out
 
@@ -646,7 +646,7 @@ def _returned(work: WorkDir) -> Optional[Tuple[str, str, Package]]:
     for artifact in loop.outputs(ctx, stage):
         if artifact not in commands.APPROVABLE:
             continue
-        newest = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
+        newest = approval_of(ctx, artifact)
         if newest is not None and newest.kind == "reject" and newest.digest == ctx.work.version(artifact):
             package = current(ctx, loop.Step(stage, "human", [artifact], ""))
             if package is not None and package.items:
