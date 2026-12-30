@@ -75,6 +75,7 @@ class Package:
     first: bool
     needs_code: bool
     note: str
+    skip: str = ""  # what to type to answer none of `asks`
 
 
 def marked(item: Item) -> bool:
@@ -656,11 +657,11 @@ def _merge_state(ctx: Context) -> Tuple[str, ...]:
 
 def _build(
     ctx: Context, stage: str, items: Sequence[Item] = (), asks: Sequence[Item] = (), files: Sequence[str] = (),
-    check: Sequence[str] = (), change: str = "", needs_code: bool = False, note: str = "",
+    check: Sequence[str] = (), change: str = "", needs_code: bool = False, note: str = "", skip: str = "",
 ) -> Package:
     return Package(
         ctx.work.name, stage, tuple(items), tuple(asks), tuple(files), tuple(check), change,
-        code_of(items) if items else "", all(r.kind == approvals.RULE for r in ctx.records), needs_code, note,
+        code_of(items) if items else "", all(r.kind == approvals.RULE for r in ctx.records), needs_code, note, skip,
     )
 
 
@@ -694,7 +695,8 @@ def _asked(ctx: Context, stage: str, wanted: Sequence[str]) -> Optional[Package]
         elif name == "release" and _releases(ctx):
             how = ("có phát hành thay đổi này không? Không thì gõ: /aw phát hành không: <lý do>",)
             add(Item(name, "phát hành", how, ""), deploy_checks.DELIVERY_FILE, "/aw phát hành có")
-    return _build(ctx, stage, asks=asks, files=files, change=change) if asks else None
+    skip = "/aw cứ viết đi" if stage == "require" and loop.interviewed(ctx) else ""
+    return _build(ctx, stage, asks=asks, files=files, change=change, skip=skip) if asks else None
 
 
 def _own(ctx: Context, file: str) -> str:
@@ -929,6 +931,7 @@ def render(package: Package) -> str:
             out.append("Mã %s" % package.code)
     elif package.asks:
         out.append(_command(package.change, "trả lời một mục"))
+        out += [_command(package.skip, "thôi hỏi, dùng các giả định trên")] if package.skip else []
     else:
         out.append(_command(package.change or "/aw tiếp", "khi bạn làm xong"))
     return "\n".join(out)

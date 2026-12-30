@@ -26,10 +26,13 @@ from aw.formats.directives import CANCEL, CHANGE, NEW_WORK, PAUSE, QUESTION, SOU
 from aw.formats.read import HEAD, Doc, Item
 from aw.formats.scaffold import skeleton
 from aw.loop import (
+    ASKED_FIRST,
     FILE_OF,
     Step,
     approved_outputs,
+    asks_first,
     input_versions,
+    interviewed,
     not_ready,
     outputs,
     unanswered,
@@ -314,6 +317,25 @@ def _redo_view(ctx: Context, stage: str) -> List[str]:
     return ["", "## Làm lại", *listed, "- giữ nguyên: %s" % (", ".join("`%s`" % i for i in kept) or "không có")]
 
 
+def _interview_lines(ctx: Context) -> List[str]:
+    """Whether to ask before writing (D-213), or what the person answered when they were asked."""
+    if asks_first(ctx):
+        return [
+            "",
+            "## Hỏi trước",
+            "Chưa viết yêu cầu vội. Có điều chỉ người mới biết (cho ai dùng, vì sao, thế nào là đạt), hay nguồn tự mâu thuẫn, thiếu trường hợp,",
+            "thì lưu `open-questions.md` trước, tối đa %d câu `blocking`, mỗi câu có giả định; chỉ hỏi một lượt. Không có gì phải hỏi thì viết"
+            % ASKED_FIRST,
+            "luôn cả hai file.",
+        ]
+    questions = ctx.parsed(QUESTIONS_FILE).doc if ctx.work.version("requirements") is None else None
+    said = [q for q in questions.items if answer_record(ctx, questions, q) is not None] if questions is not None else []
+    if not said:
+        return []
+    out = ["", "## Người đã trả lời", "Viết yêu cầu theo những lời này; đừng hỏi thêm lượt nữa, câu mới thì lưu sau `requirements.md`."]
+    return out + ["- %s: %s → %s" % (q.id, shown_text(" ".join(q.body.split())), shown_text(q.fields.get("Answer", ""))) for q in said]
+
+
 def _doubt_lines() -> List[str]:
     """What the agent looks for in its own requirements before it saves them (spec SP19 §3)."""
     return [
@@ -346,6 +368,8 @@ def work(ctx: Context, step: Step) -> str:
     out += ["", "## Stage `%s`" % stage, spec["definition"]]
     if stage == "plan":
         out += _job_type_lines(ctx) + _plan_source_lines(ctx)
+    if stage == "require":
+        out += _interview_lines(ctx)
     if stage == judge.DOUBTING:
         out += list(properties.WHEN) + _doubt_lines()
     if stage == "breakdown":
@@ -605,14 +629,14 @@ def manual_judged(ctx: Context, stage: str) -> List[str]:
     return out
 
 
-def _questions_view(ctx: Context) -> List[str]:
+def _questions_view(ctx: Context, when: str = "(trước khi duyệt yêu cầu)") -> List[str]:
     questions = ctx.parsed(QUESTIONS_FILE).doc
     if questions is None:
         return []
     out: List[str] = []
     blocking = unanswered(ctx)
     if blocking:
-        out += ["", "## Câu hỏi `blocking` chờ bạn trả lời (trước khi duyệt yêu cầu)"]
+        out += ["", "## Câu hỏi `blocking` chờ bạn trả lời " + when]
         for qid in blocking:
             out += _question(questions, qid) + ["lệnh: `aw answer %s`" % qid, ""]
     others = [
@@ -823,6 +847,9 @@ def human(ctx: Context, stage: str) -> str:
             if name in implement_checks.deps_waiting(ctx):
                 out += ["", "## Phụ thuộc mới `%s`" % name, "- phiên bản: %s" % shown_text(version), "- lý do: %s" % shown_text(why)]
                 out.append("lệnh: `aw confirm dep:%s`, hoặc `aw reject dep:%s <lý do>`" % (name, name))
+    if stage == "require" and interviewed(ctx):
+        out += _questions_view(ctx, "(agent chưa viết yêu cầu, chờ lời bạn)")
+        return "\n".join(out + ["hay để agent viết luôn theo các giả định trên: `aw say \"cứ viết đi\"`"]) + "\n"
     problems = not_ready(ctx, stage)
     if problems:
         out += ["", "Chưa có gì để trình: agent còn phải làm (`aw next`). Còn:"]

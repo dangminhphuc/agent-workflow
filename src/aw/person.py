@@ -478,8 +478,28 @@ def _go_on(work: WorkDir, mark: Dict[str, str]) -> str:
     return sent if done == commands.NOTHING_COUNTED else "%s. %s" % (done, sent)
 
 
+def _just_write(work: WorkDir) -> Action:
+    """`/aw cứ viết đi`: the assumptions stand as the answers of the person; asked nothing yet, nothing is asked first."""
+
+    def act(mark: Dict[str, str]) -> str:
+        ctx = commands.build(work)
+        asked = loop.unanswered(ctx)
+        for qid in asked:
+            _answer(work, qid, _SAME[0])(mark)
+        if asked:
+            return "đã nhận giả định làm câu trả lời: %s. Agent viết tiếp." % ", ".join(asked)
+        if ctx.work.version("requirements") is not None:
+            return "không có câu hỏi nào đang chờ bạn; agent làm tiếp."
+        loop.skip_interview(ctx)
+        return "đã ghi: agent viết yêu cầu luôn, không hỏi trước."
+
+    return _unmerged(work, act)
+
+
 def _keyword(work: WorkDir, words: str) -> Optional[Action]:
     low = words.lower()
+    if _one_of(low.rstrip(". "), ("cứ viết đi", "cứ viết")):
+        return _just_write(work)
     found = re.fullmatch(r"(?i)%s\s+([0-9]{1,9})\.?" % _either("bỏ nguồn"), words)
     if found:
         return _unmerged(work, _drop_source(work, int(found.group(1))))

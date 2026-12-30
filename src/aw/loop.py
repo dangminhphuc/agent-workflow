@@ -178,6 +178,29 @@ def unanswered(ctx: Context) -> List[str]:
     ]
 
 
+INTERVIEW = "interview"  # state.other: `SKIPPED` when the person said to write without asking first
+SKIPPED = "skipped"
+ASKED_FIRST = 3  # the `blocking` questions the agent may ask before it writes the requirements (D-213)
+
+
+def interviewed(ctx: Context) -> List[str]:
+    """The questions that wait for the person before any requirement is written; none once `requirements.md` is there."""
+    if ctx.work.version("requirements") is not None or ctx.state.other.get(INTERVIEW) == SKIPPED:
+        return []
+    return unanswered(ctx)
+
+
+def asks_first(ctx: Context) -> bool:
+    """The agent may still ask before it writes: nothing is asked, nothing is written, and the person did not say no."""
+    unasked = ctx.work.version("requirements") is None and ctx.work.read(QUESTIONS_FILE) is None
+    return unasked and ctx.state.other.get(INTERVIEW) != SKIPPED
+
+
+def skip_interview(ctx: Context) -> None:
+    """The person wants the requirements written at once."""
+    _change(ctx, lambda state: state.other.__setitem__(INTERVIEW, SKIPPED), "aw: người bảo viết yêu cầu luôn, không hỏi trước")
+
+
 def unresolved_alerts(ctx: Context) -> List[str]:
     doc = _doc(ctx, REQUIREMENTS_FILE)
     if doc is None:
@@ -1102,6 +1125,19 @@ def _unruled(ctx: Context, stage: str) -> Optional[Step]:
     return Step(stage, "human", _findings_text(found), text)
 
 
+def _interview(ctx: Context) -> Optional[Step]:
+    """The person answers what the agent asked before it writes the requirements (D-213). Nothing is remembered: the
+    questions are there, and `requirements.md` is not."""
+    questions = interviewed(ctx)
+    if not questions:
+        return None
+    text = (
+        "agent hỏi trước khi viết yêu cầu (%d câu). Người trả lời từng câu (`aw answer %s`), hay cho viết luôn theo các giả định đã ghi "
+        "(`aw say \"cứ viết đi\"`). In gói cho người bằng `aw show`; %s" % (len(questions), questions[0], decisions.THEN)
+    )
+    return Step("require", "human", questions, text)
+
+
 def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context]:
     """The step of `stage`, or None when it is done."""
     loaded = ctx.declaration
@@ -1144,6 +1180,10 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
             return gated, ctx
         if run.act:
             ctx = run.factory()
+
+    held_first = _interview(ctx) if stage == "require" else None
+    if held_first is not None:
+        return held_first, ctx
 
     reasons = work_reasons(ctx, stage)
     if reasons:

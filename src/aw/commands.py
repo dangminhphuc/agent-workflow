@@ -334,10 +334,34 @@ def save(work: WorkDir, arg: str, cwd: Path) -> str:
         raise Refused(ctx.problems["approvals"])
     if number is not None:
         human = reviewer.human_values(ctx, number, text)
+    _refuse_long_interview(ctx, rel, text)
     built = ctx.state.pending.get(stage)
     saved = save_files(work, {rel: text}, "aw: lưu %s" % rel, human, built, high_records=_high_records(ctx, spec, ctx.records))
     _refuse_unless(saved, "không lưu `%s`" % rel)
     return "đã lưu %s/%s; gọi `aw next`" % (work.rel, rel)
+
+
+def _refuse_long_interview(ctx: Context, rel: str, text: str) -> None:
+    """Before `requirements.md` is there the agent asks once, and little (D-213). It has to be stopped when the file is
+    saved: a `blocking` question that is saved can neither go nor be lowered (D-094)."""
+    if rel != QUESTIONS_FILE or ctx.work.version("requirements") is not None:
+        return
+
+    def blocking(doc: Optional[Doc]) -> List[str]:
+        return [q.id for q in doc.items if q.id.startswith("Q-") and q.fields.get("Level", "").strip() == "blocking"] if doc is not None else []
+
+    before = ctx.parsed(QUESTIONS_FILE).doc
+    now, saved = blocking(parse(OPEN_QUESTIONS, text, rel)[0]), blocking(before)
+    new = [q for q in now if q not in saved]
+    if not new:
+        return
+    if before is not None and set(saved) - set(loop.unanswered(ctx)):
+        raise Refused("đã hỏi một lượt rồi: viết và lưu `requirements.md` trước, rồi mới lưu câu mới (%s) để người trả lời cùng lúc duyệt" % ", ".join(new))
+    if len(now) > loop.ASKED_FIRST:
+        raise Refused(
+            "chưa có `requirements.md`: lượt hỏi trước tối đa %d câu `blocking`, đang có %d. Giữ những câu mà trả lời khác đi thì cả yêu cầu đổi; "
+            "câu còn lại để `non-blocking`, hay lưu sau `requirements.md`" % (loop.ASKED_FIRST, len(now))
+        )
 
 
 def _save_work_item(ctx: Context) -> str:
