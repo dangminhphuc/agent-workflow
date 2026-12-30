@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python ≥ 3.9, chỉ thư viện chuẩn, git, pytest, mypy `--strict`.
 
-**Spec:** `docs/specs/SP10-nguoi-quan-ly.md` §5.4, §5.7, §7 câu 1 (D-213); danh sách chỗ ngờ ở `docs/specs/SP19-doi-chieu-yeu-cau.md` §3. Trạng thái: **plan chờ người duyệt, gồm cả câu chữ `interface/` ở mục dưới.**
+**Spec:** `docs/specs/SP10-nguoi-quan-ly.md` §5.4, §5.7, §7 câu 1 (D-213); danh sách chỗ ngờ ở `docs/specs/SP19-doi-chieu-yeu-cau.md` §3. Trạng thái: **người duyệt 2026-12-30 (D-248), gồm cả câu chữ `interface/` ở mục dưới.**
 
 ## Global Constraints
 

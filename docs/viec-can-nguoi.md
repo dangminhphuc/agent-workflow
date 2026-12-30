@@ -6,8 +6,6 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Vì sao phải là bạn |
 |---|---|---|---|
-| 3 | Chọn có làm đường nhẹ cho việc nhỏ không | Trả lời năm câu ở `docs/specs/SP18-duong-nhe.md` §6 (“theo đề xuất” là đủ), rồi duyệt `docs/plans/SP18-duong-nhe.md`, gồm bảng “Câu chữ `interface/`”. Đề xuất: có, sau SP10c, và đo lại trước khi viết mã | bỏ một “không mục tiêu” bạn đã duyệt ở SP10, sửa `interface/` |
-| 23 | Duyệt bốn plan SP25, SP10c, SP10d, SP10b | Đọc mục “Chỗ plan tự đặt” ở cuối mỗi plan trong `docs/plans/`; ở SP10b, SP10c và SP10d đọc thêm bảng “Câu chữ `interface/`”. Rồi nói plan nào làm trước | ba plan sau sửa `interface/`; SP10d cho engine merge |
 | 4 | Đồng ý chưa làm task song song | Đọc bảng đo ở `docs/specs/SP22-task-song-song.md` §2. Đề xuất: chưa làm, vì bớt nhiều nhất 5% | làm thì phải nới hai luật về bằng chứng trong `interface/` |
 
 ## 2. Bật những gì vừa làm

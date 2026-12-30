@@ -2659,3 +2659,13 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   6. SP18: điều kiện của đường nhẹ thành một invariant (`INV-020`), và rời đường nhẹ là một chiều.
 - **Đã thử khi viết plan** (engine hiện nay): lưu và trả lời được câu hỏi khi chưa có `requirements.md`, nên phần phỏng vấn chỉ thiếu bước dừng.
 - Thay thế: không.
+
+### D-248 — Duyệt plan SP25, SP10c, SP10d, SP10b; duyệt spec và plan SP18 theo đề xuất (2026-12-30)
+
+- **Người chọn (trong phiên):** “Duyệt plan, sp18 làm theo đề xuất”. Được hiểu là:
+  1. Duyệt bốn plan đang chờ: `docs/plans/SP25-day-nhanh-mo-pr.md`, `docs/plans/SP10c-luat.md`, `docs/plans/SP10d-merge-va-mot-phien.md`, `docs/plans/SP10b-chi-dao.md`, gồm bảng “Câu chữ `interface/`” và mục “Chỗ plan tự đặt” của mỗi plan.
+  2. SP18: năm câu ở spec §6 theo đề xuất; duyệt spec và `docs/plans/SP18-duong-nhe.md`, gồm câu chữ `interface/` của nó. Dòng “Đường ngắn cho việc sửa gấp” ở không-mục-tiêu của spec SP10 §2 được bỏ khi SP18 vào mã.
+- Thứ tự làm: SP25, SP10c, SP10d, SP10b, SP18.
+- Giữ nguyên: D-211; mã không vào `v2` trước khi thẻ `v2.0.0.dev14` có trên `origin`; mỗi plan vẫn có những bước “dừng cho người” của nó; merge và phát hành là của người. Câu chữ `interface/` chỉ được đổi đúng như bảng đã duyệt; cần câu khác thì hỏi lại.
+- **Agent tự quyết, chờ người xem:** người chưa nói cách làm, nên theo cách đã đề xuất: agent tự làm từng task của SP25 trong phiên này, mỗi task một commit ở nhánh làm việc, rồi một agent mới rà cả nhánh như mục “Kết thúc” của plan.
+- Thay thế: không.

@@ -9,7 +9,7 @@ Phần B chỉ làm khi phép thử P3 (Task 4) đạt.
 
 **Tech Stack:** Python ≥ 3.9, chỉ thư viện chuẩn, git, pytest, mypy `--strict`.
 
-**Spec:** `docs/specs/SP10-nguoi-quan-ly.md` §5.6, §6, §7 câu 2 và 5, §9 P3, §10 (D-213). Làm sau SP25 (cần `aw.publish`). Trạng thái: **plan chờ người duyệt, gồm cả câu chữ `interface/` ở mục dưới.**
+**Spec:** `docs/specs/SP10-nguoi-quan-ly.md` §5.6, §6, §7 câu 2 và 5, §9 P3, §10 (D-213). Làm sau SP25 (cần `aw.publish`). Trạng thái: **người duyệt 2026-12-30 (D-248), gồm cả câu chữ `interface/` ở mục dưới.**
 
 ## Global Constraints
 

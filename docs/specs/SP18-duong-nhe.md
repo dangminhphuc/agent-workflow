@@ -1,6 +1,6 @@
 # SP18 — Đường nhẹ cho việc nhỏ
 
-Trạng thái: **nháp, chờ người chọn** (D-232, D-247). Plan có điều kiện: `docs/plans/SP18-duong-nhe.md`, dựa trên các câu trả lời đề xuất ở §6. Chưa có mã; mọi việc vẫn đi đủ đường. SP10 §2 ghi “Đường ngắn cho việc sửa gấp” là **không mục tiêu**, nên phải có người bỏ dòng đó thì spec này mới làm được.
+Trạng thái: **đã duyệt** (D-248, 2026-12-30; nháp từ D-232): năm câu ở §6 theo đề xuất, tức phương án B, làm sau SP10c. Plan: `docs/plans/SP18-duong-nhe.md`; bước đầu là đo, và kết quả đo có thể đóng spec này. Chưa có mã; mọi việc vẫn đi đủ đường. SP10 §2 ghi “Đường ngắn cho việc sửa gấp” là **không mục tiêu**; người đã đồng ý bỏ dòng đó, và nó được sửa khi lát này vào mã.
 Nền: D-211, SP10 (lát 10c), `INV-013`, `CAP-plan-03`, `interface/job-types.md`. Phép đo của ngày hôm nay: `tests/engine/test_cost_today.py`.
 
 ## 1. Vì sao
@@ -63,6 +63,8 @@ Vài công cụ khác đã đi hướng này: Kiro có chế độ viết liền
 **Đề xuất: làm SP10c trước, rồi B.** Hai lát đụng cùng chỗ (gom phát hiện, gom gói); làm B trước thì SP10c phải viết lại phần đó.
 
 ## 6. Câu người cần chọn
+
+**Đã chọn (D-248):** cả năm câu theo đề xuất: 1 bỏ; 2 giữ như §3; 3 máy tự đi và báo, người bác được; 4 đồng ý; 5 sau SP10c.
 
 1. Bỏ dòng không mục tiêu ở SP10 §2 không? Không thì spec này đóng lại.
 2. Ba loại việc và các số ở §3 có hợp với việc của bạn không?

@@ -9,7 +9,7 @@ GitHub chỉ có trong `aw/adapters/github.py`.
 
 **Tech Stack:** Python ≥ 3.9, chỉ thư viện chuẩn, git, pytest, mypy `--strict`. `gh` chỉ là chương trình ngoài mà adapter gọi.
 
-**Spec:** `docs/specs/SP25-day-nhanh-mo-pr.md` (người duyệt 2026-12-30, D-246). Trạng thái: **plan chờ người duyệt.**
+**Spec:** `docs/specs/SP25-day-nhanh-mo-pr.md` (người duyệt 2026-12-30, D-246). Trạng thái: **người duyệt 2026-12-30 (D-248).**
 
 ## Global Constraints
 
