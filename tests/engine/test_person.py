@@ -1220,7 +1220,7 @@ def breaks_after(monkeypatch: pytest.MonkeyPatch, writes: int, error: Exception)
 def test_a_failure_after_some_marks_says_which(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS, "design.md": TWO_DECISIONS})
     package = package_of(make(), "design", "DEC-1", "DEC-2", "design")
-    monkeypatch.setattr(person, "waiting", lambda work: package)
+    monkeypatch.setattr(person, "_look", lambda work: (package, None))
     breaks_after(monkeypatch, 2, GitError("git commit lỗi (index.lock đã có)"))
     found = person.command(WorkDir(repo, NAME), "aw-approve", package.code, "/aw-approve " + package.code, "s1")
     assert not found.go_on and found.text.startswith("aw · CHƯA ghi hết: ")

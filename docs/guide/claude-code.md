@@ -106,13 +106,17 @@ Mã 7C1E
 
 - **Luật không bao giờ quyết thay bạn:** merge, phát hành, đường lui, báo cáo rà, lời chấp nhận, mức rủi ro, ngoại lệ, lời khai, file hàng rào, mã nhạy cảm, phụ thuộc
   mới, sự cố. Nói một câu như vậy thì engine từ chối và nói vì sao.
-- **Uỷ quyền vẫn dừng và hỏi bạn** khi: có nguồn do người ngoài viết; phạm vi có dữ liệu cá nhân đã che; còn câu hỏi chặn hay lời báo `ALERT`; agent thấy việc rủi ro cao; bạn đã từ
-  chối artifact đó một lần trong việc này; hay phiên của agent tự chấm artifact đó dù lời khai có lệnh chấm. Gói chờ bạn khi đó có một dòng nói vì sao. Uỷ quyền yêu cầu
+- **Uỷ quyền vẫn dừng và hỏi bạn** khi: có nguồn do người ngoài viết; phạm vi dựa vào ticket hay tài liệu chứ không phải lời bạn gõ
+  (nhãn tin cậy của chúng do agent ghi, bạn duyệt phạm vi thì nhãn mới có giá trị cho các bước sau); phạm vi có dữ liệu cá nhân đã che; còn câu hỏi chặn hay lời báo `ALERT`; agent thấy việc rủi ro cao; yêu cầu
+  xin bỏ một bước; bạn đã từ chối artifact đó hay đã mở lại bước đó trong việc này; hay phiên của agent tự chấm artifact đó dù lời khai có lệnh chấm. Gói chờ bạn khi đó có một dòng nói vì sao. Uỷ quyền yêu cầu
   hay thiết kế cũng là bạn chốt việc này rủi ro thường. Thư viện mới mà thiết kế thêm vào thì vẫn chờ bạn xác nhận ở `implement`.
+- **Lời khai chưa có lệnh chấm** (`Judge`) thì agent tự chấm bài của nó, và phần uỷ quyền không ai khác đọc. Màn hình duyệt luật uỷ quyền nói rõ điều này.
 - **Xem lại điều luật đã quyết:** `aw next` nói ngay lúc quyết; báo cáo rà có bảng `Decided by rules`, và gói duyệt báo cáo liệt kê từng dòng. Đổi một mục: `/aw FIND-1 sửa`. Làm lại
   một artifact luật đã duyệt: `/aw-reject requirements: <lý do>`.
 - `/aw-rule bỏ 1` có hiệu lực ngay, không hỏi lại. Điều luật đó đã quyết vẫn giữ.
 - Luật mới và gói của việc cùng chờ thì `/aw-approve` phải kèm mã, để biết bạn duyệt cái nào. `/aw-reject <lý do>` khi đó bỏ luật, không đụng gói của việc.
+- Luật áp cho phát hiện của báo cáo đúng như lúc nó được rà. Báo cáo đổi sau đó thì phải rà lại rồi luật mới quyết.
+- Đặt hai luật tự quyết trái nhau ở hai máy không nối mạng thì không luật nào quyết, tới khi bạn thu hồi một. `aw rule` nói đó là hai luật nào.
 - Luật nằm ở nhánh `aw-records` của repo, nên mọi máy và mọi việc cùng thấy, và ai đẩy được lên repo cũng đọc được. Đừng viết điều riêng tư vào luật.
 
 ### Gõ `/aw` kèm gì

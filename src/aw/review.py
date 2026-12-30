@@ -333,7 +333,7 @@ def open_round(ctx: Context) -> int:
     from aw import keep, rules
 
     rules.refresh(ctx.git)
-    held = [r.number for r in rules.constraints(ctx.git, ctx.work.name)]  # Refused when they cannot be read
+    held = rules.noted(rules.constraints(ctx.git, ctx.work.name))  # Refused when they cannot be read
     kept = keep.candidates(ctx)
     text, human = _frame(ctx, number, kept)
     requirements = ctx.parsed("requirements.md").doc

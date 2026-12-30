@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Callable, Dict, Mapping, Optional
 
 from aw.console import Refused
-from aw.git import Git, GitError
+from aw.git import FETCH_TIMEOUT, Git, GitError
 from aw.secrets import scan_secrets
 
 RECORDS_BRANCH = "aw-records"
@@ -159,12 +159,12 @@ def pushed(git: Git, work_name: str, rel: str, fetch: bool = True) -> bool:
     return there is not None and (here is None or there == here)
 
 
-def refresh(git: Git) -> Optional[str]:
+def refresh(git: Git, timeout: int = FETCH_TIMEOUT) -> Optional[str]:
     """Get `origin`'s records branch; why it could not be had, None when it is there or was never made."""
     if not git.has_origin():
         return None
-    head, said = git.remote_head(RECORDS_BRANCH)
-    return said if said is not None or head is None else git.fetch(RECORDS_BRANCH)
+    head, said = git.remote_head(RECORDS_BRANCH, timeout)
+    return said if said is not None or head is None else git.fetch(RECORDS_BRANCH, timeout)
 
 
 def text(git: Git, path: str) -> Optional[str]:

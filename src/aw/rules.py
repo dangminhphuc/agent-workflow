@@ -17,12 +17,14 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 from aw import approvals, records
 from aw.console import Refused
 from aw.git import Git
+from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import dumps
 
 FORMAT = 1
 CONSTRAINT, DECIDE, DELEGATE = "constraint", "decide", "delegate"
 PATH = "aw/rules.json"  # on the branch `aw-records`
+PATIENCE = 15  # seconds for each question to `origin`
 FINDING, DURABLE = "phát hiện nên sửa", "lưu bền"
 SCOPE, NEEDS, DESIGN = "phạm vi", "yêu cầu", "thiết kế"
 
@@ -269,9 +271,10 @@ def standing(found: Sequence[Rule], work: str, at: Optional[str] = None) -> List
     return out
 
 
-def refresh(git: Git) -> Optional[str]:
-    """Get the rules other machines set; why they could not be had."""
-    return records.refresh(git)
+def refresh(git: Git, timeout: int = PATIENCE) -> Optional[str]:
+    """Get the rules other machines set; why they could not be had. Not waited for long: the work is locked meanwhile,
+    and the rules of the last fetch are there."""
+    return records.refresh(git, timeout)
 
 
 def constraints(git: Git, work: str) -> List[Rule]:
@@ -279,13 +282,22 @@ def constraints(git: Git, work: str) -> List[Rule]:
     return [r for r in standing(load(git), work) if r.kind == CONSTRAINT]
 
 
-def numbered(git: Git, numbers: Sequence[Any]) -> List[Rule]:
-    """The rules of these numbers, dropped since or not; Refused when one is not to be had."""
-    found = {r.number: r for r in load(git)}
-    missing = [n for n in numbers if n not in found]
-    if missing:
-        raise Refused("không thấy luật %s ở nhánh `%s` của máy này; chạy `aw rule` để lấy bản mới" % (", ".join(str(n) for n in missing), records.RECORDS_BRANCH))
-    return [found[n] for n in numbers]
+def noted(found: Sequence[Rule]) -> List[Dict[str, str]]:
+    """`found` as a round keeps them: by what they say and when they were set, for a number changes when the rules of
+    two machines are joined."""
+    return [{"line": r.line, "at": r.at} for r in found]
+
+
+def of_notes(git: Git, notes: Sequence[Any]) -> List[Rule]:
+    """The rules of these notes, dropped since or not; Refused when one is not to be had."""
+    have, out = load(git), []
+    for note in notes:
+        rule = next((r for r in have if isinstance(note, dict) and (r.line, r.at) == (note.get("line"), note.get("at"))), None)
+        if rule is None:
+            said = shown(str(note.get("line"))) if isinstance(note, dict) else "?"
+            raise Refused("không thấy luật `%s` ở nhánh `%s` của máy này; chạy `aw rule` để lấy bản mới" % (said, records.RECORDS_BRANCH))
+        out.append(rule)
+    return out
 
 
 _TITLE = ["", "## Constraints of the person", ""]
@@ -313,12 +325,29 @@ def for_judge(git: Git, work: str) -> List[str]:
     return constraint_lines(found, "Thấy artifact trái một luật thì nêu ở `note` của capability gần nhất; luật không đổi điều một capability đòi.")
 
 
-def for_finding(found: Sequence[Rule], topic: str) -> Optional[Rule]:
-    """The rule that decides a finding of this kind: one for the kind itself before one for all."""
+def _about(found: Sequence[Rule], topic: str) -> List[Tuple[Rule, Optional[str]]]:
+    """The rules that speak of a finding of this kind, with their outcomes: those for the kind itself, else for all."""
     read = [(r, meaning(r.line)) for r in found if r.kind == DECIDE]
     about = [(r, m) for r, m in read if m.what == (FINDING,)]
-    own = [r for r, m in about if m.topic is not None and _plain(m.topic) == _plain(topic)]
-    return next(iter(own + [r for r, m in about if m.topic is None]), None)
+    own = [(r, m.outcome) for r, m in about if m.topic is not None and _plain(m.topic) == _plain(topic)]
+    return own or [(r, m.outcome) for r, m in about if m.topic is None]
+
+
+def opposed(found: Sequence[Rule], topic: str) -> Optional[Tuple[Rule, Rule]]:
+    """Two rules that say different things of a finding of this kind: set on two machines that did not know of each
+    other, as one machine refuses the second."""
+    about = _about(found, topic)
+    return next(((about[0][0], r) for r, outcome in about if outcome != about[0][1]), None)
+
+
+def for_finding(found: Sequence[Rule], topic: str) -> Optional[Rule]:
+    """The rule that decides a finding of this kind; None too when two oppose each other: the person decides."""
+    about = _about(found, topic)
+    return about[0][0] if about and opposed(found, topic) is None else None
+
+
+def opposed_as(pair: Tuple[Rule, Rule]) -> str:
+    return "luật %d và luật %d trái nhau, nên không luật nào quyết; thu hồi một: `/aw-rule bỏ <số>`" % (pair[0].number, pair[1].number)
 
 
 def _clash(found: Sequence[Rule], new: Meaning) -> None:
@@ -431,4 +460,6 @@ def text(found: Sequence[Rule]) -> str:
     now = [r for r in found if r.dropped is None]
     if not now:
         return "Chưa có luật nào. Đặt bằng lời: gõ `/aw-rule <điều bạn muốn>` ở phiên của một việc, hay theo %s" % FORMS
-    return "\n".join(["Luật đang có hiệu lực:"] + ["  " + told(r) for r in now] + ["Thu hồi: gõ `/aw-rule bỏ <số>`, hay `aw rule drop <số>` ở terminal."])
+    topics = ["\0", *(m.topic for m in (meaning(r.line) for r in now) if m.topic is not None)]  # none is called `\0`
+    pairs = {opposed_as(pair): None for pair in (opposed(now, t) for t in topics) if pair is not None}
+    return "\n".join(["Luật đang có hiệu lực:"] + ["  " + told(r) for r in now] + list(pairs) + ["Thu hồi: gõ `/aw-rule bỏ <số>`, hay `aw rule drop <số>` ở terminal."])

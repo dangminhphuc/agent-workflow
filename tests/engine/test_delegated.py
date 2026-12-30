@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Callable, List, Optional
 
@@ -15,7 +16,7 @@ from aw.loop import FILE_OF
 from aw.store import save_record
 
 from .checks_data import BY, CHANGE_ROWS, NAME, QUESTIONS, REQUIREMENTS
-from .flow_data import Flow
+from .flow_data import SOURCE_TEXT, Flow
 from .implement_data import implement_context
 from .test_checks_change import dep_repo, with_option
 from .test_checks_require import ALERT
@@ -33,6 +34,15 @@ def flow(judged_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Captu
     return Flow(judged_repo, monkeypatch, capsys)
 
 
+def own_words(flow: Flow, text: str = SOURCE_TEXT) -> None:
+    """The work item is saved, and its one source is what the person typed."""
+    assert flow.next()["step"] == "work"
+    flow.ok("source", "add", NAME, answers=[text.strip(), "."])
+    draft = re.sub(r"- Job type: .*", "- Job type: feature", flow.read_draft("work-item.md"))
+    flow.draft("work-item.md", "\n".join(line for line in draft.split("\n") if "| TODO | TODO |" not in line))
+    flow.ok("save", "work-item.md")
+
+
 def by_rule(flow: Flow) -> List[Record]:
     return [r for r in commands.build(flow.work).records if r.kind == RULE]
 
@@ -47,7 +57,7 @@ def approved_so(flow: Flow, artifact: str) -> Optional[str]:
 
 def test_a_delegated_package_is_approved_by_the_rule(flow: Flow) -> None:
     add(flow.repo, ALL, NAME)
-    flow.to_plan_saved()
+    own_words(flow)
     out = flow.ok("next")
     assert "luật 1: duyệt thay phạm vi. Người làm lại được: `/aw-reject work-item: <lý do>`" in out and "stage: require" in out
     flow.to_require_saved()
@@ -74,10 +84,7 @@ def untrusted(flow: Flow) -> None:
 
 
 def masked(flow: Flow) -> None:
-    flow.next()
-    flow.draft("work-item.md", flow.item_draft())
-    flow.draft("sources/1.md", "Khoá tài khoản {{pii: Nguyễn Văn A}} sau 5 lần đăng nhập sai.\n")
-    flow.ok("save", "work-item.md")
+    own_words(flow, "Khoá tài khoản {{pii: Nguyễn Văn A}} sau 5 lần đăng nhập sai.")
 
 
 def at_require(requirements: str, questions: str = QUESTIONS) -> Callable[[Flow], None]:
@@ -120,7 +127,7 @@ def test_a_source_of_a_stranger_stops_every_package(flow: Flow) -> None:
 
 def test_after_a_rejection_the_person_decides(flow: Flow) -> None:
     add(flow.repo, "uỷ quyền: phạm vi, yêu cầu", NAME)
-    flow.to_plan_saved()
+    own_words(flow)
     flow.ok("next")
     flow.to_require_saved()
     assert flow.next()["stage"] == "design" and approved_so(flow, "requirements") == "rule"
@@ -138,9 +145,9 @@ def test_after_a_rejection_the_person_decides(flow: Flow) -> None:
 
 def test_the_first_confirmation_only(flow: Flow) -> None:
     add(flow.repo, "uỷ quyền: phạm vi", NAME)
-    flow.to_plan_saved()
+    own_words(flow)
     assert flow.next()["stage"] == "require" and approved_so(flow, "work-item") == "rule"
-    flow.draft("work-item.md", (flow.work.read("work-item.md") or "").replace("PROJ-42", "PROJ-43"))
+    flow.draft("work-item.md", (flow.work.read("work-item.md") or "").replace("Job type: feature", "Job type: refactor"))
     flow.ok("save", "work-item.md")
     out = flow.ok("next")
     assert "step: human" in out and "chỉ thay được lần xác nhận đầu" in out and approved_so(flow, "work-item") is None
@@ -148,7 +155,7 @@ def test_the_first_confirmation_only(flow: Flow) -> None:
 
 def test_the_person_may_approve_what_a_rule_approved(flow: Flow) -> None:
     add(flow.repo, "uỷ quyền: phạm vi", NAME)
-    flow.to_plan_saved()
+    own_words(flow)
     flow.ok("next")
     flow.ok("approve", "work-item", answers=["yes"])
     assert approved_so(flow, "work-item") == "person" and ruled.lines(commands.build(flow.work)) == []
@@ -156,13 +163,13 @@ def test_the_person_may_approve_what_a_rule_approved(flow: Flow) -> None:
 
 def test_it_holds_in_one_work_only(flow: Flow) -> None:
     add(flow.repo, ALL, "2026-01-01-viec-khac")
-    flow.to_plan_saved()
+    own_words(flow)
     assert flow.next()["step"] == "human" and by_rule(flow) == []
 
 
 def test_a_rule_taken_back_approves_nothing_more(flow: Flow) -> None:
     add(flow.repo, ALL, NAME)
-    flow.to_plan_saved()
+    own_words(flow)
     flow.ok("next")
     rules.drop(flow.repo, 1, BY)
     flow.to_require_saved()
@@ -172,7 +179,7 @@ def test_a_rule_taken_back_approves_nothing_more(flow: Flow) -> None:
 
 def test_it_ends_with_the_work(flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
     add(flow.repo, ALL, NAME)
-    flow.to_plan_saved()
+    own_words(flow)
     monkeypatch.setattr(ruled, "_merged", lambda ctx: True)
     assert flow.next()["step"] == "human" and by_rule(flow) == []
 
@@ -198,7 +205,7 @@ def test_a_high_design_is_never_approved_by_a_rule(flow: Flow) -> None:
 def test_an_approval_that_does_not_hold_waits_for_the_person(flow: Flow) -> None:
     """A record of a rule that could not decide this: the work waits at that stage, and the package says why."""
     rule = add(flow.repo, "uỷ quyền: yêu cầu", NAME)
-    flow.to_plan_saved()
+    own_words(flow)
     flow.next()
     ctx = commands.build(flow.work)
     version = flow.work.version("work-item")
@@ -218,7 +225,7 @@ def test_an_approval_that_does_not_hold_waits_for_the_person(flow: Flow) -> None
 
 def test_a_question_asked_later_takes_back_nothing(flow: Flow) -> None:
     add(flow.repo, ALL, NAME)
-    flow.to_plan_saved()
+    own_words(flow)
     flow.ok("next")
     flow.to_require_saved()
     assert flow.next()["stage"] == "design"

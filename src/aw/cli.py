@@ -295,6 +295,11 @@ def _by_rules(item: WorkDir, step: loop.Step) -> loop.Step:
     """`step`, which waits on the person, once the rules they set decided what they may."""
     from . import ruled  # not loaded by the hooks
 
+    if ruled.renewed(item, step):  # what was found holds for the rules of before
+        step = loop.next_step(commands.factory(item))
+    marking = ruled.marks_first(item, step)
+    if marking is not None:
+        return marking
     told = ruled.decide(item, step)
     if told:
         step = loop.next_step(commands.factory(item))
@@ -511,9 +516,7 @@ def _rule(console: Console, git: Git, parsed: argparse.Namespace) -> int:
         with work.exclusive(item, work.LOCK_WAIT):
             console.write(person.screen(item, proposed.propose(item, " ".join(parsed.line))))
     elif parsed.action == "use":
-        from . import ruled
-
-        console.write(ruled.use(console, work.current(git), " ".join(parsed.said)))
+        console.write(_rule_use(console, work.current(git), " ".join(parsed.said), work.LOCK_WAIT))
     else:
         require_human(console)
         rule = rules.one(rules.load(git), parsed.number)
@@ -521,6 +524,14 @@ def _rule(console: Console, git: Git, parsed: argparse.Namespace) -> int:
         rule, why = rules.drop(git, parsed.number, approvals.confirm(console, git))
         console.write(rules.dropped_as(rule, why))
     return 0
+
+
+def _rule_use(console: Console, item: WorkDir, said: str, wait: float) -> str:
+    """One choice at a time: an agent types them in parallel, and each rewrites the report."""
+    from . import ruled  # not loaded by the hooks
+
+    with work.exclusive(item, wait):
+        return ruled.use(console, item, said)
 
 
 def _gate(console: Console, git: Git, commit: Optional[str], as_json: bool) -> int:

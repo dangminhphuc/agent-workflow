@@ -248,6 +248,8 @@ Ai chạy lệnh merge: §7 câu 2.
 - Dấu lưu bền do luật đặt được, không bỏ được; dấu người đã đặt hay đã bỏ thì luật không đụng.
 - `/aw-rule <lời>` giữ nguyên văn lời; agent viết nó thành một dòng theo khuôn bằng `aw rule propose`, engine đọc lại dòng đó và trình người. Lời gõ đúng khuôn thì engine đọc luôn. `/aw-reject` bỏ đề nghị.
 - “Hai luật trái nhau”: hai luật tự quyết cùng một mục mà khác kết quả thì engine không cho đặt luật thứ hai. Hai ràng buộc trái nhau thì máy không biết; agent thấy thì dừng và nói.
+- Sau lượt rà cuối (D-252): nhãn tin cậy do agent ghi không mở được uỷ quyền phạm vi; yêu cầu xin bỏ bước, hay bước người đã mở lại, thì chờ người; luật chỉ quyết trên báo cáo mà agent rà đã đọc; hai luật trái nhau gộp từ
+  hai máy thì không luật nào quyết; repo chưa có luật thì `aw next` không hỏi mạng thêm lần nào.
 
 ### 5.8 Thử
 

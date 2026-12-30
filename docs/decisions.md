@@ -2724,3 +2724,19 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   8. Hai luật tự quyết cùng một mục mà khác kết quả thì engine không cho đặt luật thứ hai. Hai ràng buộc trái nhau thì máy không biết.
   9. Lượt chấm cô lập không thấy ràng buộc, vì lượt đó cố ý không biết gì ngoài đề.
 - Thay thế: không.
+
+### D-252 — SP10c: siết lại chỗ luật mở quá rộng, sau lượt rà cả nhánh (2026-12-30)
+
+- Lượt rà độc lập cuối nhánh nêu 2 lỗi nặng, 8 lỗi đáng sửa. Đã sửa cả 10, mỗi lỗi có test đỏ trước rồi xanh (`tests/engine/test_rules_limits.py`). Mọi chỗ sửa đều siết lại, không nới quy tắc nào.
+- **Hai lỗi nặng, đều là agent tự mở được quyền của người:**
+  1. Agent hạ mức một phát hiện từ “chặn” xuống “nên sửa” trong báo cáo thì luật tự quyết áp được cho nó. Nay luật chỉ quyết trên báo cáo mà agent rà đã đọc; báo cáo đổi thì phải rà lại trước.
+  2. Nhãn `trusted` của ticket, tài liệu là do agent ghi, mà uỷ quyền tin nhãn đó. Nay nguồn không phải lời người gõ thì phạm vi luôn chờ người; người duyệt phạm vi rồi thì nhãn mới có giá trị cho yêu cầu và thiết kế.
+- **Tám lỗi đáng sửa:** uỷ quyền yêu cầu mà yêu cầu xin bỏ bước thì chờ người; `aw rule use` chạy lần lượt, hai lần gọi cùng lúc không đè nhau; lượt rà giữ ràng buộc theo nội dung, không theo số (số đổi khi gộp luật của hai máy);
+  hai luật trái nhau gộp từ hai máy thì không luật nào quyết; luật thu hồi ở máy khác thì máy này lấy bản mới trước khi quyết; bước người đã mở lại thì bản mới chờ người; có cả luật lưu bền và uỷ quyền thì agent có một lượt đặt dấu trước
+  khi luật duyệt; repo chưa có luật thì `aw next` không hỏi mạng, có luật thì mỗi câu hỏi mạng chờ tối đa 15 giây.
+- Màn hình duyệt luật uỷ quyền nói thêm khi lời khai chưa có lệnh chấm: khi đó agent tự chấm bài của nó và không ai khác đọc.
+- **Agent tự quyết, chờ người xem:**
+  1. Việc giao bằng ticket hay tài liệu thì uỷ quyền phạm vi không có tác dụng; bạn vẫn duyệt một gói phạm vi. Giao bằng lời gõ (`/aw <lời>`) thì có.
+  2. Bạn mở lại một bước đã được luật duyệt thì bản mới của bước đó chờ bạn, dù uỷ quyền còn hiệu lực.
+  3. Luật đầu tiên của repo đặt ở máy khác thì máy này biết khi mở lượt rà, khi gõ `aw rule`, hay khi lệnh khác lấy nhánh `aw-records`; không biết ngay ở `aw next`. Đổi lại, repo không dùng luật không tốn gì thêm.
+- Thay thế: không.

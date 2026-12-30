@@ -143,7 +143,7 @@ def package(ctx: Context, n: int, errors: Sequence[str]) -> str:
         out += ["  - `%s/%s`" % (ctx.work.rel, rel) for rel in sorted(texts) if artifact_of(rel) == name]
     held = entry.get("constraints")
     if isinstance(held, list) and held:
-        out += rules.constraint_lines(rules.numbered(ctx.git, held), "Có hiệu lực lúc lượt này mở. Mỗi chỗ trái là một phát hiện mức chặn (`CAP-verify-20`).")
+        out += rules.constraint_lines(rules.of_notes(ctx.git, held), "Có hiệu lực lúc lượt này mở. Mỗi chỗ trái là một phát hiện mức chặn (`CAP-verify-20`).")
     out += ["", "## Capabilities", ""] + judge._rules(ctx, p)
     out += ["## Change", ""] + _diff(ctx, base, commit)
     previous = review.rounds(ctx).get(str(n - 1))
