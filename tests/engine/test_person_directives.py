@@ -161,6 +161,20 @@ def test_a_work_that_rests_lets_the_agent_stop(at_implement: Flow) -> None:
     assert ends(at_implement) is None
 
 
+@pytest.mark.parametrize("words, why", [(SAID, "đọc lời đó"), ("dừng", "tạm dừng"), ("huỷ việc", "chờ người xác nhận huỷ")])
+def test_the_engine_itself_holds_the_agent(at_implement: Flow, words: str, why: str) -> None:
+    """An agent with no hooks is stopped here only."""
+    at_implement.ok("task", "start")
+    text = at_implement.work.read("task-plan.md") or ""
+    send(at_implement, "aw", words)
+    at_implement.draft("task-plan.md", text)
+    before = at_implement.git.head("HEAD")
+    for argv in (("task", "start"), ("task", "done"), ("save", "task-plan.md")):
+        code, out = at_implement.run(*argv)
+        assert code == 1 and why in out, (argv, out)
+    assert at_implement.git.head("HEAD") == before
+
+
 # --- saying it again ----------------------------------------------------------------------------------------
 
 

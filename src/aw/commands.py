@@ -294,6 +294,7 @@ def _outside(ctx: Context) -> List[str]:
 def save(work: WorkDir, arg: str, cwd: Path) -> str:
     """`aw save <file>`: a draft (or a saved file edited by hand) through the save path, or a judge's
     result written by hand. Returns what to tell; Refused with every reason otherwise."""
+    refuse_held(work)
     ctx = _build(work)
     if arg.endswith(judge.RESULT_SUFFIX):
         given = Path(arg)
@@ -584,6 +585,14 @@ def _on_directive(console: Console, work: WorkDir, ident: str, kind: str, reason
         done += "; agent gọi `aw next`"
     _refuse_unless(save_record(work, found, "aw: người %s (%s)" % (what, ident)), "không ghi được dấu")
     return done
+
+
+def refuse_held(work: WorkDir) -> None:
+    """The agent writes nothing while the words of the person come first. The hooks say so too; an agent without hooks
+    is stopped here only (spec SP10 §5.4)."""
+    held = loop.held_by_words(factory(work))
+    if held is not None:
+        raise Refused(held.text)
 
 
 def _refuse_unread(work: WorkDir) -> None:
