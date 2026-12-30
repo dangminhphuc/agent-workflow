@@ -25,7 +25,7 @@ from aw.checks.design import DESIGN_FILE
 from aw.checks.require import QUESTIONS_FILE
 from aw.console import Console, Refused, require_human
 from aw.contract import Contract, load_contract
-from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS, REVIEW, review_number, spec_for
+from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS, REVIEW, SAVEABLE, review_number, spec_for
 from aw.formats.read import HEAD, Doc, parse, render
 from aw.formats.review import DECIDED
 from aw.formats.schema import FieldSpec, FileSpec
@@ -318,7 +318,7 @@ def save(work: WorkDir, arg: str, cwd: Path) -> str:
         raise Refused("chỉ lưu được báo cáo của lượt rà hiện tại; `aw next` mở lượt")
     spec = spec_for(rel) if number is not None else ARTIFACT_FILES.get(rel)
     if spec is None:
-        known = ", ".join("`%s`" % name for name in sorted(ARTIFACT_FILES))
+        known = ", ".join("`%s`" % name for name in SAVEABLE)
         raise Refused("không lưu được `%s`; lưu được: %s, và `<lượt>%s` của bước chấm" % (shown(rel), known, judge.RESULT_SUFFIX))
     try:
         text = normalise(path.read_bytes())

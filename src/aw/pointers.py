@@ -37,6 +37,7 @@ ITEM_FILES: Dict[str, Optional[str]] = {
     "EXC": None,
     "CMT": None,
     "OPS": "operational-feedback.md",
+    "DIR": "directives.md",
 }
 _LATER = {"CMT": "SP4c2"}
 
@@ -193,8 +194,14 @@ def _item(ref: str, ctx: "Context") -> Optional[str]:
         return "chưa có `%s` để tìm `%s`" % (rel, ref) if parsed.missing else parsed.error
     if parsed.error is not None:
         return parsed.error
-    if parsed.doc.item(ref) is None:
+    found = parsed.doc.item(ref)
+    if found is None:
         return "`%s` không có mục `%s`" % (rel, ref)
+    if m.group(1) == "DIR":
+        from aw import directives
+
+        if not directives.intact(ctx, found):
+            return "lời người ở `%s` đã bị sửa ngoài engine" % ref
     return None
 
 

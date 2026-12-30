@@ -162,7 +162,7 @@ _NEW_FINDING = {
 }
 REVIEW_KEYS = {"format", "merge", "capabilities", "findings", "new_findings", "tables", "prose"}
 # an item of one of the work's artifacts, as the engine's `pointers.py` knows them (the prefixes it reads)
-_ITEM = re.compile(r"(?:REQ|ALERT|Q|NOTICE|DEC|DES|TSK|OPS|FIND|EXC|CMT)-[1-9][0-9]{0,8}")
+_ITEM = re.compile(r"(?:REQ|ALERT|Q|NOTICE|DEC|DES|TSK|OPS|FIND|EXC|CMT|DIR)-[1-9][0-9]{0,8}")
 
 
 def schema(report: bool) -> Dict[str, Any]:

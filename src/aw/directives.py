@@ -1,0 +1,321 @@
+"""What the person says about a work once its scope is approved (spec SP10 §5.4, SP10b).
+
+`/aw <words>` becomes a `DIR-n` of `directives.md`, letter for letter, written by the engine. The agent only says what
+the words are and which items they touch (`aw directive`). Where a directive stands is worked out from the saved files
+each time, never kept: that the agent has not read it, that the person has to agree first, that it is being done, that
+it is done.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
+
+from aw import approvals, tasks
+from aw.checks import Context, approval_problem, build
+from aw.checks.breakdown import TASKS_FILE
+from aw.checks.design import DESIGN_FILE
+from aw.checks.require import REQUIREMENTS_FILE
+from aw.console import Refused
+from aw.formats import DIRECTIVES
+from aw.formats.directives import CANCEL, CHANGE, MEANINGS, UNKNOWN
+from aw.formats.read import Doc, Item, parse
+from aw.pointers import shown, split_list
+from aw.secrets import mask_pii, scan_secrets
+from aw.state import State
+from aw.store import WorkDir, quoted, save_files
+from aw.text import digest, normalise_str
+from aw.work import masking
+
+FILE = "directives.md"
+PREFIX = "DIR"
+KEPT = "directives"  # state.other: id -> {"sha": of the words as the engine wrote them}
+NONE = "none"
+OBJECTION_LIMIT = 200  # characters
+NEW, ASK, DOING, DONE = "new", "ask", "doing", "done"
+WORDS = ("confirm", "reject")  # the person's word on what a directive would do
+# the prefix of an item a directive may touch -> its artifact; a whole artifact may be named too
+_ON = {"REQ": "requirements", "DEC": "design", "DES": "design", "TSK": "task-plan"}
+_FILES = {"requirements": REQUIREMENTS_FILE, "design": DESIGN_FILE, "task-plan": TASKS_FILE}
+ARTIFACTS = ("work-item", *_FILES)
+_ITEM = re.compile(r"(REQ|DEC|DES|TSK)-[1-9][0-9]{0,8}")
+_FORM = "`REQ-n`, `DEC-n`, `DES-n`, `TSK-n`, hay cả file: " + ", ".join("`%s`" % a for a in ARTIFACTS)
+
+
+@dataclass(frozen=True)
+class Cost:
+    """What following a directive undoes: the approvals in force it ends, and the finished tasks to do again."""
+
+    marks: List[str]
+    tasks: List[str]
+
+
+# --- reading ----------------------------------------------------------------------------------------
+
+
+def _doc(ctx: Context) -> Optional[Doc]:
+    parsed = ctx.parsed(FILE)
+    return parsed.doc if parsed.error is None else None
+
+
+def items(ctx: Context) -> List[Item]:
+    """The directives, oldest first."""
+    doc = _doc(ctx)
+    return [] if doc is None else [i for i in doc.items if i.id.startswith(PREFIX + "-")]
+
+
+def item(ctx: Context, ident: str) -> Optional[Item]:
+    return next((i for i in items(ctx) if i.id == ident), None)
+
+
+def words(found: Item) -> str:
+    """The words of the person, without the marks of the quotation."""
+    return "\n".join(line[2:] if line.startswith("> ") else line.lstrip(">") for line in found.body.split("\n"))
+
+
+def meaning(found: Item) -> str:
+    return found.fields.get("Meaning", UNKNOWN)
+
+
+def on(found: Item) -> List[str]:
+    """The items and artifacts it touches."""
+    return [o for o in split_list(found.fields.get("On", NONE)) if o and o != NONE]
+
+
+def _kept(state: State) -> Dict[str, Any]:
+    found = state.other.get(KEPT)
+    return found if isinstance(found, dict) else {}
+
+
+def intact(ctx: Context, found: Item) -> bool:
+    """The words are as the engine wrote them."""
+    entry = _kept(ctx.state).get(found.id)
+    return isinstance(entry, dict) and entry.get("sha") == digest(found.body)
+
+
+def _against(found: Item) -> Dict[str, str]:
+    """artifact -> its version when the words were read."""
+    pairs = (e.partition("@") for e in split_list(found.fields.get("Against", NONE)))
+    return {name: version for name, at, version in pairs if at}
+
+
+def left(ctx: Context, found: Item, artifact: str) -> bool:
+    """`artifact` is touched, and still is as it was when the words were read."""
+    was = _against(found).get(artifact)
+    return was is not None and ctx.work.version(artifact) == was
+
+
+def word(ctx: Context, found: Item) -> Optional[approvals.Record]:
+    """The person's newest word on what the directive, as it is now, would do."""
+    doc, newest = _doc(ctx), approvals.in_force(ctx.records, found.id, WORDS)
+    return newest if doc is not None and newest is not None and newest.digest == doc.parts.get(found.id) else None
+
+
+def status(ctx: Context, found: Item) -> str:
+    """`new`: the agent has not said what it is. `ask`: the person has to agree first. `doing`: something it touches is
+    not changed yet. `done`: nothing is left to do."""
+    kind = meaning(found)
+    if kind == UNKNOWN:
+        return NEW
+    if kind not in (CHANGE, CANCEL):
+        return DONE
+    said = word(ctx, found)
+    if said is not None and said.kind == "reject":
+        return DONE
+    if kind == CANCEL:
+        return ASK if said is None else DONE
+    if not any(left(ctx, found, a) for a in _against(found)):
+        return DONE
+    return ASK if said is None and cost(ctx, on(found)).tasks else DOING
+
+
+def opened(ctx: Context) -> Optional[Item]:
+    """The oldest directive that is not done."""
+    return next((i for i in items(ctx) if status(ctx, i) != DONE), None)
+
+
+# --- what it costs ------------------------------------------------------------------------------------
+
+
+def artifact_of(ref: str) -> str:
+    """The artifact an entry of `On` belongs to."""
+    return ref if ref in ARTIFACTS else _ON[ref.split("-")[0]]
+
+
+def _made_at(ctx: Context) -> Dict[str, int]:
+    """artifact -> the place in the flow of the stage that makes it."""
+    return {o["artifact"]: n for n, s in enumerate(ctx.contract.stage_ids()) for o in ctx.contract.stage(s)["outputs"]}
+
+
+def _serving(ctx: Context, prefix: str, needs: Iterable[str]) -> Set[str]:
+    """The items of the design with this prefix that serve one of `needs`."""
+    doc = ctx.parsed(DESIGN_FILE).doc
+    wanted = set(needs)
+    return {i.id for i in doc.items if i.id.startswith(prefix) and wanted & set(split_list(i.fields.get("Serves", "")))} if doc is not None else set()
+
+
+def _needs_of(ctx: Context, ident: str) -> Set[str]:
+    doc = ctx.parsed(DESIGN_FILE).doc
+    found = doc.item(ident) if doc is not None else None
+    return set(split_list(found.fields.get("Serves", ""))) if found is not None else set()
+
+
+def cost(ctx: Context, refs: Sequence[str]) -> Cost:
+    """What a change to `refs` undoes. A finished task counts when it is touched itself, serves a need that is, or rests
+    on a decision that is, or that serves such a need. Of a part of the design (`DES`) no task says that it rests on
+    it: the tasks of the need it serves count."""
+    places = _made_at(ctx)
+    touched = {artifact_of(o) for o in refs}
+    first = min((places[a] for a in touched), default=len(places))
+    marks = [
+        o["artifact"]
+        for s in ctx.contract.stage_ids()[first:]
+        for o in ctx.contract.stage(s)["outputs"]
+        if o.get("approval") and approval_problem(ctx, o["artifact"]) is None
+    ]
+    finished = [t for t in tasks.items(ctx) if tasks.status(ctx, t.id) == tasks.DONE]
+    if touched & set(refs):  # a whole artifact: nothing says which part, so every task rests on it
+        return Cost(marks, [t.id for t in finished])
+    needs = {o for o in refs if o.startswith("REQ-")}
+    rests = needs | {o for o in refs if o.startswith("DEC-")} | _serving(ctx, "DEC-", needs)
+    rests |= {n for o in refs if o.startswith("DES-") for n in _needs_of(ctx, o)}
+    hit = []
+    for task in finished:
+        links = split_list(task.fields.get("Serves", "")) + split_list(task.fields.get("Based on", ""))
+        if task.id in refs or rests & set(links):
+            hit.append(task.id)
+    return Cost(marks, hit)
+
+
+# --- writing ------------------------------------------------------------------------------------------
+
+
+def _save(work: WorkDir, text: str, message: str, ident: str, entry: Dict[str, Any]) -> None:
+    doc, problems = parse(DIRECTIVES, text, FILE)
+    written = doc.item(ident)
+    if problems or written is None:
+        raise Refused("không dựng được `%s`: %s" % (FILE, "; ".join(str(p) for p in problems) or "thiếu `%s`" % ident))
+    kept = {**entry, "sha": digest(written.body)}
+
+    def change(state: State) -> None:
+        state.other[KEPT] = {**_kept(state), ident: kept}
+
+    result = save_files(work, {FILE: text}, message, engine=True, change=change)
+    if not result.ok:
+        raise Refused("không ghi được: %s" % "; ".join(result.messages()))
+
+
+def _block(ident: str, fields: Dict[str, str], body: str) -> str:
+    return "## %s\n%s\n\n%s\n" % (ident, "\n".join("- %s: %s" % pair for pair in fields.items()), body)
+
+
+def _readable(work: WorkDir) -> Context:
+    ctx = build(work)
+    if "approvals" in ctx.problems:
+        raise Refused(ctx.problems["approvals"])
+    parsed, saved = ctx.parsed(FILE), work.read(FILE)
+    if (saved is None) != (FILE not in ctx.state.files) or saved is not None and digest(saved) != ctx.state.files.get(FILE):
+        raise Refused("`%s` đã bị sửa hay xoá ngoài engine; khôi phục: `git checkout HEAD -- \"%s/%s\"`" % (FILE, work.rel, FILE))
+    if parsed.error is not None and not parsed.missing:
+        raise Refused(parsed.error)
+    return ctx
+
+
+def add(work: WorkDir, text: str) -> int:
+    """Keep what the person said as the next `DIR-n`, not read yet; its number. Like a source they typed: letter for
+    letter, personal data masked. Words that look like a secret are not kept at all and not repeated."""
+    from aw import loop
+
+    body = _body(work, text)
+    ctx = _readable(work)
+    numbers = [int(i.id.split("-")[1]) for i in items(ctx)]
+    number = max([ctx.state.ids.get(PREFIX, 0), *numbers]) + 1
+    ident = "%s-%d" % (PREFIX, number)
+    fields = {"At": loop.now(), "Meaning": UNKNOWN, "On": NONE, "Against": NONE, "From": NONE}
+    saved = work.read(FILE)
+    head = "# Directives\n\n" if saved is None else saved.rstrip("\n") + "\n\n"
+    _save(work, normalise_str(head + _block(ident, fields, body)), "aw: lời người duyệt, %s" % ident, ident, {})
+    return number
+
+
+def _body(work: WorkDir, text: str) -> str:
+    """`text` as it is kept."""
+    said = normalise_str(text).strip("\n")
+    if not said.strip():
+        raise Refused("lời rỗng; chưa ghi gì")
+    if scan_secrets(said):
+        raise Refused("lời giống một secret nên không ghi (không in lại); bỏ nó ra rồi gõ lại")
+    enabled, patterns = masking(work)
+    try:
+        return quoted(mask_pii(said, patterns, enabled))
+    except ValueError as e:
+        raise Refused("chưa ghi gì: %s" % e) from None
+
+
+def _checked_on(ctx: Context, refs: Sequence[str]) -> List[str]:
+    """`refs` without repeats, each entry there now."""
+    out = list(dict.fromkeys(o.strip().strip("`") for o in refs if o.strip()))
+    for entry in out:
+        if entry not in ARTIFACTS and not _ITEM.fullmatch(entry):
+            raise Refused("`%s` không phải mục mà một lời đổi ý đụng được; nhận: %s" % (shown(entry), _FORM))
+        artifact = artifact_of(entry)
+        if ctx.work.version(artifact) is None:
+            raise Refused("việc này chưa có `%s`, nên không có `%s`" % (artifact, entry))
+        doc = ctx.parsed(_FILES[artifact]).doc if entry not in ARTIFACTS else None
+        if doc is not None and doc.item(entry) is None:
+            raise Refused("`%s` không có mục `%s`" % (_FILES[artifact], entry))
+    return out
+
+
+def _checked_objection(kind: str, objection: str) -> str:
+    said = objection.strip()
+    if not said:
+        return ""
+    if kind not in (CHANGE, CANCEL):
+        raise Refused("`--but` chỉ đi cùng `%s` hay `%s`: nó là lời phản biện của agent về điều người muốn làm" % (CHANGE, CANCEL))
+    if "\n" in said or "\r" in said:
+        raise Refused("lời phản biện phải là một dòng")
+    if len(said) > OBJECTION_LIMIT:
+        raise Refused("lời phản biện tối đa %d ký tự" % OBJECTION_LIMIT)
+    if scan_secrets(said):
+        raise Refused("lời phản biện giống một secret nên không ghi")
+    return said
+
+
+def classify(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objection: str) -> str:
+    """`aw directive`: what the agent takes the words of `ident` for, and what they touch. Once: only the person has
+    it read again, by saying it anew."""
+    ctx = _readable(work)
+    found = item(ctx, ident)
+    if found is None:
+        raise Refused("không có `%s`; đang có %s" % (shown(ident), ", ".join(i.id for i in items(ctx)) or "không chỉ đạo nào"))
+    if meaning(found) != UNKNOWN:
+        raise Refused("`%s` đã xếp loại là `%s`; chỉ người nói lại (`/aw %s <lời>`) mới xếp lại được" % (ident, found.fields["Meaning"], ident))
+    if kind not in MEANINGS:
+        raise Refused("loại phải là một trong %s" % ", ".join("`%s`" % m for m in MEANINGS))
+    if kind == CHANGE and not [o for o in refs if o.strip()]:
+        raise Refused("`%s` cần `--on <mục,…>`: lời này đụng mục nào; nhận: %s" % (CHANGE, _FORM))
+    if kind != CHANGE and [o for o in refs if o.strip()]:
+        raise Refused("`--on` chỉ đi cùng `%s`" % CHANGE)
+    touched = _checked_on(ctx, refs)
+    said = _checked_objection(kind, objection)
+    against = ["%s@%s" % (a, work.version(a)) for a in dict.fromkeys(artifact_of(o) for o in touched)]
+    fields = {
+        **found.fields,
+        "Meaning": kind,
+        "On": ", ".join(touched) or NONE,
+        "Against": ", ".join(against) or NONE,
+        "From": work.git.head("HEAD") or NONE,
+        **({"Objection": said} if said else {}),
+    }
+    _rewrite(work, ctx, found, fields, found.body, "aw: %s là %s" % (ident, kind))
+    return "`%s`: %s%s" % (ident, kind, ", đụng %s" % fields["On"] if touched else "")
+
+
+def _rewrite(work: WorkDir, ctx: Context, found: Item, fields: Dict[str, str], body: str, message: str) -> None:
+    doc = _doc(ctx)
+    assert doc is not None
+    blocks = [_block(i.id, *((fields, body) if i.id == found.id else (i.fields, i.body))) for i in doc.items]
+    entry = _kept(ctx.state).get(found.id)
+    _save(work, normalise_str("# Directives\n\n" + "\n".join(blocks)), message, found.id, dict(entry) if isinstance(entry, dict) else {})

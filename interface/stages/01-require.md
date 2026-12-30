@@ -7,7 +7,7 @@ Thiếu stage này thì thiết kế và code dựa trên điều chưa ai xác 
 ## Input
 | Artifact  | Required | Used for                                                                          |
 |-----------|----------|-----------------------------------------------------------------------------------|
-| work-item | yes      | việc cần làm và bản chữ nguồn chia đoạn, kèm nhãn tin cậy từng nguồn; yêu cầu chỉ được rút từ các đoạn này, hoặc từ một câu hỏi mở |
+| work-item | yes      | việc cần làm và bản chữ nguồn chia đoạn, kèm nhãn tin cậy từng nguồn; yêu cầu chỉ được rút từ các đoạn này, từ một câu hỏi mở, hoặc từ một chỉ đạo |
 
 ## Output
 | Artifact       | Approval | Description                                                                         |
@@ -18,7 +18,7 @@ Thiếu stage này thì thiết kế và code dựa trên điều chưa ai xác 
 ## Capabilities
 
 ### CAP-require-01 — Mỗi yêu cầu trỏ tới đoạn nguồn và có tiêu chí chấp nhận
-- Rule: mọi yêu cầu có ít nhất một con trỏ tới chỗ nó dựa vào — một đoạn của bản chữ nguồn trong work item, hoặc một câu hỏi mở nếu yêu cầu dựa trên giả định hay câu trả lời của câu hỏi đó —, mọi con trỏ đó giải được, và yêu cầu có ít nhất một tiêu chí chấp nhận.
+- Rule: mọi yêu cầu có ít nhất một con trỏ tới chỗ nó dựa vào — một đoạn của bản chữ nguồn trong work item, hoặc một câu hỏi mở nếu yêu cầu dựa trên giả định hay câu trả lời của câu hỏi đó, hoặc một chỉ đạo của người duyệt —, mọi con trỏ đó giải được, và yêu cầu có ít nhất một tiêu chí chấp nhận.
 - Judged by: machine
 - Artifact: requirements
 - Fail example: yêu cầu chỉ trỏ chung tới ticket PROJ-42, không trỏ tới đoạn nào của nó.
@@ -43,7 +43,7 @@ Thiếu stage này thì thiết kế và code dựa trên điều chưa ai xác 
 - Fail example: agent tự điền câu trả lời cho câu hỏi `blocking` "giữ phiên đăng nhập bao lâu?" rồi coi như người duyệt đã trả lời.
 
 ### CAP-require-05 — Câu trả lời khác giả định thì yêu cầu được sửa theo
-- Rule: khi người duyệt trả lời một câu hỏi mở khác với giả định tạm, mọi yêu cầu trỏ tới câu hỏi đó được sửa theo câu trả lời.
+- Rule: khi người duyệt trả lời một câu hỏi mở khác với giả định tạm, mọi yêu cầu trỏ tới câu hỏi đó được sửa theo câu trả lời. Chỉ đạo đòi đổi một yêu cầu thì yêu cầu đó được sửa theo; hai chỉ đạo ngược nhau thì theo cái sau.
 - Judged by: agent
 - Artifact: requirements
 - Fail example: giả định "giữ phiên 30 ngày", người duyệt trả lời "1 ngày", nhưng yêu cầu vẫn ghi 30 ngày.

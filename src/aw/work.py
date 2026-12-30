@@ -33,6 +33,7 @@ from aw.store import (
     DRAFTS,
     ROOT,
     WORK_ITEM_FILE,
+    Masking,
     WorkDir,
     approved_sources,
     save_person_source,
@@ -430,6 +431,11 @@ def _declaration(item: WorkDir, state: State) -> declaration.Declaration:
     return loaded.approved_or_raise()
 
 
+def masking(work: WorkDir) -> Masking:
+    """How the declaration of the work masks personal data in what a person types."""
+    return _declaration(work, work.state()).masking()
+
+
 def _table(text: str) -> Optional[Table]:
     """The table of `## Sources` in a work item, saved or drafted."""
     inside = False
@@ -556,7 +562,7 @@ def record_person_source(work: WorkDir, console: Console, text: str) -> int:
     # everything is read here: the files may have changed while the person typed
     _no_symlinks(work.git, work.name)
     state = work.state()
-    masking = _declaration(work, state).masking()
+    how = masking(work)
     saved = _saved_item(work)
     draft: Optional[str] = None
     missing = False
@@ -568,7 +574,7 @@ def record_person_source(work: WorkDir, console: Console, text: str) -> int:
         console.write("không đọc được nháp %s; nó được giữ nguyên, không thêm dòng nguồn vào đó" % WORK_ITEM_FILE)
     number = _next_number(work, state, [t for t in (saved, draft) if t is not None])
     item_text = _with_row(saved, number) if saved is not None else None
-    result = save_person_source(work, number, text, masking, "aw: lời người duyệt, nguồn %d" % number, item_text)
+    result = save_person_source(work, number, text, how, "aw: lời người duyệt, nguồn %d" % number, item_text)
     if not result.ok:
         hint = "\ngõ lại, bỏ secret ra" if result.secrets else ""
         raise Refused("không ghi nguồn, chưa ghi gì:\n%s%s" % ("\n".join(result.messages()), hint))
