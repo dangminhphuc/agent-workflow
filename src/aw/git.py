@@ -546,10 +546,14 @@ class Git:
         return self._network(("fetch", "--quiet", "--no-tags", "origin", spec), timeout)
 
     def push(self, local: str, remote: str, timeout: int = FETCH_TIMEOUT) -> Optional[str]:
-        """`git push origin <local>:<remote>`, both full ref names. None when it worked."""
+        """`git push origin <local>:<remote>`, both full ref names. None when it worked.
+
+        That and nothing else, whatever the config of the person says: no tag goes along, and no submodule. One whose
+        commit is on no remote stops the push, as what is pushed would point to nothing.
+        """
         if not self.has_origin():
             return "repo không có remote `origin`"
-        return self._network(("push", "--quiet", "origin", "%s:%s" % (local, remote)), timeout)
+        return self._network(("push", "--quiet", "--no-follow-tags", "--recurse-submodules=check", "origin", "%s:%s" % (local, remote)), timeout)
 
     def is_ancestor(self, old: str, new: str) -> bool:
         args = ("merge-base", "--is-ancestor", old, new)
@@ -623,12 +627,25 @@ class Git:
         """Where `git push origin` sends to; None without an `origin`. It may hold a password: never show it as it is."""
         if not self.has_origin():
             return None
-        return self.run("remote", "get-url", "--push", "origin").rstrip("\r\n")
+        return self.push_urls()[0]
+
+    def push_urls(self) -> List[str]:
+        """Every place `git push origin` sends to: more than one when `pushurl` (or `url`) is set more than once."""
+        if not self.has_origin():
+            return []
+        return self.run("remote", "get-url", "--push", "--all", "origin").rstrip("\r\n").splitlines()
+
+    def fetch_url(self) -> Optional[str]:
+        """Where `git fetch origin` reads from; None without an `origin`. As `push_url`, not to be shown as it is."""
+        return self.run("remote", "get-url", "origin").rstrip("\r\n") if self.has_origin() else None
 
     def remote_head(self, branch: str, timeout: int = FETCH_TIMEOUT) -> Tuple[Optional[str], Optional[str]]:
-        """(the commit `branch` is at on `origin`, why it could not be asked); both None: no such branch there."""
-        ref = "refs/heads/" + branch
-        out, why = self._asked(("ls-remote", "origin", ref), timeout)
+        """(the commit `branch` is at on `origin`, why it could not be asked); both None: no such branch there.
+
+        Asked where a push goes: what `origin` is read from may be a mirror that is behind."""
+        ref, places = "refs/heads/" + branch, self.push_urls()
+        where = places[0] if len(places) == 1 and places[0] != self.fetch_url() else "origin"
+        out, why = self._asked(("ls-remote", "--", where, ref), timeout)
         for line in out.decode("utf-8", "surrogateescape").splitlines():
             commit, _, name = line.partition("\t")
             if name == ref:  # the argument is a pattern: it also finds `refs/heads/x/refs/heads/<branch>`

@@ -80,7 +80,8 @@ Bạn merge PR đó, rồi gõ `/aw tiếp`. Không dùng Claude Code thì `pyth
 Agent không gọi được lệnh nào trong hai cách đó.
 
 - **Lời PR** do engine ghép từ hồ sơ đã duyệt: yêu cầu kèm phán quyết, máy đã chạy gì, cách tự kiểm, đường lui. Bạn sửa được trên
-  web; muốn engine đừng đụng tới nữa thì xoá hai dấu `aw:begin`, `aw:end` trong lời.
+  web; muốn engine đừng đụng tới nữa thì xoá hai dấu `aw:begin`, `aw:end` trong lời. `@tên`, `#12` của hồ sơ hiện như thường nhưng không gọi ai, không
+  đóng issue nào, kể cả khi squash merge lấy tiêu đề PR làm lời commit.
 - **Sửa rồi rà lại** (góp ý PR quyết `sửa`): vẫn là PR đó. Phần mới được đẩy khi bạn duyệt gói `deploy` mới; đường lui không đổi thì không có
   gói mới, engine nói PR chưa có phần mới sửa, và bạn gõ `/aw tiếp`.
 - **Không bao giờ ghi đè** (`force`) nhánh trên `origin`. PR bạn đã đóng thì engine không mở lại cho cùng một bản, trừ khi bạn chạy
@@ -91,9 +92,11 @@ Agent không gọi được lệnh nào trong hai cách đó.
 | Engine in | Việc cần làm |
 |---|---|
 | `CHƯA đẩy được nhánh: … Permission denied (publickey)` | khoá SSH cần mật khẩu mà không có ai gõ: nạp khoá vào `ssh-agent` ([mục SSH](cai-dat-va-loi.md#yêu-cầu)) |
-| nhánh trên `origin` có commit máy này chưa có | ai đó đã đẩy vào nhánh, hay bấm “Update branch” trên web. Commit đó chưa được rà nên engine không đẩy đè. Xem nó: `! git fetch origin`, rồi `! git log aw/<việc>..origin/aw/<việc>`. Cần nội dung đó thì nhờ agent làm lại trong việc (`aw comment`). Rồi chính bạn đẩy đè: `! git push --force-with-lease origin aw/<việc>`, và gõ `/aw tiếp` |
+| nhánh trên `origin` có commit máy này chưa có | ai đó đã đẩy vào nhánh, hay bấm “Commit suggestion”, “Update branch” trên web. Commit đó chưa được rà nên engine không đẩy đè, và PR đang mở thì đừng merge vội. Engine chỉ hỏi `origin` khi bạn gõ `/aw tiếp`: gõ một lần trước khi merge nếu người khác cũng đẩy được vào nhánh này. Xem nó: `! git fetch origin`, rồi `! git log aw/<việc>..origin/aw/<việc>`. Cần nội dung đó thì nhờ agent làm lại trong việc (`aw comment`). Rồi chính bạn đẩy đè: `! git push --force-with-lease origin aw/<việc>`, và gõ `/aw tiếp` |
 | commit cũ có chữ giống secret mà bản hiện tại đã bỏ | một commit giữa chừng đã lưu một khoá rồi xoá. Đẩy nhánh là đẩy cả commit đó: **thu hồi khoá trước**. Engine nêu commit và file, không in giá trị. Báo nhầm thì tự đẩy bằng dòng `! git push …` nó in |
-| repo có hook `pre-push`, mà engine không chạy hook của repo | dán dòng `! git push …` nó in (hook của bạn chạy như thường), rồi gõ `/aw tiếp` để engine mở PR. File Git LFS cũng vậy |
+| `CHƯA đẩy nhánh: nhánh đích vừa có commit mới …` | nhánh đích đi tiếp sau lần fetch trước. Agent chạy `aw sync` (`aw next` bảo nó); lúc việc lại chỉ còn chờ merge thì gõ `/aw tiếp` |
+| `origin` đẩy tới một repo khác … | `pushurl` của bạn trỏ vào một fork. Engine chỉ mở PR trong cùng một repo: bạn tự đẩy và tự mở PR; merge xong engine vẫn nhận ra |
+| repo có hook `pre-push`, mà engine không chạy hook của repo | dán dòng `! git push …` nó in (hook của bạn chạy như thường), rồi gõ `/aw tiếp` để engine mở PR. File Git LFS, và `origin` có nhiều địa chỉ đẩy, cũng vậy |
 | `CHƯA mở được PR: … chưa đăng nhập` | nhánh đã lên. Chạy `gh auth login`, rồi `/aw tiếp`; hay tự mở PR trên web |
 | không thấy chương trình `gh` | cài GitHub CLI, rồi `/aw tiếp`; hay tự mở PR trên web |
 

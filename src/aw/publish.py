@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Dict, List, Optional, Sequence, Set, Tuple
 from urllib.parse import urlsplit
@@ -40,6 +40,10 @@ _SCP = re.compile(r"(?:[^/@]*@)?([^/:@\\]{2,}):(.+)")  # two letters at least: `
 # what git and ssh say around the reason
 _NOISE = re.compile(r"(?:hint:|warning:|To |Please make sure|and the repository exists)", re.IGNORECASE)
 _GIT_HEAD = re.compile(r"git [a-z-]+ lỗi \(mã -?[0-9]+\): ")
+_KEY_END = re.compile(r"-{4,5} ?END ")
+_FOREIGN = "nhánh trên `origin` có commit máy này chưa có (ai đó đã đẩy, hay bấm “Update branch”)"
+_NOWHERE = "`origin`"  # said for a place that cannot be shown
+_FRAME = ("scm", "_git", "v3")  # words of the path of one form of an address and not of the other (Bitbucket, Azure)
 
 
 @dataclass(frozen=True)
@@ -68,20 +72,44 @@ def branch(ctx: Context) -> str:
     return BRANCH_PREFIX + ctx.work.name
 
 
-def place(url: str) -> str:
-    """Where a remote is, for a person to read: `github.com/acme/shop`, with no user, password, port or `.git`."""
+def _address(url: str) -> Tuple[str, str]:
+    """(host, path) of a remote, with no user, password, port or `.git`; the host of a local one is empty."""
     url = url.strip()
     at = _URL.fullmatch(url)
     scp = None if at else _SCP.fullmatch(url)
     if at:
-        path = at.group(3) or ""
-        found = path if at.group(1).lower() == "file" else at.group(2) + path
+        host, path = "" if at.group(1).lower() == "file" else at.group(2), at.group(3) or ""
     elif scp:
-        found = "%s/%s" % (scp.group(1), scp.group(2).lstrip("/"))
+        host, path = scp.group(1), "/" + scp.group(2).lstrip("/")
     else:
-        found = url
-    found = found.rstrip("/")
-    return shown(found[: -len(".git")] if found.endswith(".git") else found)
+        host, path = "", url
+    path = path.rstrip("/")
+    return host, path[: -len(".git")] if path.endswith(".git") else path
+
+
+def place(url: str) -> str:
+    """Where a remote is, for a person to read: `github.com/acme/shop`."""
+    found = "%s%s" % _address(url)
+    # a password written with `/` in it, or a token after `?`: what is left of the address may hold it
+    return _NOWHERE if re.search(r"[@?#]", found) else shown(found)
+
+
+def same_repo(one: str, other: str) -> bool:
+    """Whether two addresses are of one repo, by their paths: the host may be an alias of ssh or a mirror to read from."""
+    first, second = ([w for w in _address(url)[1].lower().replace("\\", "/").split("/") if w and w not in _FRAME] for url in (one, other))
+    short = min(len(first), len(second))
+    return short > 0 and first[-short:] == second[-short:]
+
+
+def elsewhere(ctx: Context) -> Optional[str]:
+    """Why no pull request can be opened from here: `origin` sends to a repo that is not the one it reads (a fork)."""
+    there, here = ctx.git.push_urls(), ctx.git.fetch_url()
+    if here is None or any(same_repo(url, here) for url in there):
+        return None
+    return "`origin` đẩy tới một repo khác (%s) với repo nó lấy về (%s), mà engine chưa mở PR từ fork: bạn tự đẩy và tự mở PR" % (
+        place(there[0]) if there else _NOWHERE,
+        place(here),
+    )
 
 
 def by_hand(ctx: Context) -> Optional[str]:
@@ -90,6 +118,9 @@ def by_hand(ctx: Context) -> Optional[str]:
     The engine runs no hook of the repo, and a push without the hook of Git LFS leaves its files out while git
     says all went well (spec SP25 §5.5).
     """
+    places = len(ctx.git.push_urls())
+    if places > 1:
+        return "`origin` có %d địa chỉ đẩy, mà engine chỉ đẩy tới một nơi" % places
     if ctx.git.has_pre_push():
         return "repo có hook `pre-push`, mà engine không chạy hook của repo"
     head = ctx.git.head("HEAD")
@@ -120,33 +151,49 @@ def _lines(raw: Optional[bytes]) -> List[str]:
         return []
 
 
+def _secrets(lines: Sequence[str]) -> Set[str]:
+    """What the scanner points at. All private keys start with the same line, so one of them is its whole block."""
+    found: Set[str] = set()
+    for hit in scan_secrets("\n".join(lines)):
+        start = end = hit.line - 1
+        if hit.kind == "private-key":
+            end = next((k for k in range(start, len(lines)) if _KEY_END.search(lines[k])), len(lines) - 1)
+        found.add("\n".join(lines[start : end + 1]))
+    return found
+
+
+def _seen(raw: Optional[bytes]) -> Set[str]:
+    """Every line of a text file, and each private key it holds."""
+    lines = _lines(raw)
+    return {*lines, *_secrets(lines)}
+
+
 def leaked(ctx: Context, commit: str) -> List[str]:
     """`<commit> <file>` for each commit not on `origin` yet that holds a secret `commit` no longer has: the review
     and `CAP-implement-05` read the change as it is, not the commits between, and a push sends them all.
 
-    A line that still stands in the change was seen there, and one that the target has in the same file is out already.
+    What still stands in the change was seen there, and what the target has in the same file is out already.
     """
     git = ctx.git
     suspects: List[Tuple[str, str, Set[str]]] = []
-    hit_lines: Dict[str, Set[str]] = {}
+    held: Dict[str, Set[str]] = {}
     for at, path, blob in git.new_blobs(commit):
-        if blob not in hit_lines:
-            lines = _lines(git.blob_bytes(blob))
-            hit_lines[blob] = {lines[hit.line - 1] for hit in scan_secrets("\n".join(lines)) if 0 < hit.line <= len(lines)}
-        if hit_lines[blob]:
-            suspects.append((at, path, hit_lines[blob]))
+        if blob not in held:
+            held[blob] = _secrets(_lines(git.blob_bytes(blob)))
+        if held[blob]:
+            suspects.append((at, path, held[blob]))
     if not suspects:
         return []
     known: Set[str] = set()
     for status, path in git.changed(ctx.base, commit):
         if status != "D":
-            known.update(_lines(git.show(commit, path)))
+            known |= _seen(git.show(commit, path))
     there = target.ref(ctx)
     found: List[str] = []
     for at, path, hits in suspects:
-        left = hits - known - set(_lines(git.show(commit, path)))
+        left = hits - known - _seen(git.show(commit, path))
         if left and there is not None:
-            left -= set(_lines(git.show(there, path)))
+            left -= _seen(git.show(there, path))
         said = "%s %s" % (at[:7], shown(path))
         if left and said not in found:
             found.append(said)
@@ -225,19 +272,27 @@ def git_reason(said: str) -> str:
     return (telling or lines or ["git không nói lý do nào in lại được"])[0]
 
 
+def _foreign(ctx: Context, there: str, commit: str) -> bool:
+    """Whether the branch on `origin`, now at `there`, holds what `commit` does not."""
+    return ctx.git.head(there) is None or not ctx.git.is_ancestor(there, commit)
+
+
 def _push(ctx: Context, commit: str) -> Tuple[str, str]:
     """(`done` | `refused` | `failed` | `by-hand`, why)."""
     git = ctx.git
     if not git.has_origin():
         return "refused", "repo chưa có remote `origin`"
     name = branch(ctx)
+    other = elsewhere(ctx)
+    if other is not None:
+        return "refused", other
     there, why = git.remote_head(name)
     if why is not None:
         return "failed", git_reason(why)
     if there == commit:
         return "done", ""
-    if there is not None and (git.head(there) is None or not git.is_ancestor(there, commit)):
-        return "refused", "nhánh trên `origin` có commit máy này chưa có (ai đó đã đẩy, hay bấm “Update branch”); engine không ghi đè"
+    if there is not None and _foreign(ctx, there, commit):
+        return "refused", _FOREIGN + "; engine không ghi đè"
     old = leaked(ctx, commit)
     if old:
         more = " và %d chỗ nữa" % (len(old) - _NAMED) if len(old) > _NAMED else ""
@@ -346,6 +401,21 @@ def run(ctx: Context, title: str, body: str) -> Kept:
     return _keep(ctx, Kept(version, True, url, why, False, commit))
 
 
+def still_open(ctx: Context, found: Kept) -> Optional[str]:
+    """What to say of the pull request opened for this very commit, after a look at its branch on `origin`; None when the
+    branch lacks some of it: then it has to be pushed again. A branch that is gone was merged, or closed, by the person."""
+    there, why = ctx.git.remote_head(branch(ctx))
+    said = "PR đang mở: %s" % found.url
+    if why is not None:
+        return "%s; chưa hỏi được `origin`: %s" % (said, git_reason(why))
+    strange = there not in (None, found.commit)
+    if there is not None and strange and not _foreign(ctx, there, found.commit):
+        return None
+    if bool(found.problem) != strange:
+        _keep(ctx, replace(found, problem=_FOREIGN if strange else ""))
+    return "%s, nhưng %s. Phần đó CHƯA rà, đừng merge trước khi xem" % (said, _FOREIGN) if strange else said + "; chưa thấy merge."
+
+
 # --- what the person reads -------------------------------------------------------------------------------
 
 
@@ -361,6 +431,9 @@ def before(ctx: Context) -> List[str]:
     url = ctx.git.push_url()
     if url is None:
         return ["duyệt gói này thì engine chưa đẩy được: repo chưa có remote `origin`"]
+    other = elsewhere(ctx)
+    if other is not None:
+        return ["duyệt gói này thì engine chưa đẩy được: " + other]
     hand = by_hand(ctx)
     if hand is not None:
         return ["bạn tự đẩy nhánh rồi engine mở PR vào %s, vì %s" % (goal, hand)]
@@ -384,8 +457,17 @@ def lines(ctx: Context) -> List[str]:
         return []
     paste = "! git push origin %s" % branch(ctx)
     found = kept(ctx)
+    if found is not None and found.url is not None and found.problem:
+        name = branch(ctx)
+        return [
+            "PR đang mở: %s, nhưng %s." % (found.url, found.problem),
+            "Phần đó CHƯA rà, đừng merge trước khi xem:",
+            "! git fetch origin && git log --oneline %s..origin/%s" % (name, name),
+            "Trả nhánh về bản đã rà bằng dòng dưới, rồi chạy `aw publish`:",
+            "! git push --force-with-lease origin %s" % name,
+        ]
     if found is not None and found.url is not None:
-        said = "PR đã mở: %s (mã đúng bản đã rà ở %s)" % (found.url, reviewed(ctx)[:7])
+        said = "PR đã mở: %s (đã đẩy đúng bản đã rà ở %s)" % (found.url, reviewed(ctx)[:7])
         return [said, "Merge PR đó xong thì nhắn “tiếp”."]
     if found is not None and found.pushed:
         return [answer(found), "Tự mở PR trên web, hay chạy `aw publish` để engine thử lại."]

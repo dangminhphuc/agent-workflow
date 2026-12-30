@@ -969,11 +969,15 @@ def _send(work: WorkDir, again: bool) -> str:
     if fetched.error is not None:
         return publishing.not_pushed(publishing.git_reason(fetched.error))
     ctx, step = _at_merge(work)
-    if not _waits_for_merge(step):  # merged a moment ago, or the target moved on
+    if list(step.items) == ["aw sync"]:  # the target moved on: the person was told that this would push
+        return "CHƯA đẩy nhánh: nhánh đích vừa có commit mới, agent phải `aw sync` trước"
+    if not _waits_for_merge(step):  # merged a moment ago
         return ""
     kept = publishing.kept(ctx) if again else None
     if kept is not None and kept.url is not None and kept.commit == ctx.git.head("HEAD"):
-        return "PR đang mở: %s; chưa thấy merge." % kept.url
+        said = publishing.still_open(ctx, kept)
+        if said is not None:
+            return said
     title, body = prtext.title(ctx), prtext.body(ctx)
     if scan_secrets("%s\n%s" % (title, body)):
         return publishing.not_pushed("hồ sơ có chữ giống secret, mà lời PR ghép từ hồ sơ")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import List, Optional
 
 import pytest
@@ -11,17 +12,19 @@ import pytest
 from aw import cli, commands, loop, person, publish, records
 from aw.console import Refused
 from aw.declaration import Declaration
+from aw.git import Git
 from aw.store import APPROVALS_FILE
 
 from .checks_data import NAME
 from .conftest import FakeConsole
 from .publish_data import URL
 from .test_declaration import fake_secret
-from .test_git import commit_files
+from .test_git import commit_files, copy_clone
 from .test_person import now, printed, send
 from .test_publish import BRANCH, Site, site  # noqa: F401
 
 OPENED = "Đã đẩy nhánh, đã mở PR: " + URL
+MOVED = "CHƯA đẩy nhánh: nhánh đích vừa có commit mới, agent phải `aw sync` trước"
 NOTHING = "aw · không có bộ đếm lỗi nào, cũng không chờ phiên nào"
 
 
@@ -65,20 +68,24 @@ def test_approving_the_way_back_sends_the_branch(site: Site) -> None:
     [asked] = site.opener.asked()
     assert asked["title"] == "Khoá sau 5 lần sai" and "## Yêu cầu" in asked["body"] and asked["commit"] == site.here()
     seen = look(site)
-    assert "PR đã mở: %s (mã đúng bản đã rà ở " % URL in seen and "Merge PR đó xong thì gõ `/aw tiếp`." in seen
+    assert "PR đã mở: %s (đã đẩy đúng bản đã rà ở " % URL in seen and "Merge PR đó xong thì gõ `/aw tiếp`." in seen
     assert "nhắn “tiếp”" not in seen and "lần fetch cuối" in seen
 
 
-def test_the_package_says_so_before(site: Site) -> None:
+def test_the_package_says_so_before(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Git, "fetch_url", lambda self: "https://github.com/acme/shop.git")
     site.git.run("remote", "set-url", "--push", "origin", "https://me:tok123@github.com/acme/shop.git")
     to_package(site)
     first = now(site.d.flow.work)
     text = person.screen(site.d.flow.work, first)
     assert "  đẩy, mở PR    duyệt gói này là đẩy nhánh %s lên github.com/acme/shop\n" % BRANCH in text
     assert "                và mở PR vào main; bạn vẫn là người merge\n" in text and "tok123" not in text
-    site.git.run("remote", "set-url", "--push", "origin", "https://github.com/other/shop.git")
+    site.git.run("remote", "set-url", "--push", "origin", "git@github-work:acme/shop.git")
     second = now(site.d.flow.work)
-    assert "github.com/other/shop" in person.screen(site.d.flow.work, second) and second.code != first.code
+    assert "github-work/acme/shop" in person.screen(site.d.flow.work, second) and second.code != first.code
+    site.git.run("remote", "set-url", "--push", "origin", "https://github.com/me/shop.git")  # a fork
+    text = " ".join(person.screen(site.d.flow.work, now(site.d.flow.work)).split())
+    assert "engine chưa đẩy được" in text and "github.com/me/shop" in text and "duyệt gói này là đẩy" not in text
 
 
 def test_the_package_says_who_pushes(site: Site) -> None:
@@ -117,15 +124,17 @@ def test_nothing_changes_where_nothing_is_declared(site: Site, monkeypatch: pyte
 
 def test_a_push_that_fails_leaves_the_approval(site: Site) -> None:
     to_package(site)
-    # the push goes elsewhere than the fetch, so that only the push fails
-    site.git.run("config", "remote.origin.pushurl", site.git.run("remote", "get-url", "origin").strip() + ".khong-co")
+    refusing = site.origin.root / "hooks" / "pre-receive"  # only the push fails
+    refusing.parent.mkdir(exist_ok=True)
+    refusing.write_text("#!/bin/sh\necho 'nhánh bị khoá' >&2\nexit 1\n", encoding="utf-8")
+    refusing.chmod(0o755)
     code = now(site.d.flow.work).code
     said = approve(site)
     assert said.go_on and said.text.startswith("aw · đã duyệt gói %s. CHƯA đẩy được nhánh: " % code), said
     assert "\n" not in said.text and confirmed(site) and site.opener.asked() == []
     seen = look(site)
     assert "CHƯA đẩy được nhánh: " in seen and "Sửa xong thì gõ `/aw tiếp`" in seen and "! git push origin " + BRANCH in seen
-    site.git.run("config", "--unset", "remote.origin.pushurl")
+    refusing.unlink()
     assert go_on(site).text == "aw · " + OPENED
 
 
@@ -205,9 +214,52 @@ def test_a_target_that_moved_is_not_pushed_over(site: Site) -> None:
     to_package(site)
     site.d.release()
     site.d.confirm()
+    before = site.git.head("refs/remotes/origin/main")
     site.d.advance_target()
-    site.git.run("update-ref", "-d", "refs/remotes/origin/main")  # nothing here has heard of it
-    assert go_on(site).text == NOTHING and site.there() is None  # `aw next` asks for a sync
+    site.git.run("update-ref", "refs/remotes/origin/main", before or "")  # nothing here has heard of it
+    assert go_on(site).text == "aw · " + MOVED and site.there() is None and site.opener.asked() == []
+
+
+def test_a_target_that_moved_is_told_to_who_approves(site: Site) -> None:
+    """The package said that approving it pushes the branch."""
+    to_package(site)
+    before = site.git.head("refs/remotes/origin/main")
+    site.d.advance_target()
+    site.git.run("update-ref", "refs/remotes/origin/main", before or "")
+    code = now(site.d.flow.work).code
+    assert approve(site).text == "aw · đã duyệt gói %s. %s" % (code, MOVED)
+    assert confirmed(site) and site.there() is None and site.opener.asked() == []
+
+
+def theirs(site: Site, tmp_path: Path) -> str:
+    """Someone adds a commit to the pull request, as with “Commit suggestion” on the web."""
+    other = copy_clone(tmp_path, "other")
+    other.run("checkout", "-q", BRANCH)
+    commit = commit_files(other, {"theirs.txt": b"x\n"})
+    assert other.push("refs/heads/" + BRANCH, "refs/heads/" + BRANCH) is None
+    return commit
+
+
+def test_someone_elses_commit_in_the_open_pull_request_is_told(site: Site, tmp_path: Path) -> None:
+    to_package(site)
+    approve(site)
+    commit = theirs(site, tmp_path)
+    said = go_on(site).text
+    assert said.startswith("aw · PR đang mở: %s, nhưng nhánh trên `origin` có commit máy này chưa có" % URL)
+    assert "CHƯA rà" in said and len(site.opener.asked()) == 1 and site.there() == commit
+    seen = look(site)  # and the screen no longer vouches for what is in it
+    assert "đã đẩy đúng bản đã rà" not in seen and "có commit máy này chưa có" in seen and URL in seen
+    # the person puts the reviewed one back
+    site.git.run("push", "-q", "--force", "origin", "HEAD:refs/heads/" + BRANCH)
+    assert go_on(site).text == "aw · PR đang mở: %s; chưa thấy merge." % URL
+    assert "đã đẩy đúng bản đã rà" in look(site)
+
+
+def test_going_on_where_origin_cannot_be_asked(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    to_package(site)
+    approve(site)
+    monkeypatch.setattr(Git, "remote_head", lambda *a, **k: (None, "git ls-remote lỗi (mã 128): fatal: hết giờ"))
+    assert go_on(site).text == "aw · PR đang mở: %s; chưa hỏi được `origin`: fatal: hết giờ" % URL
 
 
 def test_a_second_round_pushes_on_and_keeps_the_pull_request(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:

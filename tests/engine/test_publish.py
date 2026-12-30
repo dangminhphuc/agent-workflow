@@ -83,7 +83,7 @@ def test_the_branch_is_pushed_and_the_pull_request_opened(site: Site) -> None:
     assert publish.kept(site.ctx()) == found
     assert publish.answer(found) == "Đã đẩy nhánh, đã mở PR: " + URL
     reviewed = publish.reviewed(site.ctx())
-    assert site.lines() == ["PR đã mở: %s (mã đúng bản đã rà ở %s)" % (URL, reviewed[:7]), "Merge PR đó xong thì nhắn “tiếp”."]
+    assert site.lines() == ["PR đã mở: %s (đã đẩy đúng bản đã rà ở %s)" % (URL, reviewed[:7]), "Merge PR đó xong thì nhắn “tiếp”."]
 
 
 def test_nothing_is_said_where_nothing_is_declared(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -209,6 +209,42 @@ def test_a_secret_of_the_target_does_not(site: Site) -> None:
     assert publish.leaked(site.ctx(), site.here()) == []
 
 
+def pem(words: str) -> bytes:
+    """A block with the shape of a private key; the first line is the same for every one of them."""
+    return ("-----BEGIN RSA %s KEY-----\n%s\n%s\n-----END RSA %s KEY-----\n" % ("PRIVATE", words * 8, words * 4, "PRIVATE")).encode()
+
+
+def test_a_private_key_is_not_cleared_by_another_one(site: Site) -> None:
+    """All private keys start with the same line: a dummy one in the place of the real one says nothing of it."""
+    old = commit_files(site.git, {"src/app/test.pem": pem("dGhhdA")})
+    commit_files(site.git, {"src/app/test.pem": pem("Z2lh"), "src/app/other.pem": pem("a2hhYw")})
+    assert publish.leaked(site.ctx(), site.here()) == ["%s src/app/test.pem" % old[:7]]
+    assert not site.run().pushed and site.there() is None
+
+
+def test_a_private_key_is_not_cleared_by_the_dummy_of_the_target(site: Site) -> None:
+    """Put back as the target has it, the file is no longer part of the change that was reviewed."""
+    commit_files(site.d.repo, {"src/lib/test.pem": pem("Z2lh")})
+    assert site.d.repo.push("refs/heads/main", "refs/heads/main") is None and site.git.fetch("main") is None
+    old = commit_files(site.git, {"src/lib/test.pem": pem("dGhhdA")})
+    commit_files(site.git, {"src/lib/test.pem": pem("Z2lh")})
+    assert publish.leaked(site.ctx(), site.here()) == ["%s src/lib/test.pem" % old[:7]]
+
+
+def test_a_private_key_that_still_stands_is_cleared(site: Site) -> None:
+    """The same key, moved in its file or saved with other line ends, was seen in the change."""
+    commit_files(site.git, {"src/app/test.pem": pem("Z2lh")})
+    commit_files(site.git, {"src/app/test.pem": b"# gi\xe1\xba\xa3\r\n" + pem("Z2lh").replace(b"\n", b"\r\n")})
+    assert publish.leaked(site.ctx(), site.here()) == []
+
+
+def test_a_private_key_without_an_end_is_read_to_the_end_of_the_file(site: Site) -> None:
+    cut = pem("dGhhdA").rsplit(b"-----END", 1)[0]
+    old = commit_files(site.git, {"src/app/test.pem": cut})
+    commit_files(site.git, {"src/app/test.pem": pem("Z2lh")})
+    assert publish.leaked(site.ctx(), site.here()) == ["%s src/app/test.pem" % old[:7]]
+
+
 def test_a_file_that_is_no_text_is_not_read(site: Site) -> None:
     raw = ("KEY = '%s'\n" % fake_secret()).encode()
     commit_files(site.git, {"src/app/a.bin": b"\0" + raw, "src/app/b.bin": b"\xff\xfe" + raw})
@@ -216,6 +252,44 @@ def test_a_file_that_is_no_text_is_not_read(site: Site) -> None:
         (site.git.root / "src" / "app" / name).unlink()
     site.git.commit(["src/app/a.bin", "src/app/b.bin"], "bỏ")
     assert publish.leaked(site.ctx(), site.here()) == []
+
+
+# --- where the push goes ---------------------------------------------------------------------------
+
+
+def test_no_tag_goes_along(site: Site) -> None:
+    """A tag can start a release: only the branch was approved."""
+    site.git.run("config", "push.followTags", "true")
+    site.git.run("tag", "-a", "v9.9.9", "-m", "thử")
+    assert site.run().pushed and site.origin.run("tag", "--list") == ""
+
+
+def test_an_origin_that_pushes_to_another_repo_is_refused(site: Site, tmp_path: Path) -> None:
+    """A fork: the pull request would be opened inside it, and its merge never reach the target."""
+    fork = tmp_path / "me" / "shop.git"
+    site.git.run("init", "-q", "--bare", str(fork))
+    site.git.run("config", "remote.origin.pushurl", str(fork))
+    found = site.run()
+    assert not found.pushed and not found.by_hand and "repo khác" in found.problem
+    assert site.there() is None and Git(fork).head("refs/heads/" + BRANCH) is None and site.opener.asked() == []
+    assert publish.before(site.ctx()) == ["duyệt gói này thì engine chưa đẩy được: " + found.problem]
+
+
+@pytest.mark.parametrize(
+    "one, other, same",
+    [
+        ("https://github.com/acme/shop", "git@github.com:Acme/shop.git", True),
+        ("https://github.com/acme/shop.git", "git@github-work:acme/shop.git", True),  # an alias of ~/.ssh/config
+        ("https://mirror.local/github/acme/shop.git", "git@github.com:acme/shop.git", True),
+        ("https://host/scm/acme/shop.git", "ssh://git@host:7999/acme/shop.git", True),
+        ("https://dev.azure.com/o/p/_git/shop", "git@ssh.dev.azure.com:v3/o/p/shop", True),
+        ("https://github.com/acme/shop", "git@github.com:me/shop.git", False),
+        ("https://github.com/acme/shop", "https://github.com/acme/shop-fork", False),
+        ("", "", False),
+    ],
+)
+def test_whether_two_addresses_are_of_one_repo(one: str, other: str, same: bool) -> None:
+    assert publish.same_repo(one, other) is same and publish.same_repo(other, one) is same
 
 
 # --- the person pushes -----------------------------------------------------------------------------
@@ -235,6 +309,15 @@ def by_hand(site: Site, reason: str) -> None:
 def test_a_repo_with_a_pre_push_hook_is_left_to_the_person(site: Site) -> None:
     hook(site.d.repo, "pre-push", "exit 0")
     by_hand(site, "`pre-push`")
+
+
+def test_an_origin_with_two_places_to_push_to_is_too(site: Site, tmp_path: Path) -> None:
+    """The package names one place; git would send the branch to both."""
+    backup = tmp_path / "backup.git"
+    site.git.run("init", "-q", "--bare", str(backup))
+    for url in (str(tmp_path / "origin.git"), str(backup)):
+        site.git.run("config", "--add", "remote.origin.pushurl", url)
+    by_hand(site, "2 địa chỉ đẩy")
 
 
 def test_a_change_with_a_large_file_pointer_is_too(site: Site) -> None:
@@ -280,10 +363,12 @@ def test_a_program_that_is_not_there(site: Site, monkeypatch: pytest.MonkeyPatch
     assert found.pushed and found.url is None and "không tìm thấy" in found.problem
 
 
-def test_no_user_or_password_is_shown_or_kept(site: Site) -> None:
-    site.git.run("config", "remote.origin.pushurl", "https://me:tok123@127.0.0.1:9/acme/shop.git")
-    found = site.run()
-    assert not found.pushed and found.problem
+def test_no_user_or_password_is_shown_or_kept(site: Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    with monkeypatch.context() as same:
+        same.setattr(Git, "fetch_url", lambda self: "https://127.0.0.1:9/acme/shop.git")
+        site.git.run("config", "remote.origin.pushurl", "https://me:tok123@127.0.0.1:9/acme/shop.git")
+        found = site.run()
+        assert not found.pushed and "127.0.0.1" in found.problem
     site.git.run("config", "--unset", "remote.origin.pushurl")
     site.opener.say(err="lỗi ở https://me:tok123@host/x\n", code=1)
     later = site.run()
@@ -305,6 +390,11 @@ def test_no_user_or_password_is_shown_or_kept(site: Site) -> None:
         ("/srv/git/shop.git", "/srv/git/shop"),
         ("file:///srv/git/shop.git", "/srv/git/shop"),
         ("C:\\git\\shop.git", "C:\\git\\shop"),
+        # what is left may hold a password or a token: no place is named then
+        ("https://me:p/ss@host/acme/shop", "`origin`"),
+        ("https://host/acme/shop.git?private_token=abc", "`origin`"),
+        ("https://host/acme/shop#abc", "`origin`"),
+        ("me:p/ss@host:acme/shop", "`origin`"),
     ],
 )
 def test_the_place_named_to_the_person(url: str, wanted: str) -> None:

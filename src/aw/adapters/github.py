@@ -35,21 +35,32 @@ class _Failed(Exception):
 
 # --- the words -------------------------------------------------------------------------------------------
 
-_CLOSING = re.compile(
-    r"\b([cfr])((?:los|ix|esolv)(?:e[sd]?)?)(?=[\s:]+(?:\[[^\]\n]*\]\()?<?https?://)", re.IGNORECASE
-)  # `Closes <link>`: a link as good as `#12`
-_FENCE = re.compile(r"( {0,3})(`{3,}|~{3,})(.*)")
+_CLOSING = re.compile(r"\b([cfr])((?:los|ix|esolv)(?:e[sd]?)?)\b", re.IGNORECASE)  # `Closes <link>`: as good as `#12`
+_CLOSING_LAST = re.compile(_CLOSING.pattern + r"(?=[\W_]*\Z)", re.IGNORECASE)  # the link may stand on the next line
+_ENTITY = re.compile(r"&(?=#|commat;|num;)")  # `&#64;` and `&commat;` are read as `@`
+_FENCE = re.compile(r" *(`{3,}|~{3,})(.*)")
 _SPAN = re.compile(r"(?<!`)(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 _MARK = "<!-- -->"
+_UNSEEN = "\u2060"  # a word joiner, for a title, where a comment would be read
+
+
+def _parted(text: str, mark: str) -> str:
+    """`text` with `mark` inside each name, number and closing word that GitHub would act on."""
+    closing = _CLOSING if "://" in text else _CLOSING_LAST
+    text = re.sub(r"@(?=[A-Za-z0-9])", "@" + mark, text)
+    text = re.sub(r"#(?=[0-9])", "#" + mark, text)
+    text = re.sub(r"\b(GH-)(?=[0-9])", r"\1" + mark, text, flags=re.IGNORECASE)
+    return closing.sub(lambda m: m.group(1) + mark + m.group(2), text)
 
 
 def _split(text: str) -> str:
     """Words that are no code, with nothing in them that GitHub acts on."""
-    text = text.replace("<!--", "&lt;!--")
-    text = re.sub(r"@(?=[A-Za-z0-9])", "@" + _MARK, text)
-    text = re.sub(r"#(?=[0-9])", "#" + _MARK, text)
-    text = re.sub(r"\b(GH-)(?=[0-9])", r"\1" + _MARK, text, flags=re.IGNORECASE)
-    return _CLOSING.sub(lambda m: m.group(1) + _MARK + m.group(2), text)
+    return _parted(_ENTITY.sub("&amp;", text.replace("<!--", "&lt;!--")), _MARK)
+
+
+def quiet_title(text: str) -> str:
+    """The same for a title: a squash merge makes it the message of the commit, and `Fix #12` there closes issue 12."""
+    return _parted(text, _UNSEEN)
 
 
 def _code(text: str) -> str:
@@ -59,8 +70,9 @@ def _code(text: str) -> str:
 
 def _paragraph(lines: List[str]) -> List[str]:
     """Lines with no blank one between them. Code in backticks is left alone where each line pairs its own: where a
-    span may go over a line or a list item, GitHub's reading and this one could differ, and then nothing is code."""
-    if any("\\`" in line or "`" in _SPAN.sub("", line) for line in lines):
+    span may go over a line, a list item, a cell of a table or a link in `<…>`, GitHub's reading and this one could
+    differ, and then nothing is code."""
+    if any("\\`" in line or re.search("[`<]", _SPAN.sub("", line)) or any("|" in m.group() for m in _SPAN.finditer(line)) for line in lines):
         return [_split(line) for line in lines]
     out = []
     for line in lines:
@@ -80,7 +92,7 @@ def quiet(text: str) -> str:
     """
     out: List[str] = []
     waiting: List[str] = []  # the lines of the paragraph being read
-    fence: Optional[Tuple[int, str]] = None  # (its indent, its marks) while in one
+    fence = ""  # its marks, while in one
     sure = True
 
     def flush() -> None:
@@ -88,22 +100,20 @@ def quiet(text: str) -> str:
         waiting.clear()
 
     for line in text.split("\n"):
-        indent = len(line) - len(line.lstrip(" "))
-        if fence is not None:
-            if line.strip() and indent < fence[0]:  # the list item it stood in may have ended, and the fence with it
-                fence, sure = None, False
-            else:
-                end = line.strip()
-                if indent <= 3 and end.startswith(fence[1]) and not end.strip(fence[1][0]):
-                    fence = None
-                out.append(_code(line))
-                continue
-        found = _FENCE.fullmatch(line) if sure else None
-        if found and not (found.group(2)[0] == "`" and "`" in found.group(3)):
-            flush()
-            fence = (len(found.group(1)), found.group(2))
+        if fence:
+            end = line.strip()
+            if not line.startswith("    ") and end.startswith(fence) and not end.strip(fence[0]):
+                fence = ""
             out.append(_code(line))
             continue
+        found = _FENCE.fullmatch(line) if sure else None
+        if found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
+            flush()
+            if line[0] != " ":
+                fence = found.group(1)
+                out.append(_code(line))
+                continue
+            sure = False  # it may stand in a list item, and end with it, or at an indent counted from it
         if re.match(r" *<[A-Za-z/!?]", line) and not re.match(r" *<https?:", line):  # HTML: backticks mean nothing in it
             sure = False
         waiting.append(line)
@@ -206,7 +216,7 @@ def _open(git: Git, request: Dict[str, str]) -> str:
             except (_Failed, KeyError, TypeError, ValueError):
                 pass  # the words are older than the change; the pull request is still the one to merge
         return _link(pull)
-    sent = {"title": request["title"], "head": request["head"], "base": request["base"], "body": "%s\n%s\n%s\n" % (BEGIN, words, END)}
+    sent = {"title": quiet_title(request["title"]), "head": request["head"], "base": request["base"], "body": "%s\n%s\n%s\n" % (BEGIN, words, END)}
     return _link(_gh(git.root, host, ["--method", "POST", pulls, "--input", "-"], sent))
 
 

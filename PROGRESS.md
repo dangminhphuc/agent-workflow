@@ -112,7 +112,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP22 | Task song song | đã đo, đề xuất chưa làm (D-236), chờ người quyết | `docs/specs/SP22-task-song-song.md` | — |
 | SP23 | Hệ thống đang phải đúng điều gì, `aw spec` | bản thử xong, đã merge (D-237) | `docs/specs/SP23-spec-song.md` | không cần |
 | SP24 | Báo ra ngoài, plugin, agent khác | xong mã, đã merge (D-238), plugin chưa phát hành | `docs/specs/SP24-bao-plugin-agent-khac.md` | không cần |
-| SP25 | Duyệt gói `deploy` xong thì đẩy nhánh, mở PR | mã xong (D-249), chưa vào `v2`: chờ thẻ `dev14` | `docs/specs/SP25-day-nhanh-mo-pr.md` | `docs/plans/SP25-day-nhanh-mo-pr.md` |
+| SP25 | Duyệt gói `deploy` xong thì đẩy nhánh, mở PR | mã xong, đã rà và sửa (D-249, D-250), chưa vào `v2`: chờ thẻ `dev14` | `docs/specs/SP25-day-nhanh-mo-pr.md` | `docs/plans/SP25-day-nhanh-mo-pr.md` |
 
 Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 

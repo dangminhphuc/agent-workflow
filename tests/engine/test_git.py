@@ -962,7 +962,21 @@ def test_push_url(repo: Git, tmp_path: Path) -> None:
     with_origin(repo, tmp_path)
     assert repo.push_url() == str(tmp_path / "origin.git")
     repo.run("config", "remote.origin.pushurl", "git@example.invalid:o/r.git")
-    assert repo.push_url() == "git@example.invalid:o/r.git"
+    assert repo.push_url() == "git@example.invalid:o/r.git" and repo.fetch_url() == str(tmp_path / "origin.git")
+    repo.run("config", "--add", "remote.origin.pushurl", "git@example.invalid:o/bak.git")
+    assert repo.push_urls() == ["git@example.invalid:o/r.git", "git@example.invalid:o/bak.git"]
+
+
+def test_a_push_sends_nothing_else(repo: Git, tmp_path: Path) -> None:
+    """Whatever the config of the person adds to a push."""
+    with_origin(repo, tmp_path)
+    repo.run("config", "push.followTags", "true")
+    repo.run("config", "push.recurseSubmodules", "only")  # would send the submodules and not the branch
+    repo.run("tag", "-a", "v9", "-m", "thử")
+    repo.run("branch", "aw/x")
+    assert repo.push("refs/heads/aw/x", "refs/heads/aw/x") is None
+    there = Git(tmp_path / "origin.git")
+    assert there.head("refs/heads/aw/x") == repo.head("main") and there.run("tag", "--list") == ""
 
 
 def test_remote_head(repo: Git, tmp_path: Path) -> None:
@@ -974,6 +988,14 @@ def test_remote_head(repo: Git, tmp_path: Path) -> None:
     repo.run("push", "-q", "origin", "main:refs/heads/khac/aw/y")
     assert repo.remote_head("aw/x") == (repo.head("main"), None)
     assert repo.remote_head("aw/y") == (None, None)
+    # what is read from may be behind what is pushed to
+    repo.run("clone", "-q", "--bare", str(tmp_path / "origin.git"), str(tmp_path / "gương.git"))
+    repo.run("config", "remote.origin.url", str(tmp_path / "gương.git"))
+    repo.run("config", "remote.origin.pushurl", str(tmp_path / "origin.git"))
+    repo.run("commit", "-q", "--allow-empty", "-m", "nữa")
+    assert repo.push("refs/heads/main", "refs/heads/aw/x") is None
+    assert repo.remote_head("aw/x") == (repo.head("main"), None)
+    repo.run("config", "--unset", "remote.origin.pushurl")
     repo.run("config", "remote.origin.url", str(tmp_path / "khong-co.git"))
     found, why = repo.remote_head("aw/x")
     assert found is None and why is not None and "git ls-remote" in why

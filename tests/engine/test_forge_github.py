@@ -196,6 +196,20 @@ def test_an_origin_that_is_no_repo_of_a_forge_is_said(
         ("\\` @ai `", "\\` @<!-- -->ai `"),
         ("- a\n  ```\n  x\n- b @ai\n  ```\n  @c", "- a\n  ```\n  x\n- b @<!-- -->ai\n  ```\n  @<!-- -->c"),
         ("<div>\n`@ai`\n</div>", "<div>\n`@<!-- -->ai`\n</div>"),
+        # a fence in a list item closes at an indent counted from the item, so only one at the margin is trusted
+        ("- a:\n  ```\n  x\n    ```\n  @ai #12", "- a:\n  ```\n  x\n    ```\n  @<!-- -->ai #<!-- -->12"),
+        ("- ```\n  x\n  ```\n  @ai", "- ```\n  x\n  ```\n  @<!-- -->ai"),
+        ("  ```\nx\n```\n@ai", "  ```\nx\n```\n@<!-- -->ai"),
+        # a cell of a table ends at `|` also inside backticks; a link in `<…>` is read before them
+        ("| `a | @ai` |", "| `a | @<!-- -->ai` |"),
+        ("<https://a/`> @ai `", "<https://a/`> @<!-- -->ai `"),
+        # a character by its name
+        ("&commat;ai &num;12 &#64;ai &#x40;ai", "&amp;commat;ai &amp;num;12 &amp;#<!-- -->64;ai &amp;#x40;ai"),
+        ("a & b &lt; `&#64;`", "a & b &lt; `&#64;`"),
+        # a link that does not follow the word at once
+        ("Fixes **https://github.com/a/b/issues/3**", "F<!-- -->ixes **https://github.com/a/b/issues/3**"),
+        ("đã fixed:\nhttps://github.com/a/b/issues/3", "đã f<!-- -->ixed:\nhttps://github.com/a/b/issues/3"),
+        ("fix lỗi, không đóng issue nào", "fix lỗi, không đóng issue nào"),
     ],
 )
 def test_nobody_is_called_and_no_issue_closed(text: str, wanted: str) -> None:
@@ -207,7 +221,21 @@ def test_the_words_sent_are_quiet(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyP
     assert ask(monkeypatch, dict(REQUEST, body="@ai <!-- aw:end --> #12", title="Khoá @ai #12")) == 0
     sent = json.loads(gh.calls()[1]["given"])
     assert sent["body"] == "<!-- aw:begin -->\n@<!-- -->ai &lt;!-- aw:end --> #<!-- -->12\n<!-- aw:end -->\n"
-    assert sent["title"] == "Khoá @ai #12"  # no comment can stand in a title, and a title calls nobody
+    assert sent["title"] == "Khoá @\u2060ai #\u206012"  # no comment can stand in a title: a mark that is not seen
+
+
+@pytest.mark.parametrize(
+    "text, wanted",
+    [
+        ("Fix #12", "Fix #\u206012"),
+        ("closes GH-3", "closes GH-\u20603"),
+        ("Fixes https://github.com/a/b/issues/3", "F\u2060ixes https://github.com/a/b/issues/3"),
+        ("C# & @ 5", "C# & @ 5"),
+    ],
+)
+def test_a_title_closes_no_issue(text: str, wanted: str) -> None:
+    """A squash merge makes the title the message of the commit, and GitHub acts on that."""
+    assert github.quiet_title(text) == wanted
 
 
 # --- what goes wrong --------------------------------------------------------------------------------

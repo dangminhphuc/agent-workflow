@@ -2685,3 +2685,21 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   7. Rà lại vòng hai mà đường lui không đổi thì dấu `confirm rollback` còn hiệu lực (như trước nay), nên không có gói mới để duyệt. Engine không tự đẩy phần mới: nó nói PR đang mở chưa có phần đó, người gõ `/aw tiếp`.
 - **Lỗi có sẵn, sửa cùng lát này (e2e lộ ra):** góp ý PR quyết `fix` (loại `code`) chặn cổng `deploy` mãi sau khi đã sửa và rà lại, vì engine đòi báo cáo duyệt **mới nhất** còn nêu góp ý đó, mà báo cáo cho merge thì không thể nêu một phát hiện `block` nữa. Nay một báo cáo đã duyệt ở vòng nào nêu nó cũng đủ: từ đó phát hiện đi đường của phát hiện (spec SP4c2 §5.5). Bản đã phát hành và `dev14` còn lỗi này; cách thoát là `aw set CMT-n Decision "skip: đã sửa ở FIND-m"`.
 - Thay thế: không.
+
+### D-250 — SP25: sửa sau lượt rà cuối: khoá lọt, commit lạ trên nhánh, lời PR còn gọi người (2026-12-30)
+
+- Một agent mới rà cả nhánh SP25: một lỗi nghiêm trọng, sáu lỗi cần sửa, bảy điều nhỏ. Agent xếp hạng lại theo hậu quả và sửa bảy điều, mỗi điều có test hỏng trước rồi mới sửa. Điều nhỏ để lại có danh sách ở cuối mục này.
+- **Đã sửa:**
+  1. *Khoá bí mật ở commit cũ lọt lưới.* Engine bỏ qua một dòng ở commit cũ nếu dòng đó còn nguyên ở mã cuối. Dòng mở đầu của mọi khoá bí mật giống hệt nhau, nên một khoá giả trong test che được khoá thật ở commit cũ. Nay so cả khối khoá, không so một dòng.
+  2. *Người khác đẩy commit vào nhánh sau khi PR mở.* `/aw tiếp` từng nói PR đúng bản đã rà. Nay nó hỏi `origin`: có commit lạ thì nói phần đó CHƯA rà, đừng merge, kèm hai lệnh để xem và để đưa nhánh về bản đã rà; không hỏi được thì nói là chưa hỏi được. Câu thường ngày thành “đã đẩy đúng bản đã rà ở <sha>”.
+  3. *Lời PR vẫn gọi được người lạ hay đóng issue* qua khối mã thụt lề, ô bảng có dấu `|`, mã HTML của `@` và `#`, và từ như “fixes” nằm trước một link ở cùng dòng. Các đường đó đã đóng.
+  4. *`git push` kéo theo thứ không nói trước:* cấu hình của máy có thể đẩy thẻ và mã của submodule. Nay hai việc đó tắt hẳn. `origin` có từ hai địa chỉ đẩy thì engine không đẩy, người tự đẩy.
+  5. *Địa chỉ đẩy trỏ sang repo khác* (như một bản fork): engine đẩy một nơi mà mở PR ở nơi khác. Nay từ chối, và nói trước ở gói.
+  6. *Bỏ qua bước đẩy mà không nói:* nhánh đích vừa có commit mới lúc người duyệt thì trước đây im lặng. Nay nói CHƯA đẩy và vì sao.
+  7. *Địa chỉ `origin` lạ khuôn* có thể mang mật khẩu ra màn hình. Nay địa chỉ còn `@`, `?` hay `#` sau khi cắt thì chỉ in `origin`.
+- **Agent tự quyết, chờ người xem:**
+  1. Tiêu đề PR nay cũng được tách như lời PR (chèn một ký tự không nhìn thấy), nên squash merge với tiêu đề “Fix #12” không đóng issue 12. Đổi lại, tìm chữ “#12” ở tiêu đề PR trên GitHub không ra.
+  2. `/aw tiếp` tốn thêm một lần hỏi `origin` mỗi khi PR đã mở.
+  3. Engine không tự đưa nhánh về bản đã rà khi có commit lạ: nó in lệnh `git push --force-with-lease` cho người. Commit lạ có thể là của đồng nghiệp.
+- **Chưa sửa, ít hại:** lỗi lạ ngay sau khi đẩy xong bị báo là chưa đẩy được; vòng hai đẩy được mà sửa PR hỏng thì câu báo nói chưa mở được PR dù PR cũ còn; có hook `pre-push` thì `aw publish` hỏi `yes` cho một việc nó sẽ không làm; người tự đóng PR thì `/aw tiếp` vẫn nói PR đang mở; tên máy SSH riêng (`git@github-work:…`) thì `aw forge github` không nhận ra; secret trong **lời** của một commit do người viết không được quét; sửa lời PR cũ hỏng thì không báo; `aw show` ở terminal không nhắc `aw publish`.
+- Thay thế: D-249 (chỉ điểm 1 phần “im khi đúng commit” và điểm 5).
