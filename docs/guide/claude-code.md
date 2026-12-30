@@ -20,7 +20,8 @@ gõ dòng đó sau dấu `!` cũng được.
    liệt kê mọi việc và chỗ mở phiên của từng việc.
 5. **Sau khi báo cáo rà được duyệt:** `deploy` (quyết phát hành, merge) rồi `operate` (theo dõi bản phát hành):
    `docs/guide/sau-khi-merge.md`. Lời khai có mục `## Pull request` thì duyệt gói `deploy` xong là nhánh đã lên `origin` và pull request
-   đã mở; bạn merge nó rồi gõ `/aw tiếp`.
+   đã mở; bạn merge nó rồi gõ `/aw tiếp`. Có thêm dòng `Merge` thì gõ mã của gói merge là engine merge ngay:
+   [cách khai](sau-khi-merge.md#để-engine-merge-khi-bạn-gõ-mã).
 
 Lệnh engine trong mọi thông báo viết là `python3 aw/aw.py <lệnh>`: `aw` trần trong `PATH` có thể là bản engine khác.
 

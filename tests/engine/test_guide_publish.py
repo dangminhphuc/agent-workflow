@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from aw import publish
+from aw import merging, publish
 from aw.adapters import github
 from aw.declaration import parse_declaration
 
@@ -24,7 +24,8 @@ from .conftest import declaration_text
 
 REPO = Path(__file__).resolve().parents[2]
 PAGE = (REPO / "docs" / "guide" / "sau-khi-merge.md").read_text(encoding="utf-8")
-PART = PAGE.split("### Để engine đẩy nhánh và mở pull request\n")[1].split("\n## 2. ")[0]
+PART = PAGE.split("### Để engine đẩy nhánh và mở pull request\n")[1].split("\n### Để engine merge khi bạn gõ mã\n")[0]
+MERGES = PAGE.split("\n### Để engine merge khi bạn gõ mã\n")[1].split("\n## 2. ")[0]
 
 
 def block(language: str) -> str:
@@ -55,6 +56,28 @@ def test_the_words_it_quotes_are_the_engines() -> None:
         "đẩy, mở PR",
     ):
         assert words in PART and words in said, words
+
+
+def test_the_merge_it_describes_is_the_engines() -> None:
+    blocks = re.findall(r"```(text|json)\n(.*?)```", MERGES, re.S)
+    assert [kind for kind, _ in blocks] == ["text", "text", "json"]
+    title, _, body = blocks[0][1].partition("\n")
+    declared, findings = parse_declaration(declaration_text(Pull_request=body.strip()))
+    assert title == "## Pull request" and declared is not None and not findings, findings
+    assert (declared.pull_request(), declared.merge()) == (github.COMMAND, github.MERGE_COMMAND)
+    for way in ("git", "`%s --method squash`" % github.MERGE_COMMAND, "none"):
+        assert parse_declaration(declaration_text(Pull_request="- Open: none\n- Merge: %s" % way))[1] == []
+    said = "".join(
+        (REPO / "src" / "aw" / name).read_text(encoding="utf-8") for name in ("merging.py", "commands.py", "adapters/github.py", "pending.py", "person.py")
+    )
+    for words in (
+        "duyệt là merge ngay, dưới tên bạn", "bản đã rà", "merge vào", "đường lui", "engine không đọc CI của PR; xem ở link trước khi gõ",
+        "CHƯA merge: ", "GitHub: ", "vừa có commit mới, agent phải `aw sync` trước", "pull request không còn là của nhánh",
+        "không phải người đã xác nhận đường lui", "lệnh merge nói đã merge, nhưng chưa thấy ở",
+    ):
+        assert words in MERGES and words in said, words
+    asked, answered = [json.loads(line) for line in blocks[2][1].splitlines()]
+    assert set(asked) == {"format", "url", "head", "base", "commit", "title"} and asked["format"] == answered["format"] == merging.FORMAT
 
 
 class Forge(http.server.BaseHTTPRequestHandler):

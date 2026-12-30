@@ -322,7 +322,7 @@ def test_init_declares_the_pull_request_where_it_can(repo: Git, monkeypatch: pyt
     monkeypatch.setattr(github, "find_program", lambda root, name: here.get(name))
     assert "## Pull request\nnone\n" in init.draft(repo.root)  # no `origin`
     repo.run("remote", "add", "origin", "git@github.com:acme/shop.git")
-    line = "## Pull request\n- Open: `python3 aw/aw.py forge github`\n"
+    line = "## Pull request\n- Open: `python3 aw/aw.py forge github`\n- Merge: `python3 aw/aw.py forge github-merge`\n"
     text = init.draft(repo.root)
     assert line in text
     here.clear()
@@ -331,3 +331,4 @@ def test_init_declares_the_pull_request_where_it_can(repo: Git, monkeypatch: pyt
     filled = filled.replace("| implement | test | TODO | TODO |", "| implement | test | `pytest` | `.aw/junit.xml` |").replace("TODO", "- `src/**`")
     found, problems = parse_declaration(filled)
     assert problems == [] and found is not None and found.pull_request() == "python3 aw/aw.py forge github"
+    assert found.merge() == "python3 aw/aw.py forge github-merge"

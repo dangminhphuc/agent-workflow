@@ -1,7 +1,9 @@
-"""`aw forge github`: the command of `## Pull request` for a repo on GitHub (spec SP25 §5.3).
+"""`aw forge github`, `aw forge github-merge`: the commands of `## Pull request` for a repo on GitHub (spec SP25 §5.3,
+SP10 §5.6).
 
-`aw-pr/1` on stdin, the link on stdout; what went wrong is the last line of stderr. It finds the open pull request of
-the branch or makes one, through the `gh` the person is signed in with: no token is read or kept here.
+`aw-pr/1` on stdin, the link on stdout: finds the open pull request of the branch or makes one. `aw-merge/1` on stdin,
+whether it is merged on stdout. What went wrong is the last line of stderr. All of it goes through the `gh` the person is
+signed in with: no token is read or kept here.
 """
 
 from __future__ import annotations
@@ -16,14 +18,18 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from aw.declaration import find_program
 from aw.git import Git
+from aw.merging import FORMAT as MERGE_FORMAT
 from aw.publish import FORMAT
 from aw.text import parted
 
 COMMAND = "python3 aw/aw.py forge github"
+MERGE_COMMAND = "python3 aw/aw.py forge github-merge"
+METHODS = ("merge", "squash", "rebase")  # of a merge on GitHub; a repo may allow only some
 TIMEOUT = 20.0  # seconds for one call; there are three at most, and the engine waits 60
 BEGIN, END = "<!-- aw:begin -->", "<!-- aw:end -->"
 _HOST = "github.com"
 _FIELDS = ("base", "head", "title", "body")
+_MERGE_FIELDS = ("url", "base", "head", "commit")
 _NAME = r"[A-Za-z0-9._-]+"
 _ORIGIN = re.compile(
     r"(?:(?:https?|ssh)://(?:[^/]*@)?(?P<host>%s)(?::[0-9]+)?/|(?:[^/@:]+@)?(?P<alias>%s):/?)(?P<repo>%s/%s?)(?:\.git)?/*" % (_NAME, _NAME, _NAME, _NAME)
@@ -31,7 +37,10 @@ _ORIGIN = re.compile(
 
 
 class _Failed(Exception):
-    """Why there is no link; one line for the person."""
+    """Why there is no answer; one line for the person."""
+
+
+_REFUSED = re.compile(r"(?:gh: )?(.*) \(HTTP (?:405|409|422)\)")  # GitHub read the request and will not merge
 
 
 # --- the words -------------------------------------------------------------------------------------------
@@ -182,21 +191,29 @@ def _link(pull: Any) -> str:
     return url
 
 
-def _open(git: Git, request: Dict[str, str]) -> str:
-    """The link of the open pull request of the branch, made when there is none."""
+def _here(git: Git) -> Tuple[str, str]:
     where = _where(git.push_url())
     if where is None:
         raise _Failed("`origin` không phải địa chỉ của một repo trên GitHub")
-    host, repo = where
-    pulls = "repos/%s/pulls" % repo
+    return where
+
+
+def _listed(git: Git, request: Dict[str, str]) -> List[Any]:
+    """The open pull requests from `head` into `base`."""
+    host, repo = _here(git)
     fields = ["state=open", "head=%s:%s" % (repo.split("/")[0], request["head"]), "base=" + request["base"]]
-    listed = _gh(git.root, host, ["--method", "GET", pulls, *(part for field in fields for part in ("-f", field))])
+    listed = _gh(git.root, host, ["--method", "GET", "repos/%s/pulls" % repo, *(part for field in fields for part in ("-f", field))])
     if not isinstance(listed, list):
         raise _Failed("không đọc được câu trả lời của `gh`")
+    return [pull for pull in listed if _is_of(pull, request)]
+
+
+def _open(git: Git, request: Dict[str, str]) -> str:
+    """The link of the open pull request of the branch, made when there is none."""
+    host, repo = _here(git)
+    pulls = "repos/%s/pulls" % repo
     words = quiet(request["body"]).strip("\n")
-    for pull in listed:
-        if not _is_of(pull, request):
-            continue
+    for pull in _listed(git, request):
         old = pull.get("body")
         new = rewritten(old, words) if isinstance(old, str) else None
         if new is not None and new != old:
@@ -209,19 +226,68 @@ def _open(git: Git, request: Dict[str, str]) -> str:
     return _link(_gh(git.root, host, ["--method", "POST", pulls, "--input", "-"], sent))
 
 
-def main() -> int:
+def _merge(git: Git, request: Dict[str, str], method: str) -> Optional[str]:
+    """Merge the pull request of the branch at `commit`, which GitHub refuses when its head is another; None when it is
+    merged, else why GitHub does not merge it.
+
+    It is looked at first: on the web a pull request can be turned to another branch, and it would be merged there."""
+    host, repo = _here(git)
+    found = re.fullmatch(r"https?://([^/]+)/([^/]+/[^/]+)/pull/([1-9][0-9]*)/?", request["url"])
+    if found is not None and (found.group(1).lower(), found.group(2).lower()) == (host, repo.lower()):
+        pull = _gh(git.root, host, ["--method", "GET", "repos/%s/pulls/%s" % (repo, found.group(3))])
+        if not _is_of(pull, request):
+            return "pull request không còn là của nhánh `%s` vào `%s`" % (request["head"], request["base"])
+    else:
+        pull = next(iter(_listed(git, request)), None)
+        if pull is None:
+            return "không có pull request nào đang mở từ `%s` vào `%s`" % (request["head"], request["base"])
+    if pull.get("merged") is True:
+        return None
+    if pull.get("state") == "closed":
+        return "pull request đã đóng mà chưa merge"
+    try:
+        path = "repos/%s/pulls/%d" % (repo, int(pull["number"]))
+    except (KeyError, TypeError, ValueError):
+        raise _Failed("không đọc được câu trả lời của `gh`") from None
+    try:
+        said = _gh(git.root, host, ["--method", "PUT", path + "/merge", "--input", "-"], {"sha": request["commit"], "merge_method": method})
+    except _Failed as e:  # it may be merged all the same: an answer gets lost, somebody was faster
+        try:
+            again = _gh(git.root, host, ["--method", "GET", path])
+        except _Failed:
+            again = None
+        if isinstance(again, dict) and again.get("merged") is True:
+            return None
+        refused = _REFUSED.fullmatch(str(e))
+        if refused is None:
+            raise
+        return "GitHub: " + refused.group(1)
+    if not isinstance(said, dict) or said.get("merged") is not True:
+        raise _Failed("không đọc được câu trả lời của `gh`")
+    return None
+
+
+def main(action: str = "github", method: str = METHODS[0]) -> int:
+    form, fields = (FORMAT, _FIELDS) if action == "github" else (MERGE_FORMAT, _MERGE_FIELDS)
     try:
         request = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     except (AttributeError, ValueError, RecursionError):  # a stdin that is not a file, not UTF-8, or no JSON
         request = None
-    right = isinstance(request, dict) and request.get("format") == FORMAT and all(isinstance(request.get(k), str) for k in _FIELDS)
+    right = isinstance(request, dict) and request.get("format") == form and all(isinstance(request.get(k), str) for k in fields)
     if not right:
-        print("cần một object `%s` ở stdin; engine gọi lệnh này, không ai phải gõ" % FORMAT, file=sys.stderr)
+        print("cần một object `%s` ở stdin; engine gọi lệnh này, không ai phải gõ" % form, file=sys.stderr)
         return 1
+    answer: Dict[str, Any] = {"format": form}
     try:
-        url = _open(Git(Path.cwd()), request)
+        if action == "github":
+            answer["url"] = _open(Git(Path.cwd()), request)
+        else:
+            why = _merge(Git(Path.cwd()), request, method)
+            answer["merged"] = why is None
+            if why is not None:
+                answer["reason"] = why
     except _Failed as e:
         print(e, file=sys.stderr)
         return 1
-    print(json.dumps({"format": FORMAT, "url": url}))
+    print(json.dumps(answer))
     return 0

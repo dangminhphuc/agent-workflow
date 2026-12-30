@@ -129,8 +129,9 @@ def _parser() -> argparse.ArgumentParser:
     asking.add_parser("claude", help="Claude Code chấm hay rà; gói ở stdin, kết quả ở stdout").add_argument(
         "mode", choices=["judge", "judge-isolated", "review"]
     )
-    forge = commands.add_parser("forge", help="mở pull request, cho `## Pull request` của lời khai (engine gọi)")
-    forge.add_argument("action", choices=["github"], help="nơi giữ repo; `aw-pr/1` ở stdin, link ở stdout")
+    forge = commands.add_parser("forge", help="mở hay merge pull request, cho `## Pull request` của lời khai (engine gọi)")
+    forge.add_argument("action", choices=["github", "github-merge"], help="`github`: `aw-pr/1` ở stdin, link ở stdout; `github-merge`: `aw-merge/1` ở stdin")
+    forge.add_argument("--method", choices=["merge", "squash", "rebase"], default="merge", help="cách merge ở GitHub, cho `github-merge`")
     guarding = commands.add_parser("guard", help="hook của agent: quyết định một lệnh gọi tool (agent không gọi)")
     guarding.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     speaking = commands.add_parser("person", help="hook của agent: lệnh người gõ trong phiên (agent không gọi)")
@@ -559,7 +560,7 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "forge":
         from .adapters import github
 
-        return github.main()
+        return github.main(parsed.action, parsed.method)
     if parsed.command == "log":
         from . import logexport
 

@@ -151,7 +151,7 @@ def _pull_request(git: Git) -> str:
     from aw.adapters import github
 
     command = github.declared(git)
-    return "none" if command is None else "- Open: `%s`" % command
+    return "none" if command is None else "- Open: `%s`\n- Merge: `%s`" % (command, github.MERGE_COMMAND)
 
 
 _NO_JUDGE = (

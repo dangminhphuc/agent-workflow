@@ -17,7 +17,8 @@ Trang này dành cho người dùng `aw` trong repo của mình. Bản đang vi�
   ```
 
 - Để merge bằng PR, repo cần một remote `origin`. Với repo ở GitHub và máy có `gh` đã đăng nhập, engine tự đẩy nhánh và mở PR khi bạn
-  duyệt gói `deploy` ([cách khai, cách tắt](sau-khi-merge.md#để-engine-đẩy-nhánh-và-mở-pull-request)). Một việc có đổi mã thì cần một lệnh test chạy được.
+  duyệt gói `deploy` ([cách khai, cách tắt](sau-khi-merge.md#để-engine-đẩy-nhánh-và-mở-pull-request)), và merge khi bạn gõ mã của gói merge
+  ([cách khai, cách tắt](sau-khi-merge.md#để-engine-merge-khi-bạn-gõ-mã)). Một việc có đổi mã thì cần một lệnh test chạy được.
 - **Remote qua SSH mà khoá có mật khẩu:** engine và agent gọi git không có ai ngồi gõ mật khẩu, nên lần đẩy hay lấy về nào cũng
   hỏng với `Permission denied (publickey)`. Nạp khoá vào `ssh-agent` **trước**, rồi mở phiên Claude Code từ chính terminal đó:
 
@@ -97,6 +98,7 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 |---|---|
 | `Permission denied (publickey)`, `Host key verification failed` | Git không vào được remote khi không có ai gõ: xem mục SSH ở [Yêu cầu](#yêu-cầu). Sửa xong thì gõ `/aw tiếp`. |
 | `CHƯA đẩy được nhánh`, `CHƯA mở được PR` ở gói `deploy` | Dấu duyệt vẫn còn. Lý do và cách sửa: [bảng ở trang sau khi merge](sau-khi-merge.md#để-engine-đẩy-nhánh-và-mở-pull-request). |
+| `CHƯA merge: …` | Nhánh đích không đổi, không có gì chạy sau. Lý do và cách sửa: [bảng ở trang sau khi merge](sau-khi-merge.md#để-engine-merge-khi-bạn-gõ-mã). |
 | `could not read Username`, `terminal prompts disabled` | Remote HTTPS chưa có đăng nhập được nhớ: chạy `gh auth login` rồi `gh auth setup-git`, hay cài credential helper của git. |
 
 ## Một việc tốn bao nhiêu

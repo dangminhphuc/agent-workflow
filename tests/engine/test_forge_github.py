@@ -302,3 +302,125 @@ def test_what_a_repo_can_declare(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPa
     shop.run("remote", "add", "origin", "git@github.com:acme/shop.git")
     monkeypatch.setattr(github, "find_program", lambda root, name: None)
     assert github.declared(shop) is None
+
+
+# --- the merge (spec SP10 §5.6) ------------------------------------------------------------------------
+
+MERGE = {"format": "aw-merge/1", "url": URL, "base": "main", "head": HEAD, "commit": "3" * 40, "title": "Khoá"}
+PULL = "repos/acme/shop/pulls/12"
+
+
+def merge(monkeypatch: pytest.MonkeyPatch, request: Any = MERGE, *more: str) -> int:
+    text = request if isinstance(request, str) else json.dumps(request)
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(text.encode("utf-8")), encoding="utf-8"))
+    return cli.main(["forge", "github-merge", *more])
+
+
+def of(merged: bool = False, **more: Any) -> List[Any]:
+    return [0, json.dumps({**pull("Lời."), "merged": merged, **more}), ""]
+
+
+def test_the_merge_names_the_commit_it_was_shown(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh.say(GET=of(), PUT=[0, json.dumps({"merged": True, "sha": "9" * 40}), ""])
+    assert merge(monkeypatch) == 0
+    assert json.loads(capsys.readouterr().out) == {"format": "aw-merge/1", "merged": True}
+    look, put = gh.calls()
+    assert look["argv"][3:] == ["--method", "GET", PULL]
+    assert put["argv"][3:] == ["--method", "PUT", PULL + "/merge", "--input", "-"]
+    assert json.loads(put["given"]) == {"sha": "3" * 40, "merge_method": "merge"}
+
+
+@pytest.mark.parametrize("method", ["merge", "squash", "rebase"])
+def test_the_repo_says_how_it_merges(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, method: str) -> None:
+    gh.say(GET=of(), PUT=[0, json.dumps({"merged": True}), ""])
+    assert merge(monkeypatch, MERGE, "--method", method) == 0
+    assert json.loads(gh.calls()[1]["given"])["merge_method"] == method
+
+
+def test_another_way_to_merge_is_not_taken(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert merge(monkeypatch, MERGE, "--method", "force") != 0
+    assert gh.calls() == []
+
+
+@pytest.mark.parametrize("code, said", [
+    (405, 'Required status check "ci" is in progress.'),
+    (409, "Head branch was modified. Review and try the merge again."),
+    (422, "Validation Failed"),
+])
+def test_checks_still_running_is_said(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], code: int, said: str
+) -> None:
+    gh.say(GET=of(), PUT=[1, json.dumps({"message": said, "status": str(code)}), "gh: %s (HTTP %d)\n" % (said, code)])
+    assert merge(monkeypatch) == 0
+    assert json.loads(capsys.readouterr().out) == {"format": "aw-merge/1", "merged": False, "reason": "GitHub: " + said}
+    assert [c["argv"][4] for c in gh.calls()] == ["GET", "PUT", "GET"]  # it looks whether it was merged after all
+
+
+def test_a_pull_request_merged_already_counts(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh.say(GET=of(merged=True))
+    assert merge(monkeypatch) == 0 and json.loads(capsys.readouterr().out)["merged"] is True
+    assert [c["argv"][4] for c in gh.calls()] == ["GET"]
+
+
+def test_an_answer_that_was_lost_is_looked_for(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    real, asked = github._gh, []
+
+    def cut(root: Path, host: str, args: List[str], given: Optional[Dict[str, str]] = None) -> Any:
+        asked.append(args[1])
+        if args[1] == "PUT":
+            gh.say(GET=of(merged=True))
+            raise github._Failed("`gh` không trả lời sau 20 giây")
+        return real(root, host, args, given)
+
+    gh.say(GET=of())
+    monkeypatch.setattr(github, "_gh", cut)
+    assert merge(monkeypatch) == 0 and json.loads(capsys.readouterr().out)["merged"] is True
+    assert asked == ["GET", "PUT", "GET"]
+
+
+@pytest.mark.parametrize("more, said", [
+    ({"base": {"ref": "release"}}, "pull request không còn là của nhánh `%s` vào `main`" % HEAD),
+    ({"head": {"ref": "khac"}}, "pull request không còn là của nhánh `%s` vào `main`" % HEAD),
+    ({"state": "closed"}, "pull request đã đóng mà chưa merge"),
+])
+def test_a_pull_request_that_is_not_the_one_approved_is_not_merged(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], more: Dict[str, Any], said: str
+) -> None:
+    gh.say(GET=of(**more), PUT=[0, json.dumps({"merged": True}), ""])
+    assert merge(monkeypatch) == 0
+    assert json.loads(capsys.readouterr().out) == {"format": "aw-merge/1", "merged": False, "reason": said}
+    assert [c["argv"][4] for c in gh.calls()] == ["GET"]
+
+
+@pytest.mark.parametrize("url", ["", "https://evil.example/acme/shop/pull/12", "https://github.com/other/repo/pull/7"])
+def test_without_a_link_of_this_repo_the_open_one_is_looked_for(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], url: str
+) -> None:
+    gh.say([pull("Lời.")], PUT=[0, json.dumps({"merged": True}), ""])
+    assert merge(monkeypatch, {**MERGE, "url": url}) == 0
+    look, put = gh.calls()
+    assert look["argv"][3:] == ["--method", "GET", "repos/acme/shop/pulls", "-f", "state=open", "-f", "head=acme:" + HEAD, "-f", "base=main"]
+    assert put["argv"][5] == PULL + "/merge" and json.loads(capsys.readouterr().out)["merged"] is True
+    gh.say([])
+    assert merge(monkeypatch, {**MERGE, "url": url}) == 0
+    assert json.loads(capsys.readouterr().out)["reason"] == "không có pull request nào đang mở từ `%s` vào `main`" % HEAD
+
+
+def test_a_merge_that_cannot_be_asked_for_says_why(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh.say(GET=[4, "", "To get started with GitHub CLI, please run: gh auth login"])
+    assert merge(monkeypatch) == 1 and capsys.readouterr().err.strip() == "`gh` chưa đăng nhập ở github.com: chạy `gh auth login`"
+    gh.say(GET=of(), PUT=[1, "{}", "gh: Resource not accessible by personal access token (HTTP 403)\n"])
+    assert merge(monkeypatch) == 1 and "Resource not accessible" in capsys.readouterr().err
+    gh.say(GET=of(), PUT=[0, json.dumps({"message": "?"}), ""])
+    assert merge(monkeypatch) == 1 and capsys.readouterr().err.strip() == "không đọc được câu trả lời của `gh`"
+    for request in ("[]", {**MERGE, "format": "aw-pr/1"}, {k: v for k, v in MERGE.items() if k != "commit"}):
+        assert merge(monkeypatch, request) == 1
+        assert capsys.readouterr().err.strip() == "cần một object `aw-merge/1` ở stdin; engine gọi lệnh này, không ai phải gõ"

@@ -2,8 +2,8 @@
 
 Trang này dành cho người dùng `aw` trong repo của mình, nối trang [Cài đặt](cai-dat-va-loi.md) và trang
 [Dùng với Claude Code](claude-code.md). Sau `verify` một việc còn hai stage: `deploy` (người quyết có phát hành hay
-không, rồi merge) và `operate` (theo dõi bản phát hành). Engine không merge và không phát hành hộ: nó kiểm điều kiện,
-đẩy nhánh và mở pull request nếu repo khai thế, ghi kết quả, và in bước kế.
+không, rồi merge) và `operate` (theo dõi bản phát hành). Engine không tự merge và không phát hành hộ: nó kiểm điều kiện, ghi
+kết quả, và in bước kế. Repo khai thế thì nó đẩy nhánh, mở pull request, và merge ngay trong lệnh duyệt bạn vừa gõ.
 
 Mọi lệnh dưới đây chạy trong worktree của việc, dưới dạng `python3 aw/aw.py <lệnh>`. `python3 aw/aw.py next` luôn in
 đúng những gì còn chờ; trang này giải nghĩa phần in ra. Khi chữ trong trang và chữ engine in khác nhau, tin engine.
@@ -39,8 +39,8 @@ Trước đó, ở cổng `verify`, `aw next` liệt kê các lệnh chờ bạn
    (`main` là nhánh đích của bạn.) Sau câu này engine còn in “lần fetch cuối …” và “file chưa khớp bản đã rà …”: đó chỉ
    là so sánh với nhánh đích chưa merge, tự hết sau khi merge. Điều kiện nào chưa đạt thì `aw next` nói điều kiện đó
    thay cho câu trên.
-5. Bạn merge và đẩy lên nhánh đích, bằng cách của bạn; muốn engine đẩy nhánh và mở pull request sẵn thì xem
-   [mục dưới](#để-engine-đẩy-nhánh-và-mở-pull-request). Không sửa gì giữa lúc báo cáo được duyệt và lúc merge: sửa thì
+5. Bạn merge và đẩy lên nhánh đích, bằng cách của bạn; muốn engine đẩy nhánh và mở pull request sẵn, hay merge
+   ngay khi bạn gõ mã, thì xem [mục dưới](#để-engine-đẩy-nhánh-và-mở-pull-request) và [mục sau nó](#để-engine-merge-khi-bạn-gõ-mã). Không sửa gì giữa lúc báo cáo được duyệt và lúc merge: sửa thì
    bản sắp merge không còn là bản đã rà, engine báo và việc phải rà lại.
 6. `aw next`: máy nhận ra merge (merge ff, merge commit, hay khớp nội dung) và ghi `delivery-result.md` lên nhánh
    `aw-records` (`Merge commit`, `Merged by`, `Detected`, …). Nếu bản đã merge khác bản đã rà, engine không quay lại
@@ -139,6 +139,63 @@ print(json.dumps({"format": "aw-pr/1", "url": found[0]["web_url"]}))
 
 Khai ``- Open: `python3 tools/open_mr.py` ``, và ghi file đó vào `## Fence files` của lời khai: nó chạy với quyền của bạn, nên thay đổi nào
 đụng tới nó phải được bạn xem.
+
+### Để engine merge khi bạn gõ mã
+
+Thêm một dòng `Merge` thì mọi điều kiện đạt là bạn thấy một gói riêng cho việc merge. Gõ mã của gói thì engine merge ngay trong
+lệnh đó, dưới tên bạn, rồi agent ghi kết quả:
+
+```text
+## Pull request
+- Open: `python3 aw/aw.py forge github`
+- Merge: `python3 aw/aw.py forge github-merge`
+```
+
+```text
+CHỜ BẠN DUYỆT · duyệt là merge ngay, dưới tên bạn
+  bản đã rà     báo cáo lượt 2, mã 5bee71d7; 6 file đổi
+  merge vào     main ở github.com/acme/shop, đầu nhánh 478652b; chưa có gì mới từ lúc rà
+  phát hành     không: chỉ sửa tài liệu
+  đường lui     Không phát hành: thay đổi chỉ nằm trong nhánh đích.
+  PR            https://github.com/acme/shop/pull/12
+                engine không đọc CI của PR; xem ở link trước khi gõ
+
+> /aw-approve 3F2A
+aw · Đã merge vào `main`. Agent ghi kết quả.
+```
+
+- **`Merge` nhận ba giá trị:** `` `python3 aw/aw.py forge github-merge` `` merge PR qua `gh` của bạn (thêm `--method squash` hay `--method rebase` khi repo chỉ
+  cho cách đó); `git` tự tạo commit merge rồi đẩy thẳng lên nhánh đích, hợp với repo không dùng PR; `none`, hay không có dòng này, là bạn tự merge
+  như trước. `aw init` tự viết dòng này cùng lúc với `Open`.
+- **Luôn phải gõ mã.** `/aw-approve` trống không merge. Bản đã rà, đầu nhánh đích, quyết định phát hành hay đường lui đổi thì mã cũng đổi: mã cũ
+  không merge được nữa, engine hiện lại gói.
+- **Chỉ trong lệnh bạn vừa gõ.** Engine không giữ lời duyệt để merge sau: CI chưa xong thì GitHub từ chối, và khi CI xanh bạn gõ lại. Agent, luật ở
+  `/aw-rule`, `/aw tiếp` không merge được.
+- **Người merge là người đã xác nhận đường lui.** Người khác muốn merge thì chạy `aw confirm rollback` trước.
+- **Nhánh được bảo vệ vẫn được bảo vệ:** engine không ép đẩy, không vượt quy tắc của repo. Cần người khác duyệt PR thì phải có người đó.
+- Khai `git` mà không khai `Open` thì quyết phát hành, đường lui và merge nằm chung một gói, một mã.
+- Bạn vẫn tự merge được bất cứ lúc nào, rồi gõ `/aw tiếp`. Không dùng Claude Code thì `python3 aw/aw.py merge` trong terminal, gõ `yes`.
+
+Merge không được thì nhánh đích không đổi, engine nói lý do và hiện lại gói:
+
+| Engine in | Việc cần làm |
+|---|---|
+| `CHƯA merge: GitHub: Required status check …` | CI đang chạy hay đỏ. Chờ xanh rồi gõ lại mã; đỏ thì đưa lỗi cho agent bằng `/aw-reject review-report: <lý do>` |
+| `CHƯA merge: GitHub: Merge commits are not allowed …` | repo chỉ cho squash hay rebase: thêm `--method squash` vào dòng `Merge` rồi duyệt lại lời khai; việc này thì bạn tự merge |
+| … vừa có commit mới, agent phải `aw sync` trước | nhánh đích đi tiếp sau lượt rà. Agent sync rồi rà lại phần đổi, gói mới có mã mới |
+| pull request không còn là của nhánh … vào … | ai đó đổi nhánh đích của PR trên web. Đổi lại, rồi gõ lại mã |
+| … không phải người đã xác nhận đường lui … | git ở máy này là người khác: người đã xác nhận merge, hay bạn xác nhận lại |
+| lệnh merge nói đã merge, nhưng chưa thấy ở … | trang của bạn trả lời trước khi ghi xong. Gõ `/aw tiếp` để engine xem lại |
+
+Nơi không phải GitHub: engine chạy lệnh ở `Merge` như lệnh ở `Open`, với hai JSON này. Lệnh phải từ chối khi đầu nhánh không còn là `commit`,
+và trả `merged: false` kèm `reason` khi trang chưa cho merge:
+
+```json
+{"format": "aw-merge/1", "url": "<link của PR, hay trống>", "head": "aw/2026-11-30-khoa-tai-khoan", "base": "main", "commit": "<sha>", "title": "…"}
+{"format": "aw-merge/1", "merged": false, "reason": "pipeline chưa xong"}
+```
+
+Engine không tin câu trả lời: nó fetch nhánh đích và chỉ nói đã merge khi thấy đúng bản đã rà ở đó.
 
 ## 2. Có phát hành (`Release: yes`)
 

@@ -1745,6 +1745,37 @@ def test_e2e_deploy_11_the_approval_pushes_and_opens(verifying: Callable[..., Ve
     assert len(opener.asked()) == len(asked)
 
 
+def test_e2e_deploy_12_the_code_merges(verifying: Callable[..., Verifying], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec SP10 §5.6: with `Merge: git`, one code typed in the session decides the release and the way back and merges what
+    was reviewed; one typed for an older target merges nothing. Nobody touches git by hand, up to `done`."""
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    world = verifying(Pull_request="- Open: none\n- Merge: git")
+    origin, main = Git(at_deploy(world, tmp_path)), "refs/heads/main"
+    tree, person = Git(world.tree), Typing(world)
+    assert (world.next()["stage"], world.next()["step"]) == ("deploy", "work")
+    head = world.read_draft("delivery.md").partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
+    world.ok("save", "delivery.md")
+    assert world.next()["step"] == "human"
+    assert person.types("aw", "phát hành không: chưa cần")["systemMessage"].startswith("aw · ")
+    before = origin.head(main)
+    text = person.types("aw")["reason"]
+    assert "CHỜ BẠN DUYỆT · duyệt là merge ngay, dưới tên bạn" in text and "Không phát hành: thay đổi chỉ nằm trong nhánh đích." in text, text
+    code = person.package_code(text)
+    person.types("aw-approve")
+    person.types("aw", "tiếp")
+    agent = run_process([sys.executable, "-I", "-S", str(world.pyz), "merge"], world.tree, b"")
+    assert agent.code != 0 and origin.head(main) == before  # no code, no terminal: nothing is merged
+    said = person.types("aw-approve", code)["systemMessage"]
+    assert said == "aw · đã duyệt gói %s. Đã merge vào `main`. Agent ghi kết quả." % code
+    there = origin.head(main)
+    assert there is not None and there != before and origin.run("rev-parse", there + "^{tree}") == tree.run("rev-parse", "HEAD^{tree}")
+    assert origin.run("rev-parse", there + "^1").strip() == before
+    assert world.next()["step"] == "done"
+    result = world.git.run("show", "aw-records:docs/aw/%s/delivery-result.md" % NAME)
+    assert "- Merged with: engine, mã %s\n" % code in result and "- Merge commit: %s" % there in result, result
+
+
 def test_e2e_deploy_8_release_rolled_back(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
     world = verifying()
     bare = merged_release(world, tmp_path)
