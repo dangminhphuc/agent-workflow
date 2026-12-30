@@ -239,6 +239,16 @@ Ai chạy lệnh merge: §7 câu 2.
 | Capability mới ở `verify` | thay đổi không trái ràng buộc nào của người (agent phán) |
 | Invariant mới | mọi quyết định theo luật trỏ tới một luật có dấu của người, còn hiệu lực lúc quyết, nằm trong danh sách đóng, và có mặt trong báo cáo rà (máy phán) |
 
+**Đã làm khác bảng trên và khác §5.5 (SP10c):**
+
+- Capability mới là `CAP-verify-20`, invariant mới là `INV-019`. `CAP-implement-10` cũng đổi: phụ thuộc trỏ tới một quyết định do luật duyệt thay thì người vẫn xác nhận. Không có điều này thì uỷ quyền thiết
+  kế đưa được thư viện mới vào repo.
+- Uỷ quyền chặt hơn §5.5: có nguồn `untrusted`, chỗ đã che, `ALERT`, artifact người đã từ chối, hay artifact do phiên của agent tự chấm dù lời khai có lệnh chấm thì vẫn chờ người. Mức rủi ro do chính
+  người chốt khi duyệt luật uỷ quyền; agent thấy cao hơn thì dừng.
+- Dấu lưu bền do luật đặt được, không bỏ được; dấu người đã đặt hay đã bỏ thì luật không đụng.
+- `/aw-rule <lời>` giữ nguyên văn lời; agent viết nó thành một dòng theo khuôn bằng `aw rule propose`, engine đọc lại dòng đó và trình người. Lời gõ đúng khuôn thì engine đọc luôn. `/aw-reject` bỏ đề nghị.
+- “Hai luật trái nhau”: hai luật tự quyết cùng một mục mà khác kết quả thì engine không cho đặt luật thứ hai. Hai ràng buộc trái nhau thì máy không biết; agent thấy thì dừng và nói.
+
 ### 5.8 Thử
 
 - Mỗi luật ở §5.3, §5.4, §5.5 có test đơn vị; riêng `/aw-approve` không mã có đủ bốn trường hợp thiếu điều kiện.

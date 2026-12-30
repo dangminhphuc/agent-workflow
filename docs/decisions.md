@@ -2703,3 +2703,24 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   3. Engine không tự đưa nhánh về bản đã rà khi có commit lạ: nó in lệnh `git push --force-with-lease` cho người. Commit lạ có thể là của đồng nghiệp.
 - **Chưa sửa, ít hại:** lỗi lạ ngay sau khi đẩy xong bị báo là chưa đẩy được; vòng hai đẩy được mà sửa PR hỏng thì câu báo nói chưa mở được PR dù PR cũ còn; có hook `pre-push` thì `aw publish` hỏi `yes` cho một việc nó sẽ không làm; người tự đóng PR thì `/aw tiếp` vẫn nói PR đang mở; tên máy SSH riêng (`git@github-work:…`) thì `aw forge github` không nhận ra; secret trong **lời** của một commit do người viết không được quét; sửa lời PR cũ hỏng thì không báo; `aw show` ở terminal không nhắc `aw publish`.
 - Thay thế: D-249 (chỉ điểm 1 phần “im khi đúng commit” và điểm 5).
+
+### D-251 — SP10c: luật của người (`/aw-rule`) xong mã ở nhánh làm việc (2026-12-30)
+
+- Người nói một lần, không phải nói lại. *Ràng buộc* có trong mọi gói giao cho agent, và agent rà phán từng ràng buộc (`CAP-verify-20`). *Tự quyết* chọn thay các phát hiện mức nên sửa và đặt dấu lưu bền. *Uỷ quyền* duyệt thay
+  phạm vi, yêu cầu, thiết kế ở đúng một việc. Hướng dẫn: `docs/guide/claude-code.md`, mục “Đặt luật”.
+- Mọi điều luật quyết ghi bằng dấu riêng (`rule`), không bao giờ mang tên người; `INV-019` kiểm từng dấu với luật đứng sau nó; báo cáo rà có bảng `Decided by rules`, và gói duyệt báo cáo nêu từng dòng.
+- `interface/` đổi đúng câu chữ đã duyệt ở D-248. Merge, phát hành, đường lui, báo cáo rà, lời chấp nhận, mức rủi ro, ngoại lệ, lời khai, file hàng rào, mã nhạy cảm, phụ thuộc mới, sự cố vẫn chỉ người quyết (D-211).
+- **Đo trên việc mẫu (một yêu cầu, một quyết định, hai phát hiện nên sửa; e2e bằng hook):** không luật thì người đọc và duyệt 4 gói tới cổng `deploy`; có ba luật thì 1 gói (báo cáo rà). Đặt ba luật tốn 6 lần gõ; ràng buộc và tự quyết chỉ
+  phải đặt một lần cho cả repo, uỷ quyền phải đặt lại ở mỗi việc (2 lần gõ). Con số “31 còn 12” của spec chưa đo được: cần một việc thật.
+- **Mã chưa vào `v2`:** chờ thẻ `v2.0.0.dev14` (D-248), rồi người bảo mở PR. SP10c nằm trên SP25, cùng nhánh.
+- **Agent tự quyết, chờ người xem** (ngoài những điều đã duyệt ở cuối plan):
+  1. Phiên của agent tự chấm một stage dù lời khai có lệnh chấm (lệnh chấm hỏng) thì luật không duyệt thay stage đó.
+  2. Luật chỉ thay lần xác nhận phạm vi đầu tiên; phạm vi đổi về sau thì người xem.
+  3. Bạn thu hồi uỷ quyền, hay một câu hỏi chặn mới được nêu, thì điều nó đã duyệt vẫn giữ; muốn làm lại thì `/aw-reject requirements: <lý do>`. Mức rủi ro lên cao hay có lời báo `ALERT` mới thì dấu của luật mất hiệu lực, việc chờ bạn.
+  4. Dấu của luật mà không khớp luật nào đang hay từng có thì việc dừng, người tự duyệt artifact đó.
+  5. File luật ở `aw-records` có một dòng sửa tay sai khuôn thì cả file coi như không đọc được: không luật nào có hiệu lực, việc dừng và nói.
+  6. Đang có luật chờ duyệt thì `/aw-reject <lý do>` bỏ luật đó, không trả gói của việc; `/aw-approve` phải kèm mã khi hai thứ cùng chờ.
+  7. Ở `/aw-rule`, chỉ dấu `?` ở cuối mới là câu hỏi: câu luật hay kết bằng “nào”, “không”.
+  8. Hai luật tự quyết cùng một mục mà khác kết quả thì engine không cho đặt luật thứ hai. Hai ràng buộc trái nhau thì máy không biết.
+  9. Lượt chấm cô lập không thấy ràng buộc, vì lượt đó cố ý không biết gì ngoài đề.
+- Thay thế: không.

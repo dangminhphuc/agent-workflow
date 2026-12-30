@@ -2145,6 +2145,102 @@ def test_e2e_person_only_by_hooks(verifying: Callable[..., Verifying], tmp_path:
     (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
 
 
+def _to_the_gate(world: Verifying, person: Typing, ruled: Callable[[Verifying, Typing], None]) -> List[str]:
+    """One work from the words of the person to the gate of `deploy`, by the hooks alone; `ruled` sets their rules once
+    the work has its source, and may type more at `breakdown`. The stages where the person had a package to decide."""
+    decided: List[str] = []
+
+    def approve(step: Dict[str, Any]) -> None:
+        decided.append(step["stage"])
+        person.approves(person.package_code(person.types("aw")["reason"]))
+
+    def until(stage: str) -> Dict[str, Any]:
+        for _ in range(5):
+            step = world.next()
+            if step["stage"] == stage:
+                return step
+            assert step["step"] == "human", step
+            approve(step)
+        raise AssertionError(step)
+
+    assert world.next()["step"] == "work"
+    person.types("aw", SOURCE_TEXT.strip())
+    ruled(world, person)
+    world.draft("work-item.md", fill_item(world.read_draft("work-item.md")))
+    world.ok("save", "work-item.md")
+    assert until("require")["step"] == "work"
+    world.to_require_saved()
+    assert until("design")["step"] == "work"
+    world.to_design_saved()
+    assert until("breakdown")["step"] == "work"
+    ruled(world, person)
+    world.to_breakdown_saved(PLAN)
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py").code == 0
+    world.finish_implement()
+    world.say(finds=["should-fix"])
+    until("deploy")
+    return decided
+
+
+def test_e2e_rules_of_the_person_spare_them_the_small_decisions(pyz: Path, repo_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SP10c: the same work twice, without rules and with one of each kind; one rule is taken back half way."""
+    from .test_git import with_origin
+
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    worlds = []
+    for name in ("khong luat", "co luat"):
+        (tmp_path / name).mkdir()
+        worlds.append(Verifying(pyz, repo_template, tmp_path / name))
+        with_origin(worlds[-1].git, tmp_path / name)
+    plain, ruled = worlds
+    bare = Typing(plain)
+    without = _to_the_gate(plain, bare, lambda world, person: None)
+    assert without == ["plan", "require", "design", "verify"], without
+
+    typing = Typing(ruled)
+    set_so_far: List[int] = []
+
+    def approve_rule(person: Typing, shown: str, wanted: str) -> None:
+        assert "luật mới, chưa có hiệu lực" in shown and wanted in shown, shown
+        assert person.ends("Tôi hiểu như sau.\n\n```text\n%s\n```" % shown.strip("\n")) == {}
+        out = person.types("aw-approve")["systemMessage"]
+        set_so_far.append(len(set_so_far) + 1)
+        assert out.startswith("aw · Đã đặt luật %d. " % set_so_far[-1]) and "chưa lên `origin`" not in out, out
+
+    def rules(world: Verifying, person: Typing) -> None:
+        if set_so_far:  # at `breakdown`: what it approved stands, and it approves nothing more
+            out = person.types("aw-rule", "bỏ 3")
+            assert out["decision"] == "block" and "Đã thu hồi luật 3." in out["reason"], out
+            return
+        approve_rule(person, person.types("aw-rule", "ràng buộc: không thêm thư viện mới")["reason"], "ràng buộc · không thêm thư viện mới")
+        kept = person.types("aw-rule", "phát hiện nhỏ thì tự bỏ qua, ghi lý do")
+        assert "decision" not in kept and "đã giữ nguyên văn lời bạn" in kept["systemMessage"], kept
+        assert world.agent("rule", "add", "tự quyết: phát hiện nên sửa → bỏ qua").code == 1
+        shown = world.ok("rule", "propose", "tự quyết: phát hiện nên sửa -> bỏ qua").out
+        approve_rule(person, shown, "“phát hiện nhỏ thì tự bỏ qua, ghi lý do”")
+        approve_rule(person, person.types("aw-rule", "uỷ quyền: phạm vi, yêu cầu, thiết kế")["reason"], "chỉ việc này; hết khi việc xong")
+
+    decided = _to_the_gate(ruled, typing, rules)
+    assert decided == ["verify"], decided  # the report is never a rule's to approve
+
+    records = json.loads(ruled.saved("approvals.json"))["records"]
+    by_rule = [r["target"] for r in records if r["kind"] == "rule"]
+    assert by_rule[:3] == ["work-item", "requirements", "design"] and len(by_rule) > 3, by_rule
+    assert all(t.startswith("review-report:FIND-") for t in by_rule[3:]), by_rule
+    report = ruled.report()
+    assert "## Decided by rules" in report and "| requirements | approve | 3. uỷ quyền: phạm vi, yêu cầu, thiết kế |" in report, report
+    assert "| FIND-1 | skip | 2. tự quyết: phát hiện nên sửa → bỏ qua |" in report, report
+    review = (ruled.ctl / "stdin.txt").read_text(encoding="utf-8")  # what the agent that reviews was given
+    assert "không thêm thư viện mới" in review and "CAP-verify-20" in review, review
+    shown = next(text for text in typing.said if "stage: verify" in text)
+    assert "luật 3 đã duyệt thay yêu cầu, bạn chưa đọc" in shown and "luật 2 đã chọn bỏ qua: FIND-" in shown, shown
+    listed = typing.types("aw-rule")["reason"]
+    assert "1. ràng buộc: không thêm thư viện mới" in listed and "uỷ quyền" not in listed.partition("Thu hồi")[0], listed
+    spent = [len([t for t in p.said if not t.startswith("> /aw-rule")]) for p in (bare, typing)]
+    (tmp_path / "phien.txt").write_text("%s\n\n%s\n" % (spent, "\n\n".join(typing.said)), encoding="utf-8")
+
+
 def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """D-225: after `aw init` a person sets the repo up, opens a work and hands it over without a terminal. The agent's
     part (the declaration, `git merge`, `aw start`) is done here by hand; the worktree gets its dependencies from the engine."""
