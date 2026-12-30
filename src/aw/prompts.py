@@ -28,6 +28,7 @@ PROMPTS: Dict[str, Tuple[str, ...]] = {
     "accept": ("Tên người yêu cầu thay đổi: ", "Lời chấp nhận (dòng trống để kết thúc): ", YES),
     "comment": ("Dán một góp ý, rồi Ctrl-D (Windows: Ctrl-Z, Enter):",),
     "import": (YES,),
+    "say": (YES,),
     # thật: nhiều dòng sau `> `, kết thúc bằng một dòng chỉ có `.`, không có lời hỏi yes
     "source add": ("Gõ lời của bạn, nhiều dòng được; kết thúc bằng một dòng chỉ có `.`",),
     # thật: ba phần hỏi liên tiếp, mỗi phần nhiều dòng sau `> ` đến dòng trống, không có lời hỏi yes

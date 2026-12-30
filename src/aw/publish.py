@@ -218,6 +218,12 @@ def kept(ctx: Context) -> Optional[Kept]:
     return found if found is not None and found.version == _version(ctx) else None
 
 
+def opened(ctx: Context) -> Optional[str]:
+    """The pull request opened for the work, whatever was committed since; whether it is still open is not asked."""
+    found = _last(ctx)
+    return found.url if found is not None else None
+
+
 def _last(ctx: Context) -> Optional[Kept]:
     try:
         data = json.loads(_file(ctx).read_text(encoding="utf-8"))

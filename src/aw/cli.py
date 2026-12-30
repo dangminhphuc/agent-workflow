@@ -26,7 +26,7 @@ LATER_COMMANDS: Dict[str, str] = {}
 
 # commands that take words of a person: the log keeps no text of their run (spec SP11 §4)
 PERSONAL: FrozenSet[str] = frozenset(
-    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue", "publish", "merge", "rule")
+    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue", "publish", "merge", "rule", "say")
 )
 
 
@@ -96,6 +96,8 @@ def _parser() -> argparse.ArgumentParser:
     running.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- <lệnh>")
     known = commands.add_parser("knowledge", help="tri thức liên quan tới mấy file")
     known.add_argument("paths", nargs="+", metavar="<đường dẫn>", help="file hay mẫu đường dẫn")
+    say = commands.add_parser("say", help="nói với việc này: đổi ý, dừng, huỷ, trả lời một mục, như `/aw <lời>` trong phiên Claude Code (chỉ người)")
+    say.add_argument("words", nargs="+", metavar="lời")
     answer = commands.add_parser("answer", help="trả lời một câu hỏi (chỉ người)")
     answer.add_argument("question", metavar="Q-n")
     setter = commands.add_parser("set", help="đặt trường của người (chỉ người)")
@@ -343,6 +345,11 @@ def _show(console: Console, git: Git, package: bool = False) -> int:
     if kind in loop.SAID:
         console.write(packages.step_text(ctx, step))
         return 0
+    if kind == "human" and directives.asked(step.items):
+        ident = step.items[0]
+        how = "lệnh: `aw confirm %s`, hoặc `aw reject %s <lý do>` để không làm theo" % (ident, ident)
+        console.write("\n".join(["step: human", *pending.rows(pending.of_words(ctx, ident)), prompts.annotate(how)]))
+        return 0
     console.write("step: %s\n%s" % (kind, prompts.annotate(packages.human(ctx, stage))))
     if kind == "done":
         from . import closing
@@ -408,6 +415,10 @@ def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> 
         said = commands.save(item, parsed.file, Path.cwd())
     elif command == "approve":
         said = commands.approve(console, item, parsed.target)
+    elif command == "say":
+        from aw import person
+
+        said = person.say(console, item, " ".join(parsed.words))
     elif command == "answer":
         said = commands.answer(console, item, parsed.question)
     elif command == "set":

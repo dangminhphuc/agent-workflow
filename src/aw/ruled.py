@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, commands, lessons, loop, packages, records, review, reviewer, rules
+from aw import approvals, commands, directives, lessons, loop, packages, records, review, reviewer, rules
 from aw.approvals import RULE, Record
 from aw.checks import ARTIFACT_KINDS, DELEGABLE, Context, Finding, approval_problem, approved_by_rule
 from aw.checks.deploy import RESULT_FILE
@@ -246,6 +246,9 @@ def stops(ctx: Context, artifact: str, before: Optional[Record] = None) -> Optio
     stage = next(s for s, a in _STAGE.items() if a == artifact)
     if before is None and any(r.stage == stage and r.by == "human" for r in ctx.state.reopen):
         return "bạn đã mở lại bước này để sửa, nên bản mới chờ bạn"
+    changed = directives.unapproved(ctx, artifact) if before is None else []
+    if changed:
+        return "bạn đã đổi ý về phần này (%s), nên bản mới chờ bạn" % ", ".join(d.id for d in changed)
     by_hand = packages.manual_judged(ctx, stage)
     if by_hand:
         return "lượt %s chấm bằng tay dù lời khai có lệnh chấm" % ", ".join(by_hand)

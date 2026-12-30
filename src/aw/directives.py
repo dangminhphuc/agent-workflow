@@ -31,7 +31,9 @@ from aw.work import masking
 FILE = "directives.md"
 PREFIX = "DIR"
 PAUSED = "paused"  # state.other: {"at", "words"} while the person lets the work rest
-KEPT = "directives"  # state.other: id -> {"sha": of the words as the engine wrote them}
+# state.other: id -> {"sha": of the words as the engine wrote them; "not": the readings the person said are wrong;
+# "source": the source they became; "objected": the agent had its say once}
+KEPT = "directives"
 NONE = "none"
 OBJECTION_LIMIT = 200  # characters
 CITED = 400  # characters of the words in a reason; `directives.md` has them all
@@ -133,10 +135,21 @@ def status(ctx: Context, found: Item) -> str:
     return ASK if said is None and cost(ctx, on(found)).tasks else DOING
 
 
+def ends(ctx: Context, found: Item) -> bool:
+    """The person has to say whether these words end the work."""
+    return meaning(found) == CANCEL and status(ctx, found) == ASK
+
+
 def opened(ctx: Context) -> Optional[Item]:
-    """The directive that comes next: the oldest nobody has read yet, for it may take back an older one; then the
-    oldest the person has to agree to; then the oldest that is being done."""
+    """The directive that comes next: words to end the work, unless newer ones may take them back; then the oldest
+    nobody has read yet, for the same reason; then the oldest the person has to agree to; then the oldest that is
+    being done."""
     found = [(status(ctx, i), i) for i in items(ctx)]
+    for said, last in reversed(found):
+        if said == NEW:
+            break
+        if said == ASK and meaning(last) == CANCEL:
+            return last
     return next((i for wanted in (NEW, ASK, DOING) for said, i in found if said == wanted), None)
 
 
@@ -160,6 +173,13 @@ def followed(ctx: Context, artifact: str) -> List[Item]:
         if said is None or said.kind != "reject":
             out.append(found)
     return out
+
+
+def unapproved(ctx: Context, artifact: str) -> List[Item]:
+    """The changes said of `artifact` since the person last approved a version of it."""
+    newest = approvals.newest_at([r for r in ctx.records if r.kind == "approve"], artifact)
+    said = [(found, approvals.moment(found.fields.get("At", ""))) for found in followed(ctx, artifact)]
+    return [found for found, at in said if newest is None or at is None or at > newest]
 
 
 def cited(found: Item) -> str:
@@ -191,6 +211,31 @@ def ending(ctx: Context) -> Optional[Item]:
         if said is not None and said.kind == "confirm":
             return found
     return None
+
+
+def readings(work: WorkDir) -> List[Item]:
+    """The directives the agent has read, from the saved file alone: for the end of each of its turns."""
+    text = work.read(FILE)
+    found = parse(DIRECTIVES, text, FILE)[0].items if text is not None else []
+    return [i for i in found if i.id.startswith(PREFIX + "-") and meaning(i) in MEANINGS]
+
+
+def answerable(ctx: Context, ident: str, kind: str) -> Item:
+    """The directive on which the person may say `confirm` or `reject` now; Refused with why not."""
+    found = _known(ctx, ident)
+    where, over = status(ctx, found), ending(ctx)
+    if where == NEW:
+        raise Refused("chưa ai đọc `%s`, nên chưa biết nó làm gì; agent gọi `aw next` để đọc" % ident)
+    if where == ASK or kind == "reject" and (where == DOING or over is not None and over.id == ident):
+        return found
+    raise Refused("`%s` không chờ bạn %s gì" % (ident, "xác nhận" if kind == "confirm" else "từ chối"))
+
+
+def _known(ctx: Context, ident: str) -> Item:
+    found = item(ctx, ident)
+    if found is None:
+        raise Refused("không có `%s`; đang có %s" % (shown(ident), ", ".join(i.id for i in items(ctx)) or "không chỉ đạo nào"))
+    return found
 
 
 # --- what it costs ------------------------------------------------------------------------------------
@@ -375,7 +420,7 @@ def perform(work: WorkDir, console: Console, ident: str, kind: str, refs: Sequen
         number = record_person_source(work, console, words(found))
     elif kind == PAUSE:
         pause(work, words(found))
-    said = classify(work, ident, kind, refs, objection)
+    said = classify(work, ident, kind, refs, objection, {"source": number} if number else {})
     if kind == SOURCE:
         return "%s. Lời đó nay là nguồn %d; phạm vi chờ người duyệt lại. Gọi `aw next`" % (said, number)
     if kind == PAUSE:
@@ -392,20 +437,18 @@ def perform(work: WorkDir, console: Console, ident: str, kind: str, refs: Sequen
     return "%s; chờ người %s. Gọi `aw next`" % (said, why)
 
 
-def classify(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objection: str) -> str:
+def classify(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objection: str, more: Optional[Dict[str, Any]] = None) -> str:
     """Keep what the agent takes the words of `ident` for, and what they touch. Once: only the person has it read
-    again, by saying it anew."""
+    again, by saying it anew. `more`: what else is kept of it."""
     ctx, found, fields = _reading(work, ident, kind, refs, objection)
-    _rewrite(work, ctx, found, fields, found.body, "aw: %s là %s" % (ident, kind))
+    _rewrite(work, ctx, found, fields, found.body, "aw: %s là %s" % (ident, kind), more or {})
     return "`%s`: %s%s" % (ident, kind, ", đụng %s" % fields["On"] if fields["On"] != NONE else "")
 
 
 def _reading(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objection: str) -> Tuple[Context, Item, Dict[str, str]]:
     """The directive and its fields once it is read as `kind`; Refused when it cannot be."""
     ctx = _readable(work)
-    found = item(ctx, ident)
-    if found is None:
-        raise Refused("không có `%s`; đang có %s" % (shown(ident), ", ".join(i.id for i in items(ctx)) or "không chỉ đạo nào"))
+    found = _known(ctx, ident)
     if meaning(found) != UNKNOWN:
         raise Refused("`%s` đã xếp loại là `%s`; chỉ người nói lại (`/aw %s <lời>`) mới xếp lại được" % (ident, found.fields["Meaning"], ident))
     if kind not in MEANINGS:
@@ -416,6 +459,11 @@ def _reading(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objectio
         raise Refused("`--on` chỉ đi cùng `%s`" % CHANGE)
     touched = _checked_on(ctx, refs)
     said = _checked_objection(kind, objection)
+    entry = _entry(ctx, ident)
+    if _as_read(kind, touched) in entry.get("not", []):
+        raise Refused("người đã nói lại `%s` vì đọc như vậy là không đúng ý họ; đọc cả lời ở `%s`, rồi chọn cách hiểu khác" % (ident, FILE))
+    if said and entry.get("objected"):
+        raise Refused("đã phản biện một lần về `%s`; người đã nghe và nói lại, nên làm theo, bỏ `--but`" % ident)
     against = ["%s@%s" % (a, work.version(a)) for a in dict.fromkeys(artifact_of(o) for o in touched)]
     fields = {
         **found.fields,
@@ -428,9 +476,42 @@ def _reading(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objectio
     return ctx, found, fields
 
 
-def _rewrite(work: WorkDir, ctx: Context, found: Item, fields: Dict[str, str], body: str, message: str) -> None:
+def _entry(ctx: Context, ident: str) -> Dict[str, Any]:
+    entry = _kept(ctx.state).get(ident)
+    return dict(entry) if isinstance(entry, dict) else {}
+
+
+def _as_read(kind: str, touched: Sequence[str]) -> str:
+    """One way to read a directive: what it is, with what it touches."""
+    return " ".join([kind, *sorted(touched)])
+
+
+def say_again(work: WorkDir, ident: str, text: str) -> Tuple[str, int]:
+    """The person says what they meant by `ident`: their words are added to it, and it is read again, not as it was.
+    (what it had been taken for, the source it became or 0)."""
+    from aw import loop
+
+    ctx = _readable(work)
+    found, body = _known(ctx, ident), quoted(words_as_kept(work, text))
+    before, where, said = meaning(found), status(ctx, found), word(ctx, found)
+    if before == CANCEL and said is not None and said.kind == "confirm":
+        raise Refused("việc này đã huỷ theo %s; muốn làm tiếp thì gõ /aw tiếp" % ident)
+    if before in (CHANGE, CANCEL) and where == DONE:
+        why = "đã sửa xong theo %s rồi" if said is None or said.kind != "reject" else "bạn đã rút %s rồi"
+        raise Refused((why + ". Muốn đổi nữa thì gõ: /aw <lời>") % ident)
+    if before == PAUSE:
+        resume(work)  # it rests because these words were taken for that
+    entry = _entry(ctx, ident)
+    wrong = [*entry.get("not", []), *([_as_read(before, on(found))] if before != UNKNOWN else [])]
+    more = {"not": list(dict.fromkeys(wrong)), **({"objected": True} if found.fields.get("Objection") else {})}
+    fields = {"At": loop.now(), "Meaning": UNKNOWN, "On": NONE, "Against": NONE, "From": NONE}
+    _rewrite(work, ctx, found, fields, "%s\n>\n%s" % (found.body, body), "aw: người nói lại %s" % ident, more)
+    number = entry.get("source") if before == SOURCE else None
+    return before, number if isinstance(number, int) else 0
+
+
+def _rewrite(work: WorkDir, ctx: Context, found: Item, fields: Dict[str, str], body: str, message: str, more: Dict[str, Any]) -> None:
     doc = _doc(ctx)
     assert doc is not None
     blocks = [_block(i.id, *((fields, body) if i.id == found.id else (i.fields, i.body))) for i in doc.items]
-    entry = _kept(ctx.state).get(found.id)
-    _save(work, normalise_str("# Directives\n\n" + "\n".join(blocks)), message, found.id, dict(entry) if isinstance(entry, dict) else {})
+    _save(work, normalise_str("# Directives\n\n" + "\n".join(blocks)), message, found.id, {**_entry(ctx, found.id), **more})

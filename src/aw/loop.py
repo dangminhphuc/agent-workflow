@@ -1270,6 +1270,8 @@ def _steered(factory: ContextFactory, ctx: Context, act: bool) -> Optional[Step]
     The step keeps the stage where the work stands."""
     over, rest, found = directives.ending(ctx), directives.paused(ctx), directives.opened(ctx)
     status = directives.status(ctx, found) if found is not None else directives.DONE
+    if found is not None and directives.ends(ctx, found):
+        rest = None  # a work that rests can still be ended
     if over is None and rest is None and status not in (directives.NEW, directives.ASK) or _behind(ctx, fetch=act):
         return None
     stage = _walked(_Run(factory, False), ctx).stage
@@ -1288,7 +1290,13 @@ def _steered(factory: ContextFactory, ctx: Context, act: bool) -> Optional[Step]
     else:
         redone = directives.cost(ctx, directives.on(found)).tasks
         why = "chờ người đồng ý làm lại task đã xong vì lời đổi ý (%s): %s" % (found.id, ", ".join(redone))
-    return Step(stage, "human", [found.id], "%s. In gói cho người bằng `aw show`; %s" % (why, decisions.THEN))
+    how = "`aw confirm %s`, hay `aw reject %s <lý do>` để không làm theo" % (found.id, found.id)
+    return Step(stage, "human", [found.id], "%s (%s). In gói cho người bằng `aw show`; %s" % (why, how, decisions.THEN))
+
+
+def held_by_words(factory: ContextFactory) -> Optional[Step]:
+    """The step the words of the person make of the work, worked out only; None when they hold nothing."""
+    return _steered(factory, factory(), False)
 
 
 def _stepped(factory: ContextFactory, act: bool) -> Step:

@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, decisions, depcmd, exceptions, journal, judge, loop, merging, packages, pending, prtext, redo, review, reviewer, runner
+from aw import approvals, checks, decisions, depcmd, directives, exceptions, journal, judge, loop, merging, packages, pending, prtext, redo, review, reviewer, runner
 from aw import publish as publishing, target as targets
 from aw import evidence, machine_runs
 from aw.checks import Context, approval_problem, breakdown, deploy, design
@@ -26,6 +26,7 @@ from aw.checks.require import QUESTIONS_FILE
 from aw.console import Console, Refused, require_human
 from aw.contract import Contract, load_contract
 from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS, REVIEW, SAVEABLE, review_number, spec_for
+from aw.formats.directives import CANCEL
 from aw.formats.read import HEAD, Doc, parse, render
 from aw.formats.review import DECIDED
 from aw.formats.schema import FieldSpec, FileSpec
@@ -69,6 +70,7 @@ _QUESTION = re.compile(r"Q-[1-9][0-9]{0,8}")
 _ITEM = re.compile(r"([A-Z]+)-[1-9][0-9]{0,8}")
 _DECISION = re.compile(r"DEC-[1-9][0-9]{0,8}")
 _TASK = re.compile(r"TSK-[1-9][0-9]{0,8}")
+_DIRECTIVE = re.compile(r"DIR-[1-9][0-9]{0,8}")
 _REASON_LINES = 50
 _CAUSE = re.compile(r"[A-Z]{1,10}-[1-9][0-9]{0,8}")
 _TEXT_LIMIT = 2000
@@ -375,11 +377,12 @@ def approve(console: Console, work: WorkDir, artifact: str) -> str:
     """`aw approve <work-item|requirements|design>`: show the artifact (only the parts changed since
     the last approval), with the judgements, then record the person's approval of exactly that version.
     For `design` of a `normal` job, each decision not agreed to as it is gets its own `yes` first."""
+    require_human(console)
+    _refuse_unread(work)
     if artifact == "touched":
         return approve_touched(console, work)
     if artifact == "review-report":
         return _approve_report(console, work)
-    require_human(console)
     approvals.identity(work.git)
     artifact = _artifact(artifact)
     # the files as they are now: shown below, and what is stamped is the version and parts of these
@@ -473,6 +476,10 @@ def _record_kept(work: WorkDir, ctx: Context, doc: Doc, decision: str, by: Dict[
 
 def reject(console: Console, work: WorkDir, artifact: str, reason: str) -> str:
     """`aw reject <artifact> <lý do>`: the agent gets `work` with the reason while the artifact stays as rejected."""
+    if _DIRECTIVE.fullmatch(artifact):
+        require_human(console)
+        approvals.identity(work.git)
+        return _on_directive(console, work, artifact, "reject", _typed(reason, "lý do"))
     if exceptions.EXC.fullmatch(artifact):
         return exceptions.reject(console, work, artifact, reason)
     if depcmd.DEP.fullmatch(artifact):
@@ -499,6 +506,9 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
     """`aw confirm <đích>`: the person agrees to one part apart from the whole (spec SP3a §5.7)."""
     require_human(console)
     approvals.identity(work.git)
+    if _DIRECTIVE.fullmatch(target):
+        return _on_directive(console, work, target, "confirm")
+    _refuse_unread(work)
     if target == "rollback":
         return _confirm_rollback(console, work)
     if _DECISION.fullmatch(target):
@@ -510,9 +520,53 @@ def confirm(console: Console, work: WorkDir, target: str) -> str:
     if depcmd.DEP.fullmatch(target):
         return depcmd.confirm(console, work, target)
     raise Refused(
-        "xác nhận được: `rollback` (`Release` và `## Rollback` của `delivery.md`), `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); `dep:<tên>` (phụ thuộc mới không có quyết định); lời khai bị đụng thuộc lát SP4c1; "
+        "xác nhận được: `rollback` (`Release` và `## Rollback` của `delivery.md`), `DEC-n` (việc `high`), `TSK-n` (vượt ngưỡng số file), `EXC-n` (ngoại lệ); `dep:<tên>` (phụ thuộc mới không có quyết định), `DIR-n` (lời đổi ý hay huỷ việc); lời khai bị đụng thuộc lát SP4c1; "
         "`%s` không phải đích hợp lệ" % shown(target)
     )
+
+
+def _on_directive(console: Console, work: WorkDir, ident: str, kind: str, reason: Optional[str] = None) -> str:
+    """The person agrees to what following their own words would undo or end (`confirm`), or takes the words back
+    (`reject`): spec SP10 §5.4."""
+    ctx = _build(work)
+    if "approvals" in ctx.problems:
+        raise Refused(ctx.problems["approvals"])
+    if loop.is_merged(ctx):
+        raise Refused("việc này đã merge. Muốn đổi thì mở việc mới.")
+    directives.answerable(ctx, ident, kind)
+    if kind == "confirm":
+        _refuse_unread(work)
+    ended, seen = directives.cancelled(ctx), pending.of_words(ctx, ident)
+    console.write("\n".join(pending.rows(seen)))
+    if reason is not None:
+        console.write("\nKhông làm theo `%s`, lý do: %s" % (ident, packages.shown_text(reason)))
+    by = approvals.confirm(console, work.git)
+    fresh = _build(work)
+    said = directives.answerable(fresh, ident, kind)
+    if pending.of_words(fresh, ident) != seen:
+        raise Refused("`%s` hay cái giá của nó đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % ident)
+    found = approvals.record(kind, ident, seen[0].digest, by, note=reason, after=approvals.newest_at(fresh.records, ident))
+    cancels = directives.meaning(said) == CANCEL
+    if kind == "confirm":
+        what = "huỷ việc" if cancels else "đồng ý đổi"
+        done = (
+            "đã huỷ việc này: không stage nào chạy nữa, thay đổi không được merge. Nhánh, hồ sơ và worktree còn nguyên"
+            if cancels
+            else "đã đồng ý làm lại %s theo `%s`; agent gọi `aw next`" % (", ".join(directives.cost(fresh, directives.on(said)).tasks), ident)
+        )
+    else:
+        what = "không làm theo %s" % ident
+        done = "đã rút lệnh huỷ: việc chạy tiếp" if ended else "đã thôi: không huỷ việc này" if cancels else "đã rút `%s`: không đổi gì theo lời đó" % ident
+        done += "; agent gọi `aw next`"
+    _refuse_unless(save_record(work, found, "aw: người %s (%s)" % (what, ident)), "không ghi được dấu")
+    return done
+
+
+def _refuse_unread(work: WorkDir) -> None:
+    """Nothing is approved over words the agent has not read: they may be about the very thing."""
+    held = loop.held_by_words(factory(work))
+    if held is not None and held.kind == "directive":
+        raise Refused("lời bạn vừa nói (%s) chưa được xử lý: để agent gọi `aw next` và đọc lời đó trước, rồi duyệt" % ", ".join(held.items))
 
 
 def _refuse_once_merged(ctx: Context) -> None:
@@ -944,14 +998,17 @@ NOTHING_COUNTED = "không có bộ đếm lỗi nào, cũng không chờ phiên 
 
 
 def continue_(console: Console, work: WorkDir) -> str:
-    """`aw continue`: the person lets the agent try again after `stuck` (spec SP3b §5.8), or ends the wait for a
-    session, so that the command is run again (D-209)."""
+    """`aw continue`: the person ends the rest they gave the work, lets the agent try again after `stuck` (spec
+    SP3b §5.8), or ends the wait for a session, so that the command is run again (D-209)."""
     require_human(console)
     ctx = _build(work)
     counted = ctx.state.failures
     asked = judge._sessions(ctx.state)
-    if not counted and not asked:
+    rest = directives.paused(ctx)
+    if not counted and not asked and rest is None:
         return NOTHING_COUNTED
+    if rest is not None:
+        console.write("- việc đang tạm dừng: “%s”" % shown(rest))
     for code, entry in sorted(counted.items()):
         count = entry.get("count") if isinstance(entry, dict) else "?"
         console.write("- %s: %s lần" % (shown(code), count))
@@ -959,8 +1016,11 @@ def continue_(console: Console, work: WorkDir) -> str:
         console.write("- lượt `%s` đang giao cho phiên khác: thôi chờ thì kết quả của phiên đó không còn được nhận" % shown(key))
     if console.ask("Gõ yes để đặt lại bộ đếm lỗi, thôi chờ phiên khác và cho agent thử tiếp: ") != "yes":
         raise Refused("không đặt lại: câu trả lời không phải `yes`")
-    loop.reset_failures(ctx)
-    done = (["đã đặt lại bộ đếm lỗi"] if counted else []) + (["đã thôi chờ phiên khác"] if asked else [])
+    if rest is not None:
+        directives.resume(work)
+    if counted or asked:
+        loop.reset_failures(_build(work))
+    done = (["việc chạy tiếp"] if rest is not None else []) + (["đã đặt lại bộ đếm lỗi"] if counted else []) + (["đã thôi chờ phiên khác"] if asked else [])
     return "%s; agent gọi `aw next`" % ", ".join(done)
 
 

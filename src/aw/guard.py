@@ -132,6 +132,8 @@ def shell_rule(command: str) -> Decision:
             called = said[0] if said else ""
             if called == "person":
                 return Deny("`aw person` chỉ hook gọi: nó ghi dấu của người. Dừng lại và chờ người gõ lệnh")
+            if called == "say":
+                return Deny("`aw say` ghi lời của người: chỉ người gõ. Dừng lại và chờ người gõ lệnh")
             if called in ("publish", "forge"):
                 return Deny("`aw %s` đẩy nhánh hay mở PR: chỉ lệnh của người gọi tới nó. Dừng lại và chờ người gõ lệnh" % called)
             if called == "merge":

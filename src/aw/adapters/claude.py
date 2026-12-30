@@ -305,6 +305,8 @@ Làm việc trong worktree này bằng vòng lặp sau. Hướng dẫn từng st
 3. `human`: dừng. Chạy `python3 aw/aw.py show` và in nguyên văn các lệnh người cần gõ cùng các dòng sẽ được hỏi. Không tự gõ lệnh đó.
 4. `session`: dừng. Bảo người mở phiên mới ở worktree này rồi gõ `/aw-judge` ở đó. Không tự chấm thứ phiên này đã viết.
 5. `stuck`: dừng và in lý do. `done`: báo là đã xong.
+6. `directive`: người vừa nói thêm. Đọc lời đó, xếp loại nó đúng như gói bảo, rồi quay lại bước 1; chưa xếp loại thì đừng làm gì khác.
+   Là câu hỏi thì trả lời ở cuối lượt. `paused`, `cancelled`: người cho việc dừng hay đã huỷ nó; dừng, đừng sửa gì.
 
 Luật chung:
 - Đọc file bằng tool đọc của harness; chạy lệnh của dự án bằng `python3 aw/aw.py run -- <lệnh>`; không `cd`.
@@ -390,8 +392,9 @@ PERSON_COMMANDS: Dict[str, str] = {
     ".claude/commands/aw.md": _spoken(
         "Xem việc đang chờ bạn, trả lời một mục, hay ra chỉ đạo",
         "[<mã>] [lời của bạn]",
-        "Engine đã đọc lời này và ghi phần nó ghi được. Nếu lời trên không rỗng, trả lời hay làm theo trong phạm vi bước hiện tại; "
-        "việc cần dấu của người (duyệt, chọn, đổi ý về thứ đã duyệt) thì chỉ cho họ lệnh phải gõ, đừng ghi thay.",
+        "Engine đã đọc lời này và ghi phần nó ghi được. Lời trên là câu hỏi thì trả lời. Là điều người muốn đổi hay muốn làm thì đừng làm "
+        "ngay theo nó: engine đã giữ lời đó và `next` sẽ giao cho bạn đọc trước (bước `directive`). Việc cần dấu của người (duyệt, chọn) "
+        "thì chỉ cho họ lệnh phải gõ, đừng ghi thay.",
     ),
     ".claude/commands/aw-approve.md": _spoken(
         "Duyệt gói đang chờ bạn", "[mã]", "Engine đã ghi dấu duyệt của người cho gói này (lời trên là mã họ gõ, nếu có). Làm tiếp."

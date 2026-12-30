@@ -30,6 +30,7 @@ LOOP = _words(
         "- Không sửa `.claude/`, `aw/`, `docs/aw/`.\n- Một lời từ chối của hook là chỉ dẫn: làm theo, đừng tìm đường khác.\n",
         "- Không sửa `aw/`, `docs/aw/`, `.aw/`; ngoại lệ là file mà gói bảo viết, như nháp trong `.aw/draft/`.\n"
         "- Một lời từ chối của engine là chỉ dẫn: làm theo, đừng tìm đường khác.\n"
+        "- Giữa chừng người muốn đổi ý, cho dừng hay huỷ việc: bảo họ gõ `python3 aw/aw.py say \"<lời>\"` ở terminal, rồi chạy `next`.\n"
         "- Lệnh ghi “(chỉ người)” trong `python3 aw/aw.py --help` là của người: không chạy, không trả lời câu hỏi của chúng thay người.\n",
     ),
 )

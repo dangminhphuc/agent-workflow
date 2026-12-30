@@ -678,7 +678,6 @@ ASKED_FOR_A_SOURCE = (
     "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối."
 )
 TOO_SHORT = "aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối."
-TAKEN = "aw · chưa ghi: việc đã nhận, lời này chỉ gửi cho agent."
 
 
 def typed_sources(flow: Flow) -> List[str]:
@@ -756,10 +755,10 @@ def test_a_code_alone_is_no_source(new_flow: Flow) -> None:
     assert typed_sources(new_flow) == []
 
 
-@pytest.mark.parametrize("words", ["thêm cả nút xoá ô nhập", "sao lại phải gõ?"])
-def test_after_the_work_item_is_approved_words_only_reach_the_agent(new_flow: Flow, words: str) -> None:
+def test_after_the_work_item_is_approved_words_are_no_source(new_flow: Flow) -> None:
     new_flow.to_plan_approved()
-    assert send(new_flow, "aw", words) == person.Answer(True, TAKEN)
+    assert send(new_flow, "aw", "sao lại phải gõ?") == person.Answer(True, ASKED_FOR_A_SOURCE)
+    assert "đã ghi lời bạn (DIR-1)" in send(new_flow, "aw", "thêm cả nút xoá ô nhập").text  # test_person_directives.py
     assert typed_sources(new_flow) == []
 
 
@@ -902,7 +901,7 @@ def test_nothing_is_marked_in_the_middle_of_a_merge(asked: Flow, monkeypatch: py
     for name, words in (("aw-approve", code), ("aw-reject", "lý do"), ("aw", "rủi ro cao")):
         found = send(asked, name, words)
         assert not found.go_on and "aw sync --continue" in found.text, (name, found)
-    assert send(asked, "aw", "gỡ xung đột giúp tôi") == person.Answer(True, TAKEN)  # the agent can be asked
+    assert send(asked, "aw", "gỡ xung đột giúp tôi") == person.Answer(True, "aw · chưa ghi: đang gộp nhánh đích dở, lời này chỉ gửi cho agent.")  # it can be asked
     assert "requirements" not in approved(asked.work)
 
 

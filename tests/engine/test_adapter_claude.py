@@ -352,9 +352,28 @@ def test_on_the_agents_turn_aw_says_where_the_work_is_and_the_agent_goes_on(flow
 def test_a_typed_command_is_blocked_with_the_package_or_let_through_with_one_line(asked: Flow) -> None:
     package = waiting_package(asked)
     assert spoken(asked.tree, "aw") == {"decision": "block", "reason": pending.render(package)}
-    assert spoken(asked.tree, "aw", "khoá sau ba lần thôi") == {"systemMessage": "aw · chưa ghi: việc đã nhận, lời này chỉ gửi cho agent."}
+    assert "systemMessage" in spoken(asked.tree, "aw", "sao lại là năm lần?")
     assert spoken(asked.tree, "aw-approve", package.code) == {"systemMessage": "aw · đã duyệt gói %s" % package.code}
     assert commands.build(asked.work).records[-1].by["via"] == "claude"
+
+
+def test_words_of_the_person_between_the_hooks_and_the_agent(asked: Flow) -> None:
+    kept = spoken(asked.tree, "aw", "khoá sau ba lần thôi")
+    assert kept == {"systemMessage": "aw · đã ghi lời bạn (DIR-1). Agent xem nó đụng gì rồi mới làm tiếp."}
+    sent_back = stopped(asked.tree, "xong")
+    assert sent_back["decision"] == "block" and "DIR-1" in sent_back["reason"] and "aw next" in sent_back["reason"]
+    asked.ok("directive", "DIR-1", "change", "--on", "REQ-1")
+    told = stopped(asked.tree, "xong")
+    assert told == {"systemMessage": "aw · hiểu lời bạn (DIR-1) là đổi ý, đụng REQ-1. Không đúng thì gõ: /aw DIR-1 <nói lại>"}
+    assert stopped(asked.tree, "xong") == {}
+    assert spoken(asked.tree, "aw", "dừng")["decision"] == "block"
+
+
+def test_the_agent_is_told_what_the_steps_of_the_words_are() -> None:
+    for text in (*claude.PERSON_COMMANDS.values(), claude.files()[claude.NEXT_COMMAND]):
+        if "aw.py next" in text:
+            for step in ("`directive`", "`paused`", "`cancelled`"):
+                assert step in text
 
 
 def test_the_end_of_a_turn_without_the_package(asked: Flow) -> None:
