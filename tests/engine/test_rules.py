@@ -278,9 +278,10 @@ NO_LIBRARY = "ràng buộc: không thêm thư viện mới"
 
 def test_a_constraint_is_in_every_package(repo: Git) -> None:
     ctx = started(repo, None)
-    assert add(repo, NO_LIBRARY).number == 1
+    rule = add(repo, NO_LIBRARY)
     add(repo, SMALL)  # not a constraint
-    assert review.open_round(ctx) == 2 and review.rounds(ctx)["2"]["constraints"] == [1]
+    assert rule.number == 1 and review.open_round(ctx) == 2
+    assert review.rounds(ctx)["2"]["constraints"] == [{"line": rule.line, "at": rule.at}]
     made = [packages.work(ctx, Step("implement", kind, ["x"], "chữ")) for kind in ("work", "fix")]
     made += [judge.package(ctx, judge.PASSES["require"][0]), reviewer.package(ctx, 2, [])]
     for text in made:
