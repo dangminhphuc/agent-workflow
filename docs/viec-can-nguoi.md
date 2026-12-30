@@ -1,6 +1,6 @@
 # Việc cần người
 
-Những việc agent không tự làm được hay không được phép làm, tính tới 2026-12-29, sau khi phát hành `v2.0.0.dev13` và chuẩn bị `v2.0.0.dev14`. Xong việc nào thì xoá dòng đó ở đây, các số còn lại giữ nguyên. Quyết định nào đổi luật thì ghi vào `docs/decisions.md`.
+Những việc agent không tự làm được hay không được phép làm, tính tới 2026-12-30, sau khi phát hành `v2.0.0.dev13` và chuẩn bị `v2.0.0.dev14`. Xong việc nào thì xoá dòng đó ở đây, các số còn lại giữ nguyên. Quyết định nào đổi luật thì ghi vào `docs/decisions.md`.
 
 ## 1. Quyết trước, vì chặn việc khác
 
@@ -21,12 +21,11 @@ Những việc agent không tự làm được hay không được phép làm, t
 | 11 | Quyết với phát hiện quét secret không chặn | `aw lessons`: bạn bỏ qua 60/60 lần ở năm việc. Chọn một: sửa cấu hình để nó thôi báo, hay giữ như nay | Bỏ báo thì có thể lọt một secret thật |
 | 12 | Phát hành plugin (không gấp) | `python tools/plugin.py --pyz <aw.pyz của Release> --out dist/plugin`, rồi đẩy thư mục đó lên một repo làm marketplace. Thử `/aw:install` ở một repo trống. | Đưa ra ngoài là việc của bạn; chưa ai thử cài trong phiên thật |
 
-**Phát hành `dev14`.** Phiên bản, sha và trang cài đặt đã sửa sẵn (D-244). Còn bốn bước, ở máy bạn:
+**Phát hành `dev14`.** Phiên bản, sha và trang cài đặt đã sửa sẵn (D-244). PR nhân bản đã merge (`478652b4`). Còn ba bước, ở máy bạn:
 
-1. Merge PR nhân bản vào `v2`.
-2. Gắn thẻ ở đầu `v2` rồi đẩy: `git fetch origin && git tag v2.0.0.dev14 origin/v2 && git push origin v2.0.0.dev14`. Thẻ chạy lại cả bộ kiểm rồi mới tạo Release (prerelease).
-3. Mở Release, so sha trong `aw.pyz.sha256` với dòng `Engine` của `aw/repo.md`. Khác nhau thì đừng dùng bản đó: có commit đổi `src/` hay `interface/` sau khi ghim.
-4. Trên `v2`, trong terminal: `.venv/bin/python -m aw approve declaration` (dòng `Engine` đổi), rồi đẩy `v2`.
+1. Gắn thẻ ở đầu `v2` rồi đẩy: `git fetch origin && git tag v2.0.0.dev14 origin/v2 && git push origin v2.0.0.dev14`. Thẻ chạy lại cả bộ kiểm rồi mới tạo Release (prerelease).
+2. Mở Release, so sha trong `aw.pyz.sha256` với dòng `Engine` của `aw/repo.md`. Khác nhau thì đừng dùng bản đó: có commit đổi `src/` hay `interface/` sau khi ghim.
+3. Trên `v2`, trong terminal: `.venv/bin/python -m aw approve declaration` (dòng `Engine` đổi), rồi đẩy `v2`.
 
 Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md` của nó và duyệt lại lời khai ở đó. Việc đang dở thì chạy `aw sync`: nó về `plan`, bạn duyệt lại `work-item`.
 
