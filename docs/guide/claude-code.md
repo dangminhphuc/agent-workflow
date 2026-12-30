@@ -40,7 +40,9 @@ việc `bugfix` để thêm test và rà lại. Đổi một chữ trong tài li
 |---|---|
 | `/aw` | xem gói đang chờ bạn; không có gì chờ thì xem việc đang ở đâu, tới lượt ai |
 | `/aw <mã> <lời>` | quyết một mục: `/aw Q-1 30 phút`, `/aw FIND-1 sửa`, `/aw DEC-1 B vì …`, `/aw REQ-2 chỉ nhận chữ số` (đổi yêu cầu), `/aw rủi ro cao`, `/aw phát hành không: chưa cần`, `/aw bỏ nguồn 2`, `/aw tiếp` |
-| `/aw <lời>` không mở đầu bằng mã | giao việc: trước khi bạn duyệt work item, lời thành nguồn của bạn; sau đó chỉ gửi cho agent |
+| `/aw <lời>` không mở đầu bằng mã | giao việc: trước khi bạn duyệt work item, lời thành nguồn của bạn; sau đó là lời nói thêm, agent phải xử lý trước mọi thứ khác ([Nói thêm giữa chừng](#nói-thêm-giữa-chừng)) |
+| `/aw dừng`, `/aw tiếp`, `/aw huỷ việc: <lý do>` | cho việc nghỉ; chạy tiếp; bỏ hẳn việc này |
+| `/aw cứ viết đi` | khỏi trả lời các câu agent hỏi trước: dùng luôn các giả định nó đã ghi |
 | `/aw-approve [mã]` | duyệt cả gói đang chờ |
 | `/aw-reject <lý do>` | trả gói đang chờ lại |
 | `/aw-reject design: <lý do>` | rút dấu đã duyệt của đúng artifact đó, kể cả khi không có gói nào chờ (`work-item`, `requirements`, `design`…) |
@@ -72,6 +74,93 @@ việc `bugfix` để thêm test và rà lại. Đổi một chữ trong tài li
 - **Lỡ từ chối:** khi agent chưa sửa file, gõ `/aw-approve` để xem mã, rồi `/aw-approve <mã>` để duyệt đúng bản đó.
 - Việc đã merge thì không mở lại bằng `/aw` hay `/aw-reject`; muốn đổi thì mở việc mới.
 - Lệnh ghi được một phần rồi mới lỗi thì bạn thấy `CHƯA ghi hết`, kèm mục đã ghi và mục chưa; gõ lại lệnh để ghi nốt.
+
+### Agent hỏi trước khi viết yêu cầu
+
+Sau khi bạn duyệt phạm vi, agent có thể hỏi bạn **một lượt, tối đa ba câu**, rồi mới viết yêu cầu. Nó chỉ hỏi điều mà chỉ bạn biết (cho ai dùng, vì sao, thế nào là đạt), hay chỗ
+nguồn tự mâu thuẫn. Không có gì phải hỏi thì nó viết luôn.
+
+```text
+CẦN LỜI CỦA BẠN
+  Q-1           Khoá bao lâu?
+                tạm giả định: khoá 15 phút
+                đúng như giả định thì gõ: /aw Q-1 giữ
+
+GÕ TIẾP
+  /aw Q-1 <trả lời>             trả lời một mục
+  /aw cứ viết đi                thôi hỏi, dùng các giả định trên
+```
+
+`/aw cứ viết đi` ghi các giả định làm câu trả lời, dưới tên bạn. Gõ câu đó trước khi agent hỏi thì nó không hỏi trước nữa. Câu nảy ra sau đó đi cùng gói duyệt yêu cầu.
+
+### Nói thêm giữa chừng
+
+Phạm vi đã duyệt rồi mà bạn đổi ý, muốn hỏi, muốn dừng: cứ gõ `/aw <lời>`, bằng lời thường. Engine giữ lời đó đúng từng chữ (`DIR-1`, `DIR-2`…) và **không giao việc gì khác cho agent, cũng
+không duyệt gì, cho tới khi lời đó được đọc**.
+
+Agent nói lời bạn thuộc loại nào, và bạn thấy một dòng, để bắt lỗi nếu nó hiểu nhầm:
+
+```text
+> /aw khoá sau 3 lần thôi, 5 lần là nhiều quá
+aw · đã ghi lời bạn (DIR-1). Agent xem nó đụng gì rồi mới làm tiếp.
+
+aw · hiểu lời bạn (DIR-1) là đổi ý, đụng REQ-1. Không đúng thì gõ: /aw DIR-1 <nói lại>
+```
+
+| Hiểu là | Chuyện gì xảy ra |
+|---|---|
+| câu hỏi | không đổi gì; agent trả lời |
+| đổi ý | việc quay về chỗ sớm nhất bị đụng, agent sửa đúng phần đó rồi trình bạn, có trước và sau |
+| một nguồn mới | lời thành nguồn của việc; bạn duyệt lại phạm vi |
+| tạm dừng | việc nghỉ tới khi bạn gõ `/aw tiếp` |
+| huỷ việc | bạn thấy gói “huỷ việc này”, gõ mã thì mới huỷ |
+| một việc khác | không làm ở đây; agent đưa bạn dòng để mở việc mới |
+
+**Đổi ý khi đã có task xong** thì engine hỏi trước, kèm cái giá. Agent được phản biện một câu. Chưa có task nào xong bị đụng thì không hỏi, agent sửa luôn.
+
+```text
+CHỜ BẠN DUYỆT · đổi ý này làm lại việc đã xong
+  lời bạn       “khoá sau 3 lần thôi, 5 lần là nhiều quá”
+  tôi hiểu      đổi REQ-1
+  mất dấu       yêu cầu, thiết kế
+  làm lại       TSK-1, TSK-2
+  agent nghĩ    Người gõ nhầm sẽ bị khoá nhiều hơn.
+
+GÕ TIẾP
+  /aw-approve                   đồng ý, làm lại những thứ trên
+  /aw DIR-1 <nói lại>           tôi hiểu chưa đúng ý bạn
+  /aw-reject <lý do>            thôi, giữ như cũ
+```
+
+Bản sửa theo lời bạn hiện trước và sau ở đầu gói. Mục bạn nói tới mà agent không đổi thì có dòng `!` nói ra.
+
+```text
+CHỜ BẠN DUYỆT · một mã duyệt cả gói
+  theo lời bạn  “khoá sau 3 lần thôi, 5 lần là nhiều quá” (DIR-1)
+  trước         REQ-1: Khoá sau 5 lần sai
+                REQ-1: Sau 5 lần sai liên tiếp, tài khoản bị khoá.
+                REQ-1: lần sai thứ 5 thì khoá
+  sau           REQ-1: Khoá sau 3 lần sai
+                REQ-1: Sau 3 lần sai liên tiếp, tài khoản bị khoá.
+                REQ-1: lần sai thứ 3 thì khoá
+```
+
+**Dừng, tiếp, huỷ** thì engine tự hiểu, không qua agent:
+
+- `/aw dừng`, hay `/aw dừng: <lý do>` (`tạm dừng` cũng được): agent không làm gì nữa, và phiên mới mở sau đó cũng biết việc đang nghỉ và vì sao. Không mất dấu duyệt nào. Lời bạn nói trong lúc nghỉ được giữ,
+  agent đọc khi việc chạy tiếp. `/aw tiếp` thì chạy tiếp từ đúng chỗ cũ.
+- `/aw huỷ việc`, hay `/aw huỷ việc: <lý do>`: gói huỷ hiện ngay và luôn cần gõ mã. Huỷ rồi thì không làm tiếp, không merge được; [cổng trên pull request](cong-pr.md) cũng đóng. Nhánh, hồ sơ và worktree còn nguyên.
+  PR đã mở thì gói huỷ in địa chỉ: bạn tự đóng nó.
+- Huỷ nhầm thì gõ `/aw tiếp` hai lần.
+
+Vài điều nên biết:
+
+- **Nói lại thì agent phải đọc khác đi:** `/aw DIR-1 <nói lại>` nối lời mới vào lời cũ, và agent không được chọn lại đúng cách hiểu cũ. Nó đã sửa xong theo lời cũ rồi thì gõ `/aw <lời>` mới.
+- **Đổi hẳn ý định sửa:** ở terminal, `python3 aw/aw.py reject DIR-1 <lý do>` để không làm theo lời đó nữa.
+- **Hai lời trái nhau** thì cả hai được giữ, agent làm theo lời sau.
+- Câu hỏi (kết thúc bằng `?`…) và lời dưới ba chữ không có dấu chấm chỉ gửi cho agent, không được giữ. Đang gỡ xung đột với nhánh đích cũng vậy.
+- `/aw REQ-1 <lời>` vẫn như cũ: engine tự hiểu, không qua agent, và trả yêu cầu đó lại.
+- Việc đã merge hay đã huỷ không nhận lời mới; mở việc khác.
 
 ### Đặt luật
 
@@ -130,6 +219,8 @@ Không chắc thì gõ `/aw` trống: nó không đổi gì, chỉ in chỗ đan
 | Worktree, việc mới mở | `/aw <việc bạn muốn>`, bằng lời thường: `/aw cho phép số có đuôi bất kỳ, trừ 00` |
 | Có gói chờ, bạn đồng ý | `/aw-approve`, hay `/aw-approve <mã>` nếu gói ghi thế |
 | Có gói chờ, bạn muốn đổi một mục | `/aw <mã của mục> <lời>`, như `/aw REQ-2 chỉ nhận chữ số` |
+| Đang làm dở mà bạn đổi ý, hay muốn dừng | `/aw <lời>`; `/aw dừng` |
+| Engine nói `lời bạn vừa nói (DIR-1) chưa được xử lý` | `/aw-next`: agent đọc lời đó, rồi trình lại gói |
 | Đã làm xong điều engine nhờ (merge, sửa môi trường) | `/aw tiếp` |
 | Engine nói `CHƯA đẩy được nhánh` hay `CHƯA mở được PR` | sửa theo lý do nó nêu, rồi `/aw tiếp` để engine thử lại |
 | `/aw` nói việc đã xong | làm các dòng nó liệt kê (cập nhật checkout chính, gỡ worktree); không còn gì phải duyệt |
@@ -244,6 +335,7 @@ việc:
 | `/aw-approve` | `python3 aw/aw.py approve <artifact>`, `confirm <mục>`, `accept`, `read-sensitive`, `set <id> <trường> <giá trị>` |
 | `/aw-reject <lý do>` | `python3 aw/aw.py reject <artifact> <lý do>` |
 | `/aw Q-1 …` | `python3 aw/aw.py answer Q-1` |
+| `/aw <lời>`, `/aw dừng`, `/aw huỷ việc` khi phạm vi đã duyệt | `python3 aw/aw.py say "<lời>"` |
 | `/aw-rule`, `/aw-rule <dòng>`, `/aw-rule bỏ <số>` | `python3 aw/aw.py rule`, `rule add "<dòng>"`, `rule drop <số>` |
 
 `show` in đúng tên lệnh và các dòng sẽ được hỏi. File hook bị mất hay sửa thì `python3 aw/aw.py adapter claude` ghi lại, rồi

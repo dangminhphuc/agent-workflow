@@ -101,6 +101,16 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 | `CHƯA merge: …` | Nhánh đích không đổi, không có gì chạy sau. Lý do và cách sửa: [bảng ở trang sau khi merge](sau-khi-merge.md#để-engine-merge-khi-bạn-gõ-mã). |
 | `could not read Username`, `terminal prompts disabled` | Remote HTTPS chưa có đăng nhập được nhớ: chạy `gh auth login` rồi `gh auth setup-git`, hay cài credential helper của git. |
 
+## Việc đứng yên vì lời của bạn
+
+| Thông báo | Việc cần làm |
+|---|---|
+| `lời bạn vừa nói (DIR-1) chưa được xử lý` | Gõ `/aw-next`: agent đọc lời đó, rồi trình lại gói. Không dùng Claude Code thì bảo agent chạy `next`. |
+| `việc đang tạm dừng` | Gõ `/aw tiếp`, hay chạy `python3 aw/aw.py say "tiếp"`. |
+| `việc này đã huỷ` | Không muốn huỷ nữa thì gõ `/aw tiếp` hai lần. Còn không thì gỡ worktree khi bạn muốn; nhánh và hồ sơ vẫn còn. |
+
+Cách nói thêm giữa chừng: [trang Claude Code](claude-code.md#nói-thêm-giữa-chừng).
+
 ## Một việc tốn bao nhiêu
 
 ```text

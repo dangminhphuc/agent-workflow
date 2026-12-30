@@ -2272,6 +2272,100 @@ def test_e2e_rules_of_the_person_spare_them_the_small_decisions(pyz: Path, repo_
     (tmp_path / "phien.txt").write_text("%s\n\n%s\n" % (spent, "\n\n".join(typing.said)), encoding="utf-8")
 
 
+def test_e2e_the_person_is_asked_first_and_changes_their_mind(world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SP10b: one question before anything is written; two tasks are done, then the person wants something else."""
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    person = Typing(world)
+
+    def approve() -> str:
+        shown: str = person.types("aw")["reason"]
+        person.approves(person.package_code(shown))
+        return shown
+
+    world.to_plan_approved()
+    assert "Chưa viết yêu cầu vội" in world.ok("next").out
+    world.draft("open-questions.md", BLOCKING)
+    world.ok("save", "open-questions.md")
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("require", "human", ["Q-1"]), step
+    assert "/aw cứ viết đi" in person.types("aw")["reason"]
+    assert "decision" not in person.types("aw", "Q-1 30 phút")
+    assert "30 phút" in world.ok("next").out
+    world.draft("requirements.md", REQUIREMENTS)
+    world.ok("save", "requirements.md")
+    assert world.next()["items"] == ["requirements"]
+    approve()
+    world.to_design_saved()
+    assert world.next()["step"] == "human"
+    approve()
+    world.to_breakdown_saved(TWO)
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py").code == 0 and world.task("src/lib/notice.py").code == 0
+
+    said = "khoá sau 3 lần thôi, 5 lần là nhiều quá"
+    out = person.types("aw", said)
+    assert out == {"systemMessage": "aw · đã ghi lời bạn (DIR-1). Agent xem nó đụng gì rồi mới làm tiếp."}, out
+    assert world.next()["step"] == "directive"
+    early = person.types("aw-approve")
+    assert early["decision"] == "block" and "chưa được xử lý" in early["reason"], early
+    world.ok("directive", "DIR-1", "change", "--on", "REQ-1", "--but", "Người gõ nhầm sẽ bị khoá nhiều hơn.")
+    step = world.next()
+    assert step["step"] == "human" and "DIR-1" in " ".join(step["items"]), step
+    told = person.ends("Tôi hiểu thế này.\n\n```text\n%s\n```" % world.ok("show", "--package").out.strip("\n"))
+    assert "hiểu lời bạn (DIR-1) là đổi ý, đụng REQ-1" in told["systemMessage"], told
+    cost = approve()
+    assert "đổi ý này làm lại việc đã xong" in cost and said in cost and "TSK-1, TSK-2" in cost, cost
+
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("require", "work"), step
+    sooner = replaced(replaced(REQUIREMENTS, "Khoá sau 5 lần", "Khoá sau 3 lần"), "Sau 5 lần", "Sau 3 lần")
+    world.draft("requirements.md", replaced(replaced(sooner, "thứ 5 thì", "thứ 3 thì"), "- Sources: ", "- Sources: DIR-1, "))
+    world.ok("save", "requirements.md")
+    assert world.next()["items"] == ["requirements"]
+    changed = approve()
+    assert "theo lời bạn" in changed and "Khoá sau 3 lần" in changed and "Khoá sau 5 lần" in changed and "Sources:" not in changed, changed
+    world.to_design_saved(replaced(DESIGN, "lần sai thứ năm", "lần sai thứ ba"))
+    step = world.next()
+    assert step["step"] == "human", step
+    approve()
+    world.to_breakdown_saved(replaced(TWO, "ở lần thứ năm", "ở lần thứ ba"))
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py", "x = 2\n").code == 0 and world.task("src/lib/notice.py", "x = 2\n").code == 0
+    assert world.next()["step"] == "work"  # `change.md` is left
+    world.draft("change.md", change_md())
+    world.ok("save", "change.md")
+    world.assert_verify_is_next()
+    assert Git(world.tree).dirty() == []
+    marks = [(r["kind"], r["target"]) for r in json.loads(world.saved("approvals.json"))["records"]]
+    assert ("set", "Q-1") in marks and ("confirm", "DIR-1") in marks and marks.count(("approve", "requirements")) == 2, marks
+    (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
+
+
+def test_e2e_the_person_rests_the_work_and_then_ends_it(world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    world.to_implement()
+    person = Typing(world)
+    assert "tạm dừng" in person.types("aw", "dừng: chờ bên bảo mật trả lời")["reason"]
+    assert world.next()["step"] == "paused" and "chờ bên bảo mật trả lời" in world.ok("next").out
+    assert person.ends("Việc đang nghỉ.") == {}
+    assert world.agent("task", "start").code == 1
+    out = person.types("aw", "tiếp")
+    assert "decision" not in out and "chạy tiếp" in out["systemMessage"], out
+    assert world.next()["step"] == "work"
+
+    shown = person.types("aw", "huỷ việc: khách không cần nữa")["reason"]
+    assert "huỷ việc này" in shown and "khách không cần nữa" in shown, shown
+    refused = person.types("aw-approve")
+    assert refused["decision"] == "block" and "cần gõ mã" in refused["reason"], refused
+    out = person.types("aw-approve", person.package_code(refused["reason"]))
+    assert "đã huỷ việc này" in out["reason"] and "/aw tiếp" in out["reason"], out  # answered at once: there is nothing for the agent
+    assert world.next()["step"] == "cancelled" and "khách không cần nữa" in world.ok("next").out
+    assert world.agent("task", "start").code == 1
+    assert "CHƯA ghi" in person.types("aw", "làm thêm trang quản trị luôn")["reason"]
+    assert Git(world.tree).dirty() == []
+    (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
+
+
 def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """D-225: after `aw init` a person sets the repo up, opens a work and hands it over without a terminal. The agent's
     part (the declaration, `git merge`, `aw start`) is done here by hand; the worktree gets its dependencies from the engine."""

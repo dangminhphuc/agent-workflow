@@ -223,16 +223,33 @@ def _before(ctx: Context, commit: str, file: str) -> Optional[Doc]:
         return None
 
 
+def _lines_of(doc: Doc, key: str) -> List[Tuple[str, str]]:
+    """The lines of the part `key` without the marks of the file, each with what counts in it: that a need points at the
+    words of the person (`DIR-1` in its `Sources`) changes nothing in it."""
+    out = [re.sub(r"^(?:#+|-)\s+", "", line.strip()) for line in doc.text(key).split("\n")] if key in doc.parts else []
+    plain = [line[len(key) :].lstrip(" —") if line.startswith(key) else line for line in out if line]
+    return [(line, _undirected(line)) for line in plain]
+
+
+def _undirected(line: str) -> str:
+    name, colon, refs = line.partition(":")
+    if name != "Sources" or not colon:
+        return line
+    return "Sources: " + ", ".join(r.strip() for r in refs.split(",") if not re.fullmatch(r"DIR-[0-9]+", r.strip()))
+
+
+def _alike(old: Doc, now: Doc, key: str) -> bool:
+    """The part says what it said."""
+    if (key in old.parts) != (key in now.parts):
+        return False
+    return old.parts.get(key) == now.parts.get(key) or [c for _, c in _lines_of(old, key)] == [c for _, c in _lines_of(now, key)]
+
+
 def _only(doc: Doc, key: str, other: Doc) -> List[str]:
-    """The lines of the part `key` that `other` does not have in it, without the marks of the file."""
-
-    def lines(of: Doc) -> List[str]:
-        out = [re.sub(r"^(?:#+|-)\s+", "", line.strip()) for line in of.text(key).split("\n")] if key in of.parts else []
-        return [line[len(key) :].lstrip(" —") if line.startswith(key) else line for line in out if line]
-
-    there = lines(other)
+    """The lines of the part `key` that `other` does not have in it."""
+    there = [counts for _, counts in _lines_of(other, key)]
     where = "đầu file" if key == HEAD else key
-    return [line for said in lines(doc) if said not in there for line in _whole("%s: %s" % (where, said))]
+    return [line for said, counts in _lines_of(doc, key) if counts not in there for line in _whole("%s: %s" % (where, said))]
 
 
 def moved(ctx: Context, artifact: str) -> List[Item]:
@@ -247,8 +264,8 @@ def moved(ctx: Context, artifact: str) -> List[Item]:
     if old is None or now is None:
         return [Item(first.id + ":said", "theo lời bạn", (*said, "không đọc được bản cũ"), "")]
     named_here = dict.fromkeys(o for d in asked for o in directives.on(d) if o != artifact and directives.artifact_of(o) == artifact)
-    said += ["! %s bạn nói tới mà chưa đổi chữ nào" % o for o in named_here if old.parts.get(o) == now.parts.get(o)]
-    keys = [k for k in dict.fromkeys([*named_here, *now.parts, *old.parts]) if old.parts.get(k) != now.parts.get(k)]
+    said += ["! %s bạn nói tới mà chưa đổi chữ nào" % o for o in named_here if _alike(old, now, o)]
+    keys = [k for k in dict.fromkeys([*named_here, *now.parts, *old.parts]) if not _alike(old, now, k)]
     was = [line for k in keys for line in _only(old, k, now) or (["%s: (chưa có)" % k] if k not in old.parts else [])]
     become = [line for k in keys for line in _only(now, k, old) or (["%s: (đã bỏ)" % k] if k not in now.parts else [])]
     out = [Item(first.id + ":said", "theo lời bạn", tuple(said), "")]

@@ -378,6 +378,25 @@ def test_what_they_named_and_nobody_touched_is_said(at_implement: Flow) -> None:
     assert "! REQ-1 bạn nói tới mà chưa đổi chữ nào" in render(package(at_implement))
 
 
+def test_pointing_at_the_words_is_no_change(at_implement: Flow) -> None:
+    """An agent that only adds `DIR-1` to the sources has not done what they said."""
+    send(at_implement, "aw", SAID)
+    read(at_implement, "change", "REQ-1")
+    edit(at_implement, "- Sources: ", "- Sources: DIR-1, ")
+    at_implement.next()
+    text = render(package(at_implement))
+    assert "! REQ-1 bạn nói tới mà chưa đổi chữ nào" in text and "Sources:" not in text, text
+
+
+def test_a_source_that_goes_is_a_change(at_implement: Flow) -> None:
+    send(at_implement, "aw", SAID)
+    read(at_implement, "change", "REQ-1")
+    edit(at_implement, "- Sources: src:1.1, Q-1", "- Sources: src:1.1, DIR-1")
+    at_implement.next()
+    text = render(package(at_implement))
+    assert "trước         REQ-1: Sources: src:1.1, Q-1\n" in text and "sau           REQ-1: Sources: src:1.1, DIR-1\n" in text, text
+
+
 # --- rest, cancel ---------------------------------------------------------------------------------------------
 
 

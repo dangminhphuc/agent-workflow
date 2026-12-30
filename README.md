@@ -19,7 +19,7 @@ Tải engine và chạy `init` một lần ở terminal; sau đó bạn chỉ g�
 |---|---|---|
 | `/aw-setup` | checkout chính | agent điền lời khai của repo, bạn đọc và duyệt |
 | `/aw-start <tên> --target <nhánh>` | checkout chính | mở một việc |
-| `/aw <lời>` | worktree của việc | giao việc, trả lời, đổi ý |
+| `/aw <lời>` | worktree của việc | giao việc, trả lời, đổi ý giữa chừng; `/aw dừng`, `/aw huỷ việc` |
 | `/aw` | cả hai | xem đang ở đâu, tới lượt ai, gói nào chờ bạn |
 | `/aw-approve [mã]`, `/aw-reject <lý do>` | cả hai; worktree của việc | duyệt; trả lại |
 

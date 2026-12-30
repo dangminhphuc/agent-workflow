@@ -167,7 +167,7 @@ lời còn lại:
 
 **Không có mã, trước khi work item được duyệt** (làm ở SP10a, D-220): lời là nguồn của người. Engine ghi ngay trong hook, đúng từng
 chữ, không qua agent xếp loại. Không ghi: câu hỏi, và lời dưới ba chữ không kết thúc bằng dấu chấm. `/aw` trơn khi việc chưa có
-nguồn thì chỉ cách gõ, không gọi agent. Sau khi duyệt, lát này chỉ báo “chưa ghi” rồi gửi lời cho agent; bảng dưới là SP10b.
+nguồn thì chỉ cách gõ, không gọi agent. Sau khi duyệt thì lời thành chỉ đạo `DIR-n` (SP10b, bảng dưới); câu hỏi, và lời dưới ba chữ không có dấu chấm, chỉ gửi cho agent.
 
 **Không có mã** thì agent xếp loại, rồi engine in loại đó ra để người bắt lỗi:
 
@@ -175,10 +175,16 @@ nguồn thì chỉ cách gõ, không gọi agent. Sau khi duyệt, lát này ch�
 |---|---|
 | hỏi | không đổi gì; mã đang chờ vẫn còn hiệu lực |
 | đổi ý | mở lại stage sớm nhất bị đụng, sửa đúng phần liên quan, hiện trước và sau, cấp mã mới |
-| thêm nguồn | ghi thành nguồn do người đưa |
+| thêm nguồn | ghi thành nguồn do người đưa; phạm vi duyệt lại |
 | dừng, làm tiếp | giữ nguyên mọi thứ; `aw next` báo đang tạm dừng cho tới khi người gõ `/aw tiếp` |
-| huỷ việc | trình gói “huỷ việc”, người duyệt mới huỷ; nhánh và hồ sơ được giữ |
-| việc mới | tạo việc (§7 câu 5) |
+| huỷ việc | trình gói “huỷ việc”, luôn cần mã; người duyệt mới huỷ; nhánh và hồ sơ được giữ; gõ `/aw tiếp` hai lần thì rút lệnh huỷ |
+| việc mới | chỉ báo ra, kèm dòng để mở việc ở checkout chính (tạo việc trong cùng phiên: SP10d phần B, §7 câu 5) |
+
+Làm ở SP10b (plan `docs/plans/SP10b-chi-dao.md`), khác hay thêm so với bảng:
+- `dừng`, `tiếp`, `huỷ việc` gõ thẳng thì engine tự hiểu, không qua agent.
+- Còn lời chưa đọc thì không duyệt, không từ chối được gì; `aw save`, `aw task start`, `aw task done` cũng bị từ chối, kể cả khi việc đang nghỉ hay đã huỷ.
+- `/aw DIR-n <lời>` nói lại: agent không được chọn lại đúng cách hiểu cũ.
+- `aw say "<lời>"` là đường ở terminal.
 
 Khi đổi ý:
 - chưa có task nào xong bị ảnh hưởng thì sửa luôn rồi trình, như ở W-1;
