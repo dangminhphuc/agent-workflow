@@ -13,7 +13,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-from aw import kept_records, loop, review
+from aw import approvals, kept_records, loop, review
 from aw.checks import Context
 from aw.store import WorkDir, tampered
 
@@ -68,7 +68,7 @@ def look(work: WorkDir, factory: loop.ContextFactory, commit: Optional[str] = No
     step = loop.peek(factory)
     ctx: Context = factory()
     said = [] if _passed(step) else _why(step)
-    marks = Counter(str(r.by.get("name", "?")) for r in ctx.records)
+    marks = Counter(str(r.by.get("name", "?")) for r in ctx.records if r.kind != approvals.RULE)
     return Gate(work.name, head, said, step.stage, step.kind, review.approved(ctx), dict(marks))
 
 

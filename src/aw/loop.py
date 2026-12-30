@@ -792,6 +792,9 @@ def _verify_tail(run: "_Run", ctx: Context, number: int) -> Tuple[Optional[Step]
     if questions:
         items = ["aw answer %s" % q for q in questions]
         return Step(stage, "human", items, "chưa kết luận được vì câu hỏi đang chờ người trả lời; " + decisions.THEN), ctx
+    unruled = _unruled(ctx, stage)
+    if unruled is not None:
+        return unruled, ctx
     people = review.people(ctx, number)
     if approval_problem(ctx, review.ARTIFACT) is not None:
         people.append(review.ARTIFACT)
@@ -1060,6 +1063,19 @@ def _operate_after(ctx: Context) -> Optional[Step]:
     return None
 
 
+def _unruled(ctx: Context, stage: str) -> Optional[Step]:
+    """A stop when what a rule decided in `stage` does not hold (INV-019): only the person mends that, by deciding
+    themself, so it is no finding for the agent. It comes after the judges: without them the person could not decide."""
+    from aw import ruled
+
+    found = ruled.inv_019(ctx, stage)
+    if not found:
+        return None
+    said = "\n".join("- " + str(f) for f in found)  # `text` is what the person is shown
+    text = "có quyết định theo luật không có hiệu lực, agent không tự sửa được. Dừng: người quyết lại từng mục:\n" + said
+    return Step(stage, "human", _findings_text(found), text)
+
+
 def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context]:
     """The step of `stage`, or None when it is done."""
     loaded = ctx.declaration
@@ -1156,6 +1172,9 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
 
     # the machine's checks and the judges passed; a count of `post` stays until `post` passes too
     _forget(run, ctx, stage, (PRE, JUDGE))
+    unruled = _unruled(ctx, stage)
+    if unruled is not None:
+        return unruled, ctx
     people = waiting(ctx, stage)
     post = registry.run(stage, registry.POST, ctx)[0]
     if people:

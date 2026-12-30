@@ -164,7 +164,7 @@ def test_real_invariants_parse_clean() -> None:
     assert diags == []
     assert inv is not None
     assert inv.intro.startswith("Luật nối nhiều stage")
-    assert len(inv.invariants) == 18
+    assert len(inv.invariants) == 19
     by_id = {i.id: i for i in inv.invariants}
     assert by_id["INV-009"].only_for == ("refactor", "perf")
     assert by_id["INV-005"].warned_from == "design"

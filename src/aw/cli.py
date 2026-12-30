@@ -143,11 +143,13 @@ def _parser() -> argparse.ArgumentParser:
     stats.add_argument("name", nargs="?", metavar="<việc>", help="bỏ trống: việc của worktree này, hay mọi việc ở checkout chính")
     stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
     ruling = commands.add_parser("rule", help="các luật bạn đã đặt: ràng buộc, tự quyết, uỷ quyền")
-    ruled = ruling.add_subparsers(dest="action", metavar="add|drop")
+    ruled = ruling.add_subparsers(dest="action", metavar="add|drop|use")
     rule_add = ruled.add_parser("add", help="đặt một luật (chỉ người)")
     rule_add.add_argument("line", nargs="+", metavar="<dòng>")
     rule_drop = ruled.add_parser("drop", help="thu hồi một luật (chỉ người)")
     rule_drop.add_argument("number", type=int, metavar="<số>")
+    rule_use = ruled.add_parser("use", help="agent quyết một mục mà một luật để agent chọn")
+    rule_use.add_argument("said", nargs="+", metavar="<mục> <giá trị>: <lý do>")
     learnt = commands.add_parser("lessons", help="điều bạn hay chọn, hay từ chối qua các việc, thành luật đề xuất (chỉ đọc)")
     learnt.add_argument("--json", action="store_true", help="in một object `aw-lessons/1`")
     living = commands.add_parser("spec", help="hệ thống đang phải đúng điều gì: yêu cầu của các việc đã xong, và thứ giữ chúng (chỉ đọc)")
@@ -267,6 +269,8 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     except loop.NotImplementedStage as e:
         print("aw: %s" % e, file=sys.stderr)
         return 1
+    if step.kind == "human":
+        step = _by_rules(item, step)
     from . import person
 
     journal.step(step.stage, step.kind, step.items, step.text)
@@ -283,6 +287,22 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     else:
         console.write(packages.step_text(ctx, step))
     return 0
+
+
+def _by_rules(item: WorkDir, step: loop.Step) -> loop.Step:
+    """`step`, which waits on the person, once the rules they set decided what they may."""
+    from . import ruled  # not loaded by the hooks
+
+    told = ruled.decide(item, step)
+    if told:
+        step = loop.next_step(commands.factory(item))
+        step.warnings.extend(told)
+    if step.kind != "human":
+        return step
+    ctx = commands.build(item)
+    left = ruled.choices_for_agent(ctx) if step.stage == loop.STAGE_VERIFY else []
+    step.warnings.extend(ruled.durable_hint(ctx, step.stage))
+    return ruled.for_agent(step, left) if left else step
 
 
 def _show(console: Console, git: Git, package: bool = False) -> int:
@@ -485,6 +505,10 @@ def _rule(console: Console, git: Git, parsed: argparse.Namespace) -> int:
         name = work._work_of(git.run("branch", "--show-current").strip())
         rule, why = rules.add(git, line, typed, name, approvals.confirm(console, git))
         console.write(rules.set_as(rule, why))
+    elif parsed.action == "use":
+        from . import ruled
+
+        console.write(ruled.use(console, work.current(git), " ".join(parsed.said)))
     else:
         require_human(console)
         rule = rules.one(rules.load(git), parsed.number)

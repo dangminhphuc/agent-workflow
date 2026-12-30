@@ -49,7 +49,7 @@ Thiếu stage này thì lựa chọn kỹ thuật nằm lẫn trong văn xuôi h
 - Fail example: tài liệu mô-đun ghi "phiên không lưu ở máy chủ", thiết kế lưu phiên ở máy chủ mà không ghi là đi ngược điều đó.
 
 ### CAP-design-06 — Người duyệt đánh dấu quyết định cần lưu bền
-- Rule: người duyệt quyết quyết định nào cần lưu bền thành tri thức bền vững (có thể không quyết định nào) và đánh dấu chúng trong `design` trong lúc duyệt (`CAP-design-04`), nên dấu duyệt phủ cả các dấu này; chỉ người duyệt đặt hay bỏ dấu, nên quyết định bị sửa vẫn giữ dấu cho tới khi người duyệt bỏ.
+- Rule: người duyệt quyết quyết định nào cần lưu bền thành tri thức bền vững (có thể không quyết định nào) và đánh dấu chúng trong `design` trong lúc duyệt (`CAP-design-04`), nên dấu duyệt phủ cả các dấu này; chỉ người duyệt, hay agent theo một luật tự quyết còn hiệu lực, đặt dấu; dấu người duyệt đã đặt hay đã bỏ thì agent không đổi, nên quyết định bị sửa vẫn giữ dấu cho tới khi người duyệt bỏ.
 - Judged by: human
 - Artifact: design
 - Fail example: agent tự bỏ dấu cần lưu bền mà người duyệt đã đặt cho quyết định "lưu số lần sai trong bảng người dùng".

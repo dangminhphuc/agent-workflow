@@ -37,6 +37,7 @@ trông ra sao. Những thứ đó thuộc cách agent làm việc, được đ�
 | Agent      | Trợ lý AI thực hiện các stage. |
 | Người duyệt | Người chịu trách nhiệm về việc: trả lời câu hỏi mở, duyệt artifact, merge. |
 | Dấu duyệt  | Bằng chứng người duyệt đã duyệt một artifact, lời khai của repo hay file hàng rào — cả khối hoặc một phần bị đụng —, gắn với nội dung lúc duyệt: nội dung đổi thì dấu duyệt mất hiệu lực đối với nội dung mới, chỉ còn hiệu lực cho đúng nội dung đã được duyệt. Người duyệt "xác nhận" một điều cụ thể (phán quyết, đường lui, một ngoại lệ, hay một phần của artifact) là duyệt điều đó, có dấu duyệt gắn với nội dung của điều đó; với artifact Approval `yes`, xác nhận cũng là duyệt cả khối. Người duyệt duyệt một gói gồm nhiều mục thì mỗi mục gói liệt kê có dấu duyệt riêng của nó. |
+| Luật       | Điều người duyệt đặt trước và tự duyệt từng chữ, thu hồi được bất cứ lúc nào. *Ràng buộc*: điều không thay đổi nào được trái. *Tự quyết*: cho agent hay máy quyết thay một loại việc nhỏ. *Uỷ quyền*: cho duyệt thay phạm vi, yêu cầu hay thiết kế của đúng một việc. Thứ luật được quyết là danh sách đóng ở `INV-019`. Quyết định theo luật không phải dấu duyệt của người. |
 | Merge      | Người duyệt đưa thay đổi đã duyệt vào nhánh đích của việc. Agent không bao giờ merge. |
 | Nhánh đích | Nhánh mã nguồn mà thay đổi của việc này sẽ được merge vào, ghi trong work item. Mỗi việc có nhánh đích của nó. |
 | Phát hành  | Đưa phiên bản đã merge tới môi trường chạy (ví dụ môi trường chính thức). Hệ thống triển khai bên ngoài làm việc này và báo kết quả về. |
@@ -76,6 +77,7 @@ Một stage xong khi mọi capability của nó đạt và mọi invariant phả
 1. Máy và agent kiểm nội dung artifact, và những điều phải đúng trước việc người làm ở bước 2 (ví dụ phiên bản sắp
    merge là phiên bản đã rà).
 2. Người duyệt đọc, trả lời câu hỏi, duyệt, hoặc làm việc chỉ người được làm (như merge) — chỉ khi stage có capability `human`.
+   Mục mà một luật còn hiệu lực đã quyết thay (`INV-019`) thì người duyệt không phải làm.
 3. Máy xác nhận dấu duyệt của mọi artifact cần duyệt khớp với nội dung (`INV-001`), kiểm các capability
    `machine` về kết quả việc người làm ở bước 2, và kiểm các invariant còn lại.
 

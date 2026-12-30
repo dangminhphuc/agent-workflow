@@ -124,7 +124,7 @@ _PARTS = re.compile(r"(?m)^(?=## )")
 _FIELD = re.compile(r"- ([^:\n]+):")
 _FIND = re.compile(r"## FIND-[0-9]+")
 # the tables only the engine writes (`formats.review.MACHINE_TABLES`): the others the reviewer fills
-_MACHINE_SECTIONS = ("## Machine results", "## Sensitive code readers", "## Acceptance")
+_MACHINE_SECTIONS = ("## Machine results", "## Sensitive code readers", "## Acceptance", "## Decided by rules")
 # the one prose part of a report (`formats.review`: `ProseSpec("Performance impact", required=False)`): the frame
 # of the engine has no room for prose, and CAP-verify-05 asks for it when the report says `merge` (D-200)
 _OPTIONAL_SECTIONS = ("## Performance impact",)

@@ -15,7 +15,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Set
 
 from aw.console import Console, Refused, require_human
 from aw.formats.read import Doc
@@ -24,8 +24,10 @@ from aw.secrets import scan_secrets
 from aw.state import dumps, rescue, write_atomic
 
 FORMAT = 1
-KINDS = ("approve", "confirm", "set", "reject")
+KINDS = ("approve", "confirm", "set", "reject")  # the words of the person: what is asked for when no kind is named
 VALUE_KINDS = ("set", "confirm")  # kinds that may write † fields
+RULE = "rule"  # a decision by a rule the person set (`aw.ruled`), never a word of theirs
+_RULED = {"Choice": "review-report", "Durable": None}  # † fields a rule may write -> the only artifact, None: any that has it
 PROMPT = "Gõ yes để ghi dấu: "
 _KEYS = ("kind", "target", "digest", "parts", "by", "at", "note", "signature")
 _AT = ("%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%SZ")
@@ -70,7 +72,7 @@ class Record:
         for key in ("kind", "target", "digest", "at"):
             if not isinstance(data.get(key), str):
                 raise ValueError("bản ghi thiếu `%s`" % key)
-        if data["kind"] not in KINDS:
+        if data["kind"] not in (*KINDS, RULE):
             raise ValueError("bản ghi có `kind` lạ")
         by = data.get("by")
         if not isinstance(by, dict) or not all(isinstance(by.get(k), str) and by[k] for k in ("name", "email")):
@@ -129,12 +131,12 @@ def record(
     extra: Optional[Mapping[str, Any]] = None,
     after: Optional[datetime] = None,
 ) -> Record:
-    """A record made now; only for the commands of a person, after `confirm`.
+    """A record made now; only for the commands of a person, after `confirm`, and for `aw.ruled`.
 
     `after`: the time of the newest record it supersedes. The new one is later than that, even where
     the clock of the machine that made the old one was ahead.
     """
-    if kind not in KINDS:
+    if kind not in (*KINDS, RULE):
         raise ValueError("kind lạ: %s" % kind)
     extra = dict(extra or {})
     if set(extra) & set(_KEYS):
@@ -216,16 +218,27 @@ def human_values(records: Sequence[Record], doc: Doc) -> Dict[str, str]:
     (by `at`) winning; a record whose time cannot be read does not count.
 
     This is what the fields must hold, for the save path. Whether the person's word still covers the
-    content around them is a matter of `valid`.
+    content around them is a matter of `valid`. What a rule decided counts for the fields rules may write, on the item
+    the record names, and only while the person said nothing about that field.
     """
     values: Dict[str, str] = {}
+    said: Set[str] = set()
     for found in by_time(records):
-        if found.kind not in VALUE_KINDS or found.extra.get("artifact") != doc.spec.kind:
+        if found.kind not in (*VALUE_KINDS, RULE) or found.extra.get("artifact") != doc.spec.kind:
             continue
         written = found.extra.get("values")
-        if isinstance(written, dict):
-            values.update({k: v for k, v in written.items() if isinstance(k, str) and isinstance(v, str)})
+        new = {k: v for k, v in written.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(written, dict) else {}
+        if found.kind == RULE:
+            new = {k: v for k, v in new.items() if k not in said and _ruled(found.target, k, doc.spec.kind)}
+        else:
+            said |= set(new)
+        values.update(new)
     return values
+
+
+def _ruled(target: str, key: str, artifact: str) -> bool:
+    owner, _, name = key.rpartition(".")
+    return name in _RULED and _RULED[name] in (None, artifact) and target == "%s:%s" % (artifact, owner)
 
 
 def _strings(value: Any) -> Iterator[str]:

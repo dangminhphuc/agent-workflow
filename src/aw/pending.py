@@ -16,7 +16,7 @@ import textwrap
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import comments, decisions, exceptions, judge, loop, machine_runs, moves, mutation, packages, properties, publish, review, reviewer, target, tasks
+from aw import approvals, comments, decisions, exceptions, judge, loop, machine_runs, moves, mutation, packages, properties, publish, review, reviewer, target, tasks
 from aw.checks import Context, breakdown, implement, operate
 from aw.checks import deploy as deploy_checks
 from aw.checks.breakdown import TASKS_FILE
@@ -395,6 +395,8 @@ def _machine(rows: Sequence[Dict[str, str]]) -> List[str]:
 
 
 def _report(ctx: Context) -> Item:
+    from aw import ruled
+
     number = review.current(ctx) or 0
     report = review.doc(ctx, number)
     first: List[str] = []  # the verdict, what warns and what blocks
@@ -412,8 +414,10 @@ def _report(ctx: Context) -> Item:
         for row in report.tables.get("Verdicts", []):
             grouped.setdefault(row.get("Verdict", ""), []).append(row.get("Requirement", ""))
         lines += [_line("%s: %s" % (VERDICT.get(v, v), ", ".join(reqs))) for v, reqs in grouped.items()]
+        by_rule = [r.target.rpartition(":")[2] for r in ruled.standing(ctx.records)]
+        lines += [text for told in ruled.lines(ctx) for text in _whole(told)]
         for choice, said in (("skip", "bỏ qua"), ("fix", "sửa")):
-            done = [f.id for f in review.finds(report) if f.fields.get("Level") != "block" and f.fields.get("Choice") == choice]
+            done = [f.id for f in review.finds(report) if f.fields.get("Level") != "block" and f.fields.get("Choice") == choice and f.id not in by_rule]
             lines += _whole("bạn đã chọn %s: %s" % (said, ", ".join(done))) if done else []
         lines += _machine(report.tables.get("Machine results", []))
         lines += [_line("đột biến: %s" % told) for told in mutation.lines(ctx)[:1]]
@@ -505,7 +509,7 @@ def _build(
 ) -> Package:
     return Package(
         ctx.work.name, stage, tuple(items), tuple(asks), tuple(files), tuple(check), change,
-        code_of(items) if items else "", not ctx.records, needs_code, note,
+        code_of(items) if items else "", all(r.kind == approvals.RULE for r in ctx.records), needs_code, note,
     )
 
 

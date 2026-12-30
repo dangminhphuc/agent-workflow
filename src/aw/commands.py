@@ -27,6 +27,7 @@ from aw.console import Console, Refused, require_human
 from aw.contract import Contract, load_contract
 from aw.formats import ARTIFACT_FILES, DESIGN, OPEN_QUESTIONS, REQUIREMENTS, REVIEW, review_number, spec_for
 from aw.formats.read import HEAD, Doc, parse, render
+from aw.formats.review import DECIDED
 from aw.formats.schema import FieldSpec, FileSpec
 from aw.pointers import shown
 from aw.secrets import scan_secrets
@@ -144,6 +145,42 @@ def _with_field(text: str, doc: Doc, owner: str, name: str, value: str) -> str:
     return "\n".join(lines)
 
 
+def _with_value(spec: FileSpec, owner: str, name: str, value: str, snapshot: Tuple[str, Doc]) -> Tuple[str, str, Doc]:
+    """(file, its text with `value` in the † field, the parse of that): nothing else of it changed. Refused otherwise."""
+    rel = [r for r, s in ARTIFACT_FILES.items() if s is spec][0]
+    text, doc = snapshot
+    new_text = normalise_str(_with_field(text, doc, owner, name, value))
+    new_doc, problems = parse(spec, new_text, rel)
+    new_item = new_doc.item(owner)
+    held = new_doc.head.get(name) if owner == HEAD else (new_item.fields.get(name) if new_item is not None else None)
+    if problems or held != value:
+        raise Refused("giá trị làm `%s` sai khuôn (ký tự đặc biệt?); chưa ghi gì" % rel)
+    if any(new_doc.parts.get(k) != v for k, v in doc.parts.items() if k != owner):
+        raise Refused("ghi trường đổi cả phần khác của `%s`; chưa ghi gì" % rel)
+    return rel, new_text, new_doc
+
+
+def mark_durable(console: Console, ctx: Context, artifact: str, ident: str, mark: Callable[[str, Dict[str, str]], approvals.Record]) -> None:
+    """Write `Durable: yes` on an item with the record `mark` makes of (its digest, the value): for `aw.ruled` only."""
+    rel = loop.FILE_OF[artifact]
+    spec = ARTIFACT_FILES[rel]
+    problems = loop.not_ready(ctx, loop.stage_of(ctx, artifact) or "")
+    if problems:
+        raise Refused("`%s` chưa đạt kiểm của máy hay bước chấm; làm xong đã:\n%s" % (artifact, "\n".join("- %s" % packages.shown_text(p) for p in problems)))
+    snapshot = _snapshot(ctx, rel)
+    if snapshot[1].item(ident) is None:
+        raise Refused("không có `%s` trong %s" % (ident, rel))
+    _, new_text, new_doc = _with_value(spec, ident, "Durable", "yes", snapshot)
+    found = mark(new_doc.parts[ident], {"%s.Durable" % ident: "yes"})
+    records = [*ctx.records, found]
+    saved = save_files(
+        ctx.work, {rel: new_text}, "aw: luật đặt dấu lưu bền cho %s" % ident, approvals.human_values(records, new_doc), None, found,
+        keep_drafts=True, high_records=_high_records(ctx, spec, records),
+    )
+    _refuse_unless(saved, "không ghi được")
+    _update_draft(console, ctx.work, spec, rel, ident, "Durable", "yes")
+
+
 def _write_field(
     console: Console,
     ctx: Context,
@@ -159,19 +196,10 @@ def _write_field(
     """Record the person's value of a † field and save the file with it, in one commit (with `change`
     of `state.json`, if any). `snapshot`: the text the person was shown and its parse; nothing is written
     when the file is not that text any more."""
-    rel = [r for r, s in ARTIFACT_FILES.items() if s is spec][0]
-    text, doc = snapshot
-    new_text = normalise_str(_with_field(text, doc, owner, name, value))
-    new_doc, problems = parse(spec, new_text, rel)
-    new_item = new_doc.item(owner)
-    held = new_doc.head.get(name) if owner == HEAD else (new_item.fields.get(name) if new_item is not None else None)
-    if problems or held != value:
-        raise Refused("giá trị làm `%s` sai khuôn (ký tự đặc biệt?); chưa ghi gì" % rel)
-    if any(new_doc.parts.get(k) != v for k, v in doc.parts.items() if k != owner):
-        raise Refused("ghi trường đổi cả phần khác của `%s`; chưa ghi gì" % rel)
+    rel, new_text, new_doc = _with_value(spec, owner, name, value, snapshot)
     by = approvals.confirm(console, ctx.git)
     fresh = _build(ctx.work)
-    if fresh.work.read(rel) != text:
+    if fresh.work.read(rel) != snapshot[0]:
         raise Refused("%s đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % rel)
     values = {"%s.%s" % (owner, name): value}
     found = approvals.record(
@@ -1024,7 +1052,7 @@ def run_command(work: WorkDir, argv: List[str]) -> Tuple[int, str]:
     return (0 if ran.ok else 1), "\n".join(lines)
 
 
-def _round(ctx: Context) -> Tuple[int, str, Doc]:
+def round_of(ctx: Context) -> Tuple[int, str, Doc]:
     """The current round, its report as saved, and its parse."""
     if "approvals" in ctx.problems:
         raise Refused(ctx.problems["approvals"])
@@ -1038,7 +1066,7 @@ def _round(ctx: Context) -> Tuple[int, str, Doc]:
 def _set_choice(console: Console, work: WorkDir, owner: str, value: str) -> str:
     """`aw set FIND-n Choice fix|skip`: whether a `should-fix` finding of the current round is fixed."""
     ctx = _build(work)
-    number, text, doc = _round(ctx)
+    number, text, doc = round_of(ctx)
     item = doc.item(owner)
     if item is None or not owner.startswith("FIND-") or item.fields.get("Level") != "should-fix":
         raise Refused("chỉ chọn được cho phát hiện `should-fix` của lượt rà hiện tại")
@@ -1055,22 +1083,36 @@ def _set_choice(console: Console, work: WorkDir, owner: str, value: str) -> str:
         raise Refused("%s đã đổi trong lúc bạn đọc; chưa ghi gì, chạy lại lệnh" % rel)
     key = "%s.Choice" % owner
     target = "review-report:%s" % owner
-    covered = json.dumps([item.title, sorted((k, v) for k, v in item.fields.items() if k != "Choice"), item.body])
     found = approvals.record(
-        "set", target, digest(covered), by,
+        "set", target, review.choice_digest(item), by,
         extra={"artifact": "review-report", "values": {key: value}},
         after=approvals.newest_at(fresh.records, target),
     )
+    if DECIDED in doc.sections:  # a rule may have decided it before: the table no longer lists that
+        from aw import ruled
+
+        doc = parse(REVIEW, new_text, rel)[0]
+        ruled.tell(doc, [*fresh.records, found])
+        new_text = normalise_str(render(doc))
     human = {**reviewer.human_values(fresh, number, new_text), key: value}
-    saved = save_files(work, {rel: new_text}, "aw: người chọn %s" % owner, human, None, found, keep_drafts=True)
+    saved = save_files(work, {rel: new_text}, "aw: người chọn %s" % owner, human, None, found, keep_drafts=True, engine=DECIDED in doc.sections)
     _refuse_unless(saved, "không ghi được")
     return "đã đặt `Choice` của `%s` là `%s`; agent gọi `aw next`" % (owner, value)
+
+
+def save_report(ctx: Context, number: int, doc: Doc, message: str, record: approvals.Record) -> None:
+    """Save the report of round `number` as `doc` with the record of a rule's decision: for `aw.ruled` only."""
+    rel, text = review.path(number), normalise_str(render(doc))
+    values = record.extra["values"]
+    human = {**reviewer.human_values(ctx, number, text), **values}
+    saved = save_files(ctx.work, {rel: text}, message, human, None, record, keep_drafts=True, engine=True)
+    _refuse_unless(saved, "không ghi được")
 
 
 def _merging(work: WorkDir) -> Tuple[Context, int, str, Doc]:
     """The current round when its report says `merge` and the change is the one it reviews."""
     ctx = _build(work)
-    number, text, doc = _round(ctx)
+    number, text, doc = round_of(ctx)
     if doc.head.get("Merge verdict") != "merge":
         raise Refused("báo cáo của lượt này không cho phán quyết `merge`: không cần lời này")
     entry = review.rounds(ctx).get(str(number)) or {}
@@ -1156,7 +1198,7 @@ def _approve_report(console: Console, work: WorkDir) -> str:
     approvals.identity(work.git)
     seen = work.texts()
     ctx = _build(work)
-    number, text, doc = _round(ctx)
+    number, text, doc = round_of(ctx)
     version = _version(seen, "review-report")
     assert version is not None
     if not reviewer.done(ctx, number):

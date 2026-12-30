@@ -150,7 +150,7 @@ def test_absent_inputs_deduplicated(minimal_root: Path) -> None:
 def test_contract_real_interface() -> None:
     c = build_contract(load(REPO / "interface"))
     assert len(c["stages"]) == 8
-    assert len(c["invariants"]) == 18
+    assert len(c["invariants"]) == 19
     assert len(c["job_types"]["types"]) == 5
     keys = {"write", "run", "network", "production"}
     for st in c["stages"]:

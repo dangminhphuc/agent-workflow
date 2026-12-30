@@ -80,7 +80,7 @@ Thiếu stage này thì thiết kế và code dựa trên điều chưa ai xác 
 - Pass example: câu "người lạ cố ý nhập sai để khoá tài khoản người khác?", giả định "từ chối", và một yêu cầu trỏ tới câu đó.
 
 ### CAP-require-11 — Người duyệt đánh dấu yêu cầu cần lưu bền
-- Rule: người duyệt quyết yêu cầu nào cần lưu bền thành tri thức bền vững (có thể không yêu cầu nào) và đánh dấu chúng trong `requirements` trong lúc duyệt (`CAP-require-04`), nên dấu duyệt phủ cả các dấu này; chỉ người duyệt đặt hay bỏ dấu.
+- Rule: người duyệt quyết yêu cầu nào cần lưu bền thành tri thức bền vững (có thể không yêu cầu nào) và đánh dấu chúng trong `requirements` trong lúc duyệt (`CAP-require-04`), nên dấu duyệt phủ cả các dấu này; chỉ người duyệt, hay agent theo một luật tự quyết còn hiệu lực, đặt dấu; dấu người duyệt đã đặt hay đã bỏ thì agent không đổi.
 - Judged by: human
 - Artifact: requirements
 - Fail example: agent tự bỏ dấu cần lưu bền mà người duyệt đã đặt cho yêu cầu "khoá sau 5 lần sai".

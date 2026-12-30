@@ -33,6 +33,7 @@ class Stats:
     start: Optional[datetime] = None
     end: Optional[datetime] = None
     marks: "Counter[str]" = field(default_factory=Counter)  # kind of record -> how many
+    ruled: int = 0  # decisions of rules the person set
     findings: "Counter[str]" = field(default_factory=Counter)  # what the person chose for a finding -> how many
     judged: "Counter[str]" = field(default_factory=Counter)  # who ran a judge or a review -> how many
     failed: int = 0  # judgements with a `fail`
@@ -82,6 +83,9 @@ def _from_files(git: Git, found: Stats, commit: str) -> None:
     folder = "%s/%s/" % (ROOT, found.name)
     times: List[datetime] = []
     for record in records(git, found.name, commit):
+        if record.kind == approvals.RULE:  # no mark of the person: what a rule of theirs decided
+            found.ruled += 1
+            continue
         found.marks[record.kind if record.kind in approvals.KINDS else "khác"] += 1
         if record.target.startswith(_FINDING) and record.kind == "set":
             found.findings[_choice(record)] += 1
@@ -213,6 +217,8 @@ def text(found: Stats) -> str:
     out.append("  dấu của người %d%s" % (marks, " (%s)" % _tally(found.marks) if marks else ""))
     if found.findings:
         out.append("                trong đó quyết phát hiện: %s" % _tally(found.findings))
+    if found.ruled:
+        out.append("  luật đã quyết %d" % found.ruled)
     judged = sum(found.judged.values())
     out.append("  lượt chấm, rà %d%s" % (judged, " (%s); %d lượt có phán không đạt" % (_tally(found.judged), found.failed) if judged else ""))
     out.append("  vòng rà       %d" % found.rounds)
@@ -264,5 +270,6 @@ def as_json(found: Stats) -> Dict[str, Any]:
         }
     return {
         "format": "aw-stats/1", "work": found.name, "start": when(found.start), "end": when(found.end), "marks": dict(found.marks),
+        **({"ruled": found.ruled} if found.ruled else {}),
         "findings": dict(found.findings), "judgements": dict(found.judged), "failed": found.failed, "rounds": found.rounds, "log": log,
     }

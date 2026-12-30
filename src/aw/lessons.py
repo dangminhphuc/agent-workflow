@@ -87,7 +87,7 @@ def _findings(git: Git, name: str, commit: str) -> Dict[str, Item]:
     return {i.id: i for n in sorted(n for n in numbers if n is not None) for i in _items(git, name, commit, review_path(n)) if i.id.startswith("FIND-")}
 
 
-def _kind(item: Item) -> str:
+def kind_of(item: Item) -> str:
     """The kind of a finding, for counting: a finding of the machine by its title without the place and the numbers; those
     of the reviewing agent are one kind, as only a reader could tell them apart."""
     if item.fields.get("By") != MACHINE:
@@ -96,9 +96,9 @@ def _kind(item: Item) -> str:
 
 
 def _choices(records: Sequence[approvals.Record]) -> Dict[str, str]:
-    """FIND id -> what the person chose, the newest word for each."""
+    """FIND id -> what the person chose, the newest word for each. What a rule chose is no habit of theirs."""
     out: Dict[str, str] = {}
-    for record in sorted(records, key=lambda r: r.at):
+    for record in sorted((r for r in records if r.kind != approvals.RULE), key=lambda r: r.at):
         values = record.extra.get("values")
         for key, value in values.items() if isinstance(values, dict) else ():
             owner, _, name = str(key).rpartition(".")
@@ -134,7 +134,7 @@ def read(git: Git) -> Lessons:
         for ident, choice in _choices(records).items():
             item = findings.get(ident)
             if item is not None and item.fields.get("Level") != BLOCK:  # what blocks can be left to no rule (spec SP10 §5.5)
-                kind = _kind(item)
+                kind = kind_of(item)
                 habits.setdefault(kind, Habit(kind)).chosen.setdefault(choice, []).append((name, ident))
         questions = {i.id: i for i in _items(git, name, commit, QUESTIONS_FILE)}
         for record in records:

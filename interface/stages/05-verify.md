@@ -69,7 +69,7 @@ Thiếu stage này thì chính agent làm ra thay đổi tự chấm bài của 
 - Fail example: người đặt yêu cầu chưa xem thay đổi lần nào, nhưng phán quyết merge đã là "nên merge" và được xác nhận.
 
 ### CAP-verify-08 — Người duyệt xác nhận phán quyết
-- Rule: người duyệt đọc báo cáo — phán quyết từng yêu cầu, các phát hiện, phán quyết merge — rồi duyệt (xác nhận phán quyết) hoặc yêu cầu sửa; báo cáo được duyệt cả khi phán quyết merge là "không nên merge"; nội dung báo cáo đổi sau khi duyệt thì phải duyệt lại. Phát hiện quay lại `breakdown` để sửa gồm mọi phát hiện mức chặn và những phát hiện mức nên sửa mà người duyệt chọn sửa; phát hiện mà sửa nó phải đổi loại việc thì việc quay lại `plan`.
+- Rule: người duyệt đọc báo cáo — phán quyết từng yêu cầu, các phát hiện, phán quyết merge — rồi duyệt (xác nhận phán quyết) hoặc yêu cầu sửa; báo cáo được duyệt cả khi phán quyết merge là "không nên merge"; nội dung báo cáo đổi sau khi duyệt thì phải duyệt lại. Phát hiện quay lại `breakdown` để sửa gồm mọi phát hiện mức chặn và những phát hiện mức nên sửa mà người duyệt, hay một luật tự quyết còn hiệu lực, chọn sửa; người duyệt đổi được lựa chọn của luật trước khi duyệt báo cáo; phát hiện mà sửa nó phải đổi loại việc thì việc quay lại `plan`.
 - Judged by: human
 - Artifact: review-report
 - Fail example: người duyệt chỉ đọc dòng phán quyết merge "nên merge" rồi xác nhận, bỏ qua hai phát hiện mức nên sửa mà agent đã ghi.

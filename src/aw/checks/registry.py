@@ -97,6 +97,12 @@ def _inv_018(ctx: Context, stage: str) -> List[Finding]:
     return implement.inv_018(ctx) if stage == "verify" else []
 
 
+def _inv_019(ctx: Context, stage: str) -> List[Finding]:
+    from aw import ruled  # it reads what the loop keeps, and the loop reads this
+
+    return ruled.inv_019(ctx, stage)
+
+
 REGISTRY: Dict[str, Entry] = {
     # plan
     "CAP-plan-01": Check(("plan",), pre=plan.plan_01),
@@ -162,6 +168,8 @@ REGISTRY: Dict[str, Entry] = {
     "INV-016": _invariant(inv.inv_016),
     "INV-017": _staged(pre=inv.inv_017),
     "INV-018": _Staged(("implement", "verify"), staged_pre=_inv_018_warn, staged_post=_inv_018),
+    # `post`: only the person mends a decision that does not hold, by deciding themself
+    "INV-019": _staged(post=_inv_019),
 }
 
 # capabilities judged by a person: their mark or † field still matches the content
