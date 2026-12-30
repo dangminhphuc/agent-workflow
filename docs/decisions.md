@@ -2619,3 +2619,14 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   người duyệt lại `work-item`, `breakdown` chỉ ra câu `Proof` phải sửa, rồi task đạt. File mà `init` ghi giống `dev13`, nên repo đích chỉ đổi dòng `Engine`.
 - **Agent tự quyết, chờ người xem:** thẻ gắn ở đầu `v2` sau khi merge, như `dev13`.
 - Thay thế: không.
+
+### D-245 — Vướng 5: engine đẩy nhánh và mở PR ngay sau khi người duyệt gói `deploy` (2026-12-30)
+
+- **Người chọn (trong phiên):** “Theo cả đề xuất, viết spec đi”, lời đáp cho ba phương án và sáu điểm agent nêu. Lời đó gồm viết spec; duyệt spec, plan và mã là bước sau.
+- **Phương án A:** engine chạy trong lệnh duyệt của người. Đã loại: (B) gộp luôn merge bằng mã, để SP10d như D-213; (C) cho agent chạy `git push`, `gh`, vì phải nới guard và lời PR không ai duyệt.
+- **Sáu điểm:** (1) chỉ đẩy và mở PR, người vẫn tự merge; (2) chạy ngay sau khi duyệt gói `deploy`, và gói nói trước điều đó; (3) mở PR bằng một dòng lệnh khai trong `aw/repo.md`, engine có sẵn lệnh cho GitHub, `aw init` tự khai khi thấy `gh`;
+  (4) repo không khai thì như hôm nay; (5) lời PR do engine ghép từ hồ sơ đã duyệt, quét secret trước khi gửi; (6) hỏng thì dấu duyệt vẫn giữ, engine nói lý do, in lệnh để dán, `/aw tiếp` thử lại, không bao giờ force push.
+- Spec: `docs/specs/SP25-day-nhanh-mo-pr.md`, **chờ người duyệt**. Bảy điều agent tự chọn nằm ở §7 của spec. Đáng xem nhất: repo có hook `pre-push` thì engine không đẩy, vì đẩy khi tắt hook làm file Git LFS không lên remote mà git vẫn báo thành công (đã thử).
+- `interface/` không đổi. Lệnh mở PR nằm ở mục riêng của lời khai, vì `interface/overview.md` định nghĩa danh sách lệnh là lệnh agent được chạy.
+- Mã chỉ vào `v2` sau khi `v2.0.0.dev14` đã gắn thẻ.
+- Thay thế: không. Làm nửa “push, PR” của điểm 6 ở D-225; nửa “merge, comment PR” vẫn để sau.
