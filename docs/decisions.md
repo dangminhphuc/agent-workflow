@@ -2644,3 +2644,18 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Khái niệm “Chỉ đạo” trong `interface/` để lại cho SP10b, vì chưa luật nào ở SP10c dùng nó.
 - **Đã thử khi viết plan** (repo tạm): engine tự tạo commit merge bằng `git commit-tree` rồi đẩy không ép thì `aw.merged` nhận ra, không checkout nào bị đổi; nhánh đích đi tiếp thì bị từ chối. Phép thử P3 (hook sau khi phiên vào worktree) vẫn chưa làm: đó là Task 4 của SP10d, cần người.
 - Thay thế: không.
+
+### D-247 — Viết plan SP10b; plan có điều kiện cho SP18 (2026-12-30)
+
+- **Người chọn (trong phiên):** “Tiếp tục với sp10b và sp18”. Được hiểu là viết plan cho hai lát đó. Lời này **không** trả lời năm câu ở spec SP18 §6 và không duyệt plan nào.
+- Plan: `docs/plans/SP10b-chi-dao.md` (spec SP10 đã duyệt, D-213) và `docs/plans/SP18-duong-nhe.md`. Plan SP18 dựa trên các câu trả lời đề xuất, và ghi rõ trả lời khác thì đổi gì. Spec SP18 vẫn là nháp; thêm §8 ghi những điều thấy khi viết plan.
+- Thứ tự đề xuất: SP25, SP10c, SP10d, SP10b, SP18.
+- **Agent tự quyết, chờ người xem khi duyệt plan** (đủ danh sách ở cuối mỗi plan); đáng xem nhất:
+  1. SP10b: còn lời của người chưa được xử lý thì không duyệt được gì, kể cả khi gõ đúng mã. Spec chỉ nói `aw next` không đưa bước khác.
+  2. SP10b: “dừng”, “tiếp”, “huỷ việc” do engine tự hiểu, không qua agent. Huỷ cần mã, và rút lại được.
+  3. SP10b: yêu cầu trỏ thẳng tới chỉ đạo (`DIR-n`). Không thì mỗi lần đổi ý phải duyệt lại phạm vi và dựng lại mọi artifact.
+  4. SP18: bước đầu là đo. Luật của SP10c có thể đã đủ cho việc nhỏ; khi đó đóng SP18, không viết tiếp.
+  5. SP18: gộp ba lượt chấm thành một chỉ khi đo thấy không kém hơn. Phần bớt chỗ dừng làm được mà không cần gộp.
+  6. SP18: điều kiện của đường nhẹ thành một invariant (`INV-020`), và rời đường nhẹ là một chiều.
+- **Đã thử khi viết plan** (engine hiện nay): lưu và trả lời được câu hỏi khi chưa có `requirements.md`, nên phần phỏng vấn chỉ thiếu bước dừng.
+- Thay thế: không.

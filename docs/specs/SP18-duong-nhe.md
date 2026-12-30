@@ -1,6 +1,6 @@
 # SP18 — Đường nhẹ cho việc nhỏ
 
-Trạng thái: **nháp, chờ người chọn** (D-232). Chưa có mã; mọi việc vẫn đi đủ đường. SP10 §2 ghi “Đường ngắn cho việc sửa gấp” là **không mục tiêu**, nên phải có người bỏ dòng đó thì spec này mới làm được.
+Trạng thái: **nháp, chờ người chọn** (D-232, D-247). Plan có điều kiện: `docs/plans/SP18-duong-nhe.md`, dựa trên các câu trả lời đề xuất ở §6. Chưa có mã; mọi việc vẫn đi đủ đường. SP10 §2 ghi “Đường ngắn cho việc sửa gấp” là **không mục tiêu**, nên phải có người bỏ dòng đó thì spec này mới làm được.
 Nền: D-211, SP10 (lát 10c), `INV-013`, `CAP-plan-03`, `interface/job-types.md`. Phép đo của ngày hôm nay: `tests/engine/test_cost_today.py`.
 
 ## 1. Vì sao
@@ -75,3 +75,11 @@ Vài công cụ khác đã đi hướng này: Kiro có chế độ viết liền
 - Đo trước, đo sau bằng `aw stats` (SP12) và `tests/engine/test_cost_today.py`.
 - Mỗi điều kiện ở §3 có một test vượt nó và thấy việc về đường đủ.
 - Bộ đề SP16 phải chạy cho **lượt chấm gộp**: gộp bốn lượt làm một mà bắt lỗi kém hơn thì không gộp.
+
+## 8. Thấy thêm khi viết plan (2026-12-30)
+
+- **SP10c có thể đã đủ.** Một luật bỏ qua phát hiện nhỏ cùng một luật uỷ quyền cũng bớt được các lần dừng này, cho mọi loại việc. Khác biệt: uỷ quyền phải gõ cho từng việc, còn đường nhẹ thì không. Nên đo lại sau SP10c rồi mới quyết làm B hay đóng spec.
+- **Hai mục tiêu tách được nhau.** Bớt chỗ dừng của người không cần gộp lượt chấm. Đo thấy gộp kém hơn thì vẫn làm được phần đầu.
+- **“Một lần trước mã” có ngoại lệ:** còn câu hỏi chặn thì phải hỏi trước khi viết kế hoạch.
+- **“Một lần sau mã” có ngoại lệ:** repo khai lệnh phát hành thì người gõ thêm một dòng “phát hành có” hay “không”.
+- Ngoài `CAP-plan-03` (§6 câu 4), còn phải sửa `INV-001`, `INV-013`, trang tổng quan, và thêm `INV-020` giữ các điều kiện ở §3. Câu chữ nằm ở plan.
