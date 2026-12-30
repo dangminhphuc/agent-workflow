@@ -121,7 +121,7 @@ def test_a_judging_session_hands_in_its_result_under_the_hook(flow: Flow) -> Non
     assert flow.next()["step"] == "human"
 
 
-@pytest.mark.parametrize("skill", ["aw", "aw-approve", "aw-reject", "aw-start", "x:aw-next", "AW-NEXT", "deploy", "", None, ["aw-next"]])
+@pytest.mark.parametrize("skill", ["aw", "aw-approve", "aw-reject", "aw-rule", "aw-start", "x:aw-next", "AW-NEXT", "deploy", "", None, ["aw-next"]])
 def test_every_other_skill_stays_closed(asked: Flow, skill: Any) -> None:
     assert call("Skill", {"skill": skill}, asked.tree)["permissionDecision"] == "deny"
 

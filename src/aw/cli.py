@@ -12,7 +12,7 @@ from typing import Any, Dict, FrozenSet, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, approvals, comments, commands, declaration, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, records, scan, spelled, sync, taskcmd, work
+from . import __version__, approvals, comments, commands, declaration, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
 from .checks import Context
 from .console import Console, Refused, TtyConsole, require_human
 from .git import Git, GitError
@@ -143,11 +143,13 @@ def _parser() -> argparse.ArgumentParser:
     stats.add_argument("name", nargs="?", metavar="<việc>", help="bỏ trống: việc của worktree này, hay mọi việc ở checkout chính")
     stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
     ruling = commands.add_parser("rule", help="các luật bạn đã đặt: ràng buộc, tự quyết, uỷ quyền")
-    ruled = ruling.add_subparsers(dest="action", metavar="add|drop|use")
+    ruled = ruling.add_subparsers(dest="action", metavar="add|drop|propose|use")
     rule_add = ruled.add_parser("add", help="đặt một luật (chỉ người)")
     rule_add.add_argument("line", nargs="+", metavar="<dòng>")
     rule_drop = ruled.add_parser("drop", help="thu hồi một luật (chỉ người)")
     rule_drop.add_argument("number", type=int, metavar="<số>")
+    rule_propose = ruled.add_parser("propose", help="agent viết lời của người thành một luật để trình; chưa có hiệu lực")
+    rule_propose.add_argument("line", nargs="+", metavar="<dòng>")
     rule_use = ruled.add_parser("use", help="agent quyết một mục mà một luật để agent chọn")
     rule_use.add_argument("said", nargs="+", metavar="<mục> <giá trị>: <lý do>")
     learnt = commands.add_parser("lessons", help="điều bạn hay chọn, hay từ chối qua các việc, thành luật đề xuất (chỉ đọc)")
@@ -493,10 +495,7 @@ def _rule(console: Console, git: Git, parsed: argparse.Namespace) -> int:
     from . import rules  # not loaded by the hooks
 
     if parsed.action is None:
-        why = records.refresh(git)
-        if why is not None:
-            console.write("chưa lấy được bản mới từ `origin` (%s); danh sách theo lần lấy trước" % why)
-        console.write(rules.text(rules.load(git)))
+        console.write(rules.listing(git))
     elif parsed.action == "add":
         require_human(console)
         typed = " ".join(parsed.line)
@@ -505,6 +504,12 @@ def _rule(console: Console, git: Git, parsed: argparse.Namespace) -> int:
         name = work._work_of(git.run("branch", "--show-current").strip())
         rule, why = rules.add(git, line, typed, name, approvals.confirm(console, git))
         console.write(rules.set_as(rule, why))
+    elif parsed.action == "propose":
+        from . import person, proposed
+
+        item = work.current(git)
+        with work.exclusive(item, work.LOCK_WAIT):
+            console.write(person.screen(item, proposed.propose(item, " ".join(parsed.line))))
     elif parsed.action == "use":
         from . import ruled
 

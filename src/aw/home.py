@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from aw import closing, commands, declaration, init, loop, scan, work
+from aw import closing, commands, declaration, init, loop, rules, scan, work
 from aw.console import Refused
 from aw.git import Git, GitError
 from aw.pending import place
@@ -148,6 +148,10 @@ def command(git: Git, name: str, words: str, typed: str) -> Answer:
             return _approve(git, words, typed)
         if name == "aw-reject":
             return Answer(False, "aw · ở đây không có gì để từ chối. Muốn đổi lời khai thì gõ: /aw <điều muốn đổi>")
+        if name == "aw-rule":
+            if words:
+                raise Refused("luật đặt ở phiên của một việc, hay ở terminal: `aw rule add \"<dòng>\"`, `aw rule drop <số>`")
+            return Answer(False, rules.listing(git))
         if words:
             return Answer(True, "aw · chưa ghi: ngoài một việc, lời này chỉ gửi cho agent. Giao việc thì gõ /aw-start rồi gõ lời ở phiên của việc.")
         return Answer(False, screen(git))

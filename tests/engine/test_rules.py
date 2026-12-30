@@ -261,14 +261,14 @@ def test_the_command_lists_adds_and_drops(origin: Git, monkeypatch: pytest.Monke
         code = main(["rule", *argv], console)
         return "%d %s" % (code, "\n".join(console.output))
 
-    assert "chưa có luật nào" in run()
+    assert "Chưa có luật nào" in run()
     assert run("add", SMALL).startswith("1") and rules.load(origin) == []  # no person at a terminal
     said = run("add", SMALL, answers=["yes"])
     assert said.startswith("0") and "luật 1" in said and SMALL in said
     assert run("add", "ràng buộc: a b c", answers=["không"]).startswith("1") and len(rules.load(origin)) == 1
     assert "1. " + SMALL in run() and "Lan" not in run("add", "sai", answers=["yes"])
     assert run("drop", "1").startswith("1") and len(rules.standing(rules.load(origin), WORK)) == 1
-    assert run("drop", "1", answers=["yes"]).startswith("0") and "chưa có luật nào" in run()
+    assert run("drop", "1", answers=["yes"]).startswith("0") and "Chưa có luật nào" in run()
 
 
 # --- constraints reach the agents (Task 2) ----------------------------------------------------------------

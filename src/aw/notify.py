@@ -13,7 +13,7 @@ from typing import Optional
 
 from aw import journal
 from aw.declaration import split_command
-from aw.pending import Package, place
+from aw.pending import RULE, Package, place
 from aw.state import write_atomic
 from aw.store import WorkDir
 from aw.text import digest
@@ -26,6 +26,8 @@ _BROKEN = "aw · không báo ra ngoài được: lệnh ở `%s` %s"
 
 def message(package: Package) -> str:
     what = "chờ bạn duyệt" if package.items else "cần lời của bạn" if package.asks else "cần bạn làm một việc"
+    if [i.id for i in package.items] == [RULE]:
+        return "aw · %s: chờ bạn duyệt một luật mới" % package.work
     return "aw · %s: %s ở %s" % (package.work, what, place(package.stage))
 
 

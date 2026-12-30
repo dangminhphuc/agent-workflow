@@ -196,15 +196,21 @@ def _delegation(found: Sequence[Rule], artifact: str) -> Optional[Rule]:
     return next((r for r in found if any(artifact in rules.ALLOWED[(DELEGATE, w)] for w in rules.meaning(r.line).what)), None)
 
 
+def _strangers(ctx: Context) -> Optional[str]:
+    item = ctx.parsed(WORK_ITEM_FILE).doc
+    rows = item.tables.get("Sources", []) if item is not None else []
+    found = [row.get("Source", "?") for row in rows if row.get("Trust") != "trusted"]
+    return "nguồn %s do người ngoài viết (không tin cậy)" % ", ".join(found) if found else None
+
+
 def stops(ctx: Context, artifact: str, before: Optional[Record] = None) -> Optional[str]:
     """Why no rule may approve `artifact` as it is; None when one may. `before`: a decision made already that is looked
     at: what the person said since does not count, nor a question asked since."""
-    item = ctx.parsed(WORK_ITEM_FILE).doc
-    if item is None:
+    if ctx.parsed(WORK_ITEM_FILE).doc is None:
         return "không đọc được work item"
-    strangers = [row.get("Source", "?") for row in item.tables.get("Sources", []) if row.get("Trust") != "trusted"]
-    if strangers:
-        return "nguồn %s do người ngoài viết (không tin cậy)" % ", ".join(strangers)
+    strangers = _strangers(ctx)
+    if strangers is not None:
+        return strangers
     ordered = approvals.by_time(ctx.records)
     earlier = ordered[: ordered.index(before)] if before is not None else ordered
     about = [r.kind for r in earlier if r.target == artifact]
@@ -364,7 +370,19 @@ def trial(ctx: Context, line: str) -> List[str]:
         about = [i.id for i in _open(ctx) if rules.for_finding([rule], lessons.kind_of(i)) is not None]
         said = "để agent chọn" if new.outcome == "agent" else _SAID.get(new.outcome or "", "")
         return ["trong việc này nó sẽ %s: %s" % (said, ", ".join(about))] if about else ["trong việc này chưa có phát hiện nào nó quyết"]
-    return []
+    if new.kind != DELEGATE:
+        return []
+    out = []
+    for what in new.what:
+        [artifact] = rules.ALLOWED[(DELEGATE, what)]
+        why = stops(ctx, artifact) if ctx.work.version(artifact) is not None else _strangers(ctx)
+        if approval_problem(ctx, artifact) is None:
+            out.append("%s của việc này đã được duyệt rồi" % what)
+        elif why is not None:
+            out.append("%s vẫn sẽ chờ bạn: %s" % (what, why))
+        elif ctx.work.version(artifact) is not None:
+            out.append("%s sẽ được duyệt thay ngay khi máy và bước chấm đạt" % what)
+    return out
 
 
 # --- INV-019 ---------------------------------------------------------------------------------------------

@@ -76,11 +76,14 @@ def test_the_judging_command_does_one_pass_and_stops() -> None:
 
 
 def test_the_commands_of_the_person_are_the_loop_of_aw_next_in_a_package() -> None:
-    assert sorted(claude.PERSON_COMMANDS) == [".claude/commands/aw-approve.md", ".claude/commands/aw-reject.md", ".claude/commands/aw.md"]
+    assert sorted(claude.PERSON_COMMANDS) == [".claude/commands/aw-approve.md", ".claude/commands/aw-reject.md", ".claude/commands/aw-rule.md", ".claude/commands/aw.md"]
     for rel, text in claude.PERSON_COMMANDS.items():
         head, body = text.split("\n---\n", 1)
         assert "disable-model-invocation: true" in head, rel  # the agent cannot call it with the Skill tool
         assert body.lstrip().startswith('Lời của người: "$ARGUMENTS"'), rel
+        if rel.endswith("aw-rule.md"):  # it ends with a rule shown to the person, not with the next step of the work
+            assert 'python3 aw/aw.py rule propose "<dòng>"' in body and "```text" in body and "dừng" in body
+            continue
         assert "python3 aw/aw.py next" in body and "python3 aw/aw.py show --package" in body and "```text" in body, rel
         assert "python3 aw/aw.py show` và in nguyên văn các lệnh" not in body, rel
     assert claude.files()[claude.NEXT_COMMAND] == claude._NEXT  # /aw-next is as before

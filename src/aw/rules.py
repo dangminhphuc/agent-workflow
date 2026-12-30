@@ -161,6 +161,12 @@ def meaning(line: str) -> Meaning:
     return _decides(rest) if kind == DECIDE else _delegates(rest)
 
 
+def is_form(words: str) -> bool:
+    """`words` open as a line of the forms: they are read as one, and what is wrong in them is told, not guessed."""
+    head, colon, _ = unicodedata.normalize("NFC", words).partition(":")
+    return bool(colon) and any(_plain(word) == _plain(head) for word in _HEADS)
+
+
 def parse(line: str) -> Tuple[str, str, Optional[str]]:
     """(kind, the line as the engine writes it, the outcome of a decision: `skip` | `fix` | `agent`)."""
     found = meaning(line)
@@ -325,6 +331,15 @@ def _clash(found: Sequence[Rule], new: Meaning) -> None:
             raise Refused("trái luật %d (%s); thu hồi nó trước: `/aw-rule bỏ %d`" % (rule.number, rule.line, rule.number))
 
 
+def check(git: Git, line: str, work: str) -> Meaning:
+    """`line` read, when it could be set in `work` now; Refused with why otherwise. Nothing is written."""
+    new = meaning(line)
+    if scan_secrets(new.line):
+        raise Refused("luật giống một secret nên không ghi (không in lại)")
+    _clash(standing(load(git), work), new)
+    return new
+
+
 # --- set and drop, only for the commands of a person ------------------------------------------------------
 
 
@@ -404,9 +419,16 @@ def dropped_as(rule: Rule, why: Optional[str]) -> str:
     return "Đã thu hồi luật %s. Điều nó đã quyết vẫn giữ.%s" % (told(rule), _reach(why))
 
 
+def listing(git: Git) -> str:
+    """The rules in force, as `origin` has them when it can be asked."""
+    why = refresh(git)
+    old = [] if why is None else ["chưa lấy được bản mới từ `origin` (%s); danh sách theo lần lấy trước" % why]
+    return "\n".join([*old, text(load(git))])
+
+
 def text(found: Sequence[Rule]) -> str:
     """The rules that hold in any work, for a person."""
     now = [r for r in found if r.dropped is None]
     if not now:
-        return "chưa có luật nào; %s" % FORMS
+        return "Chưa có luật nào. Đặt bằng lời: gõ `/aw-rule <điều bạn muốn>` ở phiên của một việc, hay theo %s" % FORMS
     return "\n".join(["Luật đang có hiệu lực:"] + ["  " + told(r) for r in now] + ["Thu hồi: gõ `/aw-rule bỏ <số>`, hay `aw rule drop <số>` ở terminal."])

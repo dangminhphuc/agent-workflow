@@ -14,13 +14,15 @@ Lệnh in ba phần:
 - **Bạn từ chối vì:** nguyên văn lý do, các lời gần giống nhau gom làm một.
 - **Bạn trả lời khác giả định:** những điều agent đã đoán sai.
 
-Không luật nào tự có hiệu lực. Muốn đặt một ràng buộc cho các việc sau (ví dụ “không thêm thư viện mới”):
+Không luật nào tự có hiệu lực. Muốn đặt một luật, gõ `/aw-rule <dòng>` ở phiên của một việc ([Đặt luật](claude-code.md#đặt-luật)), hay chạy ở terminal:
 
-1. Viết nó vào một file của repo, ví dụ `docs/rang-buoc.md`.
-2. Nêu file đó ở bảng `## Stage documents` của `aw/repo.md`, mỗi stage cần đọc một dòng.
-3. Chạy `python3 aw/aw.py approve declaration`, rồi đẩy nhánh đích lên.
+```text
+python3 aw/aw.py rule                                          các luật đang có
+python3 aw/aw.py rule add "ràng buộc: không thêm thư viện mới"
+python3 aw/aw.py rule drop 1
+```
 
-Từ việc sau, gói của stage đó nêu file này cho agent. Đây là lời dặn, không phải luật máy kiểm.
+Luật có hiệu lực ngay ở mọi việc của repo. Riêng uỷ quyền chỉ có hiệu lực ở một việc, nên phải đặt trong worktree của việc đó.
 
 Nếu bạn luôn bỏ qua một loại phát hiện thì hỏi trước: loại đó có đáng nêu không? Sửa chỗ sinh ra nó (ví dụ cấu hình của công cụ quét) thường tốt hơn là đặt luật bỏ qua.
 

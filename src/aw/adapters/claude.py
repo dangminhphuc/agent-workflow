@@ -18,6 +18,7 @@ from aw import guard, journal, judge, spelled, work
 from aw.console import Refused
 from aw.git import Git, GitError
 from aw.pointers import shown
+from aw.rules import FORMS
 from aw.state import RESCUE, write_atomic
 from aw.store import WorkDir
 
@@ -135,7 +136,7 @@ def handle(stdin_text: str) -> str:
 
 # --- the two hooks through which the person speaks (spec SP10 §5.2) ---------------------------------
 
-_PERSON_NAMES = ("aw", "aw-approve", "aw-reject")  # the slash commands `aw person` answers
+_PERSON_NAMES = ("aw", "aw-approve", "aw-reject", "aw-rule")  # the slash commands `aw person` answers
 _EVENTS = ("UserPromptSubmit", "UserPromptExpansion", "Stop")
 _ELSEWHERE = "aw · mở phiên ở worktree của việc rồi gõ lại"
 _NOT_KEPT = "aw · chưa ghi: /aw-next chỉ chạy tiếp. Giao việc thì gõ /aw <lời>."
@@ -400,6 +401,26 @@ PERSON_COMMANDS: Dict[str, str] = {
         "<lý do>",
         "Engine đã ghi: người từ chối, với lý do trên. Sửa theo lý do đó.",
     ),
+    ".claude/commands/aw-rule.md": """---
+description: Xem, đặt hay thu hồi luật của bạn
+argument-hint: "[<điều bạn muốn> | bỏ <số>]"
+disable-model-invocation: true
+---
+
+Lời của người: "$ARGUMENTS"
+
+Người muốn đặt một luật cho máy và agent. Engine đã giữ nguyên văn lời này; chưa có luật nào được đặt. Lời là câu hỏi thì trả lời rồi
+dừng. Còn lại, viết lời đó thành đúng một dòng theo một trong %s
+
+*Ràng buộc* là điều không thay đổi nào được trái. *Tự quyết* cho máy hay agent quyết thay một loại việc nhỏ. *Uỷ quyền* cho duyệt thay
+trong đúng việc này.
+
+1. Chạy `python3 aw/aw.py rule propose "<dòng>"`.
+2. In nguyên văn, trong một khối ```text ở cuối câu trả lời, những gì lệnh đó in ra, rồi dừng. Chỉ người đặt được luật.
+
+Lời không khớp khuôn nào, hay lệnh trên từ chối: nói với người là không đặt được và vì sao, đừng thử một khuôn gần giống. Lời gồm nhiều
+luật thì trình một luật, và bảo người gõ `/aw-rule` cho từng luật còn lại.
+""" % FORMS,
 }
 
 

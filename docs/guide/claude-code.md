@@ -33,7 +33,7 @@ phát đổi, việc chấm lại từ `plan`), hay bỏ việc rồi mở lại
 Mỗi việc đi qua đủ các stage; không có đường tắt cho việc gấp. Sự cố đang làm hỏng production thì sửa theo cách bình thường của nhóm, rồi mở một
 việc `bugfix` để thêm test và rà lại. Đổi một chữ trong tài liệu cũng không cần `aw`.
 
-## Ba lệnh của bạn trong phiên
+## Bốn lệnh của bạn trong phiên
 
 | Gõ | Để |
 |---|---|
@@ -43,6 +43,7 @@ việc `bugfix` để thêm test và rà lại. Đổi một chữ trong tài li
 | `/aw-approve [mã]` | duyệt cả gói đang chờ |
 | `/aw-reject <lý do>` | trả gói đang chờ lại |
 | `/aw-reject design: <lý do>` | rút dấu đã duyệt của đúng artifact đó, kể cả khi không có gói nào chờ (`work-item`, `requirements`, `design`…) |
+| `/aw-rule` | xem các luật bạn đã đặt; `/aw-rule <điều bạn muốn>` đặt một luật, `/aw-rule bỏ <số>` thu hồi ([Đặt luật](#đặt-luật)) |
 
 - **Giao việc.** Trước khi bạn duyệt work item, lời sau `/aw` không mở đầu bằng mã được ghi đúng từng chữ thành một nguồn
   của bạn, như `aw source add` ở terminal; nói thêm lần nữa là thêm một nguồn. Câu hỏi thì không ghi; lời dưới ba chữ không ghi
@@ -70,6 +71,49 @@ việc `bugfix` để thêm test và rà lại. Đổi một chữ trong tài li
 - **Lỡ từ chối:** khi agent chưa sửa file, gõ `/aw-approve` để xem mã, rồi `/aw-approve <mã>` để duyệt đúng bản đó.
 - Việc đã merge thì không mở lại bằng `/aw` hay `/aw-reject`; muốn đổi thì mở việc mới.
 - Lệnh ghi được một phần rồi mới lỗi thì bạn thấy `CHƯA ghi hết`, kèm mục đã ghi và mục chưa; gõ lại lệnh để ghi nốt.
+
+### Đặt luật
+
+Luật là điều bạn nói một lần để không phải nói lại. Có ba loại:
+
+| Loại | Ví dụ | Tác dụng | Hết hiệu lực |
+|---|---|---|---|
+| ràng buộc | `ràng buộc: không thêm thư viện mới` | agent thấy nó ở mọi gói; agent rà đọc thay đổi với từng ràng buộc, chỗ trái là phát hiện mức chặn | khi bạn thu hồi |
+| tự quyết | `tự quyết: phát hiện nên sửa → bỏ qua` | máy hay agent quyết thay bạn các phát hiện mức nên sửa, hay đặt dấu lưu bền | khi bạn thu hồi |
+| uỷ quyền | `uỷ quyền: phạm vi, yêu cầu, thiết kế` | máy duyệt thay các artifact đó ở **đúng một việc** | khi việc xong, hay khi bạn thu hồi |
+
+Nói bằng lời thường thì agent viết lời đó thành một dòng như trên; gõ thẳng một dòng như trên thì engine đọc luôn, không gọi agent. Cách nào cũng vậy: engine hiện lại nó
+hiểu gì, bạn duyệt thì luật mới có hiệu lực.
+
+```text
+> /aw-rule phát hiện nhỏ thì tự bỏ qua, ghi lý do
+aw · đã giữ nguyên văn lời bạn, chưa có luật nào. Agent viết nó thành luật rồi trình bạn duyệt.
+
+aw · 2026-11-30-khoa-tai-khoan   luật mới, chưa có hiệu lực
+  Lời bạn   : “phát hiện nhỏ thì tự bỏ qua, ghi lý do”
+  Tôi hiểu  : tự quyết · phát hiện nên sửa → bỏ qua
+  Áp cho    : mọi việc của repo này, tới khi bạn thu hồi
+  Không đụng: phát hiện mức chặn; mức rủi ro; merge; phát hành
+  Thử       : trong việc này nó sẽ bỏ qua: FIND-2, FIND-3
+
+GÕ TIẾP
+  /aw-approve                   đúng ý, cho hiệu lực
+  /aw-rule <nói lại>            chưa đúng
+  /aw-reject                    bỏ, không đặt luật
+
+Mã 7C1E
+```
+
+- **Luật không bao giờ quyết thay bạn:** merge, phát hành, đường lui, báo cáo rà, lời chấp nhận, mức rủi ro, ngoại lệ, lời khai, file hàng rào, mã nhạy cảm, phụ thuộc
+  mới, sự cố. Nói một câu như vậy thì engine từ chối và nói vì sao.
+- **Uỷ quyền vẫn dừng và hỏi bạn** khi: có nguồn do người ngoài viết; phạm vi có dữ liệu cá nhân đã che; còn câu hỏi chặn hay lời báo `ALERT`; agent thấy việc rủi ro cao; bạn đã từ
+  chối artifact đó một lần trong việc này; hay phiên của agent tự chấm artifact đó dù lời khai có lệnh chấm. Gói chờ bạn khi đó có một dòng nói vì sao. Uỷ quyền yêu cầu
+  hay thiết kế cũng là bạn chốt việc này rủi ro thường. Thư viện mới mà thiết kế thêm vào thì vẫn chờ bạn xác nhận ở `implement`.
+- **Xem lại điều luật đã quyết:** `aw next` nói ngay lúc quyết; báo cáo rà có bảng `Decided by rules`, và gói duyệt báo cáo liệt kê từng dòng. Đổi một mục: `/aw FIND-1 sửa`. Làm lại
+  một artifact luật đã duyệt: `/aw-reject requirements: <lý do>`.
+- `/aw-rule bỏ 1` có hiệu lực ngay, không hỏi lại. Điều luật đó đã quyết vẫn giữ.
+- Luật mới và gói của việc cùng chờ thì `/aw-approve` phải kèm mã, để biết bạn duyệt cái nào. `/aw-reject <lý do>` khi đó bỏ luật, không đụng gói của việc.
+- Luật nằm ở nhánh `aw-records` của repo, nên mọi máy và mọi việc cùng thấy, và ai đẩy được lên repo cũng đọc được. Đừng viết điều riêng tư vào luật.
 
 ### Gõ `/aw` kèm gì
 
@@ -195,6 +239,7 @@ việc:
 | `/aw-approve` | `python3 aw/aw.py approve <artifact>`, `confirm <mục>`, `accept`, `read-sensitive`, `set <id> <trường> <giá trị>` |
 | `/aw-reject <lý do>` | `python3 aw/aw.py reject <artifact> <lý do>` |
 | `/aw Q-1 …` | `python3 aw/aw.py answer Q-1` |
+| `/aw-rule`, `/aw-rule <dòng>`, `/aw-rule bỏ <số>` | `python3 aw/aw.py rule`, `rule add "<dòng>"`, `rule drop <số>` |
 
 `show` in đúng tên lệnh và các dòng sẽ được hỏi. File hook bị mất hay sửa thì `python3 aw/aw.py adapter claude` ghi lại, rồi
 mở phiên mới.
@@ -219,7 +264,8 @@ Trong worktree của việc, agent không ghi được dấu của bạn: tool `
 Ngoài worktree, hay từ mã test mà agent viết, một agent cố tình vẫn giả được; mức này ngang với giả terminal, không kém hơn,
 cũng không hơn. Chỉ chữ ký mới chặn được.
 
-Ba lệnh này đã chạy bằng JSON của hook và bằng `claude -p` thật (tới báo cáo rà); việc người gõ tay ở một phiên tương tác còn đang được thử.
+`/aw`, `/aw-approve`, `/aw-reject` đã chạy bằng JSON của hook và bằng `claude -p` thật (tới báo cáo rà); `/aw-rule` mới chạy bằng JSON của hook. Việc người gõ tay ở một
+phiên tương tác còn đang được thử.
 
 ## Chấm và rà bằng Claude Code
 
@@ -276,7 +322,7 @@ thì khai cách cài trong `aw/repo.md`, mỗi dòng một lệnh:
   chính chỉ để `/aw-setup`, `/aw-start`, `/aw`; mọi việc làm trong phiên ở worktree.
 
 `aw start` ghi vào worktree `.claude/settings.local.json`, `.claude/commands/aw-next.md`, `.claude/commands/aw-approvals.md`,
-`aw-judge.md`, `aw.md`, `aw-approve.md`, `aw-reject.md` (đã thêm vào exclude của git, nên không bị commit) và dấu vân của chúng ở `.aw/adapter/<tên>.json`.
+`aw-judge.md`, `aw.md`, `aw-approve.md`, `aw-reject.md`, `aw-rule.md` (đã thêm vào exclude của git, nên không bị commit) và dấu vân của chúng ở `.aw/adapter/<tên>.json`.
 Việc bắt đầu bằng bản engine cũ thì chạy `python3 aw/aw.py adapter claude` để có các lệnh mới. Nhánh đích chưa có
 `aw/aw.py` thì không sinh `.claude/`; có rồi thì chạy `aw adapter claude`. File bị xoá hay sửa thì `aw next` cảnh báo
 (không chặn); `aw adapter claude` ghi lại.
@@ -320,7 +366,7 @@ lệnh của bạn; agent không gọi được `aw person`.
 |---|---|
 | Đọc file, tìm file, tool không đụng gì | cho |
 | Ghi file | `plan`…`breakdown`, `deploy`, `operate`: chỉ `.aw/draft/<tên>/`. `verify`: chỉ `review/<n>.md` trong đó. `implement`: nháp và mã. Phiên chấm, phiên rà: thêm file kết quả `.aw/judge/<tên>/<lượt>.result.json` mà gói bảo ghi. Không bao giờ: `.claude/`, `aw/`, `docs/aw/`, `.git/`, `.aw/` |
-| Bash | một lệnh đơn (không `;` `&` `|` `>` `<` `$` backtick, ngoặc, xuống dòng ngoài nháy): `aw …`, `python3 aw/aw.py …`, `git status`/`diff`/`log`/`show`, hoặc lệnh chỉ đọc (`ls`, `cat`, `head`, `tail`, `wc`, `grep`, `stat`, `pwd`). `aw …` trần được viết lại thành `python3 aw/aw.py …`. Lệnh dự án đi qua `aw run -- <lệnh>` |
+| Bash | một lệnh đơn (không `;` `&` `|` `>` `<` `$` backtick, ngoặc, xuống dòng ngoài nháy): `aw …`, `python3 aw/aw.py …`, `git status`/`diff`/`log`/`show`, hoặc lệnh chỉ đọc (`ls`, `cat`, `head`, `tail`, `wc`, `grep`, `stat`, `pwd`). `aw …` trần được viết lại thành `python3 aw/aw.py …`. Lệnh dự án đi qua `aw run -- <lệnh>`. Không cho `aw person`, `aw publish`, `aw forge`, `aw rule add`, `aw rule drop` |
 | WebFetch | chỉ URL nằm dưới `Ref` của một nguồn trong `## Sources`, hay `Where` của `## Extra sources` |
 | WebSearch, MCP, tool mới | chặn, trừ khi `## Agent tools` mở |
 | Skill | chỉ `aw-next`, `aw-approvals`; skill khác như tool mới |

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, closing, commands, guard, journal, loop, notify, packages, spelled, sync, taskcmd, tasks
+from aw import approvals, closing, commands, guard, journal, loop, notify, packages, proposed, rules, spelled, sync, taskcmd, tasks
 from aw.checks import approval_of, approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
@@ -23,7 +23,7 @@ from aw.contract import load_contract
 from aw.formats import source_path
 from aw.formats.read import HEAD
 from aw.git import GitError
-from aw.pending import PUBLISH, Item, Package, current, place, render
+from aw.pending import NEW_RULE, PUBLISH, Item, Package, current, place, render
 from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import write_atomic
@@ -609,8 +609,8 @@ def _look(work: WorkDir) -> Tuple[Optional[Package], Optional[loop.Step]]:
 
 
 def waiting(work: WorkDir) -> Optional[Package]:
-    """What waits on the person."""
-    return _look(work)[0]
+    """What waits on the person: a rule they asked for first, then the package of the step."""
+    return proposed.waiting(work) or _look(work)[0]
 
 
 def screen(work: WorkDir, package: Package) -> str:
@@ -655,9 +655,43 @@ def _returned(work: WorkDir) -> Optional[Tuple[str, str, Package]]:
     return None
 
 
+def _unseen(work: WorkDir, package: Package, session: str) -> str:
+    """Why `/aw-approve` without a code does not say which package is meant: only what this person has just seen."""
+    seen = _shown(work)
+    if seen is None or not session or seen[0] != session:
+        return "gói này chưa hiện trong phiên này"
+    if seen[1] != package.code:
+        return "nội dung đã đổi từ lúc bạn xem"
+    return "gói này luôn cần gõ mã" if package.needs_code else ""
+
+
+def _on_rule_waiting(work: WorkDir, rule: Package, code: str, typed: str, session: str) -> Optional[Answer]:
+    """`/aw-approve` while a rule waits; None when the code names the package of the step."""
+    why = ""
+    if code.upper() != rule.code:
+        step = _look(work)[0]
+        other = step if step is not None and step.items else None
+        if code and other is not None and code.upper() == other.code:
+            return None
+        if other is not None:
+            why = "mã %s không phải của cái nào đang chờ" % code if code else "hai thứ cùng chờ bạn, gõ kèm mã của cái bạn muốn duyệt"
+            both = "  /aw-approve %s   luật mới\n  /aw-approve %s   gói ở %s" % (rule.code, other.code, place(other.stage))
+            return Answer(False, "aw · CHƯA duyệt: %s\n%s\n\n%s\n\n%s" % (why, both, screen(work, rule), screen(work, other)))
+        why = "mã %s không phải của luật đang chờ" % code if code else _unseen(work, rule, session)
+    if why:
+        return Answer(False, "aw · CHƯA duyệt: %s\n\n%s" % (why, _show(work, rule, session)))
+    done = proposed.approve(work, {"via": VIA, "code": rule.code, "words": commands._typed(typed, "lệnh")})
+    _forget(work)
+    return Answer(True, "aw · " + _one_line(done))
+
+
 def _on_approve(work: WorkDir, words: str, typed: str, session: str) -> Answer:
     code = commands._typed(words, "mã") if words else ""
-    package = waiting(work)
+    rule = proposed.waiting(work)
+    answer = _on_rule_waiting(work, rule, code, typed, session) if rule is not None else None
+    if answer is not None:
+        return answer
+    package = _look(work)[0]
     if package is None or not package.items:
         returned = _returned(work)
         if returned is not None:
@@ -670,18 +704,10 @@ def _on_approve(work: WorkDir, words: str, typed: str, session: str) -> Answer:
             return Answer(False, "aw · " + said % (artifact, reason, back.code))
         more = "" if package is None else "; gõ /aw để xem việc đang cần"
         return Answer(False, "aw · không có gì chờ bạn duyệt" + more)
-    why = ""
     if code:
-        if code.upper() != package.code:
-            why = "mã %s không phải của gói đang chờ" % code
-    else:  # without a code: only what this person has just seen
-        seen = _shown(work)
-        if seen is None or not session or seen[0] != session:
-            why = "gói này chưa hiện trong phiên này"
-        elif seen[1] != package.code:
-            why = "nội dung đã đổi từ lúc bạn xem"
-        elif package.needs_code:
-            why = "gói này luôn cần gõ mã"
+        why = "mã %s không phải của gói đang chờ" % code if code.upper() != package.code else ""
+    else:
+        why = _unseen(work, package, session)
     if why:
         return Answer(False, "aw · CHƯA duyệt: %s\n\n%s" % (why, _show(work, package, session)))
     done = approve(work, package, typed)
@@ -691,9 +717,16 @@ def _on_approve(work: WorkDir, words: str, typed: str, session: str) -> Answer:
 
 
 def _on_reject(work: WorkDir, words: str, typed: str) -> Answer:
+    rule = proposed.waiting(work)
+    if rule is not None and _NAMES_ONE.match(words) is None:
+        proposed.forget(work)
+        _forget(work)
+        step = _look(work)[0]
+        more = " Gói ở %s vẫn chờ bạn: gõ /aw để xem." % place(step.stage) if step is not None and step.items else ""
+        return Answer(False, "aw · đã bỏ luật đang trình, không luật nào được đặt.%s" % more)
     if not words:
         raise Refused("gõ: /aw-reject <lý do>")
-    done = reject(work, waiting(work), words, typed)
+    done = reject(work, _look(work)[0], words, typed)
     _forget(work)
     return Answer(True, "aw · " + _one_line(done))
 
@@ -737,6 +770,30 @@ def _words(work: WorkDir, words: str) -> Answer:
     return Answer(True, _one_line(" ".join(["aw · " + said, *console.said])))
 
 
+_TAKE_BACK = re.compile(r"(?:bo|thu hoi)(?: luat)? ([1-9][0-9]{0,5})\.?")
+_KEPT_FOR_A_RULE = "aw · đã giữ nguyên văn lời bạn, chưa có luật nào. Agent viết nó thành luật rồi trình bạn duyệt."
+_ASKED_ABOUT_RULES = "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là luật muốn đặt thì gõ lại, bỏ dấu hỏi."
+
+
+def _on_rule(work: WorkDir, words: str, session: str) -> Answer:
+    """`/aw-rule`: the rules; `/aw-rule bỏ <n>`: take one back, at once; anything else is a rule to propose."""
+    words = " ".join(unicodedata.normalize("NFC", words).split())
+    if not words:
+        return Answer(False, "aw · " + rules.listing(work.git))
+    back = _TAKE_BACK.fullmatch(_plain(words.lower()))
+    if back is not None:
+        rule, why = rules.drop(work.git, int(back.group(1)), approvals.identity(work.git))
+        return Answer(False, "aw · " + rules.dropped_as(rule, why))
+    if words.endswith("?"):
+        return Answer(True, _ASKED_ABOUT_RULES)
+    _forget(work)  # what was shown is not what waits first any more
+    if not proposed.keep(work, words):
+        return Answer(True, _KEPT_FOR_A_RULE)
+    package = proposed.waiting(work)
+    assert package is not None
+    return Answer(False, _show(work, package, session))
+
+
 def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[Tuple[str, str]]) -> Answer:
     if words:
         try:
@@ -748,6 +805,9 @@ def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[
         if done is None and not _CODE_WORD.match(unicodedata.normalize("NFC", words)):
             return _words(work, words)
         return Answer(True, "" if done is None else "aw · " + _one_line(done))
+    rule = proposed.waiting(work)
+    if rule is not None:
+        return Answer(False, _show(work, rule, session))
     package, step = _look(work)
     if package is None:
         if not has_source(work):
@@ -757,7 +817,7 @@ def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[
 
 
 def command(work: WorkDir, name: str, words: str, typed: str, session: str) -> Answer:
-    """`/aw`, `/aw-approve` or `/aw-reject` as the person typed it (spec SP10 §5.2)."""
+    """`/aw`, `/aw-approve`, `/aw-reject` or `/aw-rule` as the person typed it (spec SP10 §5.2)."""
     words = words.strip()
     if scan_secrets(typed) or scan_secrets(words):  # before the agent sees it
         return Answer(False, "aw · CHƯA ghi: lệnh giống một secret nên không ghi (không in lại)")
@@ -768,6 +828,8 @@ def command(work: WorkDir, name: str, words: str, typed: str, session: str) -> A
                 return _on_approve(work, words, typed, session)
             if name == "aw-reject":
                 return _on_reject(work, words, typed)
+            if name == "aw-rule":
+                return _on_rule(work, words, session)
             return _on_aw(work, words, typed, session, asked)
     except Busy:
         return Answer(False, "aw · CHƯA ghi: agent đang chạy một lệnh. Bấm Esc rồi gõ lại: %s" % typed)
@@ -798,10 +860,12 @@ def _printed(last: str, text: str) -> bool:
 def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer]:
     """The agent ends its turn with `last` as its answer. None: let it. While something waits on the person,
     the answer must end with the package word for word; it is asked for once (`again`: it was already)."""
-    cached = guard._cached_step(work.git, guard._cache_key(work, work.git))
-    if cached is not None and not cached["waiting"] and _kept_step(work) is None:
-        return None
-    package = waiting(work)
+    package = proposed.waiting(work)
+    if package is None:
+        cached = guard._cached_step(work.git, guard._cache_key(work, work.git))
+        if cached is not None and not cached["waiting"] and _kept_step(work) is None:
+            return None
+        package = _look(work)[0]
     if package is None:
         return None
     text = screen(work, package)
@@ -813,7 +877,7 @@ def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer
         return Answer(False, _REPRINT % text)
     broken = notify.tell(work, package)
     more = "\n" + broken if broken else ""
-    signs = ["aw · %s" % package.work, "CHỜ BẠN DUYỆT", "CẦN LỜI CỦA BẠN", "CẦN BẠN LÀM"]
+    signs = ["aw · %s" % package.work, NEW_RULE, "CHỜ BẠN DUYỆT", "CẦN LỜI CỦA BẠN", "CẦN BẠN LÀM"]
     if any(sign in last for sign in signs + (["Mã %s" % package.code] if package.code else [])):
         code = " " + package.code if package.items else ""
         return Answer(True, "aw · agent in không đúng gói%s: đừng dựa vào khối nó vừa in. Gõ /aw để xem gói thật.%s" % (code, more))

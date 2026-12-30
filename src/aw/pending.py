@@ -33,6 +33,7 @@ from aw.store import WORK_ITEM_FILE, _parts
 from aw.text import digest, set_digest
 
 NO_RELEASE = "no: repo không khai lệnh phát hành"
+RULE = "rule"  # the item of a rule that waits for the person's yes (`aw.proposed`): a package of its own
 PUBLISH = "publish"  # an item that only says what approving does: no mark is written for it
 _WIDE, _MANY, _CRITERIA = 100, 24, 12  # a line, the lines of an item, the lines to check by hand
 _LEAST = 8  # lines of a list shown however long what may not be cut is
@@ -710,8 +711,19 @@ def place(stage: str) -> str:
     return "%s (%d/%d)" % (stage, stages.index(stage) + 1, len(stages)) if stage in stages else stage
 
 
+NEW_RULE = "luật mới, chưa có hiệu lực"
+
+
+def _proposal(package: Package) -> str:
+    out = ["aw · %s   %s" % (package.work, NEW_RULE), *("  " + line for line in package.items[0].lines), "", "GÕ TIẾP"]
+    typed = (("/aw-approve", "đúng ý, cho hiệu lực"), ("/aw-rule <nói lại>", "chưa đúng"), ("/aw-reject", "bỏ, không đặt luật"))
+    return "\n".join([*out, *(_command(*row) for row in typed), "", "Mã %s" % package.code])
+
+
 def render(package: Package) -> str:
     """The package as the person sees it, and as the agent must print it: word for word."""
+    if [i.id for i in package.items] == [RULE]:
+        return _proposal(package)
     out = ["aw · %s   stage: %s" % (package.work, place(package.stage)), ""]
     if package.items:
         out += ["CHỜ BẠN DUYỆT · một mã duyệt cả gói"] + _rows(package.items) + [""]
