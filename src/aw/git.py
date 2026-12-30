@@ -623,6 +623,14 @@ class Git:
         self._checked(("commit", "--quiet", "-m", message))
         return self._checked(("rev-parse", "--verify", "HEAD")).decode("ascii").strip()
 
+    def commit_merge(self, tree_of: str, parents: Sequence[str], message: str) -> str:
+        """A merge commit with the files of `tree_of`, by the person of git's config. No branch, no index and no file
+        of a working tree changes: the commit is there, and nothing points at it."""
+        args = ["commit-tree", "%s^{tree}" % tree_of]
+        for parent in parents:
+            args += ["-p", parent]
+        return self._checked([*args, "-m", message]).decode("ascii").strip()
+
     def merge_abort(self) -> None:
         self._checked(("merge", "--abort"))
 

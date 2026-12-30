@@ -90,7 +90,9 @@ REPORT_ENDINGS: Dict[str, Tuple[str, ...]] = {
 }
 REPORT_REQUIRED = ("test", "performance", "mutation", "dast", "signals", "release")
 AGENT_COMMANDS = ("Judge", "Judge isolated", "Review")
-PULL_REQUEST = ("Open",)  # what the engine runs for the person, never the agent (spec SP25 §4)
+PULL_REQUEST = ("Open", "Merge")  # what the engine runs for the person, never the agent (spec SP25 §4, SP10 §5.6)
+OPTIONAL_PULL_REQUEST = ("Merge",)  # a declaration of before SP10d has none: the person merges
+MERGE_WITH_GIT = "git"  # the value of `Merge` that is no command
 SCAN_GROUPS = ("secret", "sast", "sca", "iac", "container")  # of CAP-implement-05
 SEVERITIES = ("critical", "high", "medium", "low")
 

@@ -9,7 +9,7 @@ import re
 import sys
 import unicodedata
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 import pytest
 
@@ -1097,7 +1097,9 @@ def test_the_pull_request_section_may_be_missing() -> None:
 @pytest.mark.parametrize(
     "body, said",
     [
-        ("- Open: `a`\n- Merge: `b`", "trường lạ"),
+        ("- Open: `a`\n- Close: `b`", "trường lạ"),
+        ("- Open: `a`\n- Merge: git then `b`", "mỗi ô một lệnh"),
+        ("- Merge: git", "thiếu trường `Open`"),
         ("- Open: `a` then `b`", "mỗi ô một lệnh"),
         ('- Open: `tool "x`', "ngoặc không đóng"),
         ("- Open: `TODO`", "TODO"),
@@ -1111,6 +1113,15 @@ def test_a_pull_request_section_that_cannot_be_used(body: str, said: str) -> Non
     assert any(said in p for p in found), found
     first = text.split("\n").index("## Pull request") + 1
     assert all(first <= int(p.split(":")[1]) <= first + 4 for p in found), found
+
+
+@pytest.mark.parametrize(
+    "said, wanted", [("git", "git"), ("`git`", "git"), ("`tool merge --now`", "tool merge --now"), ("none", None), ("`git push`", "git push")]
+)
+def test_how_the_engine_merges(said: str, wanted: Optional[str]) -> None:
+    found = good(declaration_text(Pull_request="- Open: none\n- Merge: %s" % said))
+    assert (found.pull_request(), found.merge()) == (None, wanted)
+    assert good(declaration_text(Pull_request="- Open: `a`")).merge() is None  # of before SP10d: the person merges
 
 
 def test_a_declaration_made_before_this_section_still_holds(repo: Git) -> None:

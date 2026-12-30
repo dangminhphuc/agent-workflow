@@ -272,9 +272,25 @@ def git_reason(said: str) -> str:
     return (telling or lines or ["git không nói lý do nào in lại được"])[0]
 
 
+def told(said: str) -> str:
+    """The last line a command gave as its reason, fit to be shown."""
+    return (_clean(said.splitlines()) or ["lệnh không nói lý do nào in lại được"])[-1]
+
+
 def _foreign(ctx: Context, there: str, commit: str) -> bool:
     """Whether the branch on `origin`, now at `there`, holds what `commit` does not."""
     return ctx.git.head(there) is None or not ctx.git.is_ancestor(there, commit)
+
+
+def held(ctx: Context, commit: str) -> Optional[Tuple[str, str]]:
+    """(`refused` | `by-hand`, why) when the engine may not send `commit` and what it goes on from; None when it may."""
+    old = leaked(ctx, commit)
+    if old:
+        more = " và %d chỗ nữa" % (len(old) - _NAMED) if len(old) > _NAMED else ""
+        where = ", ".join(old[:_NAMED]) + more
+        return "refused", "commit cũ có chữ giống secret mà bản hiện tại đã bỏ (%s); thu hồi khoá đó trước, báo nhầm thì tự đẩy" % where
+    hand = by_hand(ctx)
+    return ("by-hand", hand) if hand is not None else None
 
 
 def _push(ctx: Context, commit: str) -> Tuple[str, str]:
@@ -293,14 +309,9 @@ def _push(ctx: Context, commit: str) -> Tuple[str, str]:
         return "done", ""
     if there is not None and _foreign(ctx, there, commit):
         return "refused", _FOREIGN + "; engine không ghi đè"
-    old = leaked(ctx, commit)
-    if old:
-        more = " và %d chỗ nữa" % (len(old) - _NAMED) if len(old) > _NAMED else ""
-        where = ", ".join(old[:_NAMED]) + more
-        return "refused", "commit cũ có chữ giống secret mà bản hiện tại đã bỏ (%s); thu hồi khoá đó trước, báo nhầm thì tự đẩy" % where
-    hand = by_hand(ctx)
-    if hand is not None:
-        return "by-hand", hand
+    stopped = held(ctx, commit)
+    if stopped is not None:
+        return stopped
     why = git.push(commit, "refs/heads/" + name)
     return ("done", "") if why is None else ("failed", git_reason(why))
 
@@ -316,20 +327,17 @@ def _usable(url: object) -> bool:
     return parts.scheme in ("http", "https") and bool(parts.netloc) and "@" not in parts.netloc
 
 
-def _answered(out: bytes) -> Tuple[Optional[str], str]:
-    """(the link, "") or (None, why the answer is not one)."""
+def _answered(out: bytes, named: str, form: str) -> Tuple[Optional[Dict[str, object]], str]:
+    """(the answer, "") or (None, why it is none)."""
     if len(out) > ANSWER_LIMIT:
-        return None, "lệnh mở PR trả về quá 64 KiB"
+        return None, "%s trả về quá 64 KiB" % named
     try:
         data = json.loads(out.decode("utf-8"))
     except (ValueError, RecursionError):
         data = None
-    if not isinstance(data, dict) or data.get("format") != FORMAT:
-        return None, "lệnh mở PR không trả về JSON `%s`" % FORMAT
-    url = data.get("url")
-    if not _usable(url):
-        return None, "lệnh mở PR trả về `url` không dùng được"
-    return str(url), ""
+    if not isinstance(data, dict) or data.get("format") != form:
+        return None, "%s không trả về JSON `%s`" % (named, form)
+    return data, ""
 
 
 def _spawn(argv: Sequence[str], cwd: Path, given: IO[bytes], out: IO[bytes], err: IO[bytes]) -> "subprocess.Popen[bytes]":
@@ -341,16 +349,16 @@ def _spawn(argv: Sequence[str], cwd: Path, given: IO[bytes], out: IO[bytes], err
     return subprocess.Popen(list(argv), cwd=str(cwd), stdin=given, stdout=out, stderr=err, start_new_session=True)
 
 
-def _open(ctx: Context, request: Dict[str, str]) -> Tuple[Optional[str], str]:
-    """Run the declared command: (the link, "") or (None, why there is none)."""
-    declared = command(ctx)
+def ask(ctx: Context, declared: str, request: Dict[str, str], named: str) -> Tuple[Optional[Dict[str, object]], str]:
+    """Run a declared command with `request` on its stdin: (what it answers, of the same `format`, "") or (None, why
+    there is no answer). `named`: what the command is, for the person."""
     try:
-        argv = split_command(declared or "")
+        argv = split_command(declared)
     except ValueError:
         argv = []
     program = find_program(ctx.git.root, argv[0]) if argv else None
     if program is None:
-        return None, "không tìm thấy chương trình của lệnh mở PR"
+        return None, "không tìm thấy chương trình của %s" % named
     # files, not pipes: nothing has to be read while it runs, and a process it leaves behind holds nothing up
     with tempfile.TemporaryFile() as given, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         given.write(json.dumps(request, ensure_ascii=False).encode("utf-8"))
@@ -358,13 +366,13 @@ def _open(ctx: Context, request: Dict[str, str]) -> Tuple[Optional[str], str]:
         try:
             proc = _spawn([program, *argv[1:]], ctx.git.root, given, out, err)
         except OSError as e:
-            return None, "không chạy được lệnh mở PR: %s" % (e.strerror or type(e).__name__)
+            return None, "không chạy được %s: %s" % (named, e.strerror or type(e).__name__)
         try:
             code = proc.wait(TIMEOUT)
         except subprocess.TimeoutExpired:
             process.kill(proc)
             process.reap(proc)
-            return None, "lệnh mở PR chạy quá %g giây" % TIMEOUT
+            return None, "%s chạy quá %g giây" % (named, TIMEOUT)
         except BaseException:
             process.kill(proc)
             process.reap(proc)
@@ -373,9 +381,18 @@ def _open(ctx: Context, request: Dict[str, str]) -> Tuple[Optional[str], str]:
             size = err.seek(0, os.SEEK_END)
             err.seek(max(0, size - ANSWER_LIMIT))
             said = _clean(err.read().decode("utf-8", "replace").splitlines())
-            return None, said[-1] if said else "lệnh mở PR thoát với mã %d" % code
+            return None, said[-1] if said else "%s thoát với mã %d" % (named, code)
         out.seek(0)
-        return _answered(out.read(ANSWER_LIMIT + 1))
+        return _answered(out.read(ANSWER_LIMIT + 1), named, request["format"])
+
+
+def _open(ctx: Context, request: Dict[str, str]) -> Tuple[Optional[str], str]:
+    """(the link, "") or (None, why there is none)."""
+    said, why = ask(ctx, command(ctx) or "", request, "lệnh mở PR")
+    if said is None:
+        return None, why
+    url = said.get("url")
+    return (str(url), "") if _usable(url) else (None, "lệnh mở PR trả về `url` không dùng được")
 
 
 def run(ctx: Context, title: str, body: str) -> Kept:

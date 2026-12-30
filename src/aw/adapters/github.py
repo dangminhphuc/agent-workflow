@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from aw.declaration import find_program
 from aw.git import Git
 from aw.publish import FORMAT
+from aw.text import parted
 
 COMMAND = "python3 aw/aw.py forge github"
 TIMEOUT = 20.0  # seconds for one call; there are three at most, and the engine waits 60
@@ -35,32 +36,20 @@ class _Failed(Exception):
 
 # --- the words -------------------------------------------------------------------------------------------
 
-_CLOSING = re.compile(r"\b([cfr])((?:los|ix|esolv)(?:e[sd]?)?)\b", re.IGNORECASE)  # `Closes <link>`: as good as `#12`
-_CLOSING_LAST = re.compile(_CLOSING.pattern + r"(?=[\W_]*\Z)", re.IGNORECASE)  # the link may stand on the next line
 _ENTITY = re.compile(r"&(?=#|commat;|num;)")  # `&#64;` and `&commat;` are read as `@`
 _FENCE = re.compile(r" *(`{3,}|~{3,})(.*)")
 _SPAN = re.compile(r"(?<!`)(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 _MARK = "<!-- -->"
-_UNSEEN = "\u2060"  # a word joiner, for a title, where a comment would be read
-
-
-def _parted(text: str, mark: str) -> str:
-    """`text` with `mark` inside each name, number and closing word that GitHub would act on."""
-    closing = _CLOSING if "://" in text else _CLOSING_LAST
-    text = re.sub(r"@(?=[A-Za-z0-9])", "@" + mark, text)
-    text = re.sub(r"#(?=[0-9])", "#" + mark, text)
-    text = re.sub(r"\b(GH-)(?=[0-9])", r"\1" + mark, text, flags=re.IGNORECASE)
-    return closing.sub(lambda m: m.group(1) + mark + m.group(2), text)
 
 
 def _split(text: str) -> str:
     """Words that are no code, with nothing in them that GitHub acts on."""
-    return _parted(_ENTITY.sub("&amp;", text.replace("<!--", "&lt;!--")), _MARK)
+    return parted(_ENTITY.sub("&amp;", text.replace("<!--", "&lt;!--")), _MARK)
 
 
 def quiet_title(text: str) -> str:
     """The same for a title: a squash merge makes it the message of the commit, and `Fix #12` there closes issue 12."""
-    return _parted(text, _UNSEEN)
+    return parted(text)
 
 
 def _code(text: str) -> str:
