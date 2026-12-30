@@ -884,7 +884,7 @@ def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer
     package = proposed.waiting(work)
     if package is None:
         cached = guard._cached_step(work.git, guard._cache_key(work, work.git))
-        if cached is not None and not cached["waiting"] and _kept_step(work) is None:
+        if cached is not None and cached["why"] is None and _kept_step(work) is None:
             return None
         package = _look(work)[0]
     if package is None:

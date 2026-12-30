@@ -863,7 +863,7 @@ def test_stop_lets_the_agent_stop_when_it_is_not_the_persons_turn(new_flow: Flow
 
 def test_stop_does_not_read_the_work_when_the_guard_knows(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
     work = new_flow.work
-    guard._store_step(work.git, guard._cache_key(work, work.git), "plan", False, [], [])
+    guard._store_step(work.git, guard._cache_key(work, work.git), "plan", None, [], [])
 
     def read(_: Any) -> Any:
         raise AssertionError("dựng lại việc khi không chờ người")

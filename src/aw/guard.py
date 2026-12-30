@@ -153,10 +153,16 @@ def shell_rule(command: str) -> Decision:
 # --- the rule of the whole tool call (spec §5.1) ----------------------------------------------------
 
 KINDS = ("read", "write", "shell", "fetch", "search", "subagent", "inert", "other")
-WAITING = ("human", "stuck", "done")  # steps in which the machine waits for a person
+WAITING = ("human", "stuck", "done", *loop.SAID)  # steps in which the agent changes nothing
 _REVIEW_DRAFT = re.compile(r"review/[^/]+\.md")
 _PROTECTED_FIRST = (".claude", "aw", ".git", ".aw")
 _WAIT = "Máy đang chờ người. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ."
+# the words of the person come first (`loop.SAID`): what the agent is told instead of `_WAIT`
+HELD = {
+    "directive": "Người vừa nói thêm (%s): chạy `aw next` rồi xếp loại trước.",
+    "paused": "Người cho việc này tạm dừng. Dừng lại, đừng sửa gì; người gõ `/aw tiếp` thì việc chạy tiếp.",
+    "cancelled": "Người đã huỷ việc này. Dừng lại, đừng sửa gì; việc mới thì người mở ở checkout chính.",
+}
 _OVER = "Việc này đã xong, không chờ ai duyệt gì. Dừng lại, chạy `aw next` và nói cho người những dòng còn lại; việc mới thì người mở ở checkout chính."
 
 # the declaration in force is the one at the base of the work (spec SP3c §5.5), not the file of the worktree
@@ -332,26 +338,32 @@ def _cached_step(git: Git, key: str) -> Optional[Dict[str, Any]]:
         data = json.loads((git.root / _CACHE).read_bytes().decode("utf-8"))
     except (OSError, ValueError):
         return None
-    if not isinstance(data, dict) or data.get("format") != 1 or data.get("key") != key:
+    if not isinstance(data, dict) or data.get("format") != 2 or data.get("key") != key:
         return None
-    if not isinstance(data.get("stage"), str) or not isinstance(data.get("waiting"), bool):
+    if not isinstance(data.get("stage"), str) or "why" not in data or not isinstance(data["why"], (str, type(None))):
         return None
     if not isinstance(data.get("patterns"), list) or not isinstance(data.get("prefixes"), list):
         return None
     return data
 
 
-def _store_step(git: Git, key: str, stage: str, waiting: bool, patterns: List[str], prefixes: List[str], over: bool = False) -> None:
+def _store_step(git: Git, key: str, stage: str, why: Optional[str], patterns: List[str], prefixes: List[str]) -> None:
     payload = {
-        "format": 1,
+        "format": 2,
         "key": key,
         "stage": stage,
-        "waiting": waiting,
-        "over": over,
+        "why": why,
         "patterns": patterns,
         "prefixes": prefixes,
     }
     write_atomic(git.root / _CACHE, json.dumps(payload, ensure_ascii=False) + "\n")
+
+
+def _held(step: loop.Step) -> Optional[str]:
+    """What the agent is told when `step` is not its own to do; None when it is."""
+    if step.kind in HELD:
+        return HELD[step.kind] % shown(", ".join(step.items)) if "%s" in HELD[step.kind] else HELD[step.kind]
+    return _OVER if step.kind == "done" else _WAIT if step.kind in WAITING else None
 
 
 def _unread(e: Exception) -> str:
@@ -389,7 +401,6 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
         if _is_aw(command):
             return _pinned(command, git.root)
     stage = ""
-    waiting = over = False
     patterns: List[str] = []
     prefixes: List[str] = []
     why: Optional[str] = None
@@ -407,8 +418,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
             ctx = commands.build(item)
             step = loop.peek(lambda: ctx)
             stage = step.stage
-            waiting = step.kind in WAITING
-            over = step.kind == "done"
+            why = _held(step)
             declared = ctx.declaration
             patterns = []
             prefixes = _sources_of(ctx)
@@ -417,7 +427,7 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
                     patterns = list(declared.declaration.agent_tools(stage))
                 if "Extra sources" not in declared.unapproved_parts:
                     prefixes += [w for w in declared.declaration.extra_sources() if w.startswith(("http://", "https://"))]
-            _store_step(git, key, stage, waiting, patterns, prefixes, over)
+            _store_step(git, key, stage, why, patterns, prefixes)
         except loop.NotImplementedStage as e:
             stage, why = e.stage, "stage `%s` thuộc lát sau của engine nên chưa có luật; chỉ chạy `aw …` và đọc file" % shown(e.stage)
         except Exception as e:  # noqa: BLE001 — state.json or something else unreadable: the narrow rule, never the wide one
@@ -425,12 +435,9 @@ def decide(kind: str, tool: str, payload: Mapping[str, Any], cwd: Path, root: Op
             why = _unread(e)
     if cached is not None:
         stage = str(cached.get("stage", ""))
-        waiting = bool(cached.get("waiting"))
-        over = cached.get("over") is True
+        why = cached.get("why")
         patterns = [str(p) for p in cached.get("patterns") or []]
         prefixes = [str(p) for p in cached.get("prefixes") or []]
-    if waiting and why is None:
-        why = _OVER if over else _WAIT
     if why is not None:  # only `read`, `inert`, and what was answered above: `aw …` and the commands that only read
         return Deny(why)
     if kind == "shell":

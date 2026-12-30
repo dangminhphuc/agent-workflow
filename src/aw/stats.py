@@ -22,7 +22,7 @@ from aw.journal import FOLDER, FORMAT, place_of
 from aw.logexport import read
 from aw.store import ROOT
 
-WAITS = {"human": "người", "stuck": "người gỡ kẹt", "session": "phiên agent khác"}  # a step of `aw next` -> who it waits for
+WAITS = {"human": "người", "stuck": "người gỡ kẹt", "session": "phiên agent khác", "paused": "người cho tạm dừng"}  # a step of `aw next` -> who it waits for
 _FINDING = "review-report:FIND-"
 NUMBERS = ("usd", "tokens_in", "tokens_out", "tokens_cached")
 

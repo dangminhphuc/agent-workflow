@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, merging, mutation, operate, publish, records, redo, release, review, reviewer, target, tasks, treesetup
+from aw import approvals, decisions, directives, evidence, exceptions, judge, kept_records, machine_runs, merged, merging, mutation, operate, publish, records, redo, release, review, reviewer, target, tasks, treesetup
 from aw.checks import Context, Finding, approval_of, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
@@ -32,8 +32,9 @@ from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record
 from aw.console import Refused
 from aw.declaration import APPROVALS_DIR
 from aw.formats import ARTIFACT_FILES
+from aw.formats.directives import CANCEL
 from aw.git import GitError
-from aw.formats.read import Doc
+from aw.formats.read import Doc, Item
 from aw.formats.requirements import NONE
 from aw.formats.scaffold import skeleton
 from aw.pointers import split_list
@@ -42,7 +43,8 @@ from aw.store import save_state, write_draft
 from aw.text import digest, set_digest
 from aw.work import draft_item
 
-KINDS = ("work", "fix", "human", "session", "stuck", "done")
+SAID = ("directive", "paused", "cancelled")  # what the words of the person make of a step (`aw.directives`)
+KINDS = ("work", "fix", "human", "session", "stuck", "done", *SAID)
 PRE, JUDGE, POST = "pre", "judge", "post"
 _PHASES = (PRE, JUDGE, POST)
 STAGE_IMPLEMENT = "implement"
@@ -407,7 +409,16 @@ def work_reasons(ctx: Context, stage: str) -> List[str]:
         reasons.append(rejected)
     if stage == "breakdown":
         reasons += ["phát hiện `%s` của báo cáo đã duyệt chưa có task nào ghi nó ở `Fixes`" % f for f in review.unplanned(ctx)]
+    said = directives.doing(ctx, written(ctx, stage))
+    if said and not _behind(ctx, fetch=False):
+        reasons += [_change_said(ctx, found, touched) for found, touched in said]
     return reasons
+
+
+def _change_said(ctx: Context, found: Item, touched: Sequence[str]) -> str:
+    cited = directives.cited(found)
+    rest = " (cả lời: `%s/%s`)" % (ctx.work.rel, directives.FILE) if cited.endswith("…") else ""
+    return "người đổi ý (%s): “%s”%s; đụng %s" % (found.id, cited, rest, ", ".join(touched))
 
 
 def _frames(ctx: Context, stage: str) -> None:
@@ -870,15 +881,15 @@ def _merge_of(ctx: Context, head: Optional[str], entry: object) -> Optional[merg
     return merged.find(ctx.git, head, ctx.base, str(entry.get("commit")), str(entry.get("change_version")), ctx.git.head("HEAD"))
 
 
-def is_merged(ctx: Context) -> bool:
-    """The change of the work is in its target branch. Once a review is approved the target is fetched first:
-    a person may have merged it on the server a moment ago."""
+def is_merged(ctx: Context, fetch: bool = True) -> bool:
+    """The change of the work is in its target branch. Once a review is approved the target is fetched first (unless
+    `fetch` is off): a person may have merged it on the server a moment ago."""
     if records.read(ctx.git, ctx.work.name, deploy_checks.RESULT_FILE) is not None:
         return True
     number = review.approved(ctx)
     if number is None:
         return False
-    return _merge_of(ctx, target.refresh(ctx).head, review.rounds(ctx).get(str(number))) is not None
+    return _merge_of(ctx, target.refresh(ctx, fetch=fetch).head, review.rounds(ctx).get(str(number))) is not None
 
 
 def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
@@ -1248,12 +1259,50 @@ def _step(factory: ContextFactory, act: bool) -> Step:
     return replace(step, warnings=[*step.warnings, *warned]) if warned else step
 
 
+def _behind(ctx: Context, fetch: bool) -> bool:
+    """The merge is behind: what the person said about the work before it steers nothing any more."""
+    return ctx.past_gate is not None or is_merged(ctx, fetch)
+
+
+def _steered(factory: ContextFactory, ctx: Context, act: bool) -> Optional[Step]:
+    """What the words of the person make of the work before anything else is handed out (spec SP10 §5.4): it is
+    cancelled, it rests, they wait to be read, or the person has to agree to what they cost. None when it goes on.
+    The step keeps the stage where the work stands."""
+    over, rest, found = directives.ending(ctx), directives.paused(ctx), directives.opened(ctx)
+    status = directives.status(ctx, found) if found is not None else directives.DONE
+    if over is None and rest is None and status not in (directives.NEW, directives.ASK) or _behind(ctx, fetch=act):
+        return None
+    stage = _walked(_Run(factory, False), ctx).stage
+    if over is not None:
+        text = "người đã huỷ việc này (%s): “%s”. Không làm gì thêm ở đây; nhánh và hồ sơ được giữ, không merge." % (over.id, directives.cited(over))
+        return Step(stage, "cancelled", [over.id], text)
+    if rest is not None:
+        text = "người cho việc này tạm dừng: “%s”. Dừng ở đây, đừng sửa gì; người gõ `/aw tiếp` thì việc chạy tiếp từ đúng chỗ này." % rest
+        return Step(stage, "paused", [], text)
+    assert found is not None
+    if status == directives.NEW:
+        text = "người vừa nói thêm (%s). Trước khi làm gì khác, đọc lời đó ở `%s/%s` rồi xếp loại bằng `aw directive`" % (found.id, ctx.work.rel, directives.FILE)
+        return Step(stage, "directive", [found.id], text)
+    if directives.meaning(found) == CANCEL:
+        why = "chờ người xác nhận huỷ việc (%s)" % found.id
+    else:
+        redone = directives.cost(ctx, directives.on(found)).tasks
+        why = "chờ người đồng ý làm lại task đã xong vì lời đổi ý (%s): %s" % (found.id, ", ".join(redone))
+    return Step(stage, "human", [found.id], "%s. In gói cho người bằng `aw show`; %s" % (why, decisions.THEN))
+
+
 def _stepped(factory: ContextFactory, act: bool) -> Step:
-    run = _Run(factory, act)
     ctx = factory()
     tampered = _tampered(ctx)
     if tampered is not None:
         return tampered
+    steered = _steered(factory, ctx, act)
+    return steered if steered is not None else _walked(_Run(factory, act), ctx)
+
+
+def _walked(run: _Run, ctx: Context) -> Step:
+    """The step of the first stage that is not done."""
+    factory, act = run.factory, run.act
     if "declaration" in ctx.problems and ctx.past_gate is None:
         # the gate is closed: the merge may be newer than the last fetch (D-185), so look once more
         target.refresh(ctx, fetch=act)
@@ -1362,6 +1411,7 @@ def reset_failures(ctx: Context) -> Mapping[str, object]:
 
 __all__ = [
     "KINDS",
+    "SAID",
     "NotImplementedStage",
     "Step",
     "add_reopen",

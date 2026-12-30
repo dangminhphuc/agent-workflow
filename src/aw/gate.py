@@ -18,6 +18,7 @@ from aw.checks import Context
 from aw.store import WorkDir, tampered
 
 _LISTED = 10  # of each kind of problem
+_SAID = {"directive": "có lời của người mà agent chưa xếp loại", "paused": "người cho tạm dừng", "cancelled": "người đã huỷ"}
 
 
 @dataclass(frozen=True)
@@ -74,11 +75,13 @@ def look(work: WorkDir, factory: loop.ContextFactory, commit: Optional[str] = No
 
 def _passed(step: loop.Step) -> bool:
     """Nothing is left before the merge; or the merge is behind, and what is left comes after it."""
+    if step.kind in loop.SAID:
+        return False
     return step.kind == "done" or (step.stage == "deploy" and step.items == ["merge"]) or step.stage == "operate"
 
 
 def _why(step: loop.Step) -> List[str]:
-    who = {"human": "chờ người", "stuck": "kẹt, chờ người", "session": "chờ phiên agent khác"}.get(step.kind, "chờ agent")
+    who = {"human": "chờ người", "stuck": "kẹt, chờ người", "session": "chờ phiên agent khác", **_SAID}.get(step.kind, "chờ agent")
     return ["việc đang ở `%s`, %s: %s" % (step.stage, who, step.text)] + ["- %s" % item for item in step.items[:_LISTED]]
 
 

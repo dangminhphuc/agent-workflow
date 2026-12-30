@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from aw import approvals, tasks
 from aw.checks import Context, approval_problem, build
@@ -24,15 +24,17 @@ from aw.formats.read import Doc, Item, parse
 from aw.pointers import shown, split_list
 from aw.secrets import mask_pii, scan_secrets
 from aw.state import State
-from aw.store import WorkDir, quoted, save_files
+from aw.store import WorkDir, quoted, save_files, save_state
 from aw.text import digest, normalise_str
 from aw.work import masking
 
 FILE = "directives.md"
 PREFIX = "DIR"
+PAUSED = "paused"  # state.other: {"at", "words"} while the person lets the work rest
 KEPT = "directives"  # state.other: id -> {"sha": of the words as the engine wrote them}
 NONE = "none"
 OBJECTION_LIMIT = 200  # characters
+CITED = 400  # characters of the words in a reason; `directives.md` has them all
 NEW, ASK, DOING, DONE = "new", "ask", "doing", "done"
 WORDS = ("confirm", "reject")  # the person's word on what a directive would do
 # the prefix of an item a directive may touch -> its artifact; a whole artifact may be named too
@@ -131,8 +133,51 @@ def status(ctx: Context, found: Item) -> str:
 
 
 def opened(ctx: Context) -> Optional[Item]:
-    """The oldest directive that is not done."""
-    return next((i for i in items(ctx) if status(ctx, i) != DONE), None)
+    """The directive that comes next: the oldest nobody has read yet, for it may take back an older one; then the
+    oldest the person has to agree to; then the oldest that is being done."""
+    found = [(status(ctx, i), i) for i in items(ctx)]
+    return next((i for wanted in (NEW, ASK, DOING) for said, i in found if said == wanted), None)
+
+
+def doing(ctx: Context, artifacts: Sequence[str]) -> List[Tuple[Item, List[str]]]:
+    """The changes that still have to reach one of `artifacts`, oldest first, with what of it they touch."""
+    out = []
+    for found in items(ctx):
+        here = [a for a in artifacts if left(ctx, found, a)]
+        if here and meaning(found) == CHANGE and status(ctx, found) == DOING:
+            out.append((found, [o for o in on(found) if artifact_of(o) in here]))
+    return out
+
+
+def cited(found: Item) -> str:
+    """The words on one line, for a reason; cut when they are long, for the file has them all."""
+    flat = " ".join(words(found).split())
+    return flat if len(flat) <= CITED else flat[:CITED].rstrip() + "…"
+
+
+def paused(ctx: Context) -> Optional[str]:
+    """What the person said when they let the work rest; None while it does not."""
+    entry = ctx.state.other.get(PAUSED)
+    return str(entry.get("words", "")) if isinstance(entry, dict) else None
+
+
+def cancelled(ctx: Context) -> bool:
+    """The person confirmed that the work ends here."""
+    return ending(ctx) is not None
+
+
+def asked(refs: Sequence[str]) -> bool:
+    """The step that waits on the person is about their own words."""
+    return any(r.startswith(PREFIX + "-") for r in refs)
+
+
+def ending(ctx: Context) -> Optional[Item]:
+    """The directive that cancelled the work."""
+    for found in items(ctx):
+        said = word(ctx, found) if meaning(found) == CANCEL else None
+        if said is not None and said.kind == "confirm":
+            return found
+    return None
 
 
 # --- what it costs ------------------------------------------------------------------------------------
@@ -227,7 +272,7 @@ def add(work: WorkDir, text: str) -> int:
     letter, personal data masked. Words that look like a secret are not kept at all and not repeated."""
     from aw import loop
 
-    body = _body(work, text)
+    body = quoted(words_as_kept(work, text))
     ctx = _readable(work)
     numbers = [int(i.id.split("-")[1]) for i in items(ctx)]
     number = max([ctx.state.ids.get(PREFIX, 0), *numbers]) + 1
@@ -239,8 +284,8 @@ def add(work: WorkDir, text: str) -> int:
     return number
 
 
-def _body(work: WorkDir, text: str) -> str:
-    """`text` as it is kept."""
+def words_as_kept(work: WorkDir, text: str) -> str:
+    """`text` with personal data masked; Refused when it is empty or looks like a secret."""
     said = normalise_str(text).strip("\n")
     if not said.strip():
         raise Refused("lời rỗng; chưa ghi gì")
@@ -248,9 +293,29 @@ def _body(work: WorkDir, text: str) -> str:
         raise Refused("lời giống một secret nên không ghi (không in lại); bỏ nó ra rồi gõ lại")
     enabled, patterns = masking(work)
     try:
-        return quoted(mask_pii(said, patterns, enabled))
+        return mask_pii(said, patterns, enabled)
     except ValueError as e:
         raise Refused("chưa ghi gì: %s" % e) from None
+
+
+def pause(work: WorkDir, said: str) -> None:
+    """Let the work rest: no step is handed out until `resume`. Nothing else changes, no version and no approval."""
+    from aw import loop
+
+    entry = {"at": loop.now(), "words": " ".join(words_as_kept(work, said).split())}
+    result = save_state(work, lambda state: state.other.__setitem__(PAUSED, entry), "aw: người cho việc tạm dừng")
+    if not result.ok:
+        raise Refused("không ghi được: %s" % "; ".join(result.messages()))
+
+
+def resume(work: WorkDir) -> bool:
+    """Let the work go on; False when it was not resting."""
+    if PAUSED not in work.state().other:
+        return False
+    result = save_state(work, lambda state: state.other.pop(PAUSED, None), "aw: người cho việc chạy tiếp")
+    if not result.ok:
+        raise Refused("không ghi được: %s" % "; ".join(result.messages()))
+    return True
 
 
 def _checked_on(ctx: Context, refs: Sequence[str]) -> List[str]:

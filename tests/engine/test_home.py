@@ -151,6 +151,17 @@ def test_a_finished_work_comes_with_the_command_that_clears_it(judged_repo: Git,
     assert "1 việc đã xong" in said and "git worktree remove %s" % tree in said and "mở phiên ở" not in said, said
 
 
+def test_a_cancelled_work_goes_with_the_finished_ones(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo = with_wrapper(judged_repo)
+    tree = work.start(repo, NAME, "main")
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("require", "cancelled"))
+    said = blocked(repo, monkeypatch, "aw")
+    assert "đã huỷ" in said and "git worktree remove %s" % tree in said and "mở phiên ở" not in said, said
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("require", "paused"))
+    said = blocked(repo, monkeypatch, "aw")
+    assert "%s · require (2/8): đang tạm dừng" % NAME in said and str(tree) in said, said
+
+
 def test_its_hook_is_silent_in_the_worktree_of_a_work(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     """Claude Code loads the `settings.local.json` of the main checkout in every worktree of it (seen on 2.1.358), next to
     the worktree's own: with both answering, one `/aw <words>` was kept as two sources."""

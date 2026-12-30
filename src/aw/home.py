@@ -79,7 +79,7 @@ def _package(git: Git, waiting: declaration.Waiting) -> str:
     return "\n".join(out)
 
 
-_TURNS = {"human": "chờ bạn", "stuck": "chờ bạn", "session": "cần một phiên mới để chấm", "done": "đã xong"}
+_TURNS = {"human": "chờ bạn", "stuck": "chờ bạn", "session": "cần một phiên mới để chấm", "done": "đã xong", "directive": "tới lượt agent: đọc lời bạn vừa nói", "paused": "đang tạm dừng", "cancelled": "đã huỷ"}
 
 
 def _works(git: Git) -> List[str]:
@@ -93,14 +93,14 @@ def _works(git: Git) -> List[str]:
             stage, turn = place(step.stage), _TURNS.get(step.kind, "tới lượt agent")
         except (Refused, GitError, StateError, OSError, ValueError, NotImplementedError) as e:
             stage, turn = "?", "không đọc được (%s)" % type(e).__name__
-        if turn == _TURNS["done"]:
+        if turn in (_TURNS["done"], _TURNS["cancelled"]):
             done.append(path)
             continue
         out += ["  %s · %s: %s" % (name, stage, turn), "      mở phiên ở %s rồi gõ /aw" % path]
     if len(found) > _WORKS:
         out.append("  … và %d việc cũ hơn: xem `aw status`" % (len(found) - _WORKS))
     if done:
-        out.append("  %d việc đã xong, worktree còn trên máy; không cần nữa thì gõ ở terminal:" % len(done))
+        out.append("  %d việc đã xong hay đã huỷ, worktree còn trên máy; không cần nữa thì gõ ở terminal:" % len(done))
         out += ["      " + closing.removal(path) for path in done]
     return out
 

@@ -12,7 +12,7 @@ from typing import Any, Dict, FrozenSet, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, approvals, comments, commands, declaration, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
+from . import __version__, approvals, comments, commands, declaration, directives, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
 from .checks import Context
 from .console import Console, Refused, TtyConsole, require_human
 from .git import Git, GitError
@@ -208,6 +208,12 @@ def _start(console: Console, git: Git, name: str, target: str, from_branch: Opti
     return 0
 
 
+_WHO = {
+    "human": "người", "stuck": "người (`aw continue`)", "session": "phiên agent khác", "done": "không ai: đã xong",
+    "directive": "agent xếp loại lời người vừa nói", "paused": "người: đang tạm dừng", "cancelled": "không ai: đã huỷ",
+}  # the kind of a step -> who it waits for
+
+
 def _peek(item: WorkDir) -> work.Status:
     """The stage, step and what it waits for of a work, changing nothing; `-` where not known."""
     try:
@@ -216,7 +222,7 @@ def _peek(item: WorkDir) -> work.Status:
         return work.Status(item.name, e.stage, "-", "stage `%s` thuộc lát %s" % (e.stage, e.slice))
     except (Refused, GitError, StateError, OSError, ValueError):  # another work's files: shown as unknown
         return work.Status(item.name)
-    who = {"human": "người", "stuck": "người (`aw continue`)", "session": "phiên agent khác", "done": "không ai: đã xong"}.get(step.kind, "agent")
+    who = _WHO.get(step.kind, "agent")
     items = ", ".join(step.items[:5])
     return work.Status(item.name, step.stage, step.kind, "%s: %s" % (who, items) if items else who, list(step.items))
 
@@ -273,7 +279,7 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     except loop.NotImplementedStage as e:
         print("aw: %s" % e, file=sys.stderr)
         return 1
-    if step.kind == "human":
+    if step.kind == "human" and not directives.asked(step.items):  # a rule decides nothing the person changed their mind about
         step = _by_rules(item, step)
     from . import person
 
@@ -328,6 +334,9 @@ def _show(console: Console, git: Git, package: bool = False) -> int:
     except loop.NotImplementedStage as e:
         stage, kind = e.stage, "-"
     ctx = commands.build(item)
+    if kind in loop.SAID:
+        console.write(packages.step_text(ctx, step))
+        return 0
     console.write("step: %s\n%s" % (kind, prompts.annotate(packages.human(ctx, stage))))
     if kind == "done":
         from . import closing
