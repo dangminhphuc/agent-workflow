@@ -17,9 +17,9 @@ from aw.checks import Context, approval_problem, build
 from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE
 from aw.checks.require import REQUIREMENTS_FILE
-from aw.console import Refused
+from aw.console import Console, Refused
 from aw.formats import DIRECTIVES
-from aw.formats.directives import CANCEL, CHANGE, MEANINGS, UNKNOWN
+from aw.formats.directives import CANCEL, CHANGE, MEANINGS, NEW_WORK, PAUSE, QUESTION, SOURCE, UNKNOWN
 from aw.formats.read import Doc, Item, parse
 from aw.pointers import shown, split_list
 from aw.secrets import mask_pii, scan_secrets
@@ -42,6 +42,7 @@ _ON = {"REQ": "requirements", "DEC": "design", "DES": "design", "TSK": "task-pla
 _FILES = {"requirements": REQUIREMENTS_FILE, "design": DESIGN_FILE, "task-plan": TASKS_FILE}
 ARTIFACTS = ("work-item", *_FILES)
 _ITEM = re.compile(r"(REQ|DEC|DES|TSK)-[1-9][0-9]{0,8}")
+TOUCHABLE = tuple(p + "-" for p in _ON)
 _FORM = "`REQ-n`, `DEC-n`, `DES-n`, `TSK-n`, hay cả file: " + ", ".join("`%s`" % a for a in ARTIFACTS)
 
 
@@ -146,6 +147,18 @@ def doing(ctx: Context, artifacts: Sequence[str]) -> List[Tuple[Item, List[str]]
         here = [a for a in artifacts if left(ctx, found, a)]
         if here and meaning(found) == CHANGE and status(ctx, found) == DOING:
             out.append((found, [o for o in on(found) if artifact_of(o) in here]))
+    return out
+
+
+def followed(ctx: Context, artifact: str) -> List[Item]:
+    """The changes said of `artifact`, oldest first, without those the person took back."""
+    out = []
+    for found in items(ctx):
+        if meaning(found) != CHANGE or artifact not in _against(found):
+            continue
+        said = word(ctx, found)
+        if said is None or said.kind != "reject":
+            out.append(found)
     return out
 
 
@@ -348,9 +361,47 @@ def _checked_objection(kind: str, objection: str) -> str:
     return said
 
 
+def perform(work: WorkDir, console: Console, ident: str, kind: str, refs: Sequence[str], objection: str) -> str:
+    """`aw directive`: `classify`, and what the engine can do at once for such words. That comes first: words not
+    classified yet are read again, words classified and not followed are lost."""
+    from aw import loop
+    from aw.work import record_person_source
+
+    ctx, found, _ = _reading(work, ident, kind, refs, objection)
+    if loop.is_merged(ctx):
+        raise Refused("việc này đã merge: lời này không đổi được gì ở đây. Bảo người mở việc mới ở checkout chính")
+    number = 0
+    if kind == SOURCE:
+        number = record_person_source(work, console, words(found))
+    elif kind == PAUSE:
+        pause(work, words(found))
+    said = classify(work, ident, kind, refs, objection)
+    if kind == SOURCE:
+        return "%s. Lời đó nay là nguồn %d; phạm vi chờ người duyệt lại. Gọi `aw next`" % (said, number)
+    if kind == PAUSE:
+        return "%s. Việc tạm dừng tới khi người gõ `/aw tiếp`; dừng ở đây" % said
+    if kind == QUESTION:
+        return "%s: không đổi gì ở việc này. Trả lời người ở cuối lượt, rồi gọi `aw next`" % said
+    if kind == NEW_WORK:
+        return "%s: không đổi gì ở việc này. Bảo người mở việc mới ở checkout chính bằng `/aw-start`, rồi gọi `aw next`" % said
+    ctx = build(work)
+    after = item(ctx, ident)
+    if after is None or status(ctx, after) != ASK:
+        return said + ". Gọi `aw next`: engine giao phần phải sửa"
+    why = "xác nhận huỷ" if kind == CANCEL else "đồng ý làm lại task đã xong: %s" % ", ".join(cost(ctx, on(after)).tasks)
+    return "%s; chờ người %s. Gọi `aw next`" % (said, why)
+
+
 def classify(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objection: str) -> str:
-    """`aw directive`: what the agent takes the words of `ident` for, and what they touch. Once: only the person has
-    it read again, by saying it anew."""
+    """Keep what the agent takes the words of `ident` for, and what they touch. Once: only the person has it read
+    again, by saying it anew."""
+    ctx, found, fields = _reading(work, ident, kind, refs, objection)
+    _rewrite(work, ctx, found, fields, found.body, "aw: %s là %s" % (ident, kind))
+    return "`%s`: %s%s" % (ident, kind, ", đụng %s" % fields["On"] if fields["On"] != NONE else "")
+
+
+def _reading(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objection: str) -> Tuple[Context, Item, Dict[str, str]]:
+    """The directive and its fields once it is read as `kind`; Refused when it cannot be."""
     ctx = _readable(work)
     found = item(ctx, ident)
     if found is None:
@@ -374,8 +425,7 @@ def classify(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objectio
         "From": work.git.head("HEAD") or NONE,
         **({"Objection": said} if said else {}),
     }
-    _rewrite(work, ctx, found, fields, found.body, "aw: %s là %s" % (ident, kind))
-    return "`%s`: %s%s" % (ident, kind, ", đụng %s" % fields["On"] if touched else "")
+    return ctx, found, fields
 
 
 def _rewrite(work: WorkDir, ctx: Context, found: Item, fields: Dict[str, str], body: str, message: str) -> None:

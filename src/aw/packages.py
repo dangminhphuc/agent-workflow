@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, evidence, judge, keep, properties, redo, review, reviewer, rules, tasks
+from aw import approvals, decisions, directives, evidence, judge, keep, properties, redo, review, reviewer, rules, tasks
 from aw.checks import Context, approval_of, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
@@ -22,6 +22,7 @@ from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record, 
 from aw.console import Refused
 from aw.formats import ARTIFACT_FILES, source_path
 from aw.formats.declaration import DOCUMENT_COLUMNS
+from aw.formats.directives import CANCEL, CHANGE, NEW_WORK, PAUSE, QUESTION, SOURCE as AS_SOURCE
 from aw.formats.read import HEAD, Doc, Item
 from aw.formats.scaffold import skeleton
 from aw.loop import (
@@ -339,6 +340,7 @@ def work(ctx: Context, step: Step) -> str:
         out += ["", "### " + title] + ["- %s" % shown_text(i) for i in step.items]
     if step.warnings:
         out += ["", "### Báo sớm (chưa chặn)"] + ["- %s" % shown_text(w) for w in step.warnings]
+    out += _changed_words(ctx, stage)
     if stage == "design" and is_high(ctx):
         out += _HIGH_STEPS
     out += ["", "## Stage `%s`" % stage, spec["definition"]]
@@ -392,8 +394,74 @@ def work(ctx: Context, step: Step) -> str:
     return "\n".join(out) + "\n"
 
 
+# what the words may be -> an example, what it does
+_READ_AS = (
+    (QUESTION, "“cái này tính cả tài khoản dịch vụ à”", "không đổi gì; bạn trả lời ở cuối lượt"),
+    (CHANGE, "“bỏ khoá theo IP”", "việc quay về chỗ bị đụng để bạn sửa theo; cần `--on <mục,…>`"),
+    (AS_SOURCE, "“tài khoản dịch vụ thì không khoá”, dài hay kèm tài liệu", "engine ghi lời thành nguồn; người duyệt lại phạm vi"),
+    (PAUSE, "“để đấy đã, tuần sau tính”", "việc nghỉ tới khi người gõ `/aw tiếp`"),
+    (CANCEL, "“thôi không làm nữa”", "người xác nhận rồi việc mới dừng hẳn"),
+    (NEW_WORK, "“làm thêm trang quản trị luôn”", "không đổi gì; bạn bảo người mở việc khác"),
+)
+
+
+def _words_of(ctx: Context, found: Item) -> List[str]:
+    """What the person said, as they said it."""
+    touched = directives.on(found)
+    return ["### %s%s" % (found.id, " — đụng %s" % ", ".join(touched) if touched else ""), *("> " + line for line in shown_text(directives.words(found)).split("\n")), ""]
+
+
+def directive(ctx: Context, step: Step) -> str:
+    """The package of the words nobody has read yet: what they may be, and what is there for them to touch."""
+    out = header(ctx, step) + ["", "## Step", step.text, "", "## Lời người duyệt", ""]
+    for ident in step.items:
+        found = directives.item(ctx, ident)
+        out += _words_of(ctx, found) if found is not None else []
+    ident = step.items[0] if step.items else "DIR-n"
+    out += ["## Xếp loại", "Một lời một loại, bằng đúng một lệnh:", ""]
+    out += ["- `aw directive %s <loại>`" % ident, "- `aw directive %s change --on <mục,…>`" % ident, ""]
+    out += ["- `%s`: %s. %s." % (kind, example, does[:1].upper() + does[1:]) for kind, example, does in _READ_AS]
+    out += [
+        "",
+        "Không chắc là hỏi hay đổi thì chọn đổi: người còn thấy trước và sau.",
+        "Thấy đổi thế là sai thì thêm `--but \"<một câu>\"`: nói một lần, người đọc rồi quyết; đừng tự làm khác lời họ.",
+    ]
+    if ctx.work.version("requirements") is None:
+        out.append("Việc chưa có yêu cầu nào: lời thêm hay bớt điều phải làm là `%s`." % AS_SOURCE)
+    out += ["", "## Mục đang có"]
+    for rel in (REQUIREMENTS_FILE, DESIGN_FILE, TASKS_FILE):
+        doc = ctx.parsed(rel).doc
+        out += ["- `%s`: %s" % (i.id, shown_text(i.title)) for i in (doc.items if doc is not None else []) if i.id.startswith(directives.TOUCHABLE)]
+    out.append("- cả file: %s" % ", ".join("`%s`" % a for a in directives.ARTIFACTS if ctx.work.version(a) is not None))
+    older = [i for i in directives.items(ctx) if i.id not in step.items and directives.status(ctx, i) in (directives.ASK, directives.DOING)]
+    if older:
+        out += ["", "## Lời trước chưa làm xong", "Hai lời ngược nhau thì làm theo lời sau.", ""]
+        for found in older:
+            out += _words_of(ctx, found)
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def _changed_words(ctx: Context, stage: str) -> List[str]:
+    """For the agent that has to follow them: the changes that reach the outputs of `stage`, whole."""
+    found = directives.doing(ctx, outputs(ctx, stage))
+    if not found:
+        return []
+    out = [
+        "",
+        "## Lời người duyệt phải theo",
+        "Làm đúng lời, và chỉ sửa mục bị đụng cùng những gì buộc phải đổi theo; mục khác giữ nguyên chữ. Hai lời ngược nhau thì",
+        "theo lời sau. Yêu cầu mới hay đã đổi trỏ thêm tới `DIR-n` ở `Sources`.",
+        "",
+    ]
+    for one, _ in found:
+        out += _words_of(ctx, one)
+    return out[:-1]
+
+
 def step_text(ctx: Context, step: Step) -> str:
     """What `aw next` prints for `step`."""
+    if step.kind == "directive":
+        return directive(ctx, step)
     if step.kind in ("work", "fix") and step.stage != "verify":  # at `verify` the engine drives the reviewer
         return work(ctx, step)
     out = header(ctx, step) + ["", step.text]

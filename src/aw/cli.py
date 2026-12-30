@@ -14,6 +14,7 @@ from aw.text import nfc
 
 from . import __version__, approvals, comments, commands, declaration, directives, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
 from .checks import Context
+from .formats.directives import MEANINGS
 from .console import Console, Refused, TtyConsole, require_human
 from .git import Git, GitError
 from .secrets import scan_secrets
@@ -74,6 +75,11 @@ def _parser() -> argparse.ArgumentParser:
     added = again.add_subparsers(dest="redo_command", metavar="<việc>", required=True).add_parser("add", help="thêm mục")
     added.add_argument("id", metavar="<mã>")
     added.add_argument("reason", nargs="+", metavar="<lý do>")
+    meant = commands.add_parser("directive", help="xếp loại lời người vừa nói về việc (agent)")
+    meant.add_argument("id", metavar="DIR-n")
+    meant.add_argument("meaning", metavar="<loại>", help=", ".join(MEANINGS))
+    meant.add_argument("--on", nargs="+", default=[], metavar="<mục,…>", help="mục mà lời đổi ý đụng tới: `REQ-n`, `DEC-n`, `DES-n`, `TSK-n`, hay tên artifact")
+    meant.add_argument("--but", default="", metavar="<một câu>", help="lời phản biện của agent, nói một lần, tối đa 200 ký tự")
     task = commands.add_parser("task", help="task của implement").add_subparsers(dest="task_command", metavar="<việc>", required=True)
     task.add_parser("start", help="mở task kế, hay mở lại một task đã xong (agent)").add_argument("task", nargs="?", metavar="TSK-n")
     task.add_parser("done", help="commit mã của task và chạy cách chứng minh (agent)")
@@ -435,6 +441,10 @@ def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> 
         code, said = commands.run_command(item, [a for a in parsed.argv if a != "--"] if parsed.argv[:1] == ["--"] else parsed.argv)
         console.write(said)
         return code
+    elif command == "directive":
+        refs = [r for r in " ".join(parsed.on).replace(",", " ").split()]
+        said = directives.perform(item, console, parsed.id, parsed.meaning, refs, parsed.but)
+        journal.attach(codes=journal.codes([parsed.id]))
     elif command == "redo":
         said = commands.redo_add(item, parsed.id, " ".join(parsed.reason))
     elif command == "reopen":
@@ -640,6 +650,8 @@ def _called(parsed: argparse.Namespace) -> str:
             said.append(str(getattr(parsed, part)))
     if parsed.command == "approve":
         said.append(parsed.target)
+    if parsed.command == "directive" and parsed.meaning in MEANINGS:
+        said.append(parsed.meaning)
     said += ["--" + flag.rstrip("_") for flag in ("continue_", "abort", "run", "full") if getattr(parsed, flag, False) is True]
     return " ".join(said)
 
