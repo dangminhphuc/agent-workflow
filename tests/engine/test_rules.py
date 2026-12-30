@@ -8,15 +8,18 @@ from typing import Any, Dict, List, Optional
 
 import pytest
 
-from aw import lessons, records, rules
+from aw import judge, lessons, packages, records, review, reviewer, rules
 from aw.cli import main
 from aw.console import Refused
-from aw.git import Git
+from aw.git import Git, GitError
+from aw.loop import Step
 from aw.rules import CONSTRAINT, DECIDE, DELEGATE
 
 from .conftest import FakeConsole
 from .test_approvals import fake_secret
 from .test_git import copy_clone, with_origin
+from .test_review import approve_report
+from .test_reviewer import started
 
 BY = {"name": "Lan", "email": "lan@example.invalid"}
 WORK = "2026-12-30-x"
@@ -152,6 +155,24 @@ def test_a_rule_holds_from_when_it_was_set_until_it_was_dropped(origin: Git) -> 
     assert rules.standing(found, WORK, "hôm qua") == []
 
 
+def test_a_repo_without_origin_keeps_its_rules_at_home(repo: Git) -> None:
+    assert add(repo, SMALL).number == 1 and rules.drop(repo, 1, BY)[1] is None  # nothing to say: there is nowhere to push
+
+
+def test_a_rule_that_could_not_be_written_is_not_said_to_be_set(origin: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    add(origin, SMALL)
+
+    def full(self: Git, paths: Any, message: str) -> str:
+        raise GitError("hết chỗ trên đĩa")
+
+    monkeypatch.setattr(Git, "commit", full)
+    with pytest.raises(Refused, match="chưa ghi được.*hết chỗ trên đĩa"):
+        rules.add(origin, "ràng buộc: a b c", "x", None, BY)
+    with pytest.raises(Refused, match="chưa ghi được.*hết chỗ trên đĩa"):
+        rules.drop(origin, 1, BY)
+    assert [(r.line, r.dropped) for r in rules.load(origin)] == [(SMALL, None)]
+
+
 def test_a_delegation_names_one_work_and_the_others_none(origin: Git) -> None:
     with pytest.raises(Refused, match="của một việc"):
         rules.add(origin, "uỷ quyền: yêu cầu", "x", None, BY)
@@ -248,3 +269,69 @@ def test_the_command_lists_adds_and_drops(origin: Git, monkeypatch: pytest.Monke
     assert "1. " + SMALL in run() and "Lan" not in run("add", "sai", answers=["yes"])
     assert run("drop", "1").startswith("1") and len(rules.standing(rules.load(origin), WORK)) == 1
     assert run("drop", "1", answers=["yes"]).startswith("0") and "chưa có luật nào" in run()
+
+
+# --- constraints reach the agents (Task 2) ----------------------------------------------------------------
+
+NO_LIBRARY = "ràng buộc: không thêm thư viện mới"
+
+
+def test_a_constraint_is_in_every_package(repo: Git) -> None:
+    ctx = started(repo, None)
+    assert add(repo, NO_LIBRARY).number == 1
+    add(repo, SMALL)  # not a constraint
+    assert review.open_round(ctx) == 2 and review.rounds(ctx)["2"]["constraints"] == [1]
+    made = [packages.work(ctx, Step("implement", kind, ["x"], "chữ")) for kind in ("work", "fix")]
+    made += [judge.package(ctx, judge.PASSES["require"][0]), reviewer.package(ctx, 2, [])]
+    for text in made:
+        assert "## Constraints of the person\n\n- luật 1: không thêm thư viện mới\n" in text and "luật 2" not in text
+    assert all("Không làm được mà không trái một luật thì dừng và nói với người; hai luật trái nhau cũng vậy." in text for text in made[:2])
+
+
+def test_no_rule_no_line(repo: Git) -> None:
+    ctx = started(repo, None)
+    add(repo, SMALL)
+    assert review.open_round(ctx) == 2 and "constraints" not in review.rounds(ctx)["2"]
+    made = [packages.work(ctx, Step("implement", "work", [], "chữ")), judge.package(ctx, judge.PASSES["require"][0]), reviewer.package(ctx, 2, [])]
+    assert not any("Constraints of the person" in text for text in made)
+
+
+def test_the_review_agent_judges_constraints_only_when_there_are_some(repo: Git) -> None:
+    ctx = started(repo, None)
+    assert "CAP-verify-20" not in reviewer.capabilities(ctx)
+    add(repo, NO_LIBRARY)
+    assert "CAP-verify-20" not in reviewer.capabilities(ctx)  # the round was open already
+    review.open_round(ctx)
+    assert "CAP-verify-20" in reviewer.capabilities(ctx) and "CAP-verify-20" in reviewer.package(ctx, 2, [])
+
+
+def test_a_constraint_set_later_does_not_reopen_an_approved_report(repo: Git) -> None:
+    ctx = started(repo, None)
+    approve_report(ctx, 1)
+    add(repo, NO_LIBRARY)
+    ctx._parsed.clear()
+    assert review.needed(ctx) is False and review.approved(ctx) == 1 and "CAP-verify-20" not in reviewer.capabilities(ctx)
+
+
+def test_a_dropped_constraint_is_gone_from_the_next_package(repo: Git) -> None:
+    ctx = started(repo, None)
+    add(repo, NO_LIBRARY)
+    review.open_round(ctx)
+    rules.drop(repo, 1, BY)
+    assert "Constraints of the person" not in packages.work(ctx, Step("implement", "work", [], "chữ"))
+    assert "- luật 1: không thêm thư viện mới" in reviewer.package(ctx, 2, [])  # it held when the round was opened
+    assert review.open_round(ctx) == 3
+    assert "CAP-verify-20" not in reviewer.capabilities(ctx) and "Constraints of the person" not in reviewer.package(ctx, 3, [])
+
+
+def test_rules_that_cannot_be_read_stop_the_agent(repo: Git) -> None:
+    ctx = started(repo, None)
+    add(repo, NO_LIBRARY)
+    review.open_round(ctx)
+    records.update(repo, rules.PATH, lambda old: "{", "hỏng")
+    text = packages.work(ctx, Step("implement", "work", [], "chữ"))
+    assert "## Constraints of the person\n\n- không đọc được file luật" in text and "Dừng và nói với người." in text
+    with pytest.raises(Refused, match="không đọc được file luật"):
+        reviewer.package(ctx, 2, [])
+    with pytest.raises(Refused, match="không đọc được file luật"):
+        review.open_round(ctx)

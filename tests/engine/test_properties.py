@@ -43,8 +43,8 @@ def test_the_person_reads_it_with_the_requirement(tmp_path: Path) -> None:
     assert "  tính chất: %s" % SAID in lines
 
 
-def test_the_agent_is_told_when_to_state_one_and_who_must_test_it(tmp_path: Path) -> None:
-    ctx = context(tmp_path, {"requirements.md": stating(SAID)})
+def test_the_agent_is_told_when_to_state_one_and_who_must_test_it(repo: Git) -> None:
+    ctx = context(repo.root, {"requirements.md": stating(SAID)})
     assert "## Tính chất" in packages.work(ctx, Step("require", "work", [], "viết"))
     plan = packages.work(ctx, Step("breakdown", "work", [], "viết"))
     assert "## Tính chất phải có test" in plan and "- `REQ-1`: " + SAID in plan

@@ -263,6 +263,50 @@ def standing(found: Sequence[Rule], work: str, at: Optional[str] = None) -> List
     return out
 
 
+def refresh(git: Git) -> Optional[str]:
+    """Get the rules other machines set; why they could not be had."""
+    return records.refresh(git)
+
+
+def constraints(git: Git, work: str) -> List[Rule]:
+    """What no change of `work` may go against now. Refused when the rules cannot be read."""
+    return [r for r in standing(load(git), work) if r.kind == CONSTRAINT]
+
+
+def numbered(git: Git, numbers: Sequence[Any]) -> List[Rule]:
+    """The rules of these numbers, dropped since or not; Refused when one is not to be had."""
+    found = {r.number: r for r in load(git)}
+    missing = [n for n in numbers if n not in found]
+    if missing:
+        raise Refused("không thấy luật %s ở nhánh `%s` của máy này; chạy `aw rule` để lấy bản mới" % (", ".join(str(n) for n in missing), records.RECORDS_BRANCH))
+    return [found[n] for n in numbers]
+
+
+_TITLE = ["", "## Constraints of the person", ""]
+
+
+def constraint_lines(found: Sequence[Rule], told: str) -> List[str]:
+    """The section of a package; none when there is no constraint. `told`: what its reader does about them."""
+    return _TITLE + ["- luật %d: %s" % (r.number, r.line.partition(": ")[2]) for r in found] + ["", told] if found else []
+
+
+def for_work(git: Git, work: str) -> List[str]:
+    """The section of the package of who makes the change. Rules that cannot be read stop them: they may hold one."""
+    try:
+        found = constraints(git, work)
+    except Refused as e:
+        return _TITLE + ["- %s" % e, "", "Dừng và nói với người."]
+    return constraint_lines(found, "Không làm được mà không trái một luật thì dừng và nói với người; hai luật trái nhau cũng vậy.")
+
+
+def for_judge(git: Git, work: str) -> List[str]:
+    try:
+        found = constraints(git, work)
+    except Refused:
+        return []  # whoever does the work was stopped by it already
+    return constraint_lines(found, "Thấy artifact trái một luật thì nêu ở `note` của capability gần nhất; luật không đổi điều một capability đòi.")
+
+
 def for_finding(found: Sequence[Rule], topic: str) -> Optional[Rule]:
     """The rule that decides a finding of this kind: one for the kind itself before one for all."""
     read = [(r, meaning(r.line)) for r in found if r.kind == DECIDE]
@@ -284,8 +328,15 @@ def _clash(found: Sequence[Rule], new: Meaning) -> None:
 # --- set and drop, only for the commands of a person ------------------------------------------------------
 
 
-def _update(git: Git, change: Any, message: str) -> Optional[str]:
-    return records.update(git, PATH, change, message)
+def _update(git: Git, change: Any, message: str, kept: List[Rule]) -> Tuple[Rule, Optional[str]]:
+    """The rule `change` left in `kept`, under the number it has in the file, and why it is not on `origin`.
+    Refused when it could not even be written here."""
+    said = records.update(git, PATH, change, message)
+    rule = kept[0]
+    here = next((r for r in load(git) if (r.at, r.line, r.words, r.dropped) == (rule.at, rule.line, rule.words, rule.dropped)), None)
+    if here is None:
+        raise Refused("chưa ghi được: %s" % said)
+    return here, said if git.has_origin() else None
 
 
 def add(git: Git, line: str, words: str, work: Optional[str], by: Mapping[str, str]) -> Tuple[Rule, Optional[str]]:
@@ -306,8 +357,7 @@ def add(git: Git, line: str, words: str, work: Optional[str], by: Mapping[str, s
         kept[:] = [rule]
         return _written([*found, rule])
 
-    said = _update(git, change, "aw: đặt luật")
-    return _as_kept(git, kept[0]), said
+    return _update(git, change, "aw: đặt luật", kept)
 
 
 def drop(git: Git, number: int, by: Mapping[str, str]) -> Tuple[Rule, Optional[str]]:
@@ -321,8 +371,7 @@ def drop(git: Git, number: int, by: Mapping[str, str]) -> Tuple[Rule, Optional[s
         kept[:] = [_with(rule, {"name": by["name"], "email": by["email"], "at": mark.at})]
         return _written([kept[0] if r.number == number else r for r in found])
 
-    said = _update(git, change, "aw: thu hồi luật %d" % number)
-    return kept[0], said
+    return _update(git, change, "aw: thu hồi luật %d" % number, kept)
 
 
 def one(found: Sequence[Rule], number: int) -> Rule:
@@ -333,11 +382,6 @@ def one(found: Sequence[Rule], number: int) -> Rule:
     if rule.dropped is not None:
         raise Refused("luật %d đã thu hồi rồi" % number)
     return rule
-
-
-def _as_kept(git: Git, rule: Rule) -> Rule:
-    """The rule under the number it ended up with."""
-    return next((r for r in load(git) if (r.at, r.line, r.words) == (rule.at, rule.line, rule.words)), rule)
 
 
 # --- how it is told --------------------------------------------------------------------------------------

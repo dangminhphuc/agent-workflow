@@ -150,6 +150,12 @@ Thiếu stage này thì chính agent làm ra thay đổi tự chấm bài của 
 - Artifact: review-report
 - Fail example: lượt 2 giữ lời chấp nhận của lượt 1, dù thay đổi đã đổi câu thông báo người bị khoá nhìn thấy.
 
+### CAP-verify-20 — Thay đổi không trái ràng buộc nào của người duyệt
+- Rule: agent rà đọc thay đổi với từng ràng buộc còn hiệu lực lúc lượt rà mở, và không thấy chỗ nào trái nó; mỗi chỗ trái là một phát hiện mức chặn. Phán “đạt” trỏ tới chỗ đã đọc cho từng ràng buộc. Không có ràng buộc nào thì không phải phán; ràng buộc đặt sau khi lượt rà đã mở thì áp từ lượt sau.
+- Judged by: agent
+- Artifact: review-report
+- Fail example: người duyệt đặt ràng buộc “không thêm thư viện mới”, thay đổi thêm một thư viện, và báo cáo không có phát hiện nào về nó.
+
 ## Not in this stage
 - Sửa mã, hay thêm luật máy được gợi ý vào lời khai của repo — `verify` chỉ rà; phát hiện cần sửa quay lại `breakdown` (trực tiếp, hoặc qua `design` hay `require` nếu đụng quyết định hay yêu cầu, hay qua `plan` nếu phải đổi loại việc).
 - Chạy lại test của task hay quét bảo mật để thay bằng chứng của `implement` — bằng chứng đó do máy ghi ở `implement`; stage này chỉ đọc chúng (kiểm thử đầu-cuối, đo tải và quét động ở `CAP-verify-04`, `CAP-verify-05` và `CAP-verify-14` là kiểm thêm, không thay chúng).

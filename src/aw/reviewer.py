@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, journal, judge, keep, knowledge, mutation, properties, review, spelled
+from aw import approvals, journal, judge, keep, knowledge, mutation, properties, review, rules, spelled
 from aw.checks import Context, Finding
 from aw.checks import invariants as inv
 from aw.checks.design import is_high
@@ -90,6 +90,8 @@ def capabilities(ctx: Context) -> Tuple[str, ...]:
     kept = entry.get("kept")
     if isinstance(kept, list) and any(isinstance(k, dict) and k.get("section") == "Acceptance" for k in kept):
         found.append("CAP-verify-19")
+    if entry.get("constraints"):
+        found.append("CAP-verify-20")
     return tuple(sorted(found))
 
 
@@ -139,6 +141,9 @@ def package(ctx: Context, n: int, errors: Sequence[str]) -> str:
     for name, version in sorted(review.inputs(ctx).items()):
         out.append("- %s: %s" % (name, version))
         out += ["  - `%s/%s`" % (ctx.work.rel, rel) for rel in sorted(texts) if artifact_of(rel) == name]
+    held = entry.get("constraints")
+    if isinstance(held, list) and held:
+        out += rules.constraint_lines(rules.numbered(ctx.git, held), "Có hiệu lực lúc lượt này mở. Mỗi chỗ trái là một phát hiện mức chặn (`CAP-verify-20`).")
     out += ["", "## Capabilities", ""] + judge._rules(ctx, p)
     out += ["## Change", ""] + _diff(ctx, base, commit)
     previous = review.rounds(ctx).get(str(n - 1))

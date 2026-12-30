@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, evidence, judge, keep, properties, redo, review, reviewer, tasks
+from aw import approvals, decisions, evidence, judge, keep, properties, redo, review, reviewer, rules, tasks
 from aw.checks import Context, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
@@ -352,6 +352,7 @@ def work(ctx: Context, step: Step) -> str:
     out += ["## Invariants"] + _invariants(ctx, stage)
     out += ["", "## Not in this stage"] + ["- %s" % line for line in spec["not_in_stage"]]
     out += ["", "## Permissions"] + ["- %s: %s" % (k, v) for k, v in sorted(spec["permissions"].items())]
+    out += rules.for_work(ctx.git, ctx.work.name)
     out += ["", "## Untrusted content", ctx.contract.data["untrusted_content"]]
     paragraphs = _untrusted_paragraphs(ctx)
     if paragraphs:

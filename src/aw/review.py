@@ -321,13 +321,15 @@ def open_round(ctx: Context) -> int:
     if head is None:
         raise Refused("chưa có commit để rà")
     number = (current(ctx) or 0) + 1
-    from aw import keep
+    from aw import keep, rules
 
+    rules.refresh(ctx.git)
+    held = [r.number for r in rules.constraints(ctx.git, ctx.work.name)]  # Refused when they cannot be read
     kept = keep.candidates(ctx)
     text, human = _frame(ctx, number, kept)
     requirements = ctx.parsed("requirements.md").doc
     parts = requirements.parts if requirements is not None else {}
-    entry = {
+    entry: Dict[str, Any] = {
         "commit": head,
         "change_version": ctx.git.change_version(head),
         "inputs": inputs(ctx),
@@ -335,6 +337,8 @@ def open_round(ctx: Context) -> int:
         "parts": {name: dict(ctx.state.artifacts.get(name, {}).get("parts", {})) for name in inputs(ctx)},
         "kept": keep.to_entry(kept),
     }
+    if held:
+        entry["constraints"] = held
     found = evidence.load(ctx, "review") or {}
     draft_there = (ctx.work.draft / path(number)).is_file()
     said = (

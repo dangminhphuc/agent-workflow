@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import evidence, journal, knowledge, process, spelled
+from aw import evidence, journal, knowledge, process, rules, spelled
 from aw.checks import Context, Finding, need
 from aw.checks import invariants as inv
 from aw.checks.design import DESIGN_FILE, code_patterns, is_high
@@ -275,6 +275,8 @@ def package(ctx: Context, p: Pass) -> str:
         out += ["", "Lời khai của repo: `aw/repo.md` ở commit `%s`. Mã đọc ở commit đó." % base]
     if p.stage == "design" and p.name == STAGE:
         out += ["", "## Knowledge", ""] + _knowledge(ctx)
+    if p.name == STAGE:
+        out += rules.for_judge(ctx.git, ctx.work.name)
     out += ["", "## Capabilities", ""] + _rules(ctx, p)
     if p.name == ISOLATED:
         out += [
