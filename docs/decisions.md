@@ -2740,3 +2740,19 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   2. Bạn mở lại một bước đã được luật duyệt thì bản mới của bước đó chờ bạn, dù uỷ quyền còn hiệu lực.
   3. Luật đầu tiên của repo đặt ở máy khác thì máy này biết khi mở lượt rà, khi gõ `aw rule`, hay khi lệnh khác lấy nhánh `aw-records`; không biết ngay ở `aw next`. Đổi lại, repo không dùng luật không tốn gì thêm.
 - Thay thế: không.
+
+### D-253 — SP10d phần A: gõ mã là engine merge; phép thử P3 chờ người (2026-12-30)
+
+- Repo khai dòng `Merge` ở `## Pull request` thì mọi điều kiện của `deploy` đạt là người thấy gói merge: phiên bản đã rà, đầu nhánh đích, có phát hành không, đường lui. Gõ `/aw-approve <mã>` là engine merge ngay trong lệnh đó, dưới tên người.
+  Một trong bốn điều đổi thì mã đổi. Không khai `Merge` thì mọi thứ như cũ. Hướng dẫn: `docs/guide/sau-khi-merge.md`, mục “Để engine merge khi bạn gõ mã”.
+- Hai cách merge: `git` (engine tự tạo commit merge, đẩy không ép) và lệnh khai theo khuôn `aw-merge/1`; cho GitHub là `aw forge github-merge`. Engine chỉ nói đã merge khi thấy đúng bản đã rà ở nhánh đích.
+- Agent, luật ở `/aw-rule`, `/aw tiếp`, hook và một lời duyệt cũ không merge được (D-211). Merge hỏng thì không giữ gì để chạy sau.
+- `interface/` đổi đúng câu chữ đã duyệt ở D-248. Kịch bản `deploy_12` đi tới `done` chỉ bằng mã gõ trong phiên.
+- **Chưa thử với GitHub thật**, chỉ với một `gh` giả. **Chưa có lượt rà độc lập**: lượt đó chạy một lần ở cuối SP10d, trước khi vào `v2`.
+- **Phần B (một phiên từ đầu tới cuối) chờ phép thử P3**, người chạy: `tests/manual/p3/HUONG-DAN.md`.
+- **Agent tự quyết, chờ người xem** (ngoài những điều đã duyệt ở cuối plan):
+  1. Người merge bằng engine phải là người đã xác nhận đường lui. Người khác thì xác nhận lại trước.
+  2. Không khai `Open` thì phát hành, đường lui và merge chung một gói, một mã, như plan; câu ở `CAP-deploy-02` nói “lần duyệt đó chỉ dành cho việc merge”. Gói chung chỉ hiện khi không còn gì khác chờ, và ba điều đó đều là thứ gói merge phải nêu.
+  3. Với GitHub, engine đọc PR trước khi merge: PR đã bị đổi nhánh đích trên web thì không merge.
+  4. `aw init` ghi `Merge` cùng lúc với `Open`, như plan: repo GitHub cài mới có gói merge ngay từ đầu.
+- Thay thế: không.

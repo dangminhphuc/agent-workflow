@@ -39,6 +39,8 @@ Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md`
 | 17 | Thử `AW_NOTIFY` với công cụ báo bạn dùng | `docs/guide/claude-code.md`, mục “Báo khi việc chờ bạn” | Mới thử bằng lệnh giả |
 | 23 | Thử đẩy và mở PR bằng `gh` thật (SP25) | Sau bản phát hành có SP25: thêm mục `## Pull request` vào lời khai của một repo ở GitHub (`docs/guide/sau-khi-merge.md` mục 1), duyệt lời khai, rồi đi một việc thật tới gói `deploy`. Xem: link hiện ngay sau `/aw-approve`, lời PR đọc được, góp ý rồi rà lại thì vẫn là PR đó | Mới thử bằng `origin` giả và `gh` giả; chưa gọi GitHub thật lần nào |
 | 24 | Xem ba màn hình của luật rồi gõ thật một việc có luật (SP10c Task 6) | Ba màn hình: luật mới, gói duyệt có điều luật đã quyết, danh sách luật; hai cái đầu ở `docs/guide/claude-code.md` mục “Đặt luật” và ở e2e `test_e2e_rules_of_the_person_spare_them_the_small_decisions`. Sau bản phát hành có SP10c: ở phiên của một việc thật gõ `/aw-rule` đủ ba loại, đi tới `done`, đếm số lần phải quyết | Mới thử bằng JSON của hook. Spec đoán từ 31 còn 12 lượt quyết mỗi việc, chưa đo |
+| 25 | Chạy phép thử P3 (SP10d Task 4) | `tests/manual/p3/HUONG-DAN.md` ở nhánh `claude/zealous-keller-48ix1e`: khoảng 10 phút, một phiên Claude Code thường ở một repo mẫu; gửi lại sáu dòng nó in ra | Quyết việc “một phiên từ đầu tới cuối” có làm được không. Agent không làm thay được: phép thử hỏi chính phiên của người |
+| 26 | Thử merge PR bằng `gh` thật (SP10d phần A) | Cùng buổi với việc 23: khai thêm `Merge` (`docs/guide/sau-khi-merge.md`, mục “Để engine merge khi bạn gõ mã”). Xem: gõ mã khi CI còn chạy thì engine nói lý do của GitHub; CI xanh thì gõ lại là merge | Mới thử bằng một `gh` giả |
 | 18 | `claude setup-token` | Chạy ở máy bạn | Đăng nhập nhập tay có thể hết hạn giữa chừng |
 
 ## 4. Dọn trên GitHub
@@ -51,7 +53,7 @@ Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md`
 
 Không cần bạn quyết ngay, chỉ để khỏi quên:
 
-- Lựa chọn agent tự quyết ở D-227 tới D-244 đã vào `v2`, và D-249, D-250 (SP25), D-251, D-252 (SP10c), chưa vào `v2`, nhưng chưa được bạn xem từng cái: dòng **“Agent tự quyết, chờ người xem”** của mỗi mục.
+- Lựa chọn agent tự quyết ở D-227 tới D-244 đã vào `v2`, và D-249, D-250 (SP25), D-251, D-252 (SP10c), D-253 (SP10d phần A), chưa vào `v2`, nhưng chưa được bạn xem từng cái: dòng **“Agent tự quyết, chờ người xem”** của mỗi mục.
 - Mất mạng khi máy chưa có engine trong đệm thì hook vẫn chặn mọi tool; nay có trang chỉ cách gỡ tay (`docs/guide/khi-engine-hong.md`).
 - Engine lỗi giữa một việc: vẫn phải phát hành, ghim, `aw sync`. SP17 không giúp ở đây: dòng `Engine` đổi là lời khai đổi, nên việc vẫn chấm lại từ `plan`.
 - Góp ý PR quyết `sửa` thì sau khi sửa và rà lại vẫn chặn merge, ở mọi bản tới hết `dev14`. Đã sửa cùng SP25 (D-249). Gặp trước đó thì gõ `/aw CMT-n bỏ qua: đã sửa ở FIND-m`.
