@@ -12,9 +12,9 @@ from typing import Any, Dict, FrozenSet, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
+from . import __version__, approvals, comments, commands, declaration, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, records, scan, spelled, sync, taskcmd, work
 from .checks import Context
-from .console import Console, Refused, TtyConsole
+from .console import Console, Refused, TtyConsole, require_human
 from .git import Git, GitError
 from .secrets import scan_secrets
 from .state import StateError
@@ -25,7 +25,7 @@ LATER_COMMANDS: Dict[str, str] = {}
 
 # commands that take words of a person: the log keeps no text of their run (spec SP11 §4)
 PERSONAL: FrozenSet[str] = frozenset(
-    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue", "publish")
+    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue", "publish", "rule")
 )
 
 
@@ -142,6 +142,12 @@ def _parser() -> argparse.ArgumentParser:
     stats = commands.add_parser("stats", help="một việc tốn bao nhiêu dấu của người, lượt chấm, thời gian chờ, chi phí")
     stats.add_argument("name", nargs="?", metavar="<việc>", help="bỏ trống: việc của worktree này, hay mọi việc ở checkout chính")
     stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
+    ruling = commands.add_parser("rule", help="các luật bạn đã đặt: ràng buộc, tự quyết, uỷ quyền")
+    ruled = ruling.add_subparsers(dest="action", metavar="add|drop")
+    rule_add = ruled.add_parser("add", help="đặt một luật (chỉ người)")
+    rule_add.add_argument("line", nargs="+", metavar="<dòng>")
+    rule_drop = ruled.add_parser("drop", help="thu hồi một luật (chỉ người)")
+    rule_drop.add_argument("number", type=int, metavar="<số>")
     learnt = commands.add_parser("lessons", help="điều bạn hay chọn, hay từ chối qua các việc, thành luật đề xuất (chỉ đọc)")
     learnt.add_argument("--json", action="store_true", help="in một object `aw-lessons/1`")
     living = commands.add_parser("spec", help="hệ thống đang phải đúng điều gì: yêu cầu của các việc đã xong, và thứ giữ chúng (chỉ đọc)")
@@ -463,6 +469,31 @@ def _lessons(console: Console, git: Git, as_json: bool) -> int:
     return 0
 
 
+def _rule(console: Console, git: Git, parsed: argparse.Namespace) -> int:
+    from . import rules  # not loaded by the hooks
+
+    if parsed.action is None:
+        why = records.refresh(git)
+        if why is not None:
+            console.write("chưa lấy được bản mới từ `origin` (%s); danh sách theo lần lấy trước" % why)
+        console.write(rules.text(rules.load(git)))
+    elif parsed.action == "add":
+        require_human(console)
+        typed = " ".join(parsed.line)
+        line = rules.parse(typed)[1]
+        console.write("Luật sẽ đặt: %s" % line)
+        name = work._work_of(git.run("branch", "--show-current").strip())
+        rule, why = rules.add(git, line, typed, name, approvals.confirm(console, git))
+        console.write(rules.set_as(rule, why))
+    else:
+        require_human(console)
+        rule = rules.one(rules.load(git), parsed.number)
+        console.write("Luật sẽ thu hồi: %s" % rules.told(rule))
+        rule, why = rules.drop(git, parsed.number, approvals.confirm(console, git))
+        console.write(rules.dropped_as(rule, why))
+    return 0
+
+
 def _gate(console: Console, git: Git, commit: Optional[str], as_json: bool) -> int:
     from . import gate  # not loaded by the hooks
 
@@ -530,6 +561,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _stats(console, git, parsed.name, parsed.json)
     if parsed.command == "lessons":
         return _lessons(console, git, parsed.json)
+    if parsed.command == "rule":
+        return _rule(console, git, parsed)
     if parsed.command == "spec":
         return _spec(console, git, parsed.wanted, parsed.json)
     if parsed.command == "gate":

@@ -56,7 +56,7 @@ def test_a_choice_made_again_and_again_becomes_a_rule_to_propose(repo: Git) -> N
     [habit] = found.habits
     assert (found.works, habit.kind, habit.times, habit.works, habit.usual, habit.steady) == (3, "Phát hiện quét không chặn của nhóm secret", 6, 3, "skip", True)
     said = lessons.text(found)
-    assert "bỏ qua 6/6 lần, ở 3 việc" in said and "“phát hiện quét không chặn của nhóm secret thì tự bỏ qua, ghi lý do”" in said
+    assert "bỏ qua 6/6 lần, ở 3 việc" in said and "tự quyết: phát hiện nên sửa “Phát hiện quét không chặn của nhóm secret” → bỏ qua" in said
     assert "Chưa điều nào ở đây có hiệu lực" in said
     assert lessons.as_json(found)["habits"][0]["rule"] == lessons.rule(habit)
 
@@ -94,7 +94,7 @@ def test_reasons_that_are_nearly_the_same_are_told_once(repo: Git) -> None:
     found = lessons.read(repo)
     assert [(r.said[:12], len(r.where)) for r in found.rejected] == [("kéo nhánh đí", 2), ("kéo nhánh đí", 1), ("đừng thêm th", 1)]
     said = lessons.text(found)
-    assert "2026-01-01-viec: work-item ×2 (gần cùng một lời)" in said and "Stage documents" in said
+    assert "2026-01-01-viec: work-item ×2 (gần cùng một lời)" in said and said.endswith("Đặt luật: gõ `/aw-rule <dòng trên>` trong phiên của một việc.")
 
 
 def test_an_answer_that_was_not_the_assumption(repo: Git) -> None:

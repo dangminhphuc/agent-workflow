@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from aw import records
+from aw.console import Refused
 from aw.git import Git, GitError
 
 from .test_git import copy_clone, with_origin
@@ -108,6 +109,45 @@ def test_same_files_again_after_failed_push_makes_no_empty_commit(origin: Git) -
     first = origin.head(LOCAL)
     assert records.write(origin, WORK, {FILE: "một\n"}, "aw: xong") is not None
     assert origin.head(LOCAL) == first
+
+
+def test_what_a_failed_push_left_here_goes_with_the_next_one(origin: Git, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SP10c: someone else wrote in between, so the next commit goes on from theirs; a file only this machine has goes too."""
+    monkeypatch.setattr(Git, "push", lambda self, local, remote, timeout=120: "mạng đứt")
+    assert records.write(origin, WORK, {FILE: "một\n"}, "một") == "mạng đứt"
+    monkeypatch.undo()
+    assert records.write(copy_clone(tmp_path, "other"), "2026-12-06-khác", {FILE: "người khác\n"}, "khác") is None
+    assert records.write(origin, "2026-12-08-y", {FILE: "hai\n"}, "hai") is None
+    assert [records.pushed(origin, name, FILE) for name in (WORK, "2026-12-06-khác", "2026-12-08-y")] == [True, True, True]
+
+
+def test_an_update_is_asked_again_on_what_the_other_wrote(origin: Git, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    other = copy_clone(tmp_path, "other")
+    real = Git.push
+    seen: list[Any] = []
+
+    def line(old: Any) -> str:
+        seen.append(old)
+        return (old or "") + "mình\n"
+
+    def racing(self: Git, local: str, remote: str, timeout: int = 120) -> Any:
+        if len(seen) == 1:
+            seen.append("đua")
+            assert records.update(other, "aw/x.txt", lambda old: (old or "") + "họ\n", "họ") is None
+        return real(self, local, remote, timeout)
+
+    monkeypatch.setattr(Git, "push", racing)
+    assert records.update(origin, "aw/x.txt", line, "mình") is None
+    assert seen == [None, "đua", "họ\n"] and records.text(origin, "aw/x.txt") == "họ\nmình\n"
+
+
+def test_an_update_that_is_refused_writes_nothing(origin: Git) -> None:
+    def no(old: Any) -> str:
+        raise Refused("không")
+
+    with pytest.raises(Refused):
+        records.update(origin, "aw/x.txt", no, "x")
+    assert origin.head(LOCAL) is None and records.text(origin, "aw/x.txt") is None
 
 
 def test_a_newer_version_that_did_not_get_to_origin_is_not_pushed(origin: Git, monkeypatch: pytest.MonkeyPatch) -> None:

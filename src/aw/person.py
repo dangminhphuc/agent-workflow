@@ -289,6 +289,8 @@ ROUTES: Dict[str, str] = {
     "read-sensitive": "/aw-approve",
     "publish": "/aw-approve, rồi /aw tiếp",
     "source add": "/aw <lời>",
+    "rule add": "/aw-rule <dòng>",
+    "rule drop": "/aw-rule bỏ <số>",
 }
 
 

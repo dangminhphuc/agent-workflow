@@ -163,9 +163,8 @@ def hint(git: Git) -> List[str]:
 
 
 def rule(habit: Habit) -> str:
-    """The rule the habit suggests, in the words of spec SP10 §5.5."""
-    what = "tự bỏ qua, ghi lý do" if habit.usual == "skip" else "tự sửa, không hỏi"
-    return "%s thì %s" % (habit.kind[:1].lower() + habit.kind[1:], what)
+    """The rule the habit suggests, as `/aw-rule` takes it."""
+    return "tự quyết: phát hiện nên sửa “%s” → %s" % (habit.kind, _CHOICES[habit.usual])
 
 
 def _places(where: Sequence[Tuple[str, str]]) -> str:
@@ -188,7 +187,7 @@ def _habit(habit: Habit) -> List[str]:
     if other:
         out.append("    khác đi: %s" % _places(other))
     if habit.steady:
-        out.append("    luật đề xuất (tự quyết): “%s”" % rule(habit))
+        out.append("    luật đề xuất: %s" % rule(habit))
         if habit.usual == "skip":
             out.append("    hay là: phát hiện loại này không đáng nêu, thì sửa chỗ sinh ra nó thay vì đặt luật")
     return out
@@ -213,11 +212,7 @@ def text(found: Lessons) -> str:
         out += ["", "BẠN TỪ CHỐI VÌ · lặp lại thì đáng thành một ràng buộc"] + _reasons(found.rejected)
     if found.corrected:
         out += ["", "BẠN TRẢ LỜI KHÁC GIẢ ĐỊNH · agent đã đoán sai những điều này"] + _reasons(found.corrected)
-    out += [
-        "",
-        "Đặt một ràng buộc hôm nay: viết nó vào một file của repo, nêu file đó ở `## Stage documents` của `aw/repo.md` cho",
-        "các stage cần đọc, rồi `aw approve declaration`. Luật tự quyết phải chờ `/aw-rule` (SP10c).",
-    ]
+    out += ["", "Đặt luật: gõ `/aw-rule <dòng trên>` trong phiên của một việc."]
     return "\n".join(out)
 
 

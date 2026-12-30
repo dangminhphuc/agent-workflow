@@ -562,6 +562,11 @@ class Git:
             raise self._failure(args, proc)
         return proc.returncode == 0
 
+    def merge_base(self, one: str, other: str) -> Optional[str]:
+        """The newest commit both go on from; None when they share none."""
+        proc = self._call(("merge-base", self._full_name(one), self._full_name(other)))
+        return proc.stdout.decode("ascii").strip() or None if proc.returncode == 0 else None
+
     def parents(self, commit: str) -> List[str]:
         return self.run("rev-list", "--parents", "-n", "1", commit).split()[1:]
 
