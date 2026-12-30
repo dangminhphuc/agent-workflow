@@ -128,8 +128,11 @@ def shell_rule(command: str) -> Decision:
         return Deny("lệnh rỗng; chạy `aw next` để biết việc kế")
     for form in AW_FORMS:
         if tuple(tokens[: len(form)]) == form:
-            if next((t for t in tokens[len(form) :] if not t.startswith("-")), "") == "person":
+            called = next((t for t in tokens[len(form) :] if not t.startswith("-")), "")
+            if called == "person":
                 return Deny("`aw person` chỉ hook gọi: nó ghi dấu của người. Dừng lại và chờ người gõ lệnh")
+            if called in ("publish", "forge"):
+                return Deny("`aw %s` đẩy nhánh hay mở PR: chỉ lệnh của người gọi tới nó. Dừng lại và chờ người gõ lệnh" % called)
             return Allow()
     if tokens[0] == "git":
         return _git(tokens)

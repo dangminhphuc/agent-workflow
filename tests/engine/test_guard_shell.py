@@ -120,7 +120,14 @@ def test_the_agent_cannot_speak_for_the_person(command: str) -> None:
     assert isinstance(found, Deny) and "chỉ hook gọi" in found.reason
 
 
+@pytest.mark.parametrize("command", ["aw publish", "python3 aw/aw.py publish", "aw forge github", "python aw/aw.py  forge github", "aw -- publish"])
+def test_the_agent_cannot_push_or_open_a_pull_request(command: str) -> None:
+    found = shell_rule(command)
+    assert isinstance(found, Deny) and "người" in found.reason
+
+
 def test_other_commands_that_only_mention_it_are_free() -> None:
+    assert isinstance(shell_rule("python3 aw/aw.py redo add REQ-1 publish"), Allow)
     assert isinstance(shell_rule('aw redo add REQ-1 "person"'), Allow)
 
 

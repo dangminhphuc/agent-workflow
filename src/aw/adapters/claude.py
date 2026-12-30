@@ -562,7 +562,7 @@ Người vừa gõ mã duyệt lời khai. Chạy `python3 aw/aw.py declaration 
 }
 # a command that is not the engine's must go on when the engine cannot start: this is a checkout for everything else too
 _HOME_HOOK = {"type": "command", "command": PERSON_HOOK + " --home || exit 0", "timeout": _PERSON_TIMEOUT}
-_HOME_PERMISSIONS = {"allow": ["Bash(python3 aw/aw.py *)"], "deny": ["Bash(python3 aw/aw.py person *)"]}
+_HOME_PERMISSIONS = {"allow": ["Bash(python3 aw/aw.py *)"], "deny": ["Bash(python3 aw/aw.py %s)" % c for c in ("person *", "publish*", "forge *")]}
 
 
 def _home_settings(old: str) -> Optional[str]:

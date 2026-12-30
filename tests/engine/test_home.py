@@ -208,6 +208,7 @@ def test_the_settings_of_the_person_stay(repo: Git) -> None:
     [entry] = found["hooks"]["UserPromptExpansion"]
     assert "aw.py" in entry["hooks"][0]["command"] and entry["hooks"][0]["command"].endswith("|| exit 0")  # other commands go on without the engine
     assert "Bash(python3 aw/aw.py person *)" in found["permissions"]["deny"]  # only the hook calls it: it writes the marks
+    assert {"Bash(python3 aw/aw.py publish*)", "Bash(python3 aw/aw.py forge *)"} <= set(found["permissions"]["deny"])  # these push
     before = path.read_bytes()
     claude.install_home(repo)
     assert path.read_bytes() == before

@@ -1,0 +1,276 @@
+"""`aw forge github` (spec SP25 §5.3): the pull request of a branch, through the `gh` the person signed in with."""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import shlex
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import pytest
+
+from aw import cli
+from aw.adapters import github
+from aw.git import Git
+
+URL = "https://github.com/acme/shop/pull/12"
+HEAD = "aw/2026-11-30-khoa-tai-khoan"
+REQUEST = {"format": "aw-pr/1", "base": "main", "head": HEAD, "commit": "3" * 40, "title": "Khoá", "body": "Lời mới.\n"}
+
+_GH = """import json, os, pathlib, sys
+here = pathlib.Path(__file__).parent
+given = sys.stdin.read() if "--input" in sys.argv else ""
+with open(here / "calls.jsonl", "a", encoding="utf-8") as f:
+    f.write(json.dumps({"argv": sys.argv[1:], "given": given, "prompt": os.environ.get("GH_PROMPT_DISABLED")}) + "\\n")
+say = json.loads((here / "say.json").read_text(encoding="utf-8"))
+method = sys.argv[sys.argv.index("--method") + 1]
+code, out, err = say.get(method, [0, "", ""])
+sys.stdout.write(out)
+sys.stderr.write(err)
+sys.exit(code)
+"""
+
+
+class Gh:
+    """A `gh` in `PATH` that keeps how it was called and answers what the test says."""
+
+    def __init__(self, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.folder = folder
+        folder.mkdir()
+        (folder / "gh.py").write_text(_GH, encoding="utf-8")
+        program = folder / "gh"
+        program.write_text("#!/bin/sh\nexec %s %s \"$@\"\n" % (shlex.quote(sys.executable), shlex.quote(str(folder / "gh.py"))), encoding="utf-8")
+        program.chmod(0o755)
+        monkeypatch.setenv("PATH", os.pathsep.join([str(folder), os.environ["PATH"]]))
+        self.say()
+
+    def say(self, found: Any = (), code: int = 0, err: str = "", **more: Any) -> None:
+        answers = {"GET": [code, json.dumps(list(found)), err], "POST": [0, json.dumps({"html_url": URL}), ""], "PATCH": [0, "{}", ""]}
+        answers.update(more)
+        (self.folder / "say.json").write_text(json.dumps(answers), encoding="utf-8")
+
+    def calls(self) -> List[Dict[str, Any]]:
+        path = self.folder / "calls.jsonl"
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+
+def pull(body: Optional[str], head: str = HEAD, base: str = "main") -> Dict[str, Any]:
+    return {"number": 12, "html_url": URL, "body": body, "head": {"ref": head}, "base": {"ref": base}}
+
+
+@pytest.fixture
+def gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Gh:
+    if sys.platform == "win32":
+        pytest.skip("chương trình giả là script sh")
+    return Gh(tmp_path / "bin", monkeypatch)
+
+
+@pytest.fixture
+def shop(repo: Git, monkeypatch: pytest.MonkeyPatch) -> Git:
+    repo.run("remote", "add", "origin", "https://github.com/acme/shop.git")
+    monkeypatch.chdir(repo.root)
+    return repo
+
+
+def ask(monkeypatch: pytest.MonkeyPatch, request: Any = REQUEST) -> int:
+    text = request if isinstance(request, str) else json.dumps(request)
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(text.encode("utf-8")), encoding="utf-8"))
+    return cli.main(["forge", "github"])
+
+
+# --- making it, finding it -------------------------------------------------------------------------
+
+
+def test_no_pull_request_yet_one_is_made(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert ask(monkeypatch) == 0
+    assert json.loads(capsys.readouterr().out) == {"format": "aw-pr/1", "url": URL}
+    look, make = gh.calls()
+    api = ["api", "--hostname", "github.com", "--method"]
+    assert look["argv"] == [*api, "GET", "repos/acme/shop/pulls", "-f", "state=open", "-f", "head=acme:" + HEAD, "-f", "base=main"]
+    assert make["argv"] == [*api, "POST", "repos/acme/shop/pulls", "--input", "-"]
+    sent = json.loads(make["given"])
+    assert (sent["title"], sent["head"], sent["base"]) == ("Khoá", HEAD, "main")
+    assert sent["body"] == "<!-- aw:begin -->\nLời mới.\n<!-- aw:end -->\n"
+    assert look["prompt"] == make["prompt"] == "1"
+
+
+def test_an_open_one_is_used_and_its_part_rewritten(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh.say([pull("Của tôi.\r\n<!-- aw:begin -->\r\nLời cũ.\r\n<!-- aw:end -->\r\nCuối.")])
+    assert ask(monkeypatch) == 0
+    assert json.loads(capsys.readouterr().out)["url"] == URL
+    _, change = gh.calls()
+    assert change["argv"][3:] == ["--method", "PATCH", "repos/acme/shop/pulls/12", "--input", "-"]
+    assert json.loads(change["given"]) == {"body": "Của tôi.\r\n<!-- aw:begin -->\nLời mới.\n<!-- aw:end -->\r\nCuối."}
+
+
+@pytest.mark.parametrize("body", [None, "", "Lời của tôi.", "<!-- aw:end --> x <!-- aw:begin -->"])
+def test_words_the_person_wrote_stay(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, body: Optional[str]) -> None:
+    gh.say([pull(body)])
+    assert ask(monkeypatch) == 0
+    assert [c["argv"][4] for c in gh.calls()] == ["GET"]
+
+
+def test_the_same_words_are_not_sent_again(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    gh.say([pull("<!-- aw:begin -->\nLời mới.\n<!-- aw:end -->\n")])
+    assert ask(monkeypatch) == 0
+    assert [c["argv"][4] for c in gh.calls()] == ["GET"]
+
+
+def test_a_pull_request_whose_words_could_not_be_changed_is_still_the_one(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh.say([pull("<!-- aw:begin -->\nCũ.\n<!-- aw:end -->")], PATCH=[1, "", "gh: Resource not accessible (HTTP 403)\n"])
+    assert ask(monkeypatch) == 0
+    assert json.loads(capsys.readouterr().out)["url"] == URL
+
+
+def test_a_pull_request_of_another_branch_is_not_taken(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    gh.say([pull("x", head="other"), pull("x", base="v1")])  # what GitHub lists when it takes no notice of a filter
+    assert ask(monkeypatch) == 0
+    assert [c["argv"][4] for c in gh.calls()] == ["GET", "POST"]
+
+
+# --- the repo ---------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url, host",
+    [
+        ("https://github.com/acme/shop", "github.com"),
+        ("https://me:tok123@github.com/acme/shop.git", "github.com"),
+        ("https://git.acme.vn:8443/acme/shop.git/", "git.acme.vn"),
+        ("git@github.com:acme/shop.git", "github.com"),
+        ("ssh://git@git.acme.vn:22/acme/shop", "git.acme.vn"),
+        ("ssh://git@ssh.github.com:443/acme/shop.git", "github.com"),
+    ],
+)
+def test_the_repo_is_read_from_every_form_of_origin(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, url: str, host: str) -> None:
+    shop.run("remote", "set-url", "origin", url)
+    assert ask(monkeypatch) == 0
+    assert all(c["argv"][2] == host and c["argv"][5] == "repos/acme/shop/pulls" for c in gh.calls())
+    assert "tok123" not in json.dumps(gh.calls())
+
+
+@pytest.mark.parametrize("url", ["/srv/git/shop.git", "file:///srv/git/shop.git", "https://github.com/shop", "C:\\git\\shop", "https://me:tok123@h/a b/c"])
+def test_an_origin_that_is_no_repo_of_a_forge_is_said(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], url: str
+) -> None:
+    shop.run("remote", "set-url", "origin", url)
+    assert ask(monkeypatch) == 1
+    said = capsys.readouterr()
+    assert said.out == "" and "`origin`" in said.err and "tok123" not in said.err and gh.calls() == []
+
+
+# --- the words --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, wanted",
+    [
+        ("@ai xem", "@<!-- -->ai xem"),
+        ("(@ai)", "(@<!-- -->ai)"),
+        ("sửa #12", "sửa #<!-- -->12"),
+        ("GH-12", "GH-<!-- -->12"),
+        ("## Đầu mục", "## Đầu mục"),
+        ("5 @ 3 giờ, C# 12", "5 @ 3 giờ, C# 12"),
+        ("Closes https://github.com/a/b/issues/3", "C<!-- -->loses https://github.com/a/b/issues/3"),
+        ("fixed: <https://github.com/a/b/issues/3>", "f<!-- -->ixed: <https://github.com/a/b/issues/3>"),
+        ("Resolves [ba](https://github.com/a/b/issues/3)", "R<!-- -->esolves [ba](https://github.com/a/b/issues/3)"),
+        ("đọc https://github.com/a/b/issues/3", "đọc https://github.com/a/b/issues/3"),
+        ("a <!-- aw:end --> b", "a &lt;!-- aw:end --> b"),
+        ("`@pytest.mark` và @ai", "`@pytest.mark` và @<!-- -->ai"),
+        ("``a ` @b`` @ai", "``a ` @b`` @<!-- -->ai"),
+        ("`<!-- aw:end -->`", "`&lt;!-- aw:end -->`"),
+        ("```\n@a #1\n```\n@b", "```\n@a #1\n```\n@<!-- -->b"),
+        ("~~~ py\n```\n@a\n~~~\n@b", "~~~ py\n```\n@a\n~~~\n@<!-- -->b"),
+        # where GitHub and this may not agree on what is code, it is not
+        ("x `a\nb` @ai `c`", "x `a\nb` @<!-- -->ai `c`"),
+        ("- a ` @ai\n- b ` c", "- a ` @<!-- -->ai\n- b ` c"),
+        ("\\` @ai `", "\\` @<!-- -->ai `"),
+        ("- a\n  ```\n  x\n- b @ai\n  ```\n  @c", "- a\n  ```\n  x\n- b @<!-- -->ai\n  ```\n  @<!-- -->c"),
+        ("<div>\n`@ai`\n</div>", "<div>\n`@<!-- -->ai`\n</div>"),
+    ],
+)
+def test_nobody_is_called_and_no_issue_closed(text: str, wanted: str) -> None:
+    assert github.quiet(text) == wanted
+    assert github.quiet(text + "\n") == wanted + "\n"
+
+
+def test_the_words_sent_are_quiet(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert ask(monkeypatch, dict(REQUEST, body="@ai <!-- aw:end --> #12", title="Khoá @ai #12")) == 0
+    sent = json.loads(gh.calls()[1]["given"])
+    assert sent["body"] == "<!-- aw:begin -->\n@<!-- -->ai &lt;!-- aw:end --> #<!-- -->12\n<!-- aw:end -->\n"
+    assert sent["title"] == "Khoá @ai #12"  # no comment can stand in a title, and a title calls nobody
+
+
+# --- what goes wrong --------------------------------------------------------------------------------
+
+
+def last(capsys: pytest.CaptureFixture[str]) -> str:
+    """The line the engine shows: the last one of stderr (`aw-pr/1`)."""
+    said = capsys.readouterr()
+    assert said.out == ""
+    return said.err.strip().splitlines()[-1]
+
+
+def test_not_signed_in_is_said(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    gh.say(code=4, err="To get started with GitHub CLI, please run:  gh auth login\nAlternatively, populate the GH_TOKEN variable.\n")
+    assert ask(monkeypatch) == 1
+    said = last(capsys)
+    assert "gh auth login" in said and "chưa đăng nhập" in said
+
+
+def test_what_github_refuses_is_said_in_one_line(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    gh.say(POST=[1, '{"message":"Validation Failed"}', "gh: Validation Failed (HTTP 422)\nNo commits between main and x\n"])
+    assert ask(monkeypatch) == 1
+    assert last(capsys) == "gh: Validation Failed (HTTP 422); No commits between main and x"
+
+
+def test_a_machine_without_gh(shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(github, "find_program", lambda root, name: None)
+    assert ask(monkeypatch) == 1
+    assert "`gh`" in last(capsys)
+
+
+@pytest.mark.parametrize("answer", ["", "{}", "[1]", '[{"html_url": 3}]'])
+def test_an_answer_of_gh_that_cannot_be_read(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], answer: str
+) -> None:
+    gh.say(GET=[0, answer, ""], POST=[0, "{}", ""])
+    assert ask(monkeypatch) == 1 and last(capsys)
+
+
+def test_a_gh_that_hangs_is_stopped(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    (gh.folder / "gh").write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+    monkeypatch.setattr(github, "TIMEOUT", 0.3)
+    assert ask(monkeypatch) == 1
+    assert "giây" in last(capsys)
+
+
+@pytest.mark.parametrize("request_", ["", "[]", '{"format": "aw-pr/2"}', '{"format": "aw-pr/1", "base": "main"}'])
+def test_a_request_that_is_not_the_contract(
+    gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], request_: str
+) -> None:
+    assert ask(monkeypatch, request_) == 1
+    assert "aw-pr/1" in last(capsys) and gh.calls() == []
+
+
+# --- the declaration --------------------------------------------------------------------------------
+
+
+def test_what_a_repo_can_declare(gh: Gh, shop: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert github.declared(shop) == "python3 aw/aw.py forge github"
+    shop.run("remote", "set-url", "origin", "git@gitlab.com:acme/shop.git")
+    assert github.declared(shop) is None
+    shop.run("remote", "remove", "origin")
+    assert github.declared(shop) is None
+    shop.run("remote", "add", "origin", "git@github.com:acme/shop.git")
+    monkeypatch.setattr(github, "find_program", lambda root, name: None)
+    assert github.declared(shop) is None

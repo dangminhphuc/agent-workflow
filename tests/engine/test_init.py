@@ -12,7 +12,7 @@ import pytest
 
 import aw
 from aw import declaration, init
-from aw.adapters import claude_agent
+from aw.adapters import claude_agent, github
 from aw.cli import main
 from aw.console import Refused
 from aw.declaration import approve, parse_declaration
@@ -315,3 +315,19 @@ def test_init_on_unborn_repo_says_what_happened_to_the_wrapper(tmp_path: Path) -
 def test_init_says_what_a_release_needs(repo: Git) -> None:
     said = [line for line in init.run(repo) if "Release: yes" in line]
     assert len(said) == 1 and "`release`" in said[0] and "`signals`" in said[0], said
+
+
+def test_init_declares_the_pull_request_where_it_can(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    here = {"gh": "/usr/bin/gh"}
+    monkeypatch.setattr(github, "find_program", lambda root, name: here.get(name))
+    assert "## Pull request\nnone\n" in init.draft(repo.root)  # no `origin`
+    repo.run("remote", "add", "origin", "git@github.com:acme/shop.git")
+    line = "## Pull request\n- Open: `python3 aw/aw.py forge github`\n"
+    text = init.draft(repo.root)
+    assert line in text
+    here.clear()
+    assert "## Pull request\nnone\n" in init.draft(repo.root)
+    filled = text.replace("- Engine: TODO", "- Engine: %s sha256:%s" % (aw.__version__, "a" * 64)).replace("| verify | e2e | TODO | none |", "| verify | e2e | `python e2e.py` | none |")
+    filled = filled.replace("| implement | test | TODO | TODO |", "| implement | test | `pytest` | `.aw/junit.xml` |").replace("TODO", "- `src/**`")
+    found, problems = parse_declaration(filled)
+    assert problems == [] and found is not None and found.pull_request() == "python3 aw/aw.py forge github"

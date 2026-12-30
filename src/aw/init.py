@@ -147,6 +147,13 @@ def _agent_commands() -> Dict[str, str]:
     return claude_agent.declared()
 
 
+def _pull_request(git: Git) -> str:
+    from aw.adapters import github
+
+    command = github.declared(git)
+    return "none" if command is None else "- Open: `%s`" % command
+
+
 _NO_JUDGE = (
     "không thấy `claude` trong PATH nên `Judge`, `Judge isolated`, `Review` để `none`: mỗi lượt chấm sẽ cần bạn mở một phiên "
     "mới và gõ `/aw-judge`; cài Claude Code CLI rồi khai `python3 aw/aw.py agent claude judge` (`judge-isolated`, `review`) để engine tự gọi"
@@ -176,6 +183,7 @@ def draft(root: Path) -> str:
         "Commands": commands,
         "Worktree setup": _setup(root),
         "Agent commands": "\n".join("- %s: %s" % (name, "`%s`" % agents[name] if name in agents else "none") for name in fmt.AGENT_COMMANDS),
+        "Pull request": _pull_request(Git(root)),
         "Limits": "\n".join("- %s: default (%s)" % pair for pair in fmt.LIMITS.items()),
         "Inline suppressions": "default",
         "PII masking": "default",
