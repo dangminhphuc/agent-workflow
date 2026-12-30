@@ -72,8 +72,8 @@ def shown_parts(console: FakeConsole) -> List[str]:
 def test_every_interface_item_has_a_section() -> None:
     # the table of spec SP3c §5.2
     assert SECTIONS == (
-        "Production code", "Sensitive code", "Fence files", "Commands", "Worktree setup", "Agent commands", "Agent tools", "Limits",
-        "Inline suppressions", "PII masking", "Security scans", "Security catalogue", "Repository rules",
+        "Production code", "Sensitive code", "Fence files", "Commands", "Worktree setup", "Agent commands", "Pull request", "Agent tools",
+        "Limits", "Inline suppressions", "PII masking", "Security scans", "Security catalogue", "Repository rules",
         "Conventions", "Stage documents", "Knowledge documents", "Extra sources", "Runbook", "Signature",
     )  # fmt: skip
 
@@ -1080,3 +1080,44 @@ def test_release_needs_a_json_report() -> None:
 def test_only_one_release_command() -> None:
     rows = "| deploy | release | `./a.sh` | `.aw/a.json` |\n| deploy | release | `./b.sh` | `.aw/b.json` |"
     assert any("tối đa một" in p for p in bad(_with_signals(rows)))
+
+
+# --- SP25: who opens the pull request --------------------------------------------------------------
+
+
+def test_the_pull_request_section_may_be_missing() -> None:
+    text = declaration_text()
+    assert "## Pull request\nnone\n\n" in text
+    assert good(text).pull_request() is None
+    assert good(text.replace("## Pull request\nnone\n\n", "")).pull_request() is None
+    assert good(declaration_text(Pull_request="- Open: none")).pull_request() is None
+    assert good(declaration_text(Pull_request="- Open: `tool open --to main`")).pull_request() == "tool open --to main"
+
+
+@pytest.mark.parametrize(
+    "body, said",
+    [
+        ("- Open: `a`\n- Merge: `b`", "trường lạ"),
+        ("- Open: `a` then `b`", "mỗi ô một lệnh"),
+        ('- Open: `tool "x`', "ngoặc không đóng"),
+        ("- Open: `TODO`", "TODO"),
+        ("tool open", "thiếu trường `Open`"),
+        ("- Open: `a`\n\nThêm.", "nội dung lạ"),
+    ],
+)
+def test_a_pull_request_section_that_cannot_be_used(body: str, said: str) -> None:
+    text = declaration_text(Pull_request=body)
+    found = bad(text)
+    assert any(said in p for p in found), found
+    first = text.split("\n").index("## Pull request") + 1
+    assert all(first <= int(p.split(":")[1]) <= first + 4 for p in found), found
+
+
+def test_a_declaration_made_before_this_section_still_holds(repo: Git) -> None:
+    old = declaration_text().replace("## Pull request\nnone\n\n", "")
+    write_declaration(repo, old)
+    approve(FakeConsole(["yes"]), repo)
+    assert load_at(repo, "HEAD", ["HEAD"]).unapproved_parts == []
+    # adding it leaves only that part for the person
+    commit_declaration(repo, declaration_text(Pull_request="- Open: `tool open`"))
+    assert load_at(repo, "HEAD", ["HEAD"]).unapproved_parts == ["Pull request"]

@@ -20,6 +20,7 @@ SECTIONS: Tuple[str, ...] = (
     "Commands",
     "Worktree setup",
     "Agent commands",
+    "Pull request",
     "Agent tools",
     "Limits",
     "Inline suppressions",
@@ -35,8 +36,8 @@ SECTIONS: Tuple[str, ...] = (
     "Signature",
 )
 _WITH_SUBHEADINGS = ("Security scans", "Conventions")
-# a file made before SP5a, or before D-225, has none: it reads as an empty table, and as nothing to run
-OPTIONAL_SECTIONS = ("Agent tools", "Worktree setup")
+# a file made before SP5a, D-225 or SP25 has none: it reads as an empty table, and as nothing to run
+OPTIONAL_SECTIONS = ("Agent tools", "Worktree setup", "Pull request")
 
 DECLARATION = FileSpec(
     kind="declaration",
@@ -89,6 +90,7 @@ REPORT_ENDINGS: Dict[str, Tuple[str, ...]] = {
 }
 REPORT_REQUIRED = ("test", "performance", "mutation", "dast", "signals", "release")
 AGENT_COMMANDS = ("Judge", "Judge isolated", "Review")
+PULL_REQUEST = ("Open",)  # what the engine runs for the person, never the agent (spec SP25 §4)
 SCAN_GROUPS = ("secret", "sast", "sca", "iac", "container")  # of CAP-implement-05
 SEVERITIES = ("critical", "high", "medium", "low")
 

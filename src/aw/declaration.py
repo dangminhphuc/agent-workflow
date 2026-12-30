@@ -96,6 +96,7 @@ class Declaration:
     _agent_tools: List[Tuple[str, str]] = field(default_factory=list)  # stage or `all`, tool pattern
     _extra_sources: List[str] = field(default_factory=list)  # `Where` of each row
     _setup: List[Command] = field(default_factory=list)
+    _open: Optional[str] = None  # `Open` of `Pull request`
 
     def commands(self, stage: str) -> List[Command]:
         return [c for c in self._commands if c.stage == stage]
@@ -115,6 +116,10 @@ class Declaration:
     @property
     def review(self) -> Optional[str]:
         return self._agents.get("Review")
+
+    def pull_request(self) -> Optional[str]:
+        """The command that opens the pull request of a work (`aw.publish`), if one is declared."""
+        return self._open
 
     def agent_tools(self, stage: str) -> List[str]:
         """The tool patterns `## Agent tools` opens for `stage` (rows for `stage` or `all`)."""
@@ -242,6 +247,7 @@ class _Checker:
         self.tools: List[Tuple[str, str]] = []
         self.sources: List[str] = []
         self.setup: List[Command] = []
+        self.open: Optional[str] = None
         self.signature_required = False
         self.sections: Dict[str, Tuple[int, List[Block]]] = {}
         current: Optional[str] = None
@@ -272,6 +278,7 @@ class _Checker:
             "Commands": self.command_table,
             "Worktree setup": self.worktree_setup,
             "Agent commands": self.agent_commands,
+            "Pull request": self.pull_request,
             "Agent tools": self.agent_tools,
             "Limits": self.limit_fields,
             "Inline suppressions": self.suppression_list,
@@ -467,6 +474,15 @@ class _Checker:
         for field, (at, value) in found.items():
             if _unquote(value) != "none":
                 self.agents[field] = self.command(at, value)
+
+    def pull_request(self, name: str, line: int, blocks: List[Block]) -> None:
+        if self.word(blocks) == "none":
+            return
+        found, rest = self.fields(name, blocks, fmt.PULL_REQUEST)
+        self.extra(name, rest)
+        for at, value in found.values():
+            if _unquote(value) != "none":
+                self.open = self.command(at, value)
 
     def agent_tools(self, name: str, line: int, blocks: List[Block]) -> None:
         stages = ["all", *load_contract().stage_ids()]
@@ -756,6 +772,7 @@ def parse_declaration(text: str, check_engine: bool = True) -> Tuple[Optional[De
             checker.tools,
             checker.sources,
             checker.setup,
+            checker.open,
         ),
         [],
     )
