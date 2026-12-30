@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, mutation, operate, records, redo, release, review, reviewer, target, tasks, treesetup
+from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, mutation, operate, publish, records, redo, release, review, reviewer, target, tasks, treesetup
 from aw.checks import Context, Finding, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
@@ -916,6 +916,9 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
         notes += ["file chưa khớp bản đã rà: %s" % ", ".join(differing[:10])] if differing else []
         if fetched.error:
             notes.append("fetch lỗi: %s" % fetched.error)
+        sending = publish.lines(ctx)
+        if sending:
+            return Step(stage, "human", ["merge"], "\n".join([*sending, "; ".join(notes)])), ctx
         text = "mọi điều kiện đã đạt: người merge bằng cách của bạn (git hay GitHub), đẩy lên `%s`, rồi nhắn “tiếp”. %s" % (target.name(ctx), "; ".join(notes))
         return Step(stage, "human", ["merge"], text), ctx
     confirmed = deploy_checks.confirmed(ctx)

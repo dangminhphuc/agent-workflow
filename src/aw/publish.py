@@ -51,6 +51,7 @@ class Kept:
     url: Optional[str]
     problem: str  # "" when nothing went wrong
     by_hand: bool = False  # the engine may not push here: `problem` says why
+    commit: str = ""  # the head of the branch then
 
 
 # --- what the repo declares, and what is said of it ------------------------------------------------------
@@ -170,7 +171,7 @@ def kept(ctx: Context) -> Optional[Kept]:
         data = json.loads(_file(ctx).read_text(encoding="utf-8"))
         if data["format"] != 1:
             return None
-        found = Kept(data["version"], data["pushed"], data["url"], data["problem"], data["by_hand"])
+        found = Kept(data["version"], data["pushed"], data["url"], data["problem"], data["by_hand"], data["commit"])
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return None
     right = isinstance(found.problem, str) and type(found.pushed) is bool and type(found.by_hand) is bool
@@ -187,8 +188,12 @@ def _keep(ctx: Context, found: Kept) -> Kept:
         "url": found.url,
         "problem": found.problem,
         "by_hand": found.by_hand,
+        "commit": found.commit,
     }
-    write_atomic(_file(ctx), json.dumps(data, ensure_ascii=False) + "\n")
+    try:
+        write_atomic(_file(ctx), json.dumps(data, ensure_ascii=False) + "\n")
+    except OSError as e:  # what was done is done: only the next look will not know of it
+        journal.unexpected(e)
     return found
 
 
@@ -321,7 +326,7 @@ def run(ctx: Context, title: str, body: str) -> Kept:
         outcome, why = _push(ctx, commit)
         told["outcome"] = outcome
     if outcome != "done":
-        return _keep(ctx, Kept(version, False, None, why, outcome == "by-hand"))
+        return _keep(ctx, Kept(version, False, None, why, outcome == "by-hand", commit))
     request = {
         "format": FORMAT,
         "base": target.name(ctx) or "",
@@ -333,10 +338,28 @@ def run(ctx: Context, title: str, body: str) -> Kept:
     with journal.timed("publish", "open") as told:
         url, why = _open(ctx, request)
         told["outcome"] = "done" if url is not None else "failed"
-    return _keep(ctx, Kept(version, True, url, why))
+    return _keep(ctx, Kept(version, True, url, why, False, commit))
 
 
 # --- what the person reads -------------------------------------------------------------------------------
+
+
+def not_pushed(said: str) -> str:
+    return "CHƯA đẩy được nhánh: %s" % said
+
+
+def before(ctx: Context) -> List[str]:
+    """What approving the package of `deploy` does with the branch, said in it; `[]` when nothing is declared."""
+    if command(ctx) is None:
+        return []
+    goal = shown(target.name(ctx) or "")
+    url = ctx.git.push_url()
+    if url is None:
+        return ["duyệt gói này thì engine chưa đẩy được: repo chưa có remote `origin`"]
+    hand = by_hand(ctx)
+    if hand is not None:
+        return ["bạn tự đẩy nhánh rồi engine mở PR vào %s, vì %s" % (goal, hand)]
+    return ["duyệt gói này là đẩy nhánh %s lên %s" % (branch(ctx), place(url)), "và mở PR vào %s; bạn vẫn là người merge" % goal]
 
 
 def answer(found: Kept) -> str:
@@ -347,7 +370,7 @@ def answer(found: Kept) -> str:
         return "Bạn đẩy nhánh rồi gõ `/aw tiếp`: %s" % found.problem
     if found.pushed:
         return "Đã đẩy nhánh, CHƯA mở được PR: %s" % found.problem
-    return "CHƯA đẩy được nhánh: %s" % found.problem
+    return not_pushed(found.problem)
 
 
 def lines(ctx: Context) -> List[str]:

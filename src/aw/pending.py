@@ -16,7 +16,7 @@ import textwrap
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import comments, decisions, exceptions, judge, loop, machine_runs, moves, mutation, packages, properties, review, reviewer, target, tasks
+from aw import comments, decisions, exceptions, judge, loop, machine_runs, moves, mutation, packages, properties, publish, review, reviewer, target, tasks
 from aw.checks import Context, breakdown, implement, operate
 from aw.checks import deploy as deploy_checks
 from aw.checks.breakdown import TASKS_FILE
@@ -33,6 +33,7 @@ from aw.store import WORK_ITEM_FILE, _parts
 from aw.text import digest, set_digest
 
 NO_RELEASE = "no: repo không khai lệnh phát hành"
+PUBLISH = "publish"  # an item that only says what approving does: no mark is written for it
 _WIDE, _MANY, _CRITERIA = 100, 24, 12  # a line, the lines of an item, the lines to check by hand
 _LEAST = 8  # lines of a list shown however long what may not be cut is
 _QUOTED = 3  # the paragraphs of a source shown
@@ -580,6 +581,9 @@ def _common(ctx: Context, stage: str, wanted: Sequence[str]) -> Optional[Package
         items = [_rollback(ctx)]
         if "release" in wanted:
             items.insert(0, Item("release", "phát hành", ("không phát hành: repo không khai lệnh phát hành",), "", NO_RELEASE))
+        sending = publish.before(ctx)
+        if sending:
+            items.append(Item(PUBLISH, "đẩy, mở PR", tuple(sending), ""))
         return _build(ctx, stage, items, files=[_own(ctx, deploy_checks.DELIVERY_FILE)], check=_merge_state(ctx), needs_code=True)
     if review.ARTIFACT in wanted:
         finds = _finds(ctx, [n for n in wanted if n.startswith("FIND-")])
@@ -668,7 +672,7 @@ def current(ctx: Context, step: loop.Step) -> Optional[Package]:
 # --- the screen -------------------------------------------------------------------------------------
 
 # a step speaks of the terminal; the person of a session has these
-_HERE = (("nhắn “tiếp”", "gõ `/aw tiếp`"), ("chạy `aw continue`", "gõ `/aw tiếp`"), ("In gói bằng `aw show`; ", ""), ("In gói cho người bằng `aw show`; ", ""))
+_HERE = (("nhắn “tiếp”", "gõ `/aw tiếp`"), ("chạy `aw continue`", "gõ `/aw tiếp`"), ("chạy `aw publish`", "gõ `/aw tiếp`"), ("In gói bằng `aw show`; ", ""), ("In gói cho người bằng `aw show`; ", ""))
 
 
 def _command(typed: str, does: str) -> str:

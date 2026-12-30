@@ -25,7 +25,7 @@ LATER_COMMANDS: Dict[str, str] = {}
 
 # commands that take words of a person: the log keeps no text of their run (spec SP11 §4)
 PERSONAL: FrozenSet[str] = frozenset(
-    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue")
+    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue", "publish")
 )
 
 
@@ -108,6 +108,7 @@ def _parser() -> argparse.ArgumentParser:
     reopen.add_argument("--because", required=True, metavar="<mã>")
     reopen.add_argument("reason", nargs="+", metavar="<lý do>")
     commands.add_parser("continue", help="cho agent thử tiếp sau trần lỗi, hay thôi chờ phiên khác (chỉ người)")
+    commands.add_parser("publish", help="đẩy nhánh của việc và mở pull request theo `## Pull request` (chỉ người)")
     commands.add_parser("accept", help="ghi lời chấp nhận của người yêu cầu (chỉ người)")
     comment = commands.add_parser("comment", help="đưa một góp ý PR vào việc (chỉ người)")
     comment.add_argument("file", nargs="?", help="file chứa góp ý; bỏ trống thì dán vào terminal rồi Ctrl-D")
@@ -365,6 +366,8 @@ def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> 
         said = commands.choose(console, item, parsed.decision)
     elif command == "confirm":
         said = commands.confirm(console, item, parsed.target)
+    elif command == "publish":
+        said = commands.publish(console, item)
     elif command == "accept":
         said = commands.accept(console, item)
     elif command == "read-sensitive":

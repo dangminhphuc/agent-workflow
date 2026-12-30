@@ -15,7 +15,8 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, decisions, depcmd, exceptions, judge, loop, packages, redo, review, reviewer, runner
+from aw import approvals, checks, decisions, depcmd, exceptions, journal, judge, loop, packages, prtext, redo, review, reviewer, runner
+from aw import publish as publishing, target as targets
 from aw import evidence, machine_runs
 from aw.checks import Context, approval_problem, breakdown, design
 from aw.checks.registry import IMPLEMENTED, SLICE
@@ -910,6 +911,9 @@ def reopen(console: Console, work: WorkDir, stage: str, because: str, reason: st
     return "đã mở lại `%s` (%s xin); gọi `aw next`" % (stage, by)
 
 
+NOTHING_COUNTED = "không có bộ đếm lỗi nào, cũng không chờ phiên nào"
+
+
 def continue_(console: Console, work: WorkDir) -> str:
     """`aw continue`: the person lets the agent try again after `stuck` (spec SP3b §5.8), or ends the wait for a
     session, so that the command is run again (D-209)."""
@@ -918,7 +922,7 @@ def continue_(console: Console, work: WorkDir) -> str:
     counted = ctx.state.failures
     asked = judge._sessions(ctx.state)
     if not counted and not asked:
-        return "không có bộ đếm lỗi nào, cũng không chờ phiên nào"
+        return NOTHING_COUNTED
     for code, entry in sorted(counted.items()):
         count = entry.get("count") if isinstance(entry, dict) else "?"
         console.write("- %s: %s lần" % (shown(code), count))
@@ -929,6 +933,69 @@ def continue_(console: Console, work: WorkDir) -> str:
     loop.reset_failures(ctx)
     done = (["đã đặt lại bộ đếm lỗi"] if counted else []) + (["đã thôi chờ phiên khác"] if asked else [])
     return "%s; agent gọi `aw next`" % ", ".join(done)
+
+
+# --- pushing the branch and opening its pull request (spec SP25) -------------------------------------
+
+
+def _at_merge(work: WorkDir) -> Tuple[Context, loop.Step]:
+    """The work as it is, and its step; `step.items == ["merge"]` when only the merge is left."""
+    ctx = _build(work)
+    return ctx, loop.peek(lambda: ctx)
+
+
+def _waits_for_merge(step: loop.Step) -> bool:
+    return (step.stage, step.kind, list(step.items)) == (loop.STAGE_DEPLOY, "human", ["merge"])
+
+
+def send(work: WorkDir, again: bool) -> str:
+    """Push the branch and open its pull request, when the merge is all that is left; what to tell the person, one
+    line, and `""` when there is nothing to send. Only a command of the person calls it. `again`: they typed it to go
+    on, and a pull request that is open for this very commit is not opened once more.
+
+    It never raises: it runs after a mark was written, and a failure here must not read as if none was."""
+    try:
+        return _send(work, again)
+    except Exception as e:  # noqa: BLE001 — see above
+        journal.unexpected(e)
+        return publishing.not_pushed(publishing.git_reason(str(e) or type(e).__name__))
+
+
+def _send(work: WorkDir, again: bool) -> str:
+    ctx = _build(work)
+    if publishing.command(ctx) is None or not _waits_for_merge(loop.peek(lambda: ctx)):  # asked before the network is
+        return ""
+    fetched = targets.refresh(ctx)
+    if fetched.error is not None:
+        return publishing.not_pushed(publishing.git_reason(fetched.error))
+    ctx, step = _at_merge(work)
+    if not _waits_for_merge(step):  # merged a moment ago, or the target moved on
+        return ""
+    kept = publishing.kept(ctx) if again else None
+    if kept is not None and kept.url is not None and kept.commit == ctx.git.head("HEAD"):
+        return "PR đang mở: %s; chưa thấy merge." % kept.url
+    title, body = prtext.title(ctx), prtext.body(ctx)
+    if scan_secrets("%s\n%s" % (title, body)):
+        return publishing.not_pushed("hồ sơ có chữ giống secret, mà lời PR ghép từ hồ sơ")
+    return publishing.answer(publishing.run(ctx, title, body))
+
+
+def publish(console: Console, work: WorkDir) -> str:
+    """`aw publish`: what approving the package of `deploy` in a session does, for the person at a terminal."""
+    require_human(console)
+    ctx, step = _at_merge(work)
+    if publishing.command(ctx) is None:
+        raise Refused("lời khai đã duyệt chưa có `Open` ở `## Pull request` (`aw/repo.md`) nên engine không đẩy gì; thêm dòng đó, hay tự đẩy nhánh và mở PR")
+    if not _waits_for_merge(step):
+        raise Refused("chỉ đẩy khi mọi điều kiện của `deploy` đã đạt và chỉ còn chờ merge; việc đang ở `%s`. Agent gọi `aw next`" % step.stage)
+    url = ctx.git.push_url()
+    console.write(
+        "sẽ đẩy nhánh `%s` lên %s và mở PR vào `%s`; bạn vẫn là người merge"
+        % (publishing.branch(ctx), publishing.place(url) if url is not None else "`origin` (chưa có)", shown(targets.name(ctx) or ""))
+    )
+    if console.ask("Gõ yes để đẩy nhánh và mở PR: ") != "yes":
+        raise Refused("không đẩy: câu trả lời không phải `yes`")
+    return send(work, False) or "chưa đẩy gì: nhánh đích vừa đổi; agent gọi `aw next`"
 
 
 def run_command(work: WorkDir, argv: List[str]) -> Tuple[int, str]:

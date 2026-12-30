@@ -23,7 +23,7 @@ from aw.contract import load_contract
 from aw.formats import source_path
 from aw.formats.read import HEAD
 from aw.git import GitError
-from aw.pending import Item, Package, current, place, render
+from aw.pending import PUBLISH, Item, Package, current, place, render
 from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import write_atomic
@@ -141,11 +141,12 @@ def approve(work: WorkDir, package: Package, typed: str) -> str:
     typed = commands._typed(typed, "lệnh")
     mark = {"via": VIA, "code": package.code, "words": typed}
     before = len(_records(work))
-    for n, item in enumerate(package.items):
+    items = [i for i in package.items if i.id != PUBLISH]
+    for n, item in enumerate(items):
         try:
             _approve_one(work, item, mark, typed)
         except Exception as e:  # noqa: BLE001 — what is written stays, so it is said
-            raise _partly(work, before, [i.id for i in package.items[n:]], e) from None
+            raise _partly(work, before, [i.id for i in items[n:]], e) from None
     return "đã duyệt gói %s" % package.code
 
 
@@ -286,6 +287,7 @@ ROUTES: Dict[str, str] = {
     "accept": "/aw-approve, hay /aw chấp nhận <tên>: <lời>",
     "task record": "/aw TSK-n <đã kiểm gì> | <thấy gì> | <vì sao không viết test>",
     "read-sensitive": "/aw-approve",
+    "publish": "/aw-approve, rồi /aw tiếp",
     "source add": "/aw <lời>",
 }
 
@@ -437,13 +439,22 @@ def _meant(work: WorkDir, ident: str, words: str, again: bool) -> Optional[Actio
     return _change(work, ident, DESIGN_FILE, "design", words, again)
 
 
+def _go_on(work: WorkDir, mark: Dict[str, str]) -> str:
+    """`/aw tiếp`: end what the engine counts or waits for, and at the wait for the merge finish the push."""
+    done = commands.continue_(Reply([("Gõ yes để đặt lại", "yes")], mark), work)
+    sent = commands.send(work, True)
+    if not sent:
+        return done
+    return sent if done == commands.NOTHING_COUNTED else "%s. %s" % (done, sent)
+
+
 def _keyword(work: WorkDir, words: str) -> Optional[Action]:
     low = words.lower()
     found = re.fullmatch(r"(?i)%s\s+([0-9]{1,9})\.?" % _either("bỏ nguồn"), words)
     if found:
         return _unmerged(work, _drop_source(work, int(found.group(1))))
     if _one_of(low, ("tiếp",)):
-        return lambda mark: commands.continue_(Reply([("Gõ yes để đặt lại", "yes")], mark), work)
+        return lambda mark: _go_on(work, mark)
     for said, risk in (("rủi ro cao", "high"), ("rủi ro thường", "normal")):
         if _one_of(low, (said,)):
             return _unmerged(work, _set(work, HEAD, "Risk", risk))
@@ -673,7 +684,8 @@ def _on_approve(work: WorkDir, words: str, typed: str, session: str) -> Answer:
         return Answer(False, "aw · CHƯA duyệt: %s\n\n%s" % (why, _show(work, package, session)))
     done = approve(work, package, typed)
     _forget(work)  # what comes next has not been shown
-    return Answer(True, "aw · " + done)
+    sent = commands.send(work, False) if any(i.id == "rollback" for i in package.items) else ""
+    return Answer(True, "aw · " + (_one_line("%s. %s" % (done, sent)) if sent else done))
 
 
 def _on_reject(work: WorkDir, words: str, typed: str) -> Answer:
