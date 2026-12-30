@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, closing, commands, guard, journal, loop, notify, packages, proposed, rules, spelled, sync, taskcmd, tasks
+from aw import approvals, closing, commands, guard, journal, loop, notify, packages, proposed, rules, spelled, sync, target, taskcmd, tasks
 from aw.checks import approval_of, approval_problem, implement
 from aw.checks.design import DESIGN_FILE, is_high
 from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE
@@ -23,7 +23,7 @@ from aw.contract import load_contract
 from aw.formats import source_path
 from aw.formats.read import HEAD
 from aw.git import GitError
-from aw.pending import NEW_RULE, PUBLISH, Item, Package, current, place, render
+from aw.pending import MERGE, NEW_RULE, Item, Package, current, marked, place, render
 from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import write_atomic
@@ -141,7 +141,7 @@ def approve(work: WorkDir, package: Package, typed: str) -> str:
     typed = commands._typed(typed, "lệnh")
     mark = {"via": VIA, "code": package.code, "words": typed}
     before = len(_records(work))
-    items = [i for i in package.items if i.id != PUBLISH]
+    items = [i for i in package.items if marked(i)]
     for n, item in enumerate(items):
         try:
             _approve_one(work, item, mark, typed)
@@ -211,6 +211,11 @@ def reject(work: WorkDir, package: Optional[Package], reason: str, typed: str) -
         raise Refused("đang chờ lời của bạn, chưa có gì để từ chối; gõ: /aw %s <trả lời>" % package.asks[0].id)
     mark["code"] = package.code
     idents = [i.id for i in package.items]
+    if MERGE in idents and "rollback" not in idents:
+        raise Refused(
+            "chưa merge gì, và không merge khi bạn chưa gõ mã. Muốn sửa thay đổi thì gõ: /aw-reject review-report: <lý do>, "
+            "hay nói với agent điều bạn muốn đổi"
+        )
     if "release" in idents or "rollback" in idents:
         raise Refused(
             "phát hành và đường lui không từ chối được; gõ: /aw phát hành không: <lý do>, hay /aw phát hành có, "
@@ -288,6 +293,7 @@ ROUTES: Dict[str, str] = {
     "task record": "/aw TSK-n <đã kiểm gì> | <thấy gì> | <vì sao không viết test>",
     "read-sensitive": "/aw-approve",
     "publish": "/aw-approve, rồi /aw tiếp",
+    "merge": "/aw-approve <mã>",
     "source add": "/aw <lời>",
     "rule add": "/aw-rule <dòng>",
     "rule drop": "/aw-rule bỏ <số>",
@@ -710,10 +716,25 @@ def _on_approve(work: WorkDir, words: str, typed: str, session: str) -> Answer:
         why = _unseen(work, package, session)
     if why:
         return Answer(False, "aw · CHƯA duyệt: %s\n\n%s" % (why, _show(work, package, session)))
-    done = approve(work, package, typed)
+    wanted = next((i.digest for i in package.items if i.id == MERGE), None)
+    done = approve(work, package, typed) if wanted is None or any(marked(i) for i in package.items) else ""
     _forget(work)  # what comes next has not been shown
+    if wanted is not None:
+        return _merged(work, commands.merge_now(work, wanted, package.code, commands._typed(typed, "lệnh")), done, session)
     sent = commands.send(work, False) if any(i.id == "rollback" for i in package.items) else ""
     return Answer(True, "aw · " + (_one_line("%s. %s" % (done, sent)) if sent else done))
+
+
+def _merged(work: WorkDir, why: Optional[str], done: str, session: str) -> Answer:
+    """What the merge came to. One that failed is not tried again: the package is shown anew, for a new decision."""
+    first = "aw · %s. " % done if done else "aw · "
+    ctx = commands.build(work)
+    if why is None:
+        return Answer(True, first + "Đã merge vào `%s`. Agent ghi kết quả." % shown(target.name(ctx) or ""))
+    said = first + "CHƯA merge: " + _one_line(why)
+    step = loop.peek(lambda: ctx)
+    package = current(ctx, step)
+    return Answer(True, said) if package is None else Answer(False, "%s\n\n%s" % (said, _show(work, package, session)))
 
 
 def _on_reject(work: WorkDir, words: str, typed: str) -> Answer:

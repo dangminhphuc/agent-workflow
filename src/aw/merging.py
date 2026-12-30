@@ -68,8 +68,9 @@ def _entry(ctx: Context) -> Optional[Tuple[str, str]]:
 
 
 def planned(ctx: Context) -> Optional[Plan]:
-    """The merge the engine could do now; None when nothing is declared, there is no `origin`, or no report is approved.
-    Asks nothing of the network: `head` is what the last fetch found."""
+    """The merge the engine could do now; None when nothing is declared, there is no `origin`, no report is approved, or
+    the pull request that is to be opened first is not there as reviewed. Asks nothing of the network: `head` is what
+    the last fetch found."""
     way, entry, name = declared(ctx), _entry(ctx), target.name(ctx)
     if way is None or entry is None or name is None or not ctx.git.has_origin():
         return None
@@ -77,6 +78,8 @@ def planned(ctx: Context) -> Optional[Plan]:
     if head is None:
         return None
     opened = publish.kept(ctx)
+    if publish.command(ctx) is not None and (opened is None or opened.url is None or opened.problem):
+        return None
     return Plan(way, entry[1], name, head, opened.url if opened is not None else None)
 
 

@@ -454,7 +454,9 @@ def before(ctx: Context) -> List[str]:
     hand = by_hand(ctx)
     if hand is not None:
         return ["bạn tự đẩy nhánh rồi engine mở PR vào %s, vì %s" % (goal, hand)]
-    return ["duyệt gói này là đẩy nhánh %s lên %s" % (branch(ctx), place(url)), "và mở PR vào %s; bạn vẫn là người merge" % goal]
+    apart = ctx.declaration is not None and ctx.declaration.declaration.merge() is not None
+    after = "việc merge bạn duyệt riêng sau đó" if apart else "bạn vẫn là người merge"
+    return ["duyệt gói này là đẩy nhánh %s lên %s" % (branch(ctx), place(url)), "và mở PR vào %s; %s" % (goal, after)]
 
 
 def answer(found: Kept) -> str:

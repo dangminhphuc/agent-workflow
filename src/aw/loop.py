@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, mutation, operate, publish, records, redo, release, review, reviewer, target, tasks, treesetup
+from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, merging, mutation, operate, publish, records, redo, release, review, reviewer, target, tasks, treesetup
 from aw.checks import Context, Finding, approval_of, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
@@ -833,13 +833,22 @@ def _review_stale_said(ctx: Context) -> str:
     return "%s đã đổi sau lượt rà %d: lượt rà đó hết hiệu lực, cần mở lượt rà mới" % (", ".join(changed), number)
 
 
-def _result_text(found: merged.Merge, by: str) -> str:
+def _merged_with(ctx: Context, found: merged.Merge) -> Optional[str]:
+    """How the engine merged `found`, in a command of the person; None when they merged it themselves."""
+    kept = merging.kept(ctx)
+    if kept is None or kept.commit != found.commit:
+        return None
+    return "engine, mã %s" % kept.code if kept.code else "engine, `aw merge`"
+
+
+def _result_text(found: merged.Merge, by: str, engine: Optional[str]) -> str:
     lines = [
         "# Delivery result",
         "",
         "- Merged version: %s" % found.merged_version,
         "- Merge commit: %s" % found.commit,
         "- Merged by: %s" % by,
+        *(["- Merged with: %s" % engine] if engine is not None else []),
         "- Detected: %s" % found.detected,
         "- Commit author: %s <%s>" % found.author,
     ]
@@ -920,6 +929,9 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
         if fetched.error:
             notes.append("fetch lỗi: %s" % fetched.error)
         sending = publish.lines(ctx)
+        if merging.planned(ctx) is not None:
+            text = "chỉ còn merge: người chạy `aw merge` để engine merge đúng bản đã rà vào `%s`, hay tự merge rồi nhắn “tiếp”." % target.name(ctx)
+            return Step(stage, "human", ["merge"], "\n".join([*sending[:1], text, "; ".join(notes)])), ctx
         if sending:
             return Step(stage, "human", ["merge"], "\n".join([*sending, "; ".join(notes)])), ctx
         text = "mọi điều kiện đã đạt: người merge bằng cách của bạn (git hay GitHub), đẩy lên `%s`, rồi nhắn “tiếp”. %s" % (target.name(ctx), "; ".join(notes))
@@ -927,7 +939,7 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
     confirmed = deploy_checks.confirmed(ctx)
     if not run.act or confirmed is None:
         return Step(stage, "work", [], "chờ máy ghi kết quả merge: agent gọi `aw next`"), ctx
-    said = records.write(ctx.git, name, {deploy_checks.RESULT_FILE: _result_text(merge, deploy_checks.person(confirmed))}, "aw: kết quả merge của %s" % name)
+    said = records.write(ctx.git, name, {deploy_checks.RESULT_FILE: _result_text(merge, deploy_checks.person(confirmed), _merged_with(ctx, merge))}, "aw: kết quả merge của %s" % name)
     if said is not None:
         return Step(stage, "human", [said], "đã thấy merge nhưng chưa ghi được lên `%s`; xem lời trên rồi nhắn “tiếp”" % records.RECORDS_BRANCH), ctx
     return _deploy_gate(run, run.factory())

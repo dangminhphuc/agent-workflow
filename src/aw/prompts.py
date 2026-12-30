@@ -34,6 +34,7 @@ PROMPTS: Dict[str, Tuple[str, ...]] = {
     "task record": ("Bạn đã kiểm gì", "Bạn thấy gì", "Vì sao không viết được test"),
     "read-sensitive": ("Tên người đã đọc mã trên: ", YES),
     "publish": ("Gõ yes để đẩy nhánh và mở PR: ",),
+    "merge": ("Gõ yes để merge ngay, dưới tên bạn: ",),
     "rule add": (YES,),
     "rule drop": (YES,),
     "reopen": ("Bạn là người duyệt và muốn mở lại `<stage>`? Gõ yes (khác: ghi là agent xin): ",),

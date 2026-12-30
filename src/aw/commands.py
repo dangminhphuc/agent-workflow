@@ -15,10 +15,10 @@ import re
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, checks, decisions, depcmd, exceptions, journal, judge, loop, packages, prtext, redo, review, reviewer, runner
+from aw import approvals, checks, decisions, depcmd, exceptions, journal, judge, loop, merging, packages, pending, prtext, redo, review, reviewer, runner
 from aw import publish as publishing, target as targets
 from aw import evidence, machine_runs
-from aw.checks import Context, approval_problem, breakdown, design
+from aw.checks import Context, approval_problem, breakdown, deploy, design
 from aw.checks.registry import IMPLEMENTED, SLICE
 from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE
@@ -1029,6 +1029,65 @@ def publish(console: Console, work: WorkDir) -> str:
     if console.ask("Gõ yes để đẩy nhánh và mở PR: ") != "yes":
         raise Refused("không đẩy: câu trả lời không phải `yes`")
     return send(work, False) or "chưa đẩy gì: nhánh đích vừa đổi; agent gọi `aw next`"
+
+
+# --- the merge, inside the command of the person (spec SP10 §5.6) -------------------------------------
+
+
+def merge_now(work: WorkDir, wanted: str, code: str, words: str) -> Optional[str]:
+    """Merge what the package showed (`wanted`: its `merging.digest_of`); why not, None when it is merged. Only a
+    command of the person calls it, in the same breath as their approval: nothing is kept that would merge later.
+
+    It never raises: marks may have been written just before it."""
+    try:
+        return _merge_now(work, wanted, code, words)
+    except Refused as e:
+        return str(e)
+    except Exception as e:  # noqa: BLE001 — see above
+        journal.unexpected(e)
+        return publishing.git_reason(str(e) or type(e).__name__)
+
+
+def _merge_now(work: WorkDir, wanted: str, code: str, words: str) -> Optional[str]:
+    before = _build(work)
+    fetched = targets.refresh(before)
+    if fetched.error is not None:
+        return "không hỏi được `origin`: " + publishing.git_reason(fetched.error)
+    ctx, step = _at_merge(work)
+    goal = shown(targets.name(ctx) or "")
+    if list(step.items) == ["aw sync"]:
+        return "`%s` vừa có commit mới, agent phải `aw sync` trước" % goal
+    if not _waits_for_merge(step):
+        return None if loop.is_merged(ctx) else "điều kiện trước khi merge vừa đổi"
+    record, by = deploy.confirmed(ctx), approvals.identity(work.git)
+    if record is None or record.by.get("email") != by["email"]:
+        return "git ở đây là %s, không phải người đã xác nhận đường lui: người đó merge, hay bạn chạy `aw confirm rollback` để xác nhận lại" % by["email"]
+    plan = merging.planned(ctx)
+    if plan is None or merging.digest_of(plan) != wanted:
+        return "`%s`, PR hay bản đã rà vừa đổi, khác lúc bạn xem gói" % goal
+    return merging.run(ctx, plan, prtext.title(ctx), code, words)
+
+
+def merge(console: Console, work: WorkDir) -> str:
+    """`aw merge`: what approving the package of the merge in a session does, for the person at a terminal."""
+    require_human(console)
+    ctx = _build(work)
+    if merging.declared(ctx) is None:
+        raise Refused("lời khai đã duyệt chưa có `Merge` ở `## Pull request` (`aw/repo.md`) nên engine không merge; thêm dòng đó, hay tự merge")
+    targets.refresh(ctx)
+    ctx, step = _at_merge(work)
+    if not _waits_for_merge(step):
+        raise Refused("chỉ merge khi mọi điều kiện của `deploy` đã đạt và chỉ còn chờ merge; việc đang ở `%s`. Agent gọi `aw next`" % step.stage)
+    package, plan = pending.current(ctx, step), merging.planned(ctx)
+    if package is None or not package.items or plan is None:
+        raise Refused("chưa merge được: %s" % step.text.replace("\n", " "))
+    console.write("\n".join(pending.rows(package.items)))
+    if console.ask("Gõ yes để merge ngay, dưới tên bạn: ") != "yes":
+        raise Refused("không merge: câu trả lời không phải `yes`")
+    why = merge_now(work, merging.digest_of(plan), "", "aw merge")
+    if why is not None:
+        raise Refused("CHƯA merge: " + why)
+    return "đã merge vào `%s`; agent gọi `aw next` để ghi kết quả" % shown(plan.target)
 
 
 def run_command(work: WorkDir, argv: List[str]) -> Tuple[int, str]:

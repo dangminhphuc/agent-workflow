@@ -16,7 +16,7 @@ import textwrap
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from aw import approvals, comments, decisions, exceptions, judge, loop, machine_runs, moves, mutation, packages, properties, publish, review, reviewer, target, tasks
+from aw import approvals, comments, decisions, exceptions, judge, loop, machine_runs, merging, moves, mutation, packages, properties, publish, review, reviewer, target, tasks
 from aw.checks import Context, breakdown, implement, operate
 from aw.checks import deploy as deploy_checks
 from aw.checks.breakdown import TASKS_FILE
@@ -25,7 +25,7 @@ from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, effective_risk
 from aw.contract import load_contract
 from aw.declaration import PATH as DECLARATION_FILE
 from aw.formats.read import Doc, Item as Part
-from aw.formats.review import MERGE
+from aw.formats.review import MERGE as SAYS_MERGE
 from aw.git import GitError
 from aw.pointers import shown
 from aw.secrets import scan_secrets
@@ -35,6 +35,8 @@ from aw.text import digest, set_digest
 NO_RELEASE = "no: repo không khai lệnh phát hành"
 RULE = "rule"  # the item of a rule that waits for the person's yes (`aw.proposed`): a package of its own
 PUBLISH = "publish"  # an item that only says what approving does: no mark is written for it
+MERGE = "merge"  # an item that is done, not marked: the merge, inside the command of the person (`aw.merging`)
+_OF_MERGE = MERGE + ":"  # the items that only show what is merged
 _WIDE, _MANY, _CRITERIA = 100, 24, 12  # a line, the lines of an item, the lines to check by hand
 _LEAST = 8  # lines of a list shown however long what may not be cut is
 _QUOTED = 3  # the paragraphs of a source shown
@@ -70,6 +72,11 @@ class Package:
     first: bool
     needs_code: bool
     note: str
+
+
+def marked(item: Item) -> bool:
+    """Whether approving the package writes a mark for `item`."""
+    return item.id not in (PUBLISH, MERGE) and not item.id.startswith(_OF_MERGE)
 
 
 def code_of(items: Sequence[Item]) -> str:
@@ -410,7 +417,7 @@ def _report(ctx: Context) -> Item:
     first: List[str] = []  # the verdict, what warns and what blocks
     lines: List[str] = []
     if report is not None:
-        merge = report.head.get("Merge verdict") == MERGE
+        merge = report.head.get("Merge verdict") == SAYS_MERGE
         first.append("phán quyết: merge được" if merge else "phán quyết: CHƯA merge; duyệt là để agent sửa các mục chặn dưới đây")
         verdicts = reviewer.verdicts(ctx, number)
         if verdicts is not None and verdicts.get("by") != "command":
@@ -460,6 +467,53 @@ def _rollback(ctx: Context) -> Item:
     elif doc is not None and deploy_checks.release_word(doc) == "no":
         lines = _whole("không phát hành: %s" % doc.head["Release"].partition(":")[2].strip()) + lines
     return Item("rollback", "đường lui", _held(lines, deploy_checks.DELIVERY_FILE), deploy_checks.rollback_digest(ctx) or "")
+
+
+def merge_items(ctx: Context, plan: merging.Plan, alone: bool) -> List[Item]:
+    """What a merge would do, all of it: the version reviewed, where it goes, and with `alone` whether it is released
+    and the way back, which else are items of their own (`CAP-deploy-02`)."""
+    number = review.approved(ctx) or 0
+    entry = review.rounds(ctx).get(str(number), {})
+    files = len(ctx.git.changed(plan.head, str(entry.get("commit"))))
+    url = ctx.git.push_url()
+    where = "%s ở %s" % (shown(plan.target), publish.place(url)) if url is not None else shown(plan.target)
+    items = [
+        Item(_OF_MERGE + "reviewed", "bản đã rà", ("báo cáo lượt %d, mã %s; %d file đổi" % (number, plan.version.split(":")[-1][:8], files),), plan.version),
+        Item(MERGE, "merge vào", ("%s, đầu nhánh %s; chưa có gì mới từ lúc rà" % (where, plan.head[:7]),), merging.digest_of(plan)),
+    ]
+    doc = deploy_checks.delivery(ctx)
+    if alone and doc is not None:
+        if deploy_checks.release_word(doc) == "yes":
+            out = "có, ở: %s; merge có thể tự kích hoạt phát hành" % deploy_checks.environment(doc)
+        else:
+            out = "không: %s" % doc.head.get("Release", "").partition(":")[2].strip()
+        items.append(Item(_OF_MERGE + "release", "phát hành", tuple(_whole(out)), ""))
+        lines = _held(_whole(deploy_checks.rollback_text(doc)), deploy_checks.DELIVERY_FILE)
+        items.append(Item(_OF_MERGE + "rollback", "đường lui", lines, deploy_checks.rollback_digest(ctx) or ""))
+    if plan.url is not None:
+        items.append(Item(_OF_MERGE + "url", "PR", (plan.url, "engine không đọc CI của PR; xem ở link trước khi gõ"), ""))
+    else:
+        items.append(Item(_OF_MERGE + "ci", "CI", ("engine không biết CI có xanh không; xem trước khi gõ",), ""))
+    return items
+
+
+def _merge_with_these(ctx: Context) -> Optional[merging.Plan]:
+    """The merge, when `Release` and the way back are all it waits for and no pull request is to be opened first."""
+    plan = merging.planned(ctx) if publish.command(ctx) is None else None
+    if plan is None:
+        return None
+    left = deploy_checks.holds(ctx)
+    return plan if all(h.kind == "human" and all(_target(i) in ("release", "rollback") for i in h.items) for h in left) else None
+
+
+def _merge(ctx: Context, stage: str) -> Optional[Package]:
+    """The merge alone: everything else is met (spec SP10 §5.6)."""
+    plan = merging.planned(ctx)
+    if plan is None or deploy_checks.holds(ctx):
+        return None
+    files = [_own(ctx, review.path(review.approved(ctx) or 0)), _own(ctx, deploy_checks.DELIVERY_FILE)]
+    check = ("! git diff --stat %s HEAD" % plan.head[:7],)
+    return _build(ctx, stage, merge_items(ctx, plan, True), files=files, check=check, needs_code=True)
 
 
 # --- how the person checks for themself --------------------------------------------------------------
@@ -596,6 +650,9 @@ def _common(ctx: Context, stage: str, wanted: Sequence[str]) -> Optional[Package
         sending = publish.before(ctx)
         if sending:
             items.append(Item(PUBLISH, "đẩy, mở PR", tuple(sending), ""))
+        plan = _merge_with_these(ctx)
+        if plan is not None:
+            items += merge_items(ctx, plan, False)
         return _build(ctx, stage, items, files=[_own(ctx, deploy_checks.DELIVERY_FILE)], check=_merge_state(ctx), needs_code=True)
     if review.ARTIFACT in wanted:
         finds = _finds(ctx, [n for n in wanted if n.startswith("FIND-")])
@@ -673,6 +730,10 @@ def current(ctx: Context, step: loop.Step) -> Optional[Package]:
     if step.kind == "stuck":
         said += [_line("- " + i, 600) for i in step.items[:_CRITERIA]]  # the end of a finding says how to get out
         return _build(ctx, step.stage, note="\n".join(said))
+    if (step.stage, list(step.items)) == (loop.STAGE_DEPLOY, [MERGE]):
+        package = _merge(ctx, step.stage)
+        if package is not None:
+            return package
     wanted = [t for t in map(_target, step.items) if t is not None]
     for make in (_asked, _apart, _common):
         found = make(ctx, step.stage, wanted) if wanted else None
@@ -691,7 +752,7 @@ def _command(typed: str, does: str) -> str:
     return "  " + (typed.ljust(_COMMAND) if len(typed) < _COMMAND else typed + "  ") + does
 
 
-def _rows(items: Sequence[Item]) -> List[str]:
+def rows(items: Sequence[Item]) -> List[str]:
     """The items to read: written last because the rest hangs on it, an artifact is read first."""
     out: List[str] = []
     lead = [i for i in items if i.id in (review.ARTIFACT, "requirements")]
@@ -726,9 +787,10 @@ def render(package: Package) -> str:
         return _proposal(package)
     out = ["aw · %s   stage: %s" % (package.work, place(package.stage)), ""]
     if package.items:
-        out += ["CHỜ BẠN DUYỆT · một mã duyệt cả gói"] + _rows(package.items) + [""]
+        merges = any(i.id == MERGE for i in package.items)
+        out += ["CHỜ BẠN DUYỆT · " + ("duyệt là merge ngay, dưới tên bạn" if merges else "một mã duyệt cả gói")] + rows(package.items) + [""]
     elif package.asks:
-        out += ["CẦN LỜI CỦA BẠN"] + _rows(package.asks) + [""]
+        out += ["CẦN LỜI CỦA BẠN"] + rows(package.asks) + [""]
     else:
         note = package.note
         for old, new in _HERE:
@@ -737,10 +799,15 @@ def render(package: Package) -> str:
     out += _block("ĐỌC Ở ĐÂU", package.files) + _block("TỰ KIỂM", package.check)
     out.append("GÕ TIẾP")
     if package.items:
-        out.append(_command("/aw-approve %s" % package.code if package.needs_code else "/aw-approve", "duyệt cả gói này"))
+        does = "merge ngay" if package.items[0].id.startswith(_OF_MERGE) else "duyệt cả gói này, rồi merge ngay" if merges else "duyệt cả gói này"
+        out.append(_command("/aw-approve %s" % package.code if package.needs_code else "/aw-approve", does))
         if package.change:
             out.append(_command(package.change, "đổi một mục"))
-        out.append(_command("/aw-reject <lý do>", "chưa đúng, làm lại"))
+        if package.items[0].id.startswith(_OF_MERGE):
+            out.append(_command("/aw tiếp", "khi bạn đã tự merge"))
+            out.append(_command("/aw-reject review-report: <lý do>", "chưa đúng, làm lại"))
+        else:
+            out.append(_command("/aw-reject <lý do>", "chưa đúng, làm lại"))
         out.append("")
         if package.first:
             out.append("Mã %s là dấu vân của đúng nội dung trên. Nội dung đổi thì mã đổi," % package.code)

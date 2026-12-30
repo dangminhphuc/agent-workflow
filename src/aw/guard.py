@@ -134,6 +134,8 @@ def shell_rule(command: str) -> Decision:
                 return Deny("`aw person` chỉ hook gọi: nó ghi dấu của người. Dừng lại và chờ người gõ lệnh")
             if called in ("publish", "forge"):
                 return Deny("`aw %s` đẩy nhánh hay mở PR: chỉ lệnh của người gọi tới nó. Dừng lại và chờ người gõ lệnh" % called)
+            if called == "merge":
+                return Deny("`aw merge` merge việc này: chỉ người gõ. Dừng lại và chờ người gõ lệnh")
             if called == "rule" and said[1:2] and said[1] not in ("propose", "use"):
                 return Deny("`aw rule %s` là lệnh của người: chỉ người đặt và thu hồi luật. Agent chỉ trình (`aw rule propose`) hay quyết mục luật để cho agent (`aw rule use`)" % shown(said[1]))
             return Allow()
