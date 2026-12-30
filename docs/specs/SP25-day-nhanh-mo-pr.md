@@ -1,6 +1,6 @@
 # SP25 — Duyệt gói `deploy` xong thì engine đẩy nhánh và mở PR
 
-Trạng thái: **chờ người duyệt** (hướng đã chọn: D-245). Gỡ vướng 5 của `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md` §3 và nửa “push, PR” của điểm 6 ở D-225. Không đụng `interface/`. Mã chỉ vào `v2` sau khi `v2.0.0.dev14` đã gắn thẻ.
+Trạng thái: **đã duyệt** (D-246, 2026-12-30; hướng: D-245). Plan: `docs/plans/SP25-day-nhanh-mo-pr.md`. Gỡ vướng 5 của `docs/trial/demo/2026-12-29-SP10a-nguoi-go-that.md` §3 và nửa “push, PR” của điểm 6 ở D-225. Không đụng `interface/`. Mã chỉ vào `v2` sau khi `v2.0.0.dev14` đã gắn thẻ.
 
 ## 1. Mục tiêu và vì sao
 

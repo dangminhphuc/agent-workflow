@@ -2630,3 +2630,17 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - `interface/` không đổi. Lệnh mở PR nằm ở mục riêng của lời khai, vì `interface/overview.md` định nghĩa danh sách lệnh là lệnh agent được chạy.
 - Mã chỉ vào `v2` sau khi `v2.0.0.dev14` đã gắn thẻ.
 - Thay thế: không. Làm nửa “push, PR” của điểm 6 ở D-225; nửa “merge, comment PR” vẫn để sau.
+
+### D-246 — Duyệt spec SP25; viết plan cho SP25, SP10c, SP10d (2026-12-30)
+
+- **Người chọn (trong phiên):** “Duyệt spec SP25, viết plan đi”, rồi “Sp10c sp10d chưa có plan”. Lời đầu duyệt spec SP25 cùng bảy điều agent tự chọn ở §7 của nó. Lời sau được hiểu là viết cả plan của hai lát đó. Chưa plan nào được duyệt.
+- Plan: `docs/plans/SP25-day-nhanh-mo-pr.md`, `docs/plans/SP10c-luat.md`, `docs/plans/SP10d-merge-va-mot-phien.md`. Thứ tự đề xuất: SP25, SP10c, SP10d. SP10b chưa có plan.
+- **Agent tự quyết, chờ người xem khi duyệt plan** (đủ danh sách ở cuối mỗi plan); đáng xem nhất:
+  1. SP10c: người chốt mức rủi ro ngay khi duyệt luật uỷ quyền. Spec để điều kiện “rủi ro thường”, mà mức đó do agent đề xuất, nên agent tự mở được uỷ quyền cho mình.
+  2. SP10c: thư viện mới trong một thiết kế do luật duyệt vẫn chờ người ở `implement`. Hiện nay phụ thuộc trỏ tới một quyết định thì không hỏi người, nên uỷ quyền sẽ làm lọt nó. Phải sửa thêm `CAP-implement-10`, ngoài danh sách ở spec SP10 §5.7.
+  3. SP10c: việc có nguồn `untrusted` thì không uỷ quyền được.
+  4. SP10d: engine chỉ merge ở repo có khai `Merge`; spec §7 câu 2 để engine merge ở mọi repo.
+  5. SP10d: merge hỏng thì không giữ dấu để thử lại; mỗi lần merge là một lần người gõ mã.
+- Khái niệm “Chỉ đạo” trong `interface/` để lại cho SP10b, vì chưa luật nào ở SP10c dùng nó.
+- **Đã thử khi viết plan** (repo tạm): engine tự tạo commit merge bằng `git commit-tree` rồi đẩy không ép thì `aw.merged` nhận ra, không checkout nào bị đổi; nhánh đích đi tiếp thì bị từ chối. Phép thử P3 (hook sau khi phiên vào worktree) vẫn chưa làm: đó là Task 4 của SP10d, cần người.
+- Thay thế: không.
