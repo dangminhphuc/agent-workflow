@@ -620,7 +620,7 @@ def test_aw_says_when_another_session_has_to_judge(new_flow: Flow, monkeypatch: 
     found = send(new_flow, "aw")
     assert not found.go_on and "CẦN BẠN LÀM" in found.text and "stage: require (2/8)" in found.text
     assert "require-stage" in found.text and str(new_flow.work.git.root) in found.text
-    assert "/aw-judge" in found.text and "/aw-next" in found.text
+    assert "/aw-judge" in found.text and "/aw tiếp" in found.text
 
 
 def test_a_judge_command_that_failed_can_be_run_again_from_the_session(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -667,7 +667,7 @@ def test_aw_on_a_finished_work_says_so(new_flow: Flow, monkeypatch: pytest.Monke
     found = send(new_flow, "aw")
     assert not found.go_on and found.text.startswith("aw · việc này đã xong.\nCòn lại cho người"), found
     assert "git worktree remove %s" % new_flow.git.root in found.text
-    assert found.text.endswith("Việc mới: mở phiên ở checkout chính rồi gõ /aw-start.")
+    assert found.text.endswith("Việc mới: gõ /aw <việc bạn muốn> ở phiên mở tại checkout chính.")
 
 
 # --- words without a code: a source of the person until the work item is approved (D-220) -------------

@@ -167,7 +167,7 @@ def test_its_hook_is_silent_in_the_worktree_of_a_work(judged_repo: Git, monkeypa
     the worktree's own: with both answering, one `/aw <words>` was kept as two sources."""
     repo = with_wrapper(judged_repo)
     tree = work.start(repo, NAME, "main")
-    for name, words in (("aw", ""), ("aw", "Đếm số chữ trong một câu"), ("aw-approve", ""), ("aw-approve", "\n/aw-next"), ("aw-reject", "sai rồi")):
+    for name, words in (("aw", ""), ("aw", "Đếm số chữ trong một câu"), ("aw-approve", ""), ("aw-approve", "\n/aw tiếp"), ("aw-reject", "sai rồi")):
         assert typed(Git(tree), monkeypatch, name, words) == {}, (name, words)
     assert not (tree / "docs" / "aw" / NAME / "sources").exists()
     # also where the work cannot be read: its own hook says so

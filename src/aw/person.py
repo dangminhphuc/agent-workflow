@@ -707,7 +707,7 @@ def _held(work: WorkDir, step: loop.Step) -> str:
 def _not_now(work: WorkDir, step: loop.Step) -> str:
     """Why nothing is approved or sent back while the words of the person come first."""
     if step.kind == "directive":
-        return "lời bạn vừa nói (%s) chưa được xử lý. Gõ /aw-next để agent đọc lời đó trước, rồi trình lại." % ", ".join(step.items)
+        return "lời bạn vừa nói (%s) chưa được xử lý. Gõ /aw tiếp để agent đọc lời đó trước, rồi trình lại." % ", ".join(step.items)
     return _held(work, step)
 
 
@@ -831,7 +831,7 @@ def _on_reject(work: WorkDir, words: str, typed: str) -> Answer:
 
 
 _DONE = "aw · việc này đã xong."
-_NEW = "Việc mới: mở phiên ở checkout chính rồi gõ /aw-start."
+_NEW = "Việc mới: gõ /aw <việc bạn muốn> ở phiên mở tại checkout chính."
 _NO_SOURCE = "aw · việc chưa có nguồn. Gõ /aw <việc bạn muốn>: engine ghi đúng chữ bạn gõ, rồi agent làm tiếp."
 _NOT_ASKED = "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối."
 _TOO_SHORT = "aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối."
@@ -1112,7 +1112,7 @@ def _printed(last: str, text: str) -> bool:
 
 
 _UNREAD = "Người vừa nói thêm (%s) mà chưa ai đọc. Chạy `aw next`, xếp loại lời đó bằng `aw directive`, rồi làm theo trước khi dừng."
-_STILL_UNREAD = "aw · agent dừng mà chưa đọc lời bạn (%s). Gõ /aw-next để nó đọc rồi làm tiếp."
+_STILL_UNREAD = "aw · agent dừng mà chưa đọc lời bạn (%s). Gõ /aw tiếp để nó đọc rồi làm tiếp."
 
 
 def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer]:

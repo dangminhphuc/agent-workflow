@@ -50,7 +50,7 @@ Làm một lần cho mỗi repo. Hai bước đầu là lệnh terminal; từ b�
    sha256sum -c aw.pyz.sha256
    ```
 
-2. Chạy `python3 aw.pyz init`. Lệnh tạo nhánh `aw/setup`, commit `aw/aw.py`, `/aw-start` và `.gitattributes` lên đó, viết nháp lời khai `aw/repo.md`
+2. Chạy `python3 aw.pyz init`. Lệnh tạo nhánh `aw/setup`, commit `aw/aw.py` và `.gitattributes` lên đó, viết nháp lời khai `aw/repo.md`
    (dòng `- Engine:` đã điền sẵn bằng đúng bản `aw.pyz` này; chỗ máy không tự dò được thì để `TODO`), và ghi các lệnh gạch chéo cho checkout này.
 3. Mở **phiên Claude Code mới** ở checkout đó, gõ `/aw-setup`. Agent điền các chỗ `TODO`, chạy thử từng lệnh, và hỏi bạn những chỗ phải chọn: phần mã nhạy cảm,
    dùng công cụ quét nào hay tắt nhóm quét nào và vì sao.
@@ -64,8 +64,8 @@ Làm một lần cho mỗi repo. Hai bước đầu là lệnh terminal; từ b�
 
    Lệnh in số phiên bản và thoát với mã 0. Khi đã có `aw/aw.py`, `aw.pyz` ở thư mục gốc không còn cần; bạn có thể xoá nó. `aw/aw.py` tự tải đúng bản engine đã ghim.
 
-Việc đầu tiên: gõ `/aw-start`, xem [Dùng với Claude Code](claude-code.md#ví-dụ-trọn-luồng). Đồng đội vừa clone repo thì chạy `python3 aw/aw.py adapter claude` một lần để có
-`/aw`, `/aw-approve`, `/aw-setup` ở checkout của họ.
+Việc đầu tiên: mở phiên mới ở checkout chính rồi gõ `/aw <việc bạn muốn>`, xem [Dùng với Claude Code](claude-code.md#ví-dụ-trọn-luồng). Đồng đội vừa clone repo thì chạy `python3 aw/aw.py adapter claude` một lần để có
+các lệnh `/aw…` ở checkout của họ.
 
 **Không dùng Claude Code:** thay bước 3–5 bằng cách tự điền `TODO` trong `aw/repo.md`, xem còn thiếu gì bằng `python3 aw/aw.py declaration check --run`, chạy
 `python3 aw/aw.py approve declaration` trong terminal của mình, rồi đẩy nhánh `aw/setup` và merge.
@@ -105,7 +105,7 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 
 | Thông báo | Việc cần làm |
 |---|---|
-| `lời bạn vừa nói (DIR-1) chưa được xử lý` | Gõ `/aw-next`: agent đọc lời đó, rồi trình lại gói. Không dùng Claude Code thì bảo agent chạy `next`. |
+| `lời bạn vừa nói (DIR-1) chưa được xử lý` | Gõ `/aw tiếp`: agent đọc lời đó, rồi trình lại gói. Không dùng Claude Code thì bảo agent chạy `next`. |
 | `việc đang tạm dừng` | Gõ `/aw tiếp`, hay chạy `python3 aw/aw.py say "tiếp"`. |
 | `việc này đã huỷ` | Không muốn huỷ nữa thì gõ `/aw tiếp` hai lần. Còn không thì gỡ worktree khi bạn muốn; nhánh và hồ sơ vẫn còn. |
 

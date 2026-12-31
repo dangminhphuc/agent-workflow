@@ -2366,6 +2366,69 @@ def test_e2e_the_person_rests_the_work_and_then_ends_it(world: World, tmp_path: 
     (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
 
 
+def test_e2e_one_session_from_words_to_done(verifying: Callable[..., Verifying], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SP10d: one session opened in the main checkout takes a work to `done`, and the next words typed in it open the next
+    one. Its hooks run as its settings say, by `sh`; the wrapper is one that runs the engine under test."""
+    world = verifying(Pull_request="- Open: none\n- Merge: git")
+    home, asked = world.git.root, "Đếm được số chữ trong một câu tiếng Việt"
+    at_deploy(world, tmp_path)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(home))
+    engine = [sys.executable, "-I", "-S", str(world.pyz)]
+    (home / "aw" / "aw.py").write_text("import subprocess, sys\nsys.exit(subprocess.run(%r + sys.argv[1:]).returncode)\n" % engine, encoding="utf-8")
+    assert run_process([*engine, "adapter", "claude"], home, None).code == 0
+    settings = json.loads((home / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
+
+    def hook(name: str, cwd: Path, **given: Any) -> Dict[str, Any]:
+        [entry] = settings["hooks"][name]
+        event = {"hook_event_name": name, "session_id": "0c3c33a1-c710", "cwd": str(cwd), **given}
+        found = run_process(["sh", "-c", entry["hooks"][0]["command"]], cwd, json.dumps(event).encode("utf-8"))
+        assert found.code == 0 and not found.crashed(), found
+        return dict(json.loads(found.out)) if found.out.strip() else {}
+
+    def types(name: str, words: str = "") -> Dict[str, Any]:
+        return hook("UserPromptExpansion", home, command_name=name, command_args=words, prompt=("/%s %s" % (name, words)).strip())
+
+    def calls(cwd: Path, tool: str, **given: Any) -> Dict[str, Any]:
+        return dict(hook("PreToolUse", cwd, tool_name=tool, tool_input=given).get("hookSpecificOutput", {}))
+
+    def runs(cwd: Path, command: str) -> str:
+        """What the agent gets for `command`: why it may not run, else what it printed."""
+        said = calls(cwd, "Bash", command=command)
+        if said.get("permissionDecision") == "deny":
+            return str(said["permissionDecisionReason"])
+        found = run_process([*engine, *shlex.split(said.get("updatedInput", {}).get("command", command))[2:]], cwd, None)
+        assert found.code == 0, found
+        return found.out
+
+    assert calls(home, "Edit", file_path="src/app/x.py") == {}  # on no work yet
+    assert "/aw %s" % NAME in types("aw")["reason"]
+    assert NAME in types("aw", NAME)["systemMessage"]
+    assert str(world.tree) in runs(home, "python3 aw/aw.py next") and calls(home, "EnterWorktree", path=str(world.tree)) == {}
+    assert calls(home, "Edit", file_path=str(home / "src/app/x.py"))["permissionDecision"] == "deny"
+
+    assert "step: work" in runs(world.tree, "python3 aw/aw.py next")
+    head = world.read_draft("delivery.md").partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
+    runs(world.tree, "python3 aw/aw.py save .aw/draft/%s/delivery.md" % NAME)
+    assert "step: human" in runs(world.tree, "python3 aw/aw.py next")
+    assert types("aw", "phát hành không: chưa cần")["systemMessage"].startswith("aw · ")
+    package = types("aw")["reason"]
+    assert hook("Stop", world.tree, last_assistant_message="Xong.", stop_hook_active=False)["decision"] == "block"
+    assert calls(world.tree, "Bash", command="python3 aw/aw.py merge")["permissionDecision"] == "deny"
+    said = types("aw-approve", Typing.package_code(package))
+    assert "Đã merge vào `main`" in said["systemMessage"], said
+    assert "step: done" in runs(world.tree, "python3 aw/aw.py next")
+
+    # the work is over: the session is back, and the next words are the next work
+    assert calls(world.tree, "Edit", file_path=str(home / "src/app/x.py")) == {}
+    assert "đã giữ lời bạn" in types("aw", asked)["systemMessage"]
+    assert "--asked" in runs(world.tree, "python3 aw/aw.py next")
+    second = home.parent / ("%s.aw" % home.name) / "2026-12-31-dem-chu"
+    assert str(second) in runs(world.tree, "python3 aw/aw.py start 2026-12-31-dem-chu --asked")
+    assert "> " + asked in (second / "docs/aw/2026-12-31-dem-chu/sources/1.md").read_text(encoding="utf-8")
+    assert "step: work" in runs(second, "python3 aw/aw.py next")
+
+
 def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """D-225: after `aw init` a person sets the repo up, opens a work and hands it over without a terminal. The agent's
     part (the declaration, `git merge`, `aw start`) is done here by hand; the worktree gets its dependencies from the engine."""
@@ -2435,7 +2498,7 @@ def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path
     assert "Gõ /aw <việc bạn muốn>" in asked["reason"], asked
     kept = types(tree, "aw", "Đếm được số chữ trong một câu tiếng Việt")
     assert kept == {"systemMessage": "aw · đã ghi lời bạn thành nguồn 1, đúng từng chữ."}, kept
-    both = types(tree, "aw-approve", "\n/aw-next")
+    both = types(tree, "aw-approve", "\n/aw tiếp")
     assert both["decision"] == "block" and "2 lệnh trong một lời nhắn" in both["reason"], both
     assert "step: work" in aw(tree, "next")
     assert "tới lượt agent" in types(tree, "aw")["systemMessage"]

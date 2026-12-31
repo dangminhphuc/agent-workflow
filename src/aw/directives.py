@@ -501,7 +501,7 @@ def perform(work: WorkDir, console: Console, ident: str, kind: str, refs: Sequen
     if kind == QUESTION:
         return "%s: không đổi gì ở việc này. Trả lời người ở cuối lượt, rồi gọi `aw next`" % said
     if kind == NEW_WORK:
-        return "%s: không đổi gì ở việc này. Bảo người mở việc mới ở checkout chính bằng `/aw-start`, rồi gọi `aw next`" % said
+        return "%s: không đổi gì ở việc này. Bảo người mở việc mới bằng `/aw <việc muốn làm>` ở phiên mở tại checkout chính, rồi gọi `aw next`" % said
     ctx = build(work)
     after = item(ctx, ident)
     if after is None or status(ctx, after) != ASK:

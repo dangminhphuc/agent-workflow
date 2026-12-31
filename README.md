@@ -18,10 +18,9 @@ Tải engine và chạy `init` một lần ở terminal; sau đó bạn chỉ g�
 | Gõ | Ở đâu | Để |
 |---|---|---|
 | `/aw-setup` | checkout chính | agent điền lời khai của repo, bạn đọc và duyệt |
-| `/aw-start <tên> --target <nhánh>` | checkout chính | mở một việc |
-| `/aw <lời>` | worktree của việc | giao việc, trả lời, đổi ý giữa chừng; `/aw dừng`, `/aw huỷ việc` |
+| `/aw <lời>` | checkout chính, hay worktree của việc | giao việc (ở checkout chính: mở một việc mới, làm luôn ở phiên đó), trả lời, đổi ý giữa chừng; `/aw dừng`, `/aw huỷ việc` |
 | `/aw` | cả hai | xem đang ở đâu, tới lượt ai, gói nào chờ bạn |
-| `/aw-approve [mã]`, `/aw-reject <lý do>` | cả hai; worktree của việc | duyệt; trả lại |
+| `/aw-approve [mã]`, `/aw-reject <lý do>` | cả hai | duyệt; trả lại |
 
 - Cài đặt, xử lý lỗi thường gặp: [`docs/guide/cai-dat-va-loi.md`](docs/guide/cai-dat-va-loi.md)
 - Khi `aw` kẹt hay hỏng: [`docs/guide/khi-engine-hong.md`](docs/guide/khi-engine-hong.md)

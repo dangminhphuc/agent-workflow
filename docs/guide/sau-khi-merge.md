@@ -9,7 +9,7 @@ Mọi lệnh dưới đây chạy trong worktree của việc, dưới dạng `p
 đúng những gì còn chờ; trang này giải nghĩa phần in ra. Khi chữ trong trang và chữ engine in khác nhau, tin engine.
 
 Trước đó, ở cổng `verify`, `aw next` liệt kê các lệnh chờ bạn (`aw set FIND-<n> Choice fix` hay `skip` cho mỗi phát hiện,
-`aw accept`, `aw approve review-report`). Với Claude Code, `/aw-approvals` in cả các dòng sẽ được hỏi, theo thứ tự.
+`aw accept`, `aw approve review-report`). Với Claude Code, gõ `/aw`: gói đang chờ và lệnh phải gõ.
 
 ## 1. `deploy`: quyết phát hành rồi merge
 

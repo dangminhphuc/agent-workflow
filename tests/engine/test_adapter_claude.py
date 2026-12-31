@@ -93,13 +93,6 @@ def test_the_tool_that_returns_a_schema_answer_is_let_through(
     assert call("BrandNewTool", {}, root)["permissionDecision"] == "deny"  # the guard does stand in this work
 
 
-@pytest.mark.parametrize("skill", ["aw-next", "aw-approvals"])
-def test_the_agent_may_load_a_command_that_only_goes_on(asked: Flow, skill: str) -> None:
-    """D-223: Claude Code runs a slash command the agent picks through `Skill`; these two only load a text."""
-    event = {"hook_event_name": "PreToolUse", "tool_name": "Skill", "tool_input": {"skill": skill}, "cwd": str(asked.tree)}
-    assert json.loads(claude.handle(json.dumps(event))) == {}
-
-
 def test_a_judging_session_hands_in_its_result_under_the_hook(flow: Flow) -> None:
     """D-223, the whole way: the step asks a session, the hook lets it write where the package says, `aw save` takes it."""
     flow.judge.broken = True
@@ -121,21 +114,14 @@ def test_a_judging_session_hands_in_its_result_under_the_hook(flow: Flow) -> Non
     assert flow.next()["step"] == "human"
 
 
-@pytest.mark.parametrize("skill", ["aw", "aw-approve", "aw-reject", "aw-rule", "aw-start", "x:aw-next", "AW-NEXT", "deploy", "", None, ["aw-next"]])
+@pytest.mark.parametrize("skill", ["aw", "aw-approve", "aw-reject", "aw-rule", "aw-next", "x:aw", "AW", "deploy", "", None, ["aw"]])
 def test_every_other_skill_stays_closed(asked: Flow, skill: Any) -> None:
     assert call("Skill", {"skill": skill}, asked.tree)["permissionDecision"] == "deny"
 
 
-def test_words_after_aw_next_are_said_not_to_be_kept(asked: Flow) -> None:
-    assert spoken(asked.tree, "aw-next", "Them ma vung 83") == {
-        "systemMessage": "aw · chưa ghi: /aw-next chỉ chạy tiếp. Giao việc thì gõ /aw <lời>."
-    }
-    assert spoken(asked.tree, "aw-next") == {}
-
-
 def test_the_commands_tell_the_agent_to_call_one_simple_command_at_a_time() -> None:
     written = claude.files()
-    for name in ("aw", "aw-next", "aw-approve", "aw-reject"):
+    for name in ("aw", "aw-approve", "aw-reject"):
         assert "Mỗi lần gọi `Bash` một lệnh đơn" in written[".claude/commands/%s.md" % name], name
 
 
@@ -290,14 +276,14 @@ def submitted(cwd: Path, prompt: str) -> Dict[str, Any]:
 
 def test_commands_pasted_together_are_blocked_and_told_apart(asked: Flow) -> None:
     code = waiting_package(asked).code
-    pasted = "/aw-approve %s\n\n  /aw-next\n" % code
+    pasted = "/aw-approve %s\n\n  /aw tiếp\n" % code
     want = (
         "aw · CHƯA ghi gì: bạn gửi 2 lệnh trong một lời nhắn, mỗi lời nhắn chỉ nhận một lệnh. Gõ lần lượt:\n"
-        "  /aw-approve %s\n  /aw-next" % code
+        "  /aw-approve %s\n  /aw tiếp" % code
     )
     assert submitted(asked.tree, pasted) == {"decision": "block", "reason": want}
     # whichever of the two hooks sees it first
-    event = {"hook_event_name": "UserPromptExpansion", "command_name": "aw-approve", "command_args": code + "\n/aw-next", "prompt": pasted}
+    event = {"hook_event_name": "UserPromptExpansion", "command_name": "aw-approve", "command_args": code + "\n/aw tiếp", "prompt": pasted}
     said = json.loads(claude.person(json.dumps({**event, "session_id": "s1", "cwd": str(asked.tree)})))
     assert said == {"decision": "block", "reason": want}
     assert waiting_package(asked).code == code
@@ -306,10 +292,10 @@ def test_commands_pasted_together_are_blocked_and_told_apart(asked: Flow) -> Non
 @pytest.mark.parametrize(
     "prompt",
     [
-        "/aw-next",
+        "/aw tiếp",
         "/aw Hiện tên tỉnh\nkhi gõ số cố định",  # the words of one command may take several lines
-        "/aw-approve 7C91 nghĩa là gì\nvà /aw-next để làm gì?",
-        "hai lệnh này:\n/aw-approve 7C91\n/aw-next\nkhác nhau chỗ nào?",  # a question that quotes the commands
+        "/aw-approve 7C91 nghĩa là gì\nvà /aw tiếp để làm gì?",
+        "hai lệnh này:\n/aw-approve 7C91\n/aw tiếp\nkhác nhau chỗ nào?",  # a question that quotes the commands
         "/awful\n/awful",
         "",
     ],
@@ -326,8 +312,8 @@ def test_a_command_below_other_words_is_said_not_to_be_read(asked: Flow) -> None
 
 def test_commands_below_other_words_are_all_said_not_to_be_read(asked: Flow) -> None:
     # not blocked: the words above them are for the agent
-    assert submitted(asked.tree, "làm tiếp đi\n/aw-approve\n/aw-next") == {
-        "systemMessage": "aw · chưa ghi: engine chỉ đọc lệnh `/aw…` đứng một mình ở đầu lời nhắn. Gõ riêng từng lệnh: /aw-approve · /aw-next"
+    assert submitted(asked.tree, "làm tiếp đi\n/aw-approve\n/aw tiếp") == {
+        "systemMessage": "aw · chưa ghi: engine chỉ đọc lệnh `/aw…` đứng một mình ở đầu lời nhắn. Gõ riêng từng lệnh: /aw-approve · /aw tiếp"
     }
 
 
@@ -370,7 +356,7 @@ def test_words_of_the_person_between_the_hooks_and_the_agent(asked: Flow) -> Non
 
 
 def test_the_agent_is_told_what_the_steps_of_the_words_are() -> None:
-    for text in (*claude.PERSON_COMMANDS.values(), claude.files()[claude.NEXT_COMMAND]):
+    for text in claude.PERSON_COMMANDS.values():
         if "aw.py next" in text:
             for step in ("`directive`", "`paused`", "`cancelled`"):
                 assert step in text

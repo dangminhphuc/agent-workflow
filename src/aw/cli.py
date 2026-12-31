@@ -214,7 +214,7 @@ def _start(console: Console, git: Git, name: str, target: str, from_branch: Opti
     from .adapters import claude
 
     if work._work_of(git.run("branch", "--show-current").strip()) is None and (git.root / claude.WRAPPER).is_file():
-        claude.install_home(git)  # `/aw` here lists the works; a clone has only what is committed, `/aw-start`
+        claude.install_home(git)  # `/aw` here lists the works; a clone has none of its files
     console.write("làm tiếp trong worktree đó: `aw next`")
     return 0
 
