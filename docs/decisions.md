@@ -2859,3 +2859,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   Nguyên nhân: `_fork` lấy chỗ rẽ ở commit của `aw start`, không theo điểm xuất phát mới. Xảy ra y hệt ở `dev14`, cả khi không lên bản. Sửa là đổi cách tính của một luật an toàn, nên cần spec người duyệt.
 - **Agent tự quyết, chờ người xem:** (1) vẫn nhân bản dù còn lỗi trên, vì nó có từ trước và `aw next` không bảo sync ở các bước đó; trang `sau-khi-merge.md` nói cách tránh. (2) Bỏ lần duyệt lời khai riêng cho `dev14`: một lần duyệt cho `dev15` là đủ.
 - Thay thế: bước “duyệt lời khai trên `v2`” cho riêng `dev14` ở D-260.
+
+### D-262 — `v2.0.0.dev15` đã phát hành (2026-12-31)
+
+- Người merge PR #136 và tạo Release (pre-release), thẻ ở `f8372b0b`. Workflow `release` và CI của `v2` xanh; sha của `aw.pyz` trên Release là `51db1bf6…`, trùng dòng ghim. Agent tải về một repo trống: `init` ghim đúng bản, wrapper tự tải và chạy lại bằng đệm.
+- Vì thẻ đã có, `src/` và `interface/` trên `v2` được đổi trở lại; thay đổi mới vào `dev16`.
+- **Còn chờ người:** duyệt lời khai trên `v2`, một lần cho cả `dev14` và `dev15`.
+- Thay thế: không.
