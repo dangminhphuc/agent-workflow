@@ -6,6 +6,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Vì sao phải là bạn |
 |---|---|---|---|
+| 30 | Duyệt spec sửa lỗi `aw sync` trước `implement` | Đọc `docs/specs/SP26-sync-truoc-implement.md`, trả lời hai câu ở §7. Đề xuất: cách A, để hở ca `--from` | nới cách tính của `INV-017` |
 | 4 | Đồng ý chưa làm task song song | Đọc bảng đo ở `docs/specs/SP22-task-song-song.md` §2. Đề xuất: chưa làm, vì bớt nhiều nhất 5% | làm thì phải nới hai luật về bằng chứng trong `interface/` |
 
 ## 2. Bật những gì vừa làm
@@ -53,5 +54,5 @@ Không cần bạn quyết ngay, chỉ để khỏi quên:
 - Engine lỗi giữa một việc: vẫn phải phát hành, ghim, `aw sync`. SP17 không giúp ở đây: dòng `Engine` đổi là lời khai đổi, nên việc vẫn chấm lại từ `plan`.
 - Góp ý PR quyết `sửa` thì sau khi sửa và rà lại vẫn chặn merge, ở mọi bản tới hết `dev14`. Đã sửa cùng SP25 (D-249). Gặp trước đó thì gõ `/aw CMT-n bỏ qua: đã sửa ở FIND-m`.
 - Squash-merge khi đồng đội vừa sửa cùng file: engine chưa nhận ra là đã merge.
-- `aw sync` ở một việc chưa tới `implement`: `INV-017` coi commit của nhánh đích là thay đổi của việc, và việc không đi tiếp được (có ở `dev14`, `dev15`; D-261). `aw next` không bảo sync ở các bước đó, nên tránh bằng cách không tự gõ `aw sync` trước `implement`. Sửa thì đụng luật an toàn, nên agent chờ bạn bảo mới viết bản nháp spec.
+- `aw sync` ở một việc chưa tới `implement` làm việc kẹt ở `INV-017` (`dev14`, `dev15`; D-261, D-264). Tránh: đừng sync trước `implement`, kể cả khi lời từ chối của guard nhắc tới lệnh đó. Bản nháp sửa: việc 30.
 - `aw adapter text` cho agent khác Claude Code chỉ là lời dặn, không có hook canh; chưa agent nào khác đi hết một việc bằng nó.

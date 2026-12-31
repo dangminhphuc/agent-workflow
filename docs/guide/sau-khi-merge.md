@@ -267,7 +267,7 @@ Có hai đường, và lời in ra của `aw sync` nói việc đi đường nà
   “máy không tự dời được điểm xuất phát vì” nói lý do. Tránh bằng cách gộp các việc đang mở trước, rồi mới đẩy thứ khác
   lên nhánh đích.
 
-Việc **chưa tới `implement`** thì đừng tự chạy `aw sync`: engine chưa bảo làm thế, và ở `v2.0.0.dev14`, `v2.0.0.dev15` việc sẽ kẹt ở lỗi
+Việc **chưa tới `implement`** thì đừng chạy `aw sync`, kể cả khi lời từ chối sửa `aw/repo.md` nhắc tới lệnh đó: ở `v2.0.0.dev14`, `v2.0.0.dev15` việc sẽ kẹt ở lỗi
 `INV-017` “nhánh việc có commit đổi file ngoài thư mục việc”. Cứ làm tiếp bằng bản engine mà nhánh việc đang ghim, và sync khi `aw next` bảo.
 
 **Việc đã merge.** Thay đổi của lượt rà đã duyệt đã nằm trên nhánh đích thì `deploy` và `operate` chạy tiếp, kể cả khi

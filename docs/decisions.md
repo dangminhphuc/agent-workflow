@@ -2871,3 +2871,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 
 - Người tự gõ dấu và đẩy lên `v2` (`9efdf4f1`): một dấu cho phần `head`. Agent chạy `declaration check` bằng `.pyz` của `dev15` trên bản clone sạch của `v2`: đúng khuôn, mọi phần đã duyệt, dấu đã commit. Mở được việc engine kế ở repo này.
 - Thay thế: dòng “còn chờ người” của D-262.
+
+### D-264 — Bản nháp SP26: `aw sync` trước `implement` (2026-12-31)
+
+- **Người chọn:** “Làm tiếp phần đang chờ”, trả lời câu hỏi có viết bản nháp spec cho lỗi ở D-261 không. Chỉ bản nháp, chưa có mã.
+- **Đính chính D-261:** ở đó nói chỉ gặp lỗi khi tự gõ `aw sync`. Thật ra lời từ chối của guard khi agent sửa `aw/repo.md` và hai chỗ ở `docs/guide/claude-code.md` cũng bảo chạy lệnh đó. Hai trang hướng dẫn đã thêm lời cảnh báo; lời của guard nằm trong `src/` nên chờ `dev16`.
+- **Agent đề xuất, chờ người quyết:** `INV-017` trừ file mà lần `aw sync` đã ghi mang vào, khi file còn y như ở nhánh đích (SP26 §3). Nguyên mẫu ngoài repo đạt các ca ở SP26 §5.
+- Thay thế: câu “`aw next` không bảo sync ở các bước đó” ở D-261, khi dùng để nói lỗi này hiếm gặp.
