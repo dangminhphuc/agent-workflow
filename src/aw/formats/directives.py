@@ -25,6 +25,7 @@ DIRECTIVES = FileSpec(
                 FieldSpec("Against"),
                 FieldSpec("From"),
                 FieldSpec("Objection", required=False),
+                FieldSpec("Before", required=False),  # what it was read as before the person said it again
                 FieldSpec("Unchanged", required=False),  # the artifacts saved again as they were, for these words
             ),
             quote=True,

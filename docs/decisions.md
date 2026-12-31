@@ -2795,3 +2795,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   2. Cho dừng, hay nói thêm, khi PR đang mở thì không đẩy gì: engine chỉ nhắc “đừng merge nó lúc này”. Đẩy thì cổng PR đỏ cho tới lần đẩy sau, kể cả khi lời đó chỉ là câu hỏi.
   3. Hai lời cùng đụng một chỗ mà đều không phải đổi gì thì hỏi một lần, ở lời sau; gói in cả lời trước.
 - Thay thế: không.
+
+### D-256 — SP10b: nói lại một lời thì agent được giữ cách hiểu cũ, và engine nói ra điều đó (2026-12-31)
+
+- Người chọn theo đề xuất ở mục “Chờ người chọn” của D-255. `/aw DIR-n <nói lại>` không còn cấm agent chọn lại đúng cách hiểu cũ: người có thể chỉ thêm chi tiết (“đúng là bỏ khoá theo IP, nhưng vẫn giữ cho tài khoản quản trị”).
+- Agent thấy nó đã đọc lời đó là gì, và đoạn cuối là lời thêm. Giữ cách cũ thì người thấy một dòng “vẫn hiểu lời bạn … như trước khi bạn nói lại”, mỗi lần nói lại một lần; gói đổi ý và gói huỷ cũng ghi vậy.
+  Hiểu sai thì người vẫn bắt được, và nói lại bao nhiêu lần cũng được.
+- **Agent tự quyết, chờ người xem:** cách hiểu cũ nằm ở trường `Before` của mục, không nằm ở `state.json`, để người đọc `directives.md` cũng thấy. Agent chỉ được phản biện một lần, như trước.
+- Thay thế: D-254 (mục 2 của “Agent tự quyết”); câu “agent không được chọn lại loại cũ” của plan `docs/plans/SP10b-chi-dao.md`, Task 4.

@@ -183,7 +183,7 @@ nguồn thì chỉ cách gõ, không gọi agent. Sau khi duyệt thì lời th�
 Làm ở SP10b (plan `docs/plans/SP10b-chi-dao.md`), khác hay thêm so với bảng:
 - `dừng`, `tiếp`, `huỷ việc` gõ thẳng thì engine tự hiểu, không qua agent.
 - Còn lời chưa đọc thì không duyệt, không từ chối được gì; mọi lệnh ghi của agent (`aw save`, `aw task`, `aw sync`, `aw redo add`, `aw exception add`, `aw repro`, `aw rule use`) cũng bị từ chối, kể cả khi việc đang nghỉ hay đã huỷ.
-- `/aw DIR-n <lời>` nói lại: agent không được chọn lại đúng cách hiểu cũ.
+- `/aw DIR-n <lời>` nói lại: agent đọc lại cả lời và được giữ cách hiểu cũ, vì người có thể chỉ thêm chi tiết; giữ thì engine nói cho người biết là vẫn hiểu như trước (D-256).
 - Đổi ý mà không phải đổi chữ nào: agent lưu lại đúng bản đang có, engine ghi vào `Unchanged`, và người xác nhận “giữ nguyên” (D-255). Có phần người duyệt đã đổi thì không hỏi, chỉ báo một dòng.
 - Huỷ, và rút lại lệnh huỷ: PR do engine mở và mã chưa đổi thì engine đẩy nhánh trong chính lệnh của người, để cổng của PR đóng hay mở theo (D-255).
 - `aw say "<lời>"` là đường ở terminal.

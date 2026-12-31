@@ -188,8 +188,8 @@ aw · đã huỷ việc này. Nhánh, hồ sơ và worktree còn nguyên; đổi
 
 Vài điều nên biết:
 
-- **Nói lại thì agent phải đọc khác đi:** `/aw DIR-1 <nói lại>` nối lời mới vào lời cũ, và agent không được chọn lại đúng cách hiểu cũ. Nó hiểu đúng rồi mà bạn chỉ muốn thêm chi tiết, hay nó đã sửa xong
-  theo lời cũ, thì gõ `/aw <lời>` mới.
+- **Nói lại, để sửa cách hiểu hay để thêm chi tiết:** `/aw DIR-1 <nói lại>` nối lời mới vào lời cũ và agent đọc lại cả lời. Nó vẫn hiểu như cũ thì engine nói ra, và gói đang chờ cũng ghi vậy:
+  `aw · vẫn hiểu lời bạn (DIR-1) là đổi ý, đụng REQ-1, như trước khi bạn nói lại.` Bạn chỉ thêm chi tiết thì thế là đúng; bạn đang sửa nó thì nói lại rõ hơn. Agent đã sửa xong theo lời cũ thì gõ `/aw <lời>` mới.
 - **Đổi hẳn ý định sửa:** ở terminal, `python3 aw/aw.py reject DIR-1 <lý do>` để không làm theo lời đó nữa.
 - **Hai lời trái nhau** thì cả hai được giữ, agent làm theo lời sau. Có task đã xong bị đụng thì gói hỏi của lời này in cả lời kia.
 - Câu hỏi (kết thúc bằng `?`…) và lời dưới ba chữ không có dấu chấm chỉ gửi cho agent, không được giữ. Đang gỡ xung đột với nhánh đích cũng vậy.

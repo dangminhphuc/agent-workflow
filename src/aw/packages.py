@@ -435,12 +435,25 @@ def _words_of(ctx: Context, found: Item) -> List[str]:
     return ["### %s%s" % (found.id, " — đụng %s" % ", ".join(touched) if touched else ""), *("> " + line for line in shown_text(directives.words(found)).split("\n")), ""]
 
 
+def _read_before(found: Item) -> List[str]:
+    """Words the person said again: what they were read as, which may have been right."""
+    was = found.fields.get("Before", "").split()
+    if not was:
+        return []
+    kind = "`%s`%s" % (was[0], " đụng %s" % ", ".join("`%s`" % o for o in was[1:]) if was[1:] else "")
+    return [
+        "Lời này đã được đọc là %s, rồi người nói lại: đoạn cuối là lời thêm. Đọc cả lời. Người sửa cách hiểu đó thì" % kind,
+        "chọn cách khác; người chỉ thêm chi tiết thì giữ cách đó. Giữ thì engine nói cho người biết là vẫn hiểu như trước.",
+        "",
+    ]
+
+
 def directive(ctx: Context, step: Step) -> str:
     """The package of the words nobody has read yet: what they may be, and what is there for them to touch."""
     out = header(ctx, step) + ["", "## Step", step.text, "", "## Lời người duyệt", ""]
     for ident in step.items:
         found = directives.item(ctx, ident)
-        out += _words_of(ctx, found) if found is not None else []
+        out += [*_words_of(ctx, found), *_read_before(found)] if found is not None else []
     ident = step.items[0] if step.items else "DIR-n"
     out += ["## Xếp loại", "Một lời một loại, bằng đúng một lệnh:", ""]
     out += ["- `aw directive %s <loại>`" % ident, "- `aw directive %s change --on <mục,…>`" % ident, ""]

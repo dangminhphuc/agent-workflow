@@ -31,8 +31,8 @@ from aw.work import masking
 FILE = "directives.md"
 PREFIX = "DIR"
 PAUSED = "paused"  # state.other: {"at", "words"} while the person lets the work rest
-# state.other: id -> {"sha": of the words as the engine wrote them; "not": the readings the person said are wrong;
-# "source": the source they became; "objected": the agent had its say once}
+# state.other: id -> {"sha": of the words as the engine wrote them; "source": the source they became;
+# "objected": the agent had its say once}
 KEPT = "directives"
 NONE = "none"
 OBJECTION_LIMIT = 200  # characters
@@ -91,6 +91,16 @@ def on(found: Item) -> List[str]:
 def as_is(found: Item) -> List[str]:
     """The artifacts the agent saved again as they were: it finds nothing to change there for these words."""
     return [a for a in split_list(found.fields.get("Unchanged", NONE)) if a in ARTIFACTS]
+
+
+def as_read(found: Item) -> str:
+    """One way to read a directive: what it is, with what it touches."""
+    return " ".join([meaning(found), *sorted(on(found))])
+
+
+def still(found: Item) -> bool:
+    """The person said it again, and the agent reads it as it did before."""
+    return found.fields.get("Before") == as_read(found)
 
 
 def _kept(state: State) -> Dict[str, Any]:
@@ -522,10 +532,7 @@ def _reading(work: WorkDir, ident: str, kind: str, refs: Sequence[str], objectio
         raise Refused("`--on` chỉ đi cùng `%s`" % CHANGE)
     touched = _checked_on(ctx, refs)
     said = _checked_objection(kind, objection)
-    entry = _entry(ctx, ident)
-    if _as_read(kind, touched) in entry.get("not", []):
-        raise Refused("người đã nói lại `%s` vì đọc như vậy là không đúng ý họ; đọc cả lời ở `%s`, rồi chọn cách hiểu khác" % (ident, FILE))
-    if said and entry.get("objected"):
+    if said and _entry(ctx, ident).get("objected"):
         raise Refused("đã phản biện một lần về `%s`; người đã nghe và nói lại, nên làm theo, bỏ `--but`" % ident)
     against = ["%s@%s" % (a, work.version(a)) for a in dict.fromkeys(artifact_of(o) for o in touched)]
     fields = {
@@ -555,15 +562,10 @@ def _entry(ctx: Context, ident: str) -> Dict[str, Any]:
     return dict(entry) if isinstance(entry, dict) else {}
 
 
-def _as_read(kind: str, touched: Sequence[str]) -> str:
-    """One way to read a directive: what it is, with what it touches."""
-    return " ".join([kind, *sorted(touched)])
-
-
-def say_again(work: WorkDir, ident: str, text: str) -> Tuple[str, int]:
-    """The person says what they meant by `ident`: their words are added to it, and it is read again, not as it was.
-    (what it may not be taken for any more or "", the source it became or 0). Said of a change of which the agent
-    left everything as it is, it was read right: only what came of it was not."""
+def say_again(work: WorkDir, ident: str, text: str) -> int:
+    """The person says more of what they meant by `ident`: their words are added to it, and the agent reads it all
+    again. It may find what it found before, for they may only have added a detail; they are told so (`still`).
+    The source it had become, or 0."""
     from aw import loop
 
     ctx = _readable(work)
@@ -571,19 +573,18 @@ def say_again(work: WorkDir, ident: str, text: str) -> Tuple[str, int]:
     before, where, said = meaning(found), status(ctx, found), word(ctx, found)
     if before == CANCEL and said is not None and said.kind == "confirm":
         raise Refused("việc này đã huỷ theo %s; muốn làm tiếp thì gõ /aw tiếp" % ident)
-    right = where == ASK and unmoved(ctx, found)
     if before in (CHANGE, CANCEL) and where == DONE:
         why = "đã sửa xong theo %s rồi" if said is None or said.kind != "reject" else "bạn đã rút %s rồi"
         raise Refused((why + ". Muốn đổi nữa thì gõ: /aw <lời>") % ident)
     if before == PAUSE:
         resume(work)  # it rests because these words were taken for that
     entry = _entry(ctx, ident)
-    wrong = [*entry.get("not", []), *([_as_read(before, on(found))] if before != UNKNOWN and not right else [])]
-    more = {"not": list(dict.fromkeys(wrong)), **({"objected": True} if found.fields.get("Objection") else {})}
-    fields = {"At": loop.now(), "Meaning": UNKNOWN, "On": NONE, "Against": NONE, "From": NONE}
+    more = {"objected": True} if found.fields.get("Objection") else {}
+    was = found.fields.get("Before", "") if before == UNKNOWN else as_read(found)
+    fields = {"At": loop.now(), "Meaning": UNKNOWN, "On": NONE, "Against": NONE, "From": NONE, **({"Before": was} if was else {})}
     _rewrite(work, ctx, found, fields, "%s\n>\n%s" % (found.body, body), "aw: người nói lại %s" % ident, more)
     number = entry.get("source") if before == SOURCE else None
-    return "" if right else before, number if isinstance(number, int) else 0
+    return number if isinstance(number, int) else 0
 
 
 def _rewrite(work: WorkDir, ctx: Context, found: Item, fields: Dict[str, str], body: str, message: str, more: Dict[str, Any]) -> None:

@@ -200,7 +200,10 @@ def of_words(ctx: Context, ident: str) -> List[Item]:
     def add(name: str, label: str, *lines: str) -> None:
         out.append(Item("%s:%s" % (ident, name), label, tuple(said for line in lines for said in _whole(line)), ""))
 
+    as_before = ", như trước khi bạn nói lại" if directives.still(found) else ""
     if directives.meaning(found) == CANCEL:
+        if as_before:
+            add("on", "tôi hiểu", "huỷ việc" + as_before)
         sends = ["engine đẩy dấu huỷ lên nhánh, để cổng của PR đóng"] if publish.follows(ctx) else []
         add("ends", "sẽ dừng", "mọi stage; thay đổi không được merge", *sends)
         add("stays", "còn giữ", "nhánh %s, hồ sơ, worktree" % publish.branch(ctx))
@@ -213,7 +216,7 @@ def of_words(ctx: Context, ident: str) -> List[Item]:
     elif directives.unmoved(ctx, found):
         for one in directives.earlier(ctx, found):
             add("before-" + one.id[4:], "lời trước", "“%s” (%s)" % (directives.words(one), one.id))
-        add("on", "tôi hiểu", "nói về %s" % named(refs))
+        add("on", "tôi hiểu", "nói về %s%s" % (named(refs), as_before))
         changed = [a for a in directives.touched(found) if a not in directives.as_is(found)]
         if changed:
             add("done", "đã sửa", named(changed))
@@ -223,7 +226,7 @@ def of_words(ctx: Context, ident: str) -> List[Item]:
     else:
         cost = directives.cost(ctx, refs)
         marks = ["%s lượt %s" % (NAMES[m], review.current(ctx) or "?") if m == review.ARTIFACT else NAMES.get(m, m) for m in cost.marks]
-        add("on", "tôi hiểu", "đổi %s" % named(refs))
+        add("on", "tôi hiểu", "đổi %s%s" % (named(refs), as_before))
         add("marks", "mất dấu", ", ".join(marks) or "không dấu nào")
         add("tasks", "làm lại", ", ".join(cost.tasks) or "không task nào")
         for one, both in directives.beside(ctx, found):

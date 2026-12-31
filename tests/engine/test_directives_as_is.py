@@ -68,7 +68,7 @@ def test_the_person_says_it_has_to_change_after_all(at_implement: Flow) -> None:
     read(at_implement, "change", "REQ-1")
     save_again(at_implement, "requirements.md")
     found = send(at_implement, "aw", "DIR-1 phải bỏ thật, câu đó vẫn còn chữ IP")
-    assert found.go_on and "không hiểu là" not in found.text, found
+    assert found.go_on, found
     read(at_implement, "change", "REQ-1")  # it was read right: what came of it was not
     assert status(at_implement) == "doing" and at_implement.next()["step"] == "work"
     save_again(at_implement, "requirements.md")

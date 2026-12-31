@@ -29,6 +29,7 @@ from aw.pointers import shown
 from aw.secrets import scan_secrets
 from aw.state import write_atomic
 from aw.store import APPROVALS_FILE, WorkDir
+from aw.text import digest
 from aw.work import Busy, drop_source, exclusive, has_source, record_person_source
 
 VIA = "claude"  # the channel a mark says it came through; a mark made at the terminal names none
@@ -423,19 +424,14 @@ def _said(work: WorkDir, ident: str, words: str, again: bool) -> Optional[Action
     return _choose(work, ident, chosen.group(1).upper(), chosen.group(2).strip())
 
 
-_WERE = {CHANGE: "đổi ý", QUESTION: "câu hỏi", SOURCE: "nguồn mới", PAUSE: "tạm dừng", CANCEL: "huỷ việc", NEW_WORK: "việc khác"}
-
-
 def _say_again(work: WorkDir, ident: str, words: str) -> Action:
-    """The person corrects what the agent took their words for: never read as a question, whatever they end with."""
+    """The person says more of what they meant: never read as a question, whatever it ends with."""
     if _one_of(words.lower().rstrip(". "), _AGREE):
         raise Refused("agent hiểu đúng thì bạn không phải gõ gì; gói đang chờ thì gõ /aw-approve. Hiểu sai thì nói rõ ý bạn")
 
     def act(mark: Dict[str, str]) -> str:
-        before, source = directives.say_again(work, ident, words)
-        said = "đã ghi thêm vào %s; agent đọc lại" % ident
-        if before in _WERE:
-            said += ", và không hiểu là %s như trước nữa" % _WERE[before]
+        source = directives.say_again(work, ident, words)
+        said = "đã ghi thêm vào %s; agent đọc lại cả lời" % ident
         if source:
             said += ". Lời cũ vẫn là nguồn %d; muốn bỏ thì gõ /aw bỏ nguồn %d" % (source, source)
         return said + "."
@@ -1057,8 +1053,8 @@ _TAKEN_FOR = {
 
 
 def _key(item: Part) -> str:
-    """One reading of a directive."""
-    return " ".join([item.id, directives.meaning(item), *sorted(directives.on(item))])
+    """One reading of a directive, of the words as they were then."""
+    return " ".join([item.id, digest(item.body)[7:19], directives.as_read(item)])
 
 
 def _known(work: WorkDir) -> List[str]:
@@ -1083,7 +1079,11 @@ def _told(work: WorkDir) -> List[str]:
             keys.append(_key(item))
             said = _TAKEN_FOR[directives.meaning(item)]
             said = said % named(directives.on(item)) if "%s" in said else said
-            lines.append("aw · hiểu lời bạn (%s) %s. Không đúng thì gõ: /aw %s <nói lại>" % (item.id, said, item.id))
+            if directives.still(item):
+                line = "aw · vẫn hiểu lời bạn (%s) %s, như trước khi bạn nói lại. Không đúng thì gõ: /aw %s <nói lại>"
+            else:
+                line = "aw · hiểu lời bạn (%s) %s. Không đúng thì gõ: /aw %s <nói lại>"
+            lines.append(line % (item.id, said, item.id))
         same = directives.as_is(item)
         key = " ".join([_key(item), "=", *same])
         seen = [a for a in directives.touched(item) if a not in same and a != "task-plan"]  # a plan alone: they are asked

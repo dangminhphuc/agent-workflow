@@ -192,19 +192,69 @@ def test_a_cancelled_work_takes_nothing_more(at_implement: Flow, words: str) -> 
 # --- saying it again ----------------------------------------------------------------------------------------
 
 
-def test_saying_it_again_forces_another_reading(at_implement: Flow) -> None:
+def test_saying_it_again_has_it_read_again(at_implement: Flow) -> None:
     send(at_implement, "aw", SAID)
     read(at_implement, "question")
     found = send(at_implement, "aw", "DIR-1 không phải hỏi, tôi muốn đổi thật")
-    assert found.go_on and "DIR-1" in found.text and "đọc lại" in found.text, found
+    assert found == person.Answer(True, "aw · đã ghi thêm vào DIR-1; agent đọc lại cả lời.")
     assert directives.words(item(at_implement)) == SAID + "\n\nkhông phải hỏi, tôi muốn đổi thật"
-    assert at_implement.next()["step"] == "directive"
-    code, out = at_implement.run("directive", "DIR-1", "question")
-    assert code == 1 and "người đã nói lại" in out
-    assert status(at_implement) == "new"
+    assert at_implement.next()["step"] == "directive" and status(at_implement) == "new"
     at_implement.ok("directive", "DIR-1", "change", "--on", "REQ-1")
     told = ends(at_implement)
-    assert told is not None and "là đổi ý, đụng REQ-1" in told.text  # told anew
+    assert told is not None and told.text == "aw · hiểu lời bạn (DIR-1) là đổi ý, đụng REQ-1. Không đúng thì gõ: /aw DIR-1 <nói lại>"
+
+
+@pytest.mark.parametrize(
+    "kind, on, reading",
+    [
+        ("change", ("REQ-1", "DEC-1"), "là đổi ý, đụng DEC-1, REQ-1"),
+        ("question", (), "là câu hỏi, không đổi gì"),
+        ("cancel", (), "là huỷ việc"),
+    ],
+)
+def test_a_detail_may_leave_the_reading_as_it_was_and_the_person_is_told_each_time(
+    at_implement: Flow, kind: str, on: Tuple[str, ...], reading: str
+) -> None:
+    send(at_implement, "aw", SAID)
+    read(at_implement, kind, *on)
+
+    def told() -> Optional[str]:
+        screen = waits(at_implement)
+        found = ends(at_implement, "```text\n%s\n```" % render(screen) if screen is not None else "xong")
+        return found.text if found is not None else None
+
+    first = told()
+    assert first is not None and "vẫn hiểu" not in first
+    for more in ("đúng vậy, nhưng giữ cho tài khoản quản trị", "thêm nữa, chỉ áp dụng từ tháng sau"):
+        assert "đọc lại cả lời" in send(at_implement, "aw", "DIR-1 " + more).text
+        package = at_implement.ok("next")
+        assert "người nói lại" in package and "`%s`" % kind in package and all("`%s`" % o in package for o in on), package
+        read(at_implement, kind, *sorted(on))  # named in another order: that is no other reading
+        assert told() == "aw · vẫn hiểu lời bạn (DIR-1) %s, như trước khi bạn nói lại. Không đúng thì gõ: /aw DIR-1 <nói lại>" % reading
+        again = told()
+        assert again is None or "hiểu lời bạn" not in again
+
+
+@pytest.mark.parametrize("kind, on, row", [("change", ("REQ-1",), "đổi REQ-1"), ("cancel", (), "huỷ việc")])
+def test_the_package_says_that_the_reading_is_as_it_was(at_implement: Flow, kind: str, on: Tuple[str, ...], row: str) -> None:
+    finish(at_implement, "TSK-1")
+    send(at_implement, "aw", SAID)
+    read(at_implement, kind, *on)
+    assert "như trước khi" not in render(package(at_implement))
+    send(at_implement, "aw", "DIR-1 đúng ý đó, nhưng giữ cho tài khoản quản trị")
+    read(at_implement, kind, *on)
+    text = render(package(at_implement))
+    assert "  tôi hiểu      %s, như trước khi bạn nói lại\n" % row in text, text
+
+
+def test_a_reading_that_comes_back_is_told_again(at_implement: Flow) -> None:
+    """Question, change, question: the third is as new to the person as the second was."""
+    readings: Tuple[Tuple[str, Tuple[str, ...]], ...] = (("question", ()), ("change", ("REQ-1",)), ("question", ()))
+    for n, (kind, on) in enumerate(readings):
+        send(at_implement, "aw", "DIR-1 không phải vậy, đọc lại đi" if n else SAID)
+        read(at_implement, kind, *on)
+        told = ends(at_implement)
+        assert told is not None and "aw · hiểu lời bạn (DIR-1) là" in told.text, (kind, told)
 
 
 def test_a_change_of_something_else_is_another_reading(at_implement: Flow) -> None:
@@ -212,10 +262,9 @@ def test_a_change_of_something_else_is_another_reading(at_implement: Flow) -> No
     send(at_implement, "aw", SAID)
     read(at_implement, "change", "REQ-1")
     send(at_implement, "aw", "DIR-1 không phải yêu cầu, chỉ thiết kế thôi")
-    code, out = at_implement.run("directive", "DIR-1", "change", "--on", "REQ-1")
-    assert code == 1 and "người đã nói lại" in out
     at_implement.ok("directive", "DIR-1", "change", "--on", "DEC-1")
-    assert item(at_implement).fields["On"] == "DEC-1"
+    told = ends(at_implement)
+    assert told is not None and told.text.startswith("aw · hiểu lời bạn (DIR-1) là đổi ý, đụng DEC-1."), told
 
 
 def test_words_that_read_as_a_question_are_taken_when_they_correct(at_implement: Flow) -> None:
