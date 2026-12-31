@@ -113,7 +113,7 @@ def test_a_declaration_that_is_not_ready_is_the_agents(repo: Git, monkeypatch: p
 
 def test_words_go_to_the_agent_and_are_said_not_to_be_kept(setting_up: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     assert typed(setting_up, monkeypatch, "aw", "dùng semgrep cho sast") == {
-        "systemMessage": "aw · chưa ghi: ngoài một việc, lời này chỉ gửi cho agent. Giao việc thì gõ /aw-start rồi gõ lời ở phiên của việc."
+        "systemMessage": "aw · chưa ghi: lời khai của repo chưa duyệt xong nên chưa giao việc được; lời này chỉ gửi cho agent."
     }
 
 
@@ -137,10 +137,10 @@ def with_wrapper(git: Git) -> Git:
 def test_the_works_and_where_each_waits(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     repo = with_wrapper(judged_repo)
     said = blocked(repo, monkeypatch, "aw")
-    assert "chưa có việc nào" in said and "/aw-start" in said
+    assert "chưa có việc nào" in said and "/aw <việc bạn muốn>" in said
     tree = work.start(repo, NAME, "main")
     said = blocked(repo, monkeypatch, "aw")
-    assert "%s · plan (1/8): tới lượt agent" % NAME in said and str(tree) in said and "/aw-start" in said, said
+    assert "%s · plan (1/8): tới lượt agent" % NAME in said and str(tree) in said and "/aw %s" % NAME in said, said
 
 
 def test_a_finished_work_comes_with_the_command_that_clears_it(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -151,12 +151,23 @@ def test_a_finished_work_comes_with_the_command_that_clears_it(judged_repo: Git,
     assert "1 việc đã xong" in said and "git worktree remove %s" % tree in said and "mở phiên ở" not in said, said
 
 
+def test_a_cancelled_work_goes_with_the_finished_ones(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo = with_wrapper(judged_repo)
+    tree = work.start(repo, NAME, "main")
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("require", "cancelled"))
+    said = blocked(repo, monkeypatch, "aw")
+    assert "đã huỷ" in said and "git worktree remove %s" % tree in said and "mở phiên ở" not in said, said
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("require", "paused"))
+    said = blocked(repo, monkeypatch, "aw")
+    assert "%s · require (2/8): đang tạm dừng" % NAME in said and str(tree) in said, said
+
+
 def test_its_hook_is_silent_in_the_worktree_of_a_work(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     """Claude Code loads the `settings.local.json` of the main checkout in every worktree of it (seen on 2.1.358), next to
     the worktree's own: with both answering, one `/aw <words>` was kept as two sources."""
     repo = with_wrapper(judged_repo)
     tree = work.start(repo, NAME, "main")
-    for name, words in (("aw", ""), ("aw", "Đếm số chữ trong một câu"), ("aw-approve", ""), ("aw-approve", "\n/aw-next"), ("aw-reject", "sai rồi")):
+    for name, words in (("aw", ""), ("aw", "Đếm số chữ trong một câu"), ("aw-approve", ""), ("aw-approve", "\n/aw tiếp"), ("aw-reject", "sai rồi")):
         assert typed(Git(tree), monkeypatch, name, words) == {}, (name, words)
     assert not (tree / "docs" / "aw" / NAME / "sources").exists()
     # also where the work cannot be read: its own hook says so
@@ -192,7 +203,7 @@ def test_init_writes_the_commands_of_this_checkout(repo: Git) -> None:
         assert (repo.root / rel).is_file(), rel
         assert "disable-model-invocation: true" in (repo.root / rel).read_text(encoding="utf-8")
         assert rel not in repo.dirty()  # of this machine only: a work writes its own over them
-    assert sorted(claude.HOME_FILES) == [".claude/commands/aw-approve.md", ".claude/commands/aw-setup.md", ".claude/commands/aw.md"]
+    assert sorted(claude.HOME_FILES) == [".claude/commands/%s.md" % n for n in ("aw-approve", "aw-reject", "aw-rule", "aw-setup", "aw")]
     assert claude.SETTINGS not in repo.dirty()
     assert any("/aw-setup" in line and "phiên" in line for line in lines), lines
 
@@ -204,10 +215,11 @@ def test_the_settings_of_the_person_stay(repo: Git) -> None:
     path.write_text(json.dumps(mine), encoding="utf-8")
     claude.install_home(repo)
     found = json.loads(path.read_text(encoding="utf-8"))
-    assert found["model"] == "opus" and found["permissions"]["allow"][0] == "Bash(npm test)" and found["hooks"]["Stop"] == mine["hooks"]["Stop"]  # type: ignore[index]
+    assert found["model"] == "opus" and found["permissions"]["allow"][0] == "Bash(npm test)" and found["hooks"]["Stop"][0] == mine["hooks"]["Stop"][0]  # type: ignore[index]
     [entry] = found["hooks"]["UserPromptExpansion"]
-    assert "aw.py" in entry["hooks"][0]["command"] and entry["hooks"][0]["command"].endswith("|| exit 0")  # other commands go on without the engine
+    assert "aw.py" in entry["hooks"][0]["command"] and entry["hooks"][0]["command"].endswith("exit 0")  # other commands go on without the engine
     assert "Bash(python3 aw/aw.py person *)" in found["permissions"]["deny"]  # only the hook calls it: it writes the marks
+    assert {"Bash(python3 aw/aw.py publish*)", "Bash(python3 aw/aw.py merge*)", "Bash(python3 aw/aw.py forge *)"} <= set(found["permissions"]["deny"])  # these push
     before = path.read_bytes()
     claude.install_home(repo)
     assert path.read_bytes() == before
@@ -272,3 +284,16 @@ def test_identity_is_needed_as_at_a_terminal(setting_up: Git, monkeypatch: pytes
 
     monkeypatch.setattr(approvals, "identity", nobody)
     assert "CHƯA ghi" in blocked(setting_up, monkeypatch, "aw-approve", code)
+
+
+def test_the_hooks_of_the_person_beside_ours_are_kept(repo: Git) -> None:
+    """An older engine, or the person, may have put theirs in one entry with ours."""
+    old = {"type": "command", "command": 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" person --format claude || exit 0'}
+    lint, log = {"type": "command", "command": "my-lint tools/aw/aw.py"}, {"type": "command", "command": "my-log"}
+    given = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": [old, lint]}], "UserPromptExpansion": [{"hooks": [old, log]}, {"hooks": [old]}], "Stop": [{"hooks": [log]}]}}
+    text = claude._home_settings(json.dumps(given))
+    assert text is not None and claude._home_settings(text) == text
+    hooks = json.loads(text)["hooks"]
+    assert hooks["PreToolUse"][0] == {"matcher": "Edit", "hooks": [lint]} and len(hooks["PreToolUse"]) == 2
+    assert hooks["UserPromptExpansion"][0] == {"hooks": [log]} and len(hooks["UserPromptExpansion"]) == 2
+    assert hooks["Stop"][0] == {"hooks": [log]} and old not in [h for found in hooks.values() for e in found for h in e["hooks"]]

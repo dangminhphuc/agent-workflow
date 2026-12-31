@@ -47,7 +47,7 @@ ENGINE = __version__ + ("+src" if os.path.isdir(_SOURCE) else "")
 
 # a code of the interface, the id of an item, or the engine's own name of something: nothing of the repo
 _CODE = re.compile(
-    r"\b(?:CAP-[a-z]+-\d{2}|INV-\d{3}|(?:REQ|ALERT|Q|NOTICE|DEC|DES|TSK|FIND|EXC|CMT|OPS)-\d{1,6})\b"
+    r"\b(?:CAP-[a-z]+-\d{2}|INV-\d{3}|(?:REQ|ALERT|Q|NOTICE|DEC|DES|TSK|FIND|EXC|CMT|OPS|DIR)-\d{1,6})\b"
     r"|\b(?:plan|require|design|breakdown|operate)-(?:stage|isolated)\b"
 )
 _NAMES = frozenset(

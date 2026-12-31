@@ -1356,7 +1356,13 @@ def to_second_round(world: Verifying, code: str, rel: str) -> str:
     step = world.next()
     found = agent_find(world.report())
     assert (step["stage"], step["step"]) == ("breakdown", "work") and found in " ".join(step["items"]), step
-    world.draft("task-plan.md", UNDECIDED_RUN.replace("- Based on: DEC-1\n", "") if False else world.saved("task-plan.md") + FIX_TASK % (found, code, RUN))
+    fix_and_review(world, found, code, rel)
+    return found
+
+
+def fix_and_review(world: Verifying, found: str, code: str, rel: str) -> None:
+    """A task that fixes `found` by writing `rel`, and the second round of review, which finds nothing."""
+    world.draft("task-plan.md", world.saved("task-plan.md") + FIX_TASK % (found, code, RUN))
     world.ok("save", "task-plan.md")
     step = world.next()
     if step["stage"] == "breakdown":
@@ -1371,7 +1377,6 @@ def to_second_round(world: Verifying, code: str, rel: str) -> str:
         world.finish_implement()
         world.next()
     assert world.report(2), "chưa mở lượt 2"
-    return found
 
 
 @pytest.mark.parametrize("code, rel, kept", [("src/lib/**", "src/lib/n.py", True), ("src/app/**", "src/app/lock.py", False)])
@@ -1661,6 +1666,114 @@ def test_e2e_deploy_10_the_after_merge_page_quotes_the_engine(verifying: Callabl
     world.draft("operational-feedback.md", "# Operational feedback\n\n- Window: 2d" + item)
     world.ok("save", "operational-feedback.md")
     said(world.ok("next").out, UNDECIDED)
+
+
+def test_e2e_deploy_11_the_approval_pushes_and_opens(verifying: Callable[..., Verifying], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec SP25: the code typed for the package of `deploy` puts the branch on `origin` and opens its pull request; a
+    comment on it that is to be fixed sends the work round once more, and `/aw tiếp` gives the same pull request the rest."""
+    from .publish_data import URL, Opener
+
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    opener = Opener(tmp_path / "opener")
+    world = verifying(Pull_request="- Open: `%s`" % opener.command)
+    origin, branch = Git(at_deploy(world, tmp_path)), "refs/heads/aw/" + NAME
+    tree, person = Git(world.tree), Typing(world)
+
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("deploy", "work"), step
+    head = world.read_draft("delivery.md").partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
+    world.ok("save", "delivery.md")
+    assert world.next()["step"] == "human"
+    assert person.types("aw", "phát hành không: chưa cần")["systemMessage"].startswith("aw · ")
+    assert world.next()["items"] == ["aw confirm rollback"] and origin.head(branch) is None
+    opener.say(code=1, err="chưa đăng nhập\n")
+    text = person.types("aw")["reason"]
+    assert "đẩy, mở PR" in text and "duyệt gói này là đẩy nhánh aw/%s lên " % NAME in text, text
+    code = person.package_code(text)
+    said = person.types("aw-approve", code)["systemMessage"]
+    assert said == "aw · đã duyệt gói %s. Đã đẩy nhánh, CHƯA mở được PR: chưa đăng nhập" % code
+    assert origin.head(branch) == tree.head("HEAD")
+    found = world.ok("next")
+    assert "CHƯA mở được PR: chưa đăng nhập" in found.out and "`aw publish`" in found.out, found
+    opener.opens()
+    assert person.types("aw", "tiếp")["systemMessage"] == "aw · Đã đẩy nhánh, đã mở PR: " + URL
+    assert world.next()["items"] == ["merge"]
+    package = world.ok("show", "--package").out
+    assert "PR đã mở: " + URL in package and "Merge PR đó xong thì gõ `/aw tiếp`." in package
+    assert person.ends("Chờ bạn merge.\n\n```text\n%s```" % package) == {}
+    calls = len(opener.asked())
+    assert "PR đang mở: %s; chưa thấy merge." % URL in person.types("aw", "tiếp")["systemMessage"] and len(opener.asked()) == calls
+
+    # a comment on the pull request, to be fixed: reviewed again, approved again
+    first = origin.head(branch)
+    assert first is not None
+    note = tmp_path / "góp ý.md"
+    note.write_text("nên kiểm cả số âm\n", encoding="utf-8")
+    world.okp("comment", str(note))
+    assert world.next()["items"] == ["CMT-1"]
+    world.draft("comments.md", replaced(world.saved("comments.md"), "- Proposed: unknown", "- Proposed: code"))
+    world.ok("save", "comments.md")
+    assert "CMT-1" in person.types("aw", "CMT-1 sửa")["systemMessage"]
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("verify", "work") and "CMT-1" in step["items"][0], step
+    report = replaced(world.report(), "- Merge verdict: merge", "- Merge verdict: do-not-merge")
+    find = "FIND-%d" % (1 + max([int(n) for n in re.findall(r"(?m)^## FIND-(\d+)", report)] or [0]))
+    block = AGENT_FIND.format(n=find[5:], level="block").replace("thiếu kiểm", "thiếu kiểm số âm (CMT-1)")
+    world.draft("review/1.md", report.replace("## Verdicts", block + "## Verdicts", 1))
+    world.say("do-not-merge")
+    world.ok("save", "review/1.md")
+    world.skip_open_choices(world.human_items())
+    world.approve_report()
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("breakdown", "work") and find in " ".join(step["items"]), step
+    fix_and_review(world, find, "src/app/**", "src/app/lock.py")
+    world.merge_through()
+    world.draft("delivery.md", world.saved("delivery.md"))  # the same words, for the report of the second round
+    world.ok("save", "delivery.md")
+    # the way back is the one already confirmed: there is no package, and nothing goes out by itself
+    assert "PR đang mở (%s) chưa có phần mới sửa" % URL in world.ok("next").out and origin.head(branch) == first
+    assert person.types("aw", "tiếp")["systemMessage"] == "aw · Đã đẩy nhánh, đã mở PR: " + URL
+    assert origin.head(branch) == tree.head("HEAD") != first and tree.is_ancestor(first, "HEAD")
+    asked = opener.asked()
+    assert len(asked) == calls + 1 and {(a["base"], a["head"]) for a in asked} == {("main", "aw/" + NAME)}
+    assert "REQ-1" in asked[-1]["body"] and "/2.md" in asked[-1]["body"]
+
+    # the person merges it on the web: a fast-forward of the target on `origin`
+    origin.run("update-ref", "refs/heads/main", tree.head("HEAD") or "")
+    assert "mọi stage đã xong" in world.ok("next").out
+    assert len(opener.asked()) == len(asked)
+
+
+def test_e2e_deploy_12_the_code_merges(verifying: Callable[..., Verifying], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec SP10 §5.6: with `Merge: git`, one code typed in the session decides the release and the way back and merges what
+    was reviewed; one typed for an older target merges nothing. Nobody touches git by hand, up to `done`."""
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    world = verifying(Pull_request="- Open: none\n- Merge: git")
+    origin, main = Git(at_deploy(world, tmp_path)), "refs/heads/main"
+    tree, person = Git(world.tree), Typing(world)
+    assert (world.next()["stage"], world.next()["step"]) == ("deploy", "work")
+    head = world.read_draft("delivery.md").partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
+    world.ok("save", "delivery.md")
+    assert world.next()["step"] == "human"
+    assert person.types("aw", "phát hành không: chưa cần")["systemMessage"].startswith("aw · ")
+    before = origin.head(main)
+    text = person.types("aw")["reason"]
+    assert "CHỜ BẠN DUYỆT · duyệt là merge ngay, dưới tên bạn" in text and "Không phát hành: thay đổi chỉ nằm trong nhánh đích." in text, text
+    code = person.package_code(text)
+    person.types("aw-approve")
+    person.types("aw", "tiếp")
+    agent = run_process([sys.executable, "-I", "-S", str(world.pyz), "merge"], world.tree, b"")
+    assert agent.code != 0 and origin.head(main) == before  # no code, no terminal: nothing is merged
+    said = person.types("aw-approve", code)["systemMessage"]
+    assert said == "aw · đã duyệt gói %s. Đã merge vào `main`. Agent ghi kết quả." % code
+    there = origin.head(main)
+    assert there is not None and there != before and origin.run("rev-parse", there + "^{tree}") == tree.run("rev-parse", "HEAD^{tree}")
+    assert origin.run("rev-parse", there + "^1").strip() == before
+    assert world.next()["step"] == "done"
+    result = world.git.run("show", "aw-records:docs/aw/%s/delivery-result.md" % NAME)
+    assert "- Merged with: engine, mã %s\n" % code in result and "- Merge commit: %s" % there in result, result
 
 
 def test_e2e_deploy_8_release_rolled_back(verifying: Callable[..., Verifying], tmp_path: Path) -> None:
@@ -2063,6 +2176,259 @@ def test_e2e_person_only_by_hooks(verifying: Callable[..., Verifying], tmp_path:
     (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
 
 
+def _to_the_gate(world: Verifying, person: Typing, ruled: Callable[[Verifying, Typing], None]) -> List[str]:
+    """One work from the words of the person to the gate of `deploy`, by the hooks alone; `ruled` sets their rules once
+    the work has its source, and may type more at `breakdown`. The stages where the person had a package to decide."""
+    decided: List[str] = []
+
+    def approve(step: Dict[str, Any]) -> None:
+        decided.append(step["stage"])
+        person.approves(person.package_code(person.types("aw")["reason"]))
+
+    def until(stage: str) -> Dict[str, Any]:
+        for _ in range(5):
+            step = world.next()
+            if step["stage"] == stage:
+                return step
+            assert step["step"] == "human", step
+            approve(step)
+        raise AssertionError(step)
+
+    assert world.next()["step"] == "work"
+    person.types("aw", SOURCE_TEXT.strip())
+    ruled(world, person)
+    world.draft("work-item.md", fill_item(world.read_draft("work-item.md")))
+    world.ok("save", "work-item.md")
+    assert until("require")["step"] == "work"
+    world.to_require_saved()
+    assert until("design")["step"] == "work"
+    world.to_design_saved()
+    assert until("breakdown")["step"] == "work"
+    ruled(world, person)
+    world.to_breakdown_saved(PLAN)
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py").code == 0
+    world.finish_implement()
+    world.say(finds=["should-fix"])
+    until("deploy")
+    return decided
+
+
+def test_e2e_rules_of_the_person_spare_them_the_small_decisions(pyz: Path, repo_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SP10c: the same work twice, without rules and with one of each kind; one rule is taken back half way."""
+    from .test_git import with_origin
+
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    worlds = []
+    for name in ("khong luat", "co luat"):
+        (tmp_path / name).mkdir()
+        worlds.append(Verifying(pyz, repo_template, tmp_path / name))
+        with_origin(worlds[-1].git, tmp_path / name)
+    plain, ruled = worlds
+    bare = Typing(plain)
+    without = _to_the_gate(plain, bare, lambda world, person: None)
+    assert without == ["plan", "require", "design", "verify"], without
+
+    typing = Typing(ruled)
+    set_so_far: List[int] = []
+
+    def approve_rule(person: Typing, shown: str, wanted: str) -> None:
+        assert "luật mới, chưa có hiệu lực" in shown and wanted in shown, shown
+        assert person.ends("Tôi hiểu như sau.\n\n```text\n%s\n```" % shown.strip("\n")) == {}
+        out = person.types("aw-approve")["systemMessage"]
+        set_so_far.append(len(set_so_far) + 1)
+        assert out.startswith("aw · Đã đặt luật %d. " % set_so_far[-1]) and "chưa lên `origin`" not in out, out
+
+    def rules(world: Verifying, person: Typing) -> None:
+        if set_so_far:  # at `breakdown`: what it approved stands, and it approves nothing more
+            out = person.types("aw-rule", "bỏ 3")
+            assert out["decision"] == "block" and "Đã thu hồi luật 3." in out["reason"], out
+            return
+        approve_rule(person, person.types("aw-rule", "ràng buộc: không thêm thư viện mới")["reason"], "ràng buộc · không thêm thư viện mới")
+        kept = person.types("aw-rule", "phát hiện nhỏ thì tự bỏ qua, ghi lý do")
+        assert "decision" not in kept and "đã giữ nguyên văn lời bạn" in kept["systemMessage"], kept
+        assert world.agent("rule", "add", "tự quyết: phát hiện nên sửa → bỏ qua").code == 1
+        shown = world.ok("rule", "propose", "tự quyết: phát hiện nên sửa -> bỏ qua").out
+        approve_rule(person, shown, "“phát hiện nhỏ thì tự bỏ qua, ghi lý do”")
+        approve_rule(person, person.types("aw-rule", "uỷ quyền: phạm vi, yêu cầu, thiết kế")["reason"], "chỉ việc này; hết khi việc xong")
+
+    decided = _to_the_gate(ruled, typing, rules)
+    assert decided == ["verify"], decided  # the report is never a rule's to approve
+
+    records = json.loads(ruled.saved("approvals.json"))["records"]
+    by_rule = [r["target"] for r in records if r["kind"] == "rule"]
+    assert by_rule[:3] == ["work-item", "requirements", "design"] and len(by_rule) > 3, by_rule
+    assert all(t.startswith("review-report:FIND-") for t in by_rule[3:]), by_rule
+    report = ruled.report()
+    assert "## Decided by rules" in report and "| requirements | approve | 3. uỷ quyền: phạm vi, yêu cầu, thiết kế |" in report, report
+    assert "| FIND-1 | skip | 2. tự quyết: phát hiện nên sửa → bỏ qua |" in report, report
+    review = (ruled.ctl / "stdin.txt").read_text(encoding="utf-8")  # what the agent that reviews was given
+    assert "không thêm thư viện mới" in review and "CAP-verify-20" in review, review
+    shown = next(text for text in typing.said if "stage: verify" in text)
+    assert "luật 3 đã duyệt thay yêu cầu, bạn chưa đọc" in shown and "luật 2 đã chọn bỏ qua: FIND-" in shown, shown
+    listed = typing.types("aw-rule")["reason"]
+    assert "1. ràng buộc: không thêm thư viện mới" in listed and "uỷ quyền" not in listed.partition("Thu hồi")[0], listed
+    spent = [len([t for t in p.said if not t.startswith("> /aw-rule")]) for p in (bare, typing)]
+    (tmp_path / "phien.txt").write_text("%s\n\n%s\n" % (spent, "\n\n".join(typing.said)), encoding="utf-8")
+
+
+def test_e2e_the_person_is_asked_first_and_changes_their_mind(world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SP10b: one question before anything is written; two tasks are done, then the person wants something else."""
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    person = Typing(world)
+
+    def approve() -> str:
+        shown: str = person.types("aw")["reason"]
+        person.approves(person.package_code(shown))
+        return shown
+
+    world.to_plan_approved()
+    assert "Chưa viết yêu cầu vội" in world.ok("next").out
+    world.draft("open-questions.md", BLOCKING)
+    world.ok("save", "open-questions.md")
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("require", "human", ["Q-1"]), step
+    assert "/aw cứ viết đi" in person.types("aw")["reason"]
+    assert "decision" not in person.types("aw", "Q-1 30 phút")
+    assert "30 phút" in world.ok("next").out
+    world.draft("requirements.md", REQUIREMENTS)
+    world.ok("save", "requirements.md")
+    assert world.next()["items"] == ["requirements"]
+    approve()
+    world.to_design_saved()
+    assert world.next()["step"] == "human"
+    approve()
+    world.to_breakdown_saved(TWO)
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py").code == 0 and world.task("src/lib/notice.py").code == 0
+
+    said = "khoá sau 3 lần thôi, 5 lần là nhiều quá"
+    out = person.types("aw", said)
+    assert out == {"systemMessage": "aw · đã ghi lời bạn (DIR-1). Agent xem nó đụng gì rồi mới làm tiếp."}, out
+    assert world.next()["step"] == "directive"
+    early = person.types("aw-approve")
+    assert early["decision"] == "block" and "chưa được xử lý" in early["reason"], early
+    world.ok("directive", "DIR-1", "change", "--on", "REQ-1", "--but", "Người gõ nhầm sẽ bị khoá nhiều hơn.")
+    step = world.next()
+    assert step["step"] == "human" and "DIR-1" in " ".join(step["items"]), step
+    told = person.ends("Tôi hiểu thế này.\n\n```text\n%s\n```" % world.ok("show", "--package").out.strip("\n"))
+    assert "hiểu lời bạn (DIR-1) là đổi ý, đụng REQ-1" in told["systemMessage"], told
+    cost = approve()
+    assert "đổi ý này làm lại việc đã xong" in cost and said in cost and "TSK-1, TSK-2" in cost, cost
+
+    step = world.next()
+    assert (step["stage"], step["step"]) == ("require", "work"), step
+    sooner = replaced(replaced(REQUIREMENTS, "Khoá sau 5 lần", "Khoá sau 3 lần"), "Sau 5 lần", "Sau 3 lần")
+    world.draft("requirements.md", replaced(replaced(sooner, "thứ 5 thì", "thứ 3 thì"), "- Sources: ", "- Sources: DIR-1, "))
+    world.ok("save", "requirements.md")
+    assert world.next()["items"] == ["requirements"]
+    changed = approve()
+    assert "theo lời bạn" in changed and "Khoá sau 3 lần" in changed and "Khoá sau 5 lần" in changed and "Sources:" not in changed, changed
+    world.to_design_saved(replaced(DESIGN, "lần sai thứ năm", "lần sai thứ ba"))
+    step = world.next()
+    assert step["step"] == "human", step
+    approve()
+    world.to_breakdown_saved(replaced(TWO, "ở lần thứ năm", "ở lần thứ ba"))
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py", "x = 2\n").code == 0 and world.task("src/lib/notice.py", "x = 2\n").code == 0
+    assert world.next()["step"] == "work"  # `change.md` is left
+    world.draft("change.md", change_md())
+    world.ok("save", "change.md")
+    world.assert_verify_is_next()
+    assert Git(world.tree).dirty() == []
+    marks = [(r["kind"], r["target"]) for r in json.loads(world.saved("approvals.json"))["records"]]
+    assert ("set", "Q-1") in marks and ("confirm", "DIR-1") in marks and marks.count(("approve", "requirements")) == 2, marks
+    (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
+
+
+def test_e2e_the_person_rests_the_work_and_then_ends_it(world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+    world.to_implement()
+    person = Typing(world)
+    assert "tạm dừng" in person.types("aw", "dừng: chờ bên bảo mật trả lời")["reason"]
+    assert world.next()["step"] == "paused" and "chờ bên bảo mật trả lời" in world.ok("next").out
+    assert person.ends("Việc đang nghỉ.") == {}
+    assert world.agent("task", "start").code == 1
+    out = person.types("aw", "tiếp")
+    assert "decision" not in out and "chạy tiếp" in out["systemMessage"], out
+    assert world.next()["step"] == "work"
+
+    shown = person.types("aw", "huỷ việc: khách không cần nữa")["reason"]
+    assert "huỷ việc này" in shown and "khách không cần nữa" in shown, shown
+    refused = person.types("aw-approve")
+    assert refused["decision"] == "block" and "cần gõ mã" in refused["reason"], refused
+    out = person.types("aw-approve", person.package_code(refused["reason"]))
+    assert "đã huỷ việc này" in out["reason"] and "/aw tiếp" in out["reason"], out  # answered at once: there is nothing for the agent
+    assert world.next()["step"] == "cancelled" and "khách không cần nữa" in world.ok("next").out
+    assert world.agent("task", "start").code == 1
+    assert "CHƯA ghi" in person.types("aw", "làm thêm trang quản trị luôn")["reason"]
+    assert Git(world.tree).dirty() == []
+    (tmp_path / "phien.txt").write_text("\n\n".join(person.said) + "\n", encoding="utf-8")
+
+
+def test_e2e_one_session_from_words_to_done(verifying: Callable[..., Verifying], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SP10d: one session opened in the main checkout takes a work to `done`, and the next words typed in it open the next
+    one. Its hooks run as its settings say, by `sh`; the wrapper is one that runs the engine under test."""
+    world = verifying(Pull_request="- Open: none\n- Merge: git")
+    home, asked = world.git.root, "Đếm được số chữ trong một câu tiếng Việt"
+    at_deploy(world, tmp_path)
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(home))
+    engine = [sys.executable, "-I", "-S", str(world.pyz)]
+    (home / "aw" / "aw.py").write_text("import subprocess, sys\nsys.exit(subprocess.run(%r + sys.argv[1:]).returncode)\n" % engine, encoding="utf-8")
+    assert run_process([*engine, "adapter", "claude"], home, None).code == 0
+    settings = json.loads((home / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
+
+    def hook(name: str, cwd: Path, **given: Any) -> Dict[str, Any]:
+        [entry] = settings["hooks"][name]
+        event = {"hook_event_name": name, "session_id": "0c3c33a1-c710", "cwd": str(cwd), **given}
+        found = run_process(["sh", "-c", entry["hooks"][0]["command"]], cwd, json.dumps(event).encode("utf-8"))
+        assert found.code == 0 and not found.crashed(), found
+        return dict(json.loads(found.out)) if found.out.strip() else {}
+
+    def types(name: str, words: str = "") -> Dict[str, Any]:
+        return hook("UserPromptExpansion", home, command_name=name, command_args=words, prompt=("/%s %s" % (name, words)).strip())
+
+    def calls(cwd: Path, tool: str, **given: Any) -> Dict[str, Any]:
+        return dict(hook("PreToolUse", cwd, tool_name=tool, tool_input=given).get("hookSpecificOutput", {}))
+
+    def runs(cwd: Path, command: str) -> str:
+        """What the agent gets for `command`: why it may not run, else what it printed."""
+        said = calls(cwd, "Bash", command=command)
+        if said.get("permissionDecision") == "deny":
+            return str(said["permissionDecisionReason"])
+        found = run_process([*engine, *shlex.split(said.get("updatedInput", {}).get("command", command))[2:]], cwd, None)
+        assert found.code == 0, found
+        return found.out
+
+    assert calls(home, "Edit", file_path="src/app/x.py") == {}  # on no work yet
+    assert "/aw %s" % NAME in types("aw")["reason"]
+    assert NAME in types("aw", NAME)["systemMessage"]
+    assert str(world.tree) in runs(home, "python3 aw/aw.py next") and calls(home, "EnterWorktree", path=str(world.tree)) == {}
+    assert calls(home, "Edit", file_path=str(home / "src/app/x.py"))["permissionDecision"] == "deny"
+
+    assert "step: work" in runs(world.tree, "python3 aw/aw.py next")
+    head = world.read_draft("delivery.md").partition("## Rollback")[0].replace("TODO (tuỳ chọn)", "none")
+    world.draft("delivery.md", head + "## Rollback\n\nKhông phát hành: thay đổi chỉ nằm trong nhánh đích.\n")
+    runs(world.tree, "python3 aw/aw.py save .aw/draft/%s/delivery.md" % NAME)
+    assert "step: human" in runs(world.tree, "python3 aw/aw.py next")
+    assert types("aw", "phát hành không: chưa cần")["systemMessage"].startswith("aw · ")
+    package = types("aw")["reason"]
+    assert hook("Stop", world.tree, last_assistant_message="Xong.", stop_hook_active=False)["decision"] == "block"
+    assert calls(world.tree, "Bash", command="python3 aw/aw.py merge")["permissionDecision"] == "deny"
+    said = types("aw-approve", Typing.package_code(package))
+    assert "Đã merge vào `main`" in said["systemMessage"], said
+    assert "step: done" in runs(world.tree, "python3 aw/aw.py next")
+
+    # the work is over: the session is back, and the next words are the next work
+    assert calls(world.tree, "Edit", file_path=str(home / "src/app/x.py")) == {}
+    assert "đã giữ lời bạn" in types("aw", asked)["systemMessage"]
+    assert "--asked" in runs(world.tree, "python3 aw/aw.py next")
+    second = home.parent / ("%s.aw" % home.name) / "2026-12-31-dem-chu"
+    assert str(second) in runs(world.tree, "python3 aw/aw.py start 2026-12-31-dem-chu --asked")
+    assert "> " + asked in (second / "docs/aw/2026-12-31-dem-chu/sources/1.md").read_text(encoding="utf-8")
+    assert "step: work" in runs(second, "python3 aw/aw.py next")
+
+
 def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """D-225: after `aw init` a person sets the repo up, opens a work and hands it over without a terminal. The agent's
     part (the declaration, `git merge`, `aw start`) is done here by hand; the worktree gets its dependencies from the engine."""
@@ -2095,7 +2461,9 @@ def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path
         for root in dict.fromkeys((here, git.root)):
             settings = json.loads((root / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
             for hook in (h for group in settings["hooks"]["UserPromptExpansion"] for h in group["hooks"]):
-                argv = shlex.split(hook["command"].split("||")[0])[2:]
+                asks = re.search(r'aw/aw\.py" (person --format claude(?: --home)?)', hook["command"])  # the engine it asks, without the shell around it
+                assert asks is not None, hook
+                argv = asks.group(1).split()
                 found = run_process([sys.executable, "-I", "-S", str(pyz), *argv], here, json.dumps(event).encode("utf-8"))
                 assert found.code == 0 and not found.crashed(), found
                 answers.append(json.loads(found.out.strip().splitlines()[-1]))
@@ -2132,7 +2500,7 @@ def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path
     assert "Gõ /aw <việc bạn muốn>" in asked["reason"], asked
     kept = types(tree, "aw", "Đếm được số chữ trong một câu tiếng Việt")
     assert kept == {"systemMessage": "aw · đã ghi lời bạn thành nguồn 1, đúng từng chữ."}, kept
-    both = types(tree, "aw-approve", "\n/aw-next")
+    both = types(tree, "aw-approve", "\n/aw tiếp")
     assert both["decision"] == "block" and "2 lệnh trong một lời nhắn" in both["reason"], both
     assert "step: work" in aw(tree, "next")
     assert "tới lượt agent" in types(tree, "aw")["systemMessage"]

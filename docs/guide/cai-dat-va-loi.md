@@ -16,7 +16,9 @@ Trang này dành cho người dùng `aw` trong repo của mình. Bản đang vi�
   git commit --allow-empty -m "khởi tạo"       # repo mới tinh thì tạo commit đầu
   ```
 
-- Để merge bằng PR, repo cần một remote `origin`. Một việc có đổi mã thì cần một lệnh test chạy được.
+- Để merge bằng PR, repo cần một remote `origin`. Với repo ở GitHub và máy có `gh` đã đăng nhập, engine tự đẩy nhánh và mở PR khi bạn
+  duyệt gói `deploy` ([cách khai, cách tắt](sau-khi-merge.md#để-engine-đẩy-nhánh-và-mở-pull-request)), và merge khi bạn gõ mã của gói merge
+  ([cách khai, cách tắt](sau-khi-merge.md#để-engine-merge-khi-bạn-gõ-mã)). Một việc có đổi mã thì cần một lệnh test chạy được.
 - **Remote qua SSH mà khoá có mật khẩu:** engine và agent gọi git không có ai ngồi gõ mật khẩu, nên lần đẩy hay lấy về nào cũng
   hỏng với `Permission denied (publickey)`. Nạp khoá vào `ssh-agent` **trước**, rồi mở phiên Claude Code từ chính terminal đó:
 
@@ -48,7 +50,7 @@ Làm một lần cho mỗi repo. Hai bước đầu là lệnh terminal; từ b�
    sha256sum -c aw.pyz.sha256
    ```
 
-2. Chạy `python3 aw.pyz init`. Lệnh tạo nhánh `aw/setup`, commit `aw/aw.py`, `/aw-start` và `.gitattributes` lên đó, viết nháp lời khai `aw/repo.md`
+2. Chạy `python3 aw.pyz init`. Lệnh tạo nhánh `aw/setup`, commit `aw/aw.py` và `.gitattributes` lên đó, viết nháp lời khai `aw/repo.md`
    (dòng `- Engine:` đã điền sẵn bằng đúng bản `aw.pyz` này; chỗ máy không tự dò được thì để `TODO`), và ghi các lệnh gạch chéo cho checkout này.
 3. Mở **phiên Claude Code mới** ở checkout đó, gõ `/aw-setup`. Agent điền các chỗ `TODO`, chạy thử từng lệnh, và hỏi bạn những chỗ phải chọn: phần mã nhạy cảm,
    dùng công cụ quét nào hay tắt nhóm quét nào và vì sao.
@@ -62,8 +64,8 @@ Làm một lần cho mỗi repo. Hai bước đầu là lệnh terminal; từ b�
 
    Lệnh in số phiên bản và thoát với mã 0. Khi đã có `aw/aw.py`, `aw.pyz` ở thư mục gốc không còn cần; bạn có thể xoá nó. `aw/aw.py` tự tải đúng bản engine đã ghim.
 
-Việc đầu tiên: gõ `/aw-start`, xem [Dùng với Claude Code](claude-code.md#ví-dụ-trọn-luồng). Đồng đội vừa clone repo thì chạy `python3 aw/aw.py adapter claude` một lần để có
-`/aw`, `/aw-approve`, `/aw-setup` ở checkout của họ.
+Việc đầu tiên: mở phiên mới ở checkout chính rồi gõ `/aw <việc bạn muốn>`, xem [Dùng với Claude Code](claude-code.md#ví-dụ-trọn-luồng). Đồng đội vừa clone repo thì chạy `python3 aw/aw.py adapter claude` một lần để có
+các lệnh `/aw…` ở checkout của họ.
 
 **Không dùng Claude Code:** thay bước 3–5 bằng cách tự điền `TODO` trong `aw/repo.md`, xem còn thiếu gì bằng `python3 aw/aw.py declaration check --run`, chạy
 `python3 aw/aw.py approve declaration` trong terminal của mình, rồi đẩy nhánh `aw/setup` và merge.
@@ -95,7 +97,19 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 | Thông báo | Việc cần làm |
 |---|---|
 | `Permission denied (publickey)`, `Host key verification failed` | Git không vào được remote khi không có ai gõ: xem mục SSH ở [Yêu cầu](#yêu-cầu). Sửa xong thì gõ `/aw tiếp`. |
+| `CHƯA đẩy được nhánh`, `CHƯA mở được PR` ở gói `deploy` | Dấu duyệt vẫn còn. Lý do và cách sửa: [bảng ở trang sau khi merge](sau-khi-merge.md#để-engine-đẩy-nhánh-và-mở-pull-request). |
+| `CHƯA merge: …` | Nhánh đích không đổi, không có gì chạy sau. Lý do và cách sửa: [bảng ở trang sau khi merge](sau-khi-merge.md#để-engine-merge-khi-bạn-gõ-mã). |
 | `could not read Username`, `terminal prompts disabled` | Remote HTTPS chưa có đăng nhập được nhớ: chạy `gh auth login` rồi `gh auth setup-git`, hay cài credential helper của git. |
+
+## Việc đứng yên vì lời của bạn
+
+| Thông báo | Việc cần làm |
+|---|---|
+| `lời bạn vừa nói (DIR-1) chưa được xử lý` | Gõ `/aw`: agent đọc lời đó, rồi trình lại gói. Không dùng Claude Code thì bảo agent chạy `next`. |
+| `việc đang tạm dừng` | Gõ `/aw tiếp`, hay chạy `python3 aw/aw.py say "tiếp"`. |
+| `việc này đã huỷ` | Không muốn huỷ nữa thì gõ `/aw tiếp` hai lần. Còn không thì gỡ worktree khi bạn muốn; nhánh và hồ sơ vẫn còn. |
+
+Cách nói thêm giữa chừng: [trang Claude Code](claude-code.md#nói-thêm-giữa-chừng).
 
 ## Một việc tốn bao nhiêu
 

@@ -18,8 +18,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import approvals, decisions, evidence, exceptions, judge, kept_records, machine_runs, merged, mutation, operate, records, redo, release, review, reviewer, target, tasks, treesetup
-from aw.checks import Context, Finding, approval_problem
+from aw import approvals, decisions, directives, evidence, exceptions, judge, kept_records, machine_runs, merged, merging, mutation, operate, publish, records, redo, release, review, reviewer, target, tasks, treesetup
+from aw.checks import Context, Finding, approval_of, approval_problem
 from aw.checks import implement as implement_checks
 from aw.checks import deploy as deploy_checks
 from aw.checks import operate as operate_checks
@@ -32,17 +32,26 @@ from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record
 from aw.console import Refused
 from aw.declaration import APPROVALS_DIR
 from aw.formats import ARTIFACT_FILES
+from aw.formats.directives import CANCEL
 from aw.git import GitError
-from aw.formats.read import Doc
+from aw.formats.read import Doc, Item
 from aw.formats.requirements import NONE
 from aw.formats.scaffold import skeleton
-from aw.pointers import split_list
+from aw.pointers import shown, split_list
 from aw.state import Reopen, State
 from aw.store import save_state, write_draft
 from aw.text import digest, set_digest
 from aw.work import draft_item
 
-KINDS = ("work", "fix", "human", "session", "stuck", "done")
+SAID = ("directive", "paused", "cancelled")  # what the words of the person make of a step (`aw.directives`)
+# the agent is told so when it goes on all the same; no word of the person is in it: a refusal is kept in the log
+HELD = {
+    "directive": "Người vừa nói thêm (%s): chạy `aw next` rồi xếp loại trước.",
+    "paused": "Người cho việc này tạm dừng. Dừng lại, đừng sửa gì; người gõ `/aw tiếp` thì việc chạy tiếp.",
+    "cancelled": "Người đã huỷ việc này. Dừng lại, đừng sửa gì; việc mới thì người mở ở checkout chính.",
+    "human": "Lời người nói (%s) đang chờ người trả lời. Dừng lại, chạy `aw show` và in cho người các lệnh cần gõ.",
+}
+KINDS = ("work", "fix", "human", "session", "stuck", "done", *SAID)
 PRE, JUDGE, POST = "pre", "judge", "post"
 _PHASES = (PRE, JUDGE, POST)
 STAGE_IMPLEMENT = "implement"
@@ -176,6 +185,29 @@ def unanswered(ctx: Context) -> List[str]:
     ]
 
 
+INTERVIEW = "interview"  # state.other: `SKIPPED` when the person said to write without asking first
+SKIPPED = "skipped"
+ASKED_FIRST = 3  # the `blocking` questions the agent may ask before it writes the requirements (D-213)
+
+
+def interviewed(ctx: Context) -> List[str]:
+    """The questions that wait for the person before any requirement is written; none once `requirements.md` is there."""
+    if ctx.work.version("requirements") is not None or ctx.state.other.get(INTERVIEW) == SKIPPED:
+        return []
+    return unanswered(ctx)
+
+
+def asks_first(ctx: Context) -> bool:
+    """The agent may still ask before it writes: nothing is asked, nothing is written, and the person did not say no."""
+    unasked = ctx.work.version("requirements") is None and ctx.work.read(QUESTIONS_FILE) is None
+    return unasked and ctx.state.other.get(INTERVIEW) != SKIPPED
+
+
+def skip_interview(ctx: Context) -> None:
+    """The person wants the requirements written at once."""
+    _change(ctx, lambda state: state.other.__setitem__(INTERVIEW, SKIPPED), "aw: người bảo viết yêu cầu luôn, không hỏi trước")
+
+
 def unresolved_alerts(ctx: Context) -> List[str]:
     doc = _doc(ctx, REQUIREMENTS_FILE)
     if doc is None:
@@ -183,13 +215,13 @@ def unresolved_alerts(ctx: Context) -> List[str]:
     return [i.id for i in doc.items if i.id.startswith("ALERT-") and _blank(i.fields.get("Resolution"))]
 
 
-def unkept(ctx: Context) -> List[str]:
-    """The decisions of the design the person has not agreed to as they are now."""
+def unkept(ctx: Context, by_person: bool = False) -> List[str]:
+    """The decisions of the design the person has not agreed to as they are now (`by_person`: with their own word)."""
     doc = _doc(ctx, decisions.DESIGN_FILE)
     if doc is None:
         return []
     high = is_high(ctx)
-    return [i.id for i in doc.items if i.id.startswith("DEC-") and not decisions.kept(ctx, doc, i.id, high)]
+    return [i.id for i in doc.items if i.id.startswith("DEC-") and not decisions.kept(ctx, doc, i.id, high, by_person)]
 
 
 def unconfirmed(ctx: Context) -> List[str]:
@@ -375,7 +407,7 @@ def _fix(
 def _rejection(ctx: Context, stage: str) -> Optional[str]:
     """The person's rejection of an output of `stage`, while that output is as they rejected it."""
     for artifact in outputs(ctx, stage):
-        newest = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
+        newest = approval_of(ctx, artifact)
         if newest is not None and newest.kind == "reject" and newest.digest == ctx.work.version(artifact):
             return "người duyệt từ chối `%s`: %s" % (artifact, newest.note or "(không ghi lý do)")
     return None
@@ -407,7 +439,16 @@ def work_reasons(ctx: Context, stage: str) -> List[str]:
         reasons.append(rejected)
     if stage == "breakdown":
         reasons += ["phát hiện `%s` của báo cáo đã duyệt chưa có task nào ghi nó ở `Fixes`" % f for f in review.unplanned(ctx)]
+    said = directives.doing(ctx, written(ctx, stage))
+    if said and not _behind(ctx, fetch=False):
+        reasons += [_change_said(ctx, found, touched) for found, touched in said]
     return reasons
+
+
+def _change_said(ctx: Context, found: Item, touched: Sequence[str]) -> str:
+    cited = directives.cited(found)
+    rest = " (cả lời: `%s/%s`)" % (ctx.work.rel, directives.FILE) if cited.endswith("…") else ""
+    return "người đổi ý (%s): “%s”%s; đụng %s" % (found.id, cited, rest, ", ".join(touched))
 
 
 def _frames(ctx: Context, stage: str) -> None:
@@ -543,9 +584,9 @@ def _closable(ctx: Context, entry: Reopen) -> bool:
     for artifact in approved:
         if not isinstance(recorded, dict) or recorded.get(artifact) != ctx.work.version(artifact):
             return True
-        found = approvals.in_force(ctx.records, artifact, ("approve", "reject"))
+        found = approval_of(ctx, artifact)
         at = approvals.moment(found.at) if found is not None else None
-        if found is not None and found.kind == "approve" and at is not None and asked is not None and at > asked:
+        if found is not None and found.kind != "reject" and at is not None and asked is not None and at > asked:
             return True
     return False
 
@@ -792,6 +833,9 @@ def _verify_tail(run: "_Run", ctx: Context, number: int) -> Tuple[Optional[Step]
     if questions:
         items = ["aw answer %s" % q for q in questions]
         return Step(stage, "human", items, "chưa kết luận được vì câu hỏi đang chờ người trả lời; " + decisions.THEN), ctx
+    unruled = _unruled(ctx, stage)
+    if unruled is not None:
+        return unruled, ctx
     people = review.people(ctx, number)
     if approval_problem(ctx, review.ARTIFACT) is not None:
         people.append(review.ARTIFACT)
@@ -830,13 +874,22 @@ def _review_stale_said(ctx: Context) -> str:
     return "%s đã đổi sau lượt rà %d: lượt rà đó hết hiệu lực, cần mở lượt rà mới" % (", ".join(changed), number)
 
 
-def _result_text(found: merged.Merge, by: str) -> str:
+def _merged_with(ctx: Context, found: merged.Merge) -> Optional[str]:
+    """How the engine merged `found`, in a command of the person; None when they merged it themselves."""
+    kept = merging.kept(ctx)
+    if kept is None or kept.commit != found.commit:
+        return None
+    return "engine, mã %s" % kept.code if kept.code else "engine, `aw merge`"
+
+
+def _result_text(found: merged.Merge, by: str, engine: Optional[str]) -> str:
     lines = [
         "# Delivery result",
         "",
         "- Merged version: %s" % found.merged_version,
         "- Merge commit: %s" % found.commit,
         "- Merged by: %s" % by,
+        *(["- Merged with: %s" % engine] if engine is not None else []),
         "- Detected: %s" % found.detected,
         "- Commit author: %s <%s>" % found.author,
     ]
@@ -858,15 +911,15 @@ def _merge_of(ctx: Context, head: Optional[str], entry: object) -> Optional[merg
     return merged.find(ctx.git, head, ctx.base, str(entry.get("commit")), str(entry.get("change_version")), ctx.git.head("HEAD"))
 
 
-def is_merged(ctx: Context) -> bool:
-    """The change of the work is in its target branch. Once a review is approved the target is fetched first:
-    a person may have merged it on the server a moment ago."""
+def is_merged(ctx: Context, fetch: bool = True) -> bool:
+    """The change of the work is in its target branch. Once a review is approved the target is fetched first (unless
+    `fetch` is off): a person may have merged it on the server a moment ago."""
     if records.read(ctx.git, ctx.work.name, deploy_checks.RESULT_FILE) is not None:
         return True
     number = review.approved(ctx)
     if number is None:
         return False
-    return _merge_of(ctx, target.refresh(ctx).head, review.rounds(ctx).get(str(number))) is not None
+    return _merge_of(ctx, target.refresh(ctx, fetch=fetch).head, review.rounds(ctx).get(str(number))) is not None
 
 
 def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
@@ -916,12 +969,18 @@ def _deploy_gate(run: _Run, ctx: Context) -> Tuple[Optional[Step], Context]:
         notes += ["file chưa khớp bản đã rà: %s" % ", ".join(differing[:10])] if differing else []
         if fetched.error:
             notes.append("fetch lỗi: %s" % fetched.error)
+        sending = publish.lines(ctx)
+        if merging.planned(ctx) is not None:
+            text = "chỉ còn merge: người chạy `aw merge` để engine merge đúng bản đã rà vào `%s`, hay tự merge rồi nhắn “tiếp”." % target.name(ctx)
+            return Step(stage, "human", ["merge"], "\n".join([*sending[:1], text, "; ".join(notes)])), ctx
+        if sending:
+            return Step(stage, "human", ["merge"], "\n".join([*sending, "; ".join(notes)])), ctx
         text = "mọi điều kiện đã đạt: người merge bằng cách của bạn (git hay GitHub), đẩy lên `%s`, rồi nhắn “tiếp”. %s" % (target.name(ctx), "; ".join(notes))
         return Step(stage, "human", ["merge"], text), ctx
     confirmed = deploy_checks.confirmed(ctx)
     if not run.act or confirmed is None:
         return Step(stage, "work", [], "chờ máy ghi kết quả merge: agent gọi `aw next`"), ctx
-    said = records.write(ctx.git, name, {deploy_checks.RESULT_FILE: _result_text(merge, deploy_checks.person(confirmed))}, "aw: kết quả merge của %s" % name)
+    said = records.write(ctx.git, name, {deploy_checks.RESULT_FILE: _result_text(merge, deploy_checks.person(confirmed), _merged_with(ctx, merge))}, "aw: kết quả merge của %s" % name)
     if said is not None:
         return Step(stage, "human", [said], "đã thấy merge nhưng chưa ghi được lên `%s`; xem lời trên rồi nhắn “tiếp”" % records.RECORDS_BRANCH), ctx
     return _deploy_gate(run, run.factory())
@@ -1057,6 +1116,35 @@ def _operate_after(ctx: Context) -> Optional[Step]:
     return None
 
 
+def _unruled(ctx: Context, stage: str) -> Optional[Step]:
+    """A stop when what a rule decided in `stage` does not hold (INV-019): only the person mends that, by deciding
+    themself, so it is no finding for the agent. It comes after the judges: without them the person could not decide."""
+    from aw import ruled
+
+    found = ruled.inv_019(ctx, stage)
+    if not found:
+        return None
+    own = ruled.unheld(ctx, stage)
+    if own:  # one package, that the person reads and approves
+        return Step(stage, "human", own, "luật đã duyệt thay mà không có hiệu lực: %s" % "; ".join(f.message for f in found))
+    said = "\n".join("- " + str(f) for f in found)  # `text` is what the person is shown
+    text = "có quyết định theo luật không có hiệu lực, agent không tự sửa được. Dừng: người quyết lại từng mục:\n" + said
+    return Step(stage, "human", _findings_text(found), text)
+
+
+def _interview(ctx: Context) -> Optional[Step]:
+    """The person answers what the agent asked before it writes the requirements (D-213). Nothing is remembered: the
+    questions are there, and `requirements.md` is not."""
+    questions = interviewed(ctx)
+    if not questions:
+        return None
+    text = (
+        "agent hỏi trước khi viết yêu cầu (%d câu). Người trả lời từng câu (`aw answer %s`), hay cho viết luôn theo các giả định đã ghi "
+        "(`aw say \"cứ viết đi\"`). In gói cho người bằng `aw show`; %s" % (len(questions), questions[0], decisions.THEN)
+    )
+    return Step("require", "human", questions, text)
+
+
 def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context]:
     """The step of `stage`, or None when it is done."""
     loaded = ctx.declaration
@@ -1099,6 +1187,10 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
             return gated, ctx
         if run.act:
             ctx = run.factory()
+
+    held_first = _interview(ctx) if stage == "require" else None
+    if held_first is not None:
+        return held_first, ctx
 
     reasons = work_reasons(ctx, stage)
     if reasons:
@@ -1153,6 +1245,9 @@ def _stage(run: _Run, ctx: Context, stage: str) -> Tuple[Optional[Step], Context
 
     # the machine's checks and the judges passed; a count of `post` stays until `post` passes too
     _forget(run, ctx, stage, (PRE, JUDGE))
+    unruled = _unruled(ctx, stage)
+    if unruled is not None:
+        return unruled, ctx
     people = waiting(ctx, stage)
     post = registry.run(stage, registry.POST, ctx)[0]
     if people:
@@ -1211,12 +1306,72 @@ def _step(factory: ContextFactory, act: bool) -> Step:
     return replace(step, warnings=[*step.warnings, *warned]) if warned else step
 
 
+def _behind(ctx: Context, fetch: bool) -> bool:
+    """The merge is behind: what the person said about the work before it steers nothing any more."""
+    return ctx.past_gate is not None or is_merged(ctx, fetch)
+
+
+def _steered(factory: ContextFactory, ctx: Context, act: bool) -> Optional[Step]:
+    """What the words of the person make of the work before anything else is handed out (spec SP10 §5.4): it is
+    cancelled, it rests, they wait to be read, or the person has to agree to what they cost. None when it goes on.
+    The step keeps the stage where the work stands."""
+    over, rest, found = directives.ending(ctx), directives.paused(ctx), directives.opened(ctx)
+    status = directives.status(ctx, found) if found is not None else directives.DONE
+    if found is not None and directives.ends(ctx, found):
+        rest = None  # a work that rests can still be ended
+    if over is None and rest is None and status not in (directives.NEW, directives.ASK) or _behind(ctx, fetch=act):
+        return None
+    stage = _walked(_Run(factory, False), ctx).stage
+    if over is not None:
+        text = "người đã huỷ việc này (%s): “%s”. Không làm gì thêm ở đây; nhánh và hồ sơ được giữ, không merge." % (over.id, directives.cited(over))
+        return Step(stage, "cancelled", [over.id], text)
+    if rest is not None:
+        text = "người cho việc này tạm dừng: “%s”. Dừng ở đây, đừng sửa gì; người gõ `/aw tiếp` thì việc chạy tiếp từ đúng chỗ này." % rest
+        return Step(stage, "paused", [], text)
+    assert found is not None
+    if status == directives.NEW:
+        text = "người vừa nói thêm (%s). Trước khi làm gì khác, đọc lời đó ở `%s/%s` rồi xếp loại bằng `aw directive`" % (found.id, ctx.work.rel, directives.FILE)
+        return Step(stage, "directive", [found.id], text)
+    if directives.meaning(found) == CANCEL:
+        why = "chờ người xác nhận huỷ việc (%s)" % found.id
+    elif directives.unmoved(ctx, found):
+        why = "chờ người đồng ý rằng lời đổi ý (%s) không phải đổi gì: agent xét rồi và giữ nguyên" % found.id
+    else:
+        redone = directives.cost(ctx, directives.on(found)).tasks
+        why = "chờ người đồng ý làm lại task đã xong vì lời đổi ý (%s): %s" % (found.id, ", ".join(redone))
+    return Step(stage, "human", [found.id], "%s (%s). In gói cho người bằng `aw show`; %s" % (why, directives.how(ctx, found.id), decisions.THEN))
+
+
+def held_by_words(factory: ContextFactory) -> Optional[Step]:
+    """The step the words of the person make of the work, worked out only; None when they hold nothing."""
+    return _steered(factory, factory(), False)
+
+
+def unread(factory: ContextFactory) -> List[str]:
+    """The words of the person that the agent has not read, whatever else holds the work; none once it is merged."""
+    ctx = factory()
+    found = [i.id for i in directives.items(ctx) if directives.status(ctx, i) == directives.NEW]
+    return [] if not found or _behind(ctx, fetch=False) else found
+
+
+def held(step: Step) -> str:
+    """What the agent is told when it goes on while the words of the person come first."""
+    said = HELD[step.kind]
+    return said % shown(", ".join(step.items)) if "%s" in said else said
+
+
 def _stepped(factory: ContextFactory, act: bool) -> Step:
-    run = _Run(factory, act)
     ctx = factory()
     tampered = _tampered(ctx)
     if tampered is not None:
         return tampered
+    steered = _steered(factory, ctx, act)
+    return steered if steered is not None else _walked(_Run(factory, act), ctx)
+
+
+def _walked(run: _Run, ctx: Context) -> Step:
+    """The step of the first stage that is not done."""
+    factory, act = run.factory, run.act
     if "declaration" in ctx.problems and ctx.past_gate is None:
         # the gate is closed: the merge may be newer than the last fetch (D-185), so look once more
         target.refresh(ctx, fetch=act)
@@ -1325,6 +1480,7 @@ def reset_failures(ctx: Context) -> Mapping[str, object]:
 
 __all__ = [
     "KINDS",
+    "SAID",
     "NotImplementedStage",
     "Step",
     "add_reopen",

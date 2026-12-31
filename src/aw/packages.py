@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-from aw import approvals, decisions, evidence, judge, keep, properties, redo, review, reviewer, tasks
-from aw.checks import Context, approval_problem
+from aw import approvals, decisions, directives, evidence, judge, keep, properties, redo, review, reviewer, rules, tasks
+from aw.checks import Context, approval_of, approval_problem
 from aw.checks import breakdown
 from aw.checks.breakdown import TASKS_FILE
 from aw.checks.design import DESIGN_FILE, is_high
@@ -22,13 +22,17 @@ from aw.checks.require import QUESTIONS_FILE, REQUIREMENTS_FILE, answer_record, 
 from aw.console import Refused
 from aw.formats import ARTIFACT_FILES, source_path
 from aw.formats.declaration import DOCUMENT_COLUMNS
+from aw.formats.directives import CANCEL, CHANGE, NEW_WORK, PAUSE, QUESTION, SOURCE as AS_SOURCE
 from aw.formats.read import HEAD, Doc, Item
 from aw.formats.scaffold import skeleton
 from aw.loop import (
+    ASKED_FIRST,
     FILE_OF,
     Step,
     approved_outputs,
+    asks_first,
     input_versions,
+    interviewed,
     not_ready,
     outputs,
     unanswered,
@@ -313,6 +317,25 @@ def _redo_view(ctx: Context, stage: str) -> List[str]:
     return ["", "## Làm lại", *listed, "- giữ nguyên: %s" % (", ".join("`%s`" % i for i in kept) or "không có")]
 
 
+def _interview_lines(ctx: Context) -> List[str]:
+    """Whether to ask before writing (D-213), or what the person answered when they were asked."""
+    if asks_first(ctx):
+        return [
+            "",
+            "## Hỏi trước",
+            "Chưa viết yêu cầu vội. Có điều chỉ người mới biết (cho ai dùng, vì sao, thế nào là đạt), hay nguồn tự mâu thuẫn, thiếu trường hợp,",
+            "thì lưu `open-questions.md` trước, tối đa %d câu `blocking`, mỗi câu có giả định; chỉ hỏi một lượt. Không có gì phải hỏi thì viết"
+            % ASKED_FIRST,
+            "luôn cả hai file.",
+        ]
+    questions = ctx.parsed(QUESTIONS_FILE).doc if ctx.work.version("requirements") is None else None
+    said = [q for q in questions.items if answer_record(ctx, questions, q) is not None] if questions is not None else []
+    if not said:
+        return []
+    out = ["", "## Người đã trả lời", "Viết yêu cầu theo những lời này; đừng hỏi thêm lượt nữa, câu mới thì lưu sau `requirements.md`."]
+    return out + ["- %s: %s → %s" % (q.id, shown_text(" ".join(q.body.split())), shown_text(q.fields.get("Answer", ""))) for q in said]
+
+
 def _doubt_lines() -> List[str]:
     """What the agent looks for in its own requirements before it saves them (spec SP19 §3)."""
     return [
@@ -339,11 +362,14 @@ def work(ctx: Context, step: Step) -> str:
         out += ["", "### " + title] + ["- %s" % shown_text(i) for i in step.items]
     if step.warnings:
         out += ["", "### Báo sớm (chưa chặn)"] + ["- %s" % shown_text(w) for w in step.warnings]
+    out += _changed_words(ctx, stage)
     if stage == "design" and is_high(ctx):
         out += _HIGH_STEPS
     out += ["", "## Stage `%s`" % stage, spec["definition"]]
     if stage == "plan":
         out += _job_type_lines(ctx) + _plan_source_lines(ctx)
+    if stage == "require":
+        out += _interview_lines(ctx)
     if stage == judge.DOUBTING:
         out += list(properties.WHEN) + _doubt_lines()
     if stage == "breakdown":
@@ -352,6 +378,7 @@ def work(ctx: Context, step: Step) -> str:
     out += ["## Invariants"] + _invariants(ctx, stage)
     out += ["", "## Not in this stage"] + ["- %s" % line for line in spec["not_in_stage"]]
     out += ["", "## Permissions"] + ["- %s: %s" % (k, v) for k, v in sorted(spec["permissions"].items())]
+    out += rules.for_work(ctx.git, ctx.work.name)
     out += ["", "## Untrusted content", ctx.contract.data["untrusted_content"]]
     paragraphs = _untrusted_paragraphs(ctx)
     if paragraphs:
@@ -378,7 +405,7 @@ def work(ctx: Context, step: Step) -> str:
     rejected = [
         (a, found)
         for a in outputs(ctx, stage)
-        for found in [approvals.in_force(ctx.records, a, ("approve", "reject"))]
+        for found in [approval_of(ctx, a)]
         if found is not None and found.kind == "reject" and (a in approvable or found.digest == ctx.work.version(a))
     ]
     if rejected:
@@ -391,8 +418,88 @@ def work(ctx: Context, step: Step) -> str:
     return "\n".join(out) + "\n"
 
 
+# what the words may be -> an example, what it does
+_READ_AS = (
+    (QUESTION, "“cái này tính cả tài khoản dịch vụ à”", "không đổi gì; bạn trả lời ở cuối lượt"),
+    (CHANGE, "“bỏ khoá theo IP”", "việc quay về chỗ bị đụng để bạn sửa theo; cần `--on <mục,…>`"),
+    (AS_SOURCE, "“tài khoản dịch vụ thì không khoá”, dài hay kèm tài liệu", "engine ghi lời thành nguồn; người duyệt lại phạm vi"),
+    (PAUSE, "“để đấy đã, tuần sau tính”", "việc nghỉ tới khi người gõ `/aw tiếp`"),
+    (CANCEL, "“thôi không làm nữa”", "người xác nhận rồi việc mới dừng hẳn"),
+    (NEW_WORK, "“làm thêm trang quản trị luôn”", "không đổi gì; bạn bảo người mở việc khác"),
+)
+
+
+def _words_of(ctx: Context, found: Item) -> List[str]:
+    """What the person said, as they said it."""
+    touched = directives.on(found)
+    return ["### %s%s" % (found.id, " — đụng %s" % ", ".join(touched) if touched else ""), *("> " + line for line in shown_text(directives.words(found)).split("\n")), ""]
+
+
+def _read_before(found: Item) -> List[str]:
+    """Words the person said again: what they were read as, which may have been right."""
+    was = found.fields.get("Before", "").split()
+    if not was:
+        return []
+    kind = "`%s`%s" % (was[0], " đụng %s" % ", ".join("`%s`" % o for o in was[1:]) if was[1:] else "")
+    return [
+        "Lời này đã được đọc là %s, rồi người nói lại: đoạn cuối là lời thêm. Đọc cả lời. Người sửa cách hiểu đó thì" % kind,
+        "chọn cách khác; người chỉ thêm chi tiết thì giữ cách đó. Giữ thì engine nói cho người biết là vẫn hiểu như trước.",
+        "",
+    ]
+
+
+def directive(ctx: Context, step: Step) -> str:
+    """The package of the words nobody has read yet: what they may be, and what is there for them to touch."""
+    out = header(ctx, step) + ["", "## Step", step.text, "", "## Lời người duyệt", ""]
+    for ident in step.items:
+        found = directives.item(ctx, ident)
+        out += [*_words_of(ctx, found), *_read_before(found)] if found is not None else []
+    ident = step.items[0] if step.items else "DIR-n"
+    out += ["## Xếp loại", "Một lời một loại, bằng đúng một lệnh:", ""]
+    out += ["- `aw directive %s <loại>`" % ident, "- `aw directive %s change --on <mục,…>`" % ident, ""]
+    out += ["- `%s`: %s. %s." % (kind, example, does[:1].upper() + does[1:]) for kind, example, does in _READ_AS]
+    out += [
+        "",
+        "Không chắc là hỏi hay đổi thì chọn đổi: người còn thấy trước và sau.",
+        "Thấy đổi thế là sai thì thêm `--but \"<một câu>\"`: nói một lần, người đọc rồi quyết; đừng tự làm khác lời họ.",
+    ]
+    if ctx.work.version("requirements") is None:
+        out.append("Việc chưa có yêu cầu nào: lời thêm hay bớt điều phải làm là `%s`." % AS_SOURCE)
+    out += ["", "## Mục đang có"]
+    for rel in (REQUIREMENTS_FILE, DESIGN_FILE, TASKS_FILE):
+        doc = ctx.parsed(rel).doc
+        out += ["- `%s`: %s" % (i.id, shown_text(i.title)) for i in (doc.items if doc is not None else []) if i.id.startswith(directives.TOUCHABLE)]
+    out.append("- cả file: %s" % ", ".join("`%s`" % a for a in directives.ARTIFACTS if ctx.work.version(a) is not None))
+    older = [i for i in directives.items(ctx) if i.id not in step.items and directives.status(ctx, i) in (directives.ASK, directives.DOING)]
+    if older:
+        out += ["", "## Lời trước chưa làm xong", "Hai lời ngược nhau thì làm theo lời sau.", ""]
+        for found in older:
+            out += _words_of(ctx, found)
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def _changed_words(ctx: Context, stage: str) -> List[str]:
+    """For the agent that has to follow them: the changes that reach the outputs of `stage`, whole."""
+    found = directives.doing(ctx, outputs(ctx, stage))
+    if not found:
+        return []
+    out = [
+        "",
+        "## Lời người duyệt phải theo",
+        "Làm đúng lời, và chỉ sửa mục bị đụng cùng những gì buộc phải đổi theo; mục khác giữ nguyên chữ. Hai lời ngược nhau thì",
+        "theo lời sau. Yêu cầu mới hay đã đổi trỏ thêm tới `DIR-n` ở `Sources`. Xét rồi mà",
+        "không phải đổi chữ nào thì lưu lại đúng bản đang có: engine ghi vậy, và người được hỏi. Đừng sửa cho có.",
+        "",
+    ]
+    for one, _ in found:
+        out += _words_of(ctx, one)
+    return out[:-1]
+
+
 def step_text(ctx: Context, step: Step) -> str:
     """What `aw next` prints for `step`."""
+    if step.kind == "directive":
+        return directive(ctx, step)
     if step.kind in ("work", "fix") and step.stage != "verify":  # at `verify` the engine drives the reviewer
         return work(ctx, step)
     out = header(ctx, step) + ["", step.text]
@@ -418,7 +525,8 @@ def _changed(old: Optional[Mapping[str, str]], now: Mapping[str, str]) -> Option
 
 
 def previous_parts(ctx: Context, artifact: str) -> Optional[Dict[str, str]]:
-    """The parts of the newest `approve` of `artifact` (by time), whatever its digest."""
+    """The parts of the newest `approve` of `artifact` (by time), whatever its digest. Not what a rule approved:
+    the person has not read that."""
     found = approvals.in_force(ctx.records, artifact, ("approve",))
     if found is None or not isinstance(found.parts, dict):
         return None
@@ -535,14 +643,14 @@ def manual_judged(ctx: Context, stage: str) -> List[str]:
     return out
 
 
-def _questions_view(ctx: Context) -> List[str]:
+def _questions_view(ctx: Context, when: str = "(trước khi duyệt yêu cầu)") -> List[str]:
     questions = ctx.parsed(QUESTIONS_FILE).doc
     if questions is None:
         return []
     out: List[str] = []
     blocking = unanswered(ctx)
     if blocking:
-        out += ["", "## Câu hỏi `blocking` chờ bạn trả lời (trước khi duyệt yêu cầu)"]
+        out += ["", "## Câu hỏi `blocking` chờ bạn trả lời " + when]
         for qid in blocking:
             out += _question(questions, qid) + ["lệnh: `aw answer %s`" % qid, ""]
     others = [
@@ -753,6 +861,9 @@ def human(ctx: Context, stage: str) -> str:
             if name in implement_checks.deps_waiting(ctx):
                 out += ["", "## Phụ thuộc mới `%s`" % name, "- phiên bản: %s" % shown_text(version), "- lý do: %s" % shown_text(why)]
                 out.append("lệnh: `aw confirm dep:%s`, hoặc `aw reject dep:%s <lý do>`" % (name, name))
+    if stage == "require" and interviewed(ctx):
+        out += _questions_view(ctx, "(agent chưa viết yêu cầu, chờ lời bạn)")
+        return "\n".join(out + ["hay để agent viết luôn theo các giả định trên: `aw say \"cứ viết đi\"`"]) + "\n"
     problems = not_ready(ctx, stage)
     if problems:
         out += ["", "Chưa có gì để trình: agent còn phải làm (`aw next`). Còn:"]

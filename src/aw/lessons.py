@@ -87,7 +87,7 @@ def _findings(git: Git, name: str, commit: str) -> Dict[str, Item]:
     return {i.id: i for n in sorted(n for n in numbers if n is not None) for i in _items(git, name, commit, review_path(n)) if i.id.startswith("FIND-")}
 
 
-def _kind(item: Item) -> str:
+def kind_of(item: Item) -> str:
     """The kind of a finding, for counting: a finding of the machine by its title without the place and the numbers; those
     of the reviewing agent are one kind, as only a reader could tell them apart."""
     if item.fields.get("By") != MACHINE:
@@ -96,9 +96,9 @@ def _kind(item: Item) -> str:
 
 
 def _choices(records: Sequence[approvals.Record]) -> Dict[str, str]:
-    """FIND id -> what the person chose, the newest word for each."""
+    """FIND id -> what the person chose, the newest word for each. What a rule chose is no habit of theirs."""
     out: Dict[str, str] = {}
-    for record in sorted(records, key=lambda r: r.at):
+    for record in sorted((r for r in records if r.kind != approvals.RULE), key=lambda r: r.at):
         values = record.extra.get("values")
         for key, value in values.items() if isinstance(values, dict) else ():
             owner, _, name = str(key).rpartition(".")
@@ -134,7 +134,7 @@ def read(git: Git) -> Lessons:
         for ident, choice in _choices(records).items():
             item = findings.get(ident)
             if item is not None and item.fields.get("Level") != BLOCK:  # what blocks can be left to no rule (spec SP10 §5.5)
-                kind = _kind(item)
+                kind = kind_of(item)
                 habits.setdefault(kind, Habit(kind)).chosen.setdefault(choice, []).append((name, ident))
         questions = {i.id: i for i in _items(git, name, commit, QUESTIONS_FILE)}
         for record in records:
@@ -163,9 +163,8 @@ def hint(git: Git) -> List[str]:
 
 
 def rule(habit: Habit) -> str:
-    """The rule the habit suggests, in the words of spec SP10 §5.5."""
-    what = "tự bỏ qua, ghi lý do" if habit.usual == "skip" else "tự sửa, không hỏi"
-    return "%s thì %s" % (habit.kind[:1].lower() + habit.kind[1:], what)
+    """The rule the habit suggests, as `/aw-rule` takes it."""
+    return "tự quyết: phát hiện nên sửa “%s” → %s" % (habit.kind, _CHOICES[habit.usual])
 
 
 def _places(where: Sequence[Tuple[str, str]]) -> str:
@@ -188,7 +187,7 @@ def _habit(habit: Habit) -> List[str]:
     if other:
         out.append("    khác đi: %s" % _places(other))
     if habit.steady:
-        out.append("    luật đề xuất (tự quyết): “%s”" % rule(habit))
+        out.append("    luật đề xuất: %s" % rule(habit))
         if habit.usual == "skip":
             out.append("    hay là: phát hiện loại này không đáng nêu, thì sửa chỗ sinh ra nó thay vì đặt luật")
     return out
@@ -213,11 +212,7 @@ def text(found: Lessons) -> str:
         out += ["", "BẠN TỪ CHỐI VÌ · lặp lại thì đáng thành một ràng buộc"] + _reasons(found.rejected)
     if found.corrected:
         out += ["", "BẠN TRẢ LỜI KHÁC GIẢ ĐỊNH · agent đã đoán sai những điều này"] + _reasons(found.corrected)
-    out += [
-        "",
-        "Đặt một ràng buộc hôm nay: viết nó vào một file của repo, nêu file đó ở `## Stage documents` của `aw/repo.md` cho",
-        "các stage cần đọc, rồi `aw approve declaration`. Luật tự quyết phải chờ `/aw-rule` (SP10c).",
-    ]
+    out += ["", "Đặt luật: gõ `/aw-rule <dòng trên>` trong phiên của một việc."]
     return "\n".join(out)
 
 

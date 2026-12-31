@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import List
 
 import pytest
 
@@ -123,10 +124,30 @@ def test_open_fix_until_finding_names_the_comment(at_verify: Work, tmp_path: Pat
     ctx.state.reopen.clear()
     assert comments.open_fixes(ctx) == ["CMT-1"]  # the report names it nowhere
     at_verify.report("do-not-merge", (FIND % (1, "block")).replace("— tên", "— CMT-1 đổi tên hàm"))
-    monkeypatch.setattr(review, "approved", lambda c: 1)
+    monkeypatch.setattr(review, "_stands", lambda c, number: number == 1)
     again = at_verify.ctx()
     again.state.reopen.clear()
     assert comments.open_fixes(again) == []
+
+
+def test_a_fix_stays_closed_when_the_next_round_found_it_done(at_verify: Work, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The round that says the fix is good names it no more: a report that still blocks on it cannot say `merge`."""
+    comments.add(FakeConsole([]), at_verify.work, put(tmp_path, "đổi tên hàm"))
+    fill(at_verify, "CMT-1", Proposed="code")
+    commands.set_field(yes(), at_verify.work, "CMT-1", "Decision", "fix")
+    at_verify.report("merge")
+    clean = at_verify.work.read(review.path(1)) or ""
+    at_verify.report("do-not-merge", (FIND % (1, "block")).replace("— tên", "— CMT-1 đổi tên hàm"))
+    assert save_files(at_verify.work, {review.path(2): clean}, "aw: rà", engine=True).ok
+
+    def open_when_approved(*rounds: int) -> List[str]:
+        monkeypatch.setattr(review, "_stands", lambda c, number: number in rounds)
+        ctx = at_verify.ctx()
+        ctx.state.reopen.clear()
+        return comments.open_fixes(ctx)
+
+    assert open_when_approved(1, 2) == []
+    assert open_when_approved(2) == ["CMT-1"]  # nobody approved the report that names it
 
 
 def test_reply_needs_reply_text(at_verify: Work, tmp_path: Path) -> None:

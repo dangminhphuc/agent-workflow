@@ -37,7 +37,7 @@ Thiếu stage này thì lựa chọn kỹ thuật nằm lẫn trong văn xuôi h
 - Fail example: phần mô tả "kiến trúc dịch vụ đăng nhập" ghi phục vụ yêu cầu "đăng nhập trả kết quả trong 2 giây", nhưng không nói gì về thời gian trả kết quả.
 
 ### CAP-design-04 — Người duyệt duyệt từng quyết định
-- Rule: người duyệt đọc và duyệt từng quyết định (ở việc `normal`, phương án được chọn là do agent chọn), rồi duyệt thiết kế; thiết kế không có quyết định nào vẫn phải được duyệt. Người duyệt không đồng ý điều nào thì agent sửa và trình lại (về bước 1 ở mục "Khi nào một stage xong" của trang tổng quan); yêu cầu hay mức rủi ro sai thì việc quay lại `require`.
+- Rule: người duyệt đọc và duyệt từng quyết định (ở việc `normal`, phương án được chọn là do agent chọn), rồi duyệt thiết kế; thiết kế không có quyết định nào vẫn phải được duyệt. Người duyệt không đồng ý điều nào thì agent sửa và trình lại (về bước 1 ở mục "Khi nào một stage xong" của trang tổng quan); yêu cầu hay mức rủi ro sai thì việc quay lại `require`. Một luật uỷ quyền còn hiệu lực cho việc này thay được việc duyệt các quyết định và thiết kế, chỉ khi việc ở mức `normal`.
 - Judged by: human
 - Artifact: design
 - Fail example: thiết kế có ba quyết định, người duyệt mới duyệt hai, nhưng việc đã chuyển sang `breakdown`.
@@ -49,7 +49,7 @@ Thiếu stage này thì lựa chọn kỹ thuật nằm lẫn trong văn xuôi h
 - Fail example: tài liệu mô-đun ghi "phiên không lưu ở máy chủ", thiết kế lưu phiên ở máy chủ mà không ghi là đi ngược điều đó.
 
 ### CAP-design-06 — Người duyệt đánh dấu quyết định cần lưu bền
-- Rule: người duyệt quyết quyết định nào cần lưu bền thành tri thức bền vững (có thể không quyết định nào) và đánh dấu chúng trong `design` trong lúc duyệt (`CAP-design-04`), nên dấu duyệt phủ cả các dấu này; chỉ người duyệt đặt hay bỏ dấu, nên quyết định bị sửa vẫn giữ dấu cho tới khi người duyệt bỏ.
+- Rule: người duyệt quyết quyết định nào cần lưu bền thành tri thức bền vững (có thể không quyết định nào) và đánh dấu chúng trong `design` trong lúc duyệt (`CAP-design-04`), nên dấu duyệt phủ cả các dấu này; chỉ người duyệt, hay agent theo một luật tự quyết còn hiệu lực, đặt dấu; dấu người duyệt đã đặt hay đã bỏ thì agent không đổi, nên quyết định bị sửa vẫn giữ dấu cho tới khi người duyệt bỏ.
 - Judged by: human
 - Artifact: design
 - Fail example: agent tự bỏ dấu cần lưu bền mà người duyệt đã đặt cho quyết định "lưu số lần sai trong bảng người dùng".

@@ -952,3 +952,129 @@ def copy_clone(tmp_path: Path, name: str) -> Git:
     git.run("config", "user.name", "Người Khác")
     git.run("config", "user.email", "khac@example.invalid")
     return git
+
+
+# --- SP25: what the engine asks before it pushes a branch ------------------------------------------
+
+
+def test_push_url(repo: Git, tmp_path: Path) -> None:
+    assert repo.push_url() is None
+    with_origin(repo, tmp_path)
+    assert repo.push_url() == str(tmp_path / "origin.git")
+    repo.run("config", "remote.origin.pushurl", "git@example.invalid:o/r.git")
+    assert repo.push_url() == "git@example.invalid:o/r.git" and repo.fetch_url() == str(tmp_path / "origin.git")
+    repo.run("config", "--add", "remote.origin.pushurl", "git@example.invalid:o/bak.git")
+    assert repo.push_urls() == ["git@example.invalid:o/r.git", "git@example.invalid:o/bak.git"]
+
+
+def test_a_push_sends_nothing_else(repo: Git, tmp_path: Path) -> None:
+    """Whatever the config of the person adds to a push."""
+    with_origin(repo, tmp_path)
+    repo.run("config", "push.followTags", "true")
+    repo.run("config", "push.recurseSubmodules", "only")  # would send the submodules and not the branch
+    repo.run("tag", "-a", "v9", "-m", "thử")
+    repo.run("branch", "aw/x")
+    assert repo.push("refs/heads/aw/x", "refs/heads/aw/x") is None
+    there = Git(tmp_path / "origin.git")
+    assert there.head("refs/heads/aw/x") == repo.head("main") and there.run("tag", "--list") == ""
+
+
+def test_remote_head(repo: Git, tmp_path: Path) -> None:
+    with_origin(repo, tmp_path)
+    repo.run("branch", "aw/x")
+    assert repo.remote_head("aw/x") == (None, None)
+    assert repo.push("refs/heads/aw/x", "refs/heads/aw/x") is None
+    # another branch whose name ends the same way is not it
+    repo.run("push", "-q", "origin", "main:refs/heads/khac/aw/y")
+    assert repo.remote_head("aw/x") == (repo.head("main"), None)
+    assert repo.remote_head("aw/y") == (None, None)
+    # what is read from may be behind what is pushed to
+    repo.run("clone", "-q", "--bare", str(tmp_path / "origin.git"), str(tmp_path / "gương.git"))
+    repo.run("config", "remote.origin.url", str(tmp_path / "gương.git"))
+    repo.run("config", "remote.origin.pushurl", str(tmp_path / "origin.git"))
+    repo.run("commit", "-q", "--allow-empty", "-m", "nữa")
+    assert repo.push("refs/heads/main", "refs/heads/aw/x") is None
+    assert repo.remote_head("aw/x") == (repo.head("main"), None)
+    repo.run("config", "--unset", "remote.origin.pushurl")
+    repo.run("config", "remote.origin.url", str(tmp_path / "khong-co.git"))
+    found, why = repo.remote_head("aw/x")
+    assert found is None and why is not None and "git ls-remote" in why
+
+
+def test_new_blobs_see_what_was_added_then_removed(repo: Git, tmp_path: Path) -> None:
+    commit_files(repo, {"c.txt": b"1\n2\n3\n", "old.txt": b"a\n"})
+    with_origin(repo, tmp_path)
+    assert repo.fetch("main") is None
+    repo.run("checkout", "-q", "-b", "aw/x")
+    first = commit_files(repo, {"k b.py": b"KEY\n"})
+    (repo.root / "k b.py").unlink()
+    repo.commit(["k b.py"], "bỏ")
+    mine = commit_files(repo, {"c.txt": b"1\nmine\n3\n"})
+    # the target goes on, and is merged with one conflict settled by hand
+    repo.run("checkout", "-q", "main")
+    commit_files(repo, {"c.txt": b"1\ntheirs\n3\n", "target.txt": b"t\n"})
+    assert repo.push("refs/heads/main", "refs/heads/main") is None and repo.fetch("main") is None
+    repo.run("checkout", "-q", "aw/x")
+    assert repo.merge("main") == ["c.txt"]
+    put(repo, "c.txt", b"1\nby hand\n3\n")
+    repo.add(["c.txt"])
+    merged = repo.merge_commit("gộp")
+
+    found = repo.new_blobs(merged)
+    assert [(commit, path) for commit, path, _ in found] == [(merged, "c.txt"), (mine, "c.txt"), (first, "k b.py")]
+    assert [repo.blob_bytes(blob) for _, _, blob in found] == [b"1\nby hand\n3\n", b"1\nmine\n3\n", b"KEY\n"]
+    # once pushed, nothing of it is new
+    assert repo.push("refs/heads/aw/x", "refs/heads/aw/x") is None and repo.fetch("aw/x") is None
+    assert repo.new_blobs(merged) == []
+
+
+def test_the_hook_of_the_repo_is_seen_though_the_engine_turns_it_off(repo: Git, tmp_path: Path) -> None:
+    assert repo.has_pre_push() is False
+    hook(repo, "pre-push", "exit 0")
+    assert repo.has_pre_push() is True
+    tree = tmp_path / "cây"
+    repo.add_worktree(tree, "aw/w", "main")
+    assert Git(tree).has_pre_push() is True  # a worktree shares the hooks
+    if os.name != "nt":
+        os.chmod(repo.root / ".git" / "hooks" / "pre-push", 0o644)
+        assert repo.has_pre_push() is False  # git does not run it either
+    (repo.root / ".git" / "hooks" / "pre-push").unlink()
+
+    put(repo, "tools/hooks/pre-push", b"#!/bin/sh\n")
+    os.chmod(repo.root / "tools" / "hooks" / "pre-push", 0o755)
+    assert repo.has_pre_push() is False
+    repo.run("config", "core.hooksPath", "tools/hooks")  # relative: to the top of the tree
+    assert repo.has_pre_push() is True
+    repo.run("config", "core.hooksPath", "tools/none")
+    assert repo.has_pre_push() is False
+
+
+def test_a_hook_defined_in_config_counts(repo: Git) -> None:
+    repo.run("config", "hook.kiem.command", "true")
+    repo.run("config", "hook.kiem.event", "pre-commit")
+    assert repo.has_pre_push() is False
+    repo.run("config", "--add", "hook.kiem.event", "pre-push")
+    assert repo.has_pre_push() is True
+
+
+def test_a_config_that_cannot_be_read_counts_as_a_hook(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = Git._call
+
+    def old_git(self: Git, args: Any) -> Any:  # before 2.26 there is no `--show-scope`
+        done = real(self, args)
+        if "--show-scope" in args:
+            done.returncode = 129
+        return done
+
+    monkeypatch.setattr(Git, "_call", old_git)
+    assert repo.has_pre_push() is True
+
+
+def test_lfs_files(repo: Git) -> None:
+    base = repo.head("main")
+    head = commit_files(repo, {"a.txt": b"1\n"})
+    assert repo.lfs_files(base, head) == [] and repo.lfs_files(None, head) == []
+    head = commit_files(repo, {".gitattributes": b"*.bin filter=lfs diff=lfs merge=lfs -text\n", "to b.bin": b"x\n"})
+    assert repo.lfs_files(base, head) == ["to b.bin"]
+    assert repo.lfs_files(None, head) == ["to b.bin"]
+    assert repo.lfs_files(head, commit_files(repo, {"a.txt": b"2\n"})) == []

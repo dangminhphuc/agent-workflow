@@ -8,12 +8,13 @@ import shlex
 import shutil
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Sequence, Tuple
 
 import pytest
 
 from aw import judge
 from aw.declaration import approve
+from aw.git import Git
 
 from .checks_data import CHANGE_ROWS
 from .conftest import (
@@ -92,6 +93,29 @@ def build(
     Also what `verify_template` (tests/engine/conftest.py) builds once per session: the review and e2e
     commands are declared by a path relative to the tree they run at (D-160), so `adopt_verify` can copy
     the whole neighbourhood and the copies keep working."""
+    git, folder = ready_repo(judged_template, root)
+    flow = Flow(git, monkeypatch, capsys)  # scripts the judge; the review command stays real (it is given a `limit`)
+    script_judge(flow, monkeypatch)
+    flow.to_breakdown_done(PLAN)
+    do_tasks(flow, ("src/app/a.py", "src/lib/b.py"))
+    return VerifyFlow(flow, folder)
+
+
+def do_tasks(flow: Flow, files: Sequence[str]) -> None:
+    """One line for each task, and `change.md`."""
+    for rel in files:
+        flow.ok("task", "start")
+        path = flow.git.root.joinpath(*rel.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x = 1\n", encoding="utf-8")
+        flow.ok("task", "done")
+    flow.next()
+    flow.draft("change.md", CHANGE_ROWS(Tests=[["REQ-1", "test:status.txt::a"]]))
+    flow.ok("save", "change.md")
+
+
+def ready_repo(judged_template: Path, root: Path) -> Tuple[Git, Path]:
+    """The repo under `root` with the review and e2e commands declared, no work in it; and the folder of those commands."""
     folder = root / "reviewer"
     folder.mkdir()
     shutil.copy(str(FAKE), str(folder / "fake_reviewer.py"))
@@ -103,19 +127,7 @@ def build(
     write_declaration(git, declaration_text(Agent_commands=agents, Commands=commands, Security_scans=SCANS_OFF))
     approve(FakeConsole(["yes"]), git)
     commit_tests(git, {"t::a": "passed"}, {"src/app/__init__.py": "", "src/lib/__init__.py": ""}, message="mã")
-    flow = Flow(git, monkeypatch, capsys)  # scripts the judge; the review command stays real (it is given a `limit`)
-    script_judge(flow, monkeypatch)
-    flow.to_breakdown_done(PLAN)
-    for rel in ("src/app/a.py", "src/lib/b.py"):
-        flow.ok("task", "start")
-        path = flow.git.root.joinpath(*rel.split("/"))
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("x = 1\n", encoding="utf-8")
-        flow.ok("task", "done")
-    flow.next()
-    flow.draft("change.md", CHANGE_ROWS(Tests=[["REQ-1", "test:status.txt::a"]]))
-    flow.ok("save", "change.md")
-    return VerifyFlow(flow, folder)
+    return git, folder
 
 
 def adopt_verify(

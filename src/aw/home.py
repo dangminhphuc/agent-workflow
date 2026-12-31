@@ -6,11 +6,12 @@ work waits. The agent of that checkout has no guard, so an approval always takes
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from aw import closing, commands, declaration, init, loop, scan, work
-from aw.console import Refused
+from aw import closing, commands, declaration, init, loop, rules, scan, session, work
+from aw.console import Console, Refused
 from aw.git import Git, GitError
 from aw.pending import place
 from aw.person import VIA, Answer, Reply
@@ -20,7 +21,7 @@ from aw.store import WorkDir
 from aw.text import digest
 
 _SETUP = "/aw-setup"
-_START = "/aw-start <YYYY-MM-DD-tên-ngắn> --target <nhánh đích>"
+_START = "/aw <việc bạn muốn>"
 _PROBLEMS = 6
 _WORKS = 12  # each costs about a second to look at
 
@@ -79,7 +80,7 @@ def _package(git: Git, waiting: declaration.Waiting) -> str:
     return "\n".join(out)
 
 
-_TURNS = {"human": "chờ bạn", "stuck": "chờ bạn", "session": "cần một phiên mới để chấm", "done": "đã xong"}
+_TURNS = {"human": "chờ bạn", "stuck": "chờ bạn", "session": "cần một phiên mới để chấm", "done": "đã xong", "directive": "tới lượt agent: đọc lời bạn vừa nói", "paused": "đang tạm dừng", "cancelled": "đã huỷ"}
 
 
 def _works(git: Git) -> List[str]:
@@ -93,14 +94,14 @@ def _works(git: Git) -> List[str]:
             stage, turn = place(step.stage), _TURNS.get(step.kind, "tới lượt agent")
         except (Refused, GitError, StateError, OSError, ValueError, NotImplementedError) as e:
             stage, turn = "?", "không đọc được (%s)" % type(e).__name__
-        if turn == _TURNS["done"]:
+        if turn in (_TURNS["done"], _TURNS["cancelled"]):
             done.append(path)
             continue
-        out += ["  %s · %s: %s" % (name, stage, turn), "      mở phiên ở %s rồi gõ /aw" % path]
+        out += ["  %s · %s: %s" % (name, stage, turn), "      gõ /aw %s để làm nó ở phiên này, hay mở phiên ở %s" % (name, path)]
     if len(found) > _WORKS:
         out.append("  … và %d việc cũ hơn: xem `aw status`" % (len(found) - _WORKS))
     if done:
-        out.append("  %d việc đã xong, worktree còn trên máy; không cần nữa thì gõ ở terminal:" % len(done))
+        out.append("  %d việc đã xong hay đã huỷ, worktree còn trên máy; không cần nữa thì gõ ở terminal:" % len(done))
         out += ["      " + closing.removal(path) for path in done]
     return out
 
@@ -138,7 +139,64 @@ def _approve(git: Git, words: str, typed: str) -> Answer:
     return Answer(True, "aw · đã duyệt lời khai: %s" % " ".join(done.split("\n")))
 
 
-def command(git: Git, name: str, words: str, typed: str) -> Answer:
+_SETTING_UP = "aw · chưa ghi: lời khai của repo chưa duyệt xong nên chưa giao việc được; lời này chỉ gửi cho agent."
+_NOT_ASKED = "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối."
+_KEPT = "aw · đã giữ lời bạn. Agent tạo việc từ lời đó rồi làm tiếp ở phiên này; Claude Code hỏi cho vào worktree thì bấm đồng ý."
+
+
+def _words(git: Git, words: str, said_by: str) -> Answer:
+    """`/aw <words>` where no work is: the name of a work to go on with, or what the person wants done. They are kept until
+    the agent's `aw start --asked` makes a work of them, with the words as its first source (spec SP10 §7 q. 5)."""
+    from aw import person as speaking  # the rules of words are the same in a work; not loaded for the other commands
+
+    words = unicodedata.normalize("NFC", words).strip()
+    if speaking._question(words):
+        return Answer(True, _NOT_ASKED)
+    if _not_ready(git) is not None or declaration.waiting(git).parts or git.run("branch", "--show-current").strip() == init.BRANCH:
+        return Answer(True, _SETTING_UP)
+    main = work._main_worktree(git)
+    if main != git.root:
+        raise Refused("một phiên chỉ gắn với việc khi mở ở checkout chính: %s" % main)
+    works = work.worktree_of(git)
+    if words in works:
+        session.keep(git.root, said_by, session.Asked(work=words))
+        return Answer(True, "aw · phiên này làm tiếp việc %s. Claude Code hỏi cho vào worktree thì bấm đồng ý." % words)
+    if speaking._CODE_WORD.match(words) or words.lower().rstrip(".") in ("tiếp", "dừng", "tạm dừng", "huỷ việc", "hủy việc"):
+        return Answer(False, "aw · CHƯA ghi: phiên này chưa ở việc nào. Gõ /aw <tên việc> trước, rồi gõ lại.\n\n" + screen(git))
+    if len(words.split()) < speaking._SHORTEST and not words.endswith("."):
+        return Answer(False, speaking._TOO_SHORT)
+    git.exclude(".aw/")
+    session.keep(git.root, said_by, session.Asked(words=words))
+    return Answer(True, _KEPT)
+
+
+def begin(console: Console, git: Git, name: str, target: Optional[str], from_branch: Optional[str], said_by: Optional[str]) -> int:
+    """`aw start <name> --asked`, by the agent: the work of the words the person typed in its session. The hook of this
+    checkout adds whose session it is, so words of another one cannot be taken, and a session without the hook gets none."""
+    main = Git(work._main_worktree(git))
+    asked = session.asked(main.root, said_by) if said_by else None
+    if said_by is None or asked is None or not asked.words:
+        raise Refused("phiên này không có lời giao việc nào đang giữ; người gõ `/aw <việc muốn làm>` ở phiên mở tại checkout chính %s" % main.root)
+    target = target or main.run("branch", "--show-current").strip()
+    if not target:
+        raise Refused("checkout chính không đứng ở nhánh nào; hỏi người nhánh đích rồi thêm `--target <nhánh>`")
+    tree = work.start(main, name, target, from_branch)
+    session.bind(main.root, said_by, name, tree)
+    console.write("đã tạo việc %s, nhánh `aw/%s`, nhánh đích `%s`" % (name, name, target))
+    for note in work.target_notes(main, target):
+        console.write(note)
+    try:
+        work.record_person_source(work.current(Git(tree)), console, asked.words)
+        console.write("đã ghi lời người giao thành nguồn 1, đúng từng chữ")
+    except Refused as e:  # the work is there, and the session is on it: the person says it again in it
+        console.write("CHƯA ghi được lời người giao (%s); bảo họ gõ lại `/aw <việc muốn làm>` ở phiên này" % e)
+    from aw.adapters import claude
+
+    console.write(claude.entering(tree))
+    return 0
+
+
+def command(git: Git, name: str, words: str, typed: str, said_by: str = "") -> Answer:
     """`/aw`, `/aw-approve` or `/aw-reject` typed in a checkout that is not the worktree of a work."""
     words = words.strip()
     if scan_secrets(typed) or scan_secrets(words):
@@ -148,8 +206,12 @@ def command(git: Git, name: str, words: str, typed: str) -> Answer:
             return _approve(git, words, typed)
         if name == "aw-reject":
             return Answer(False, "aw · ở đây không có gì để từ chối. Muốn đổi lời khai thì gõ: /aw <điều muốn đổi>")
+        if name == "aw-rule":
+            if words:
+                raise Refused("luật đặt ở phiên của một việc, hay ở terminal: `aw rule add \"<dòng>\"`, `aw rule drop <số>`")
+            return Answer(False, rules.listing(git))
         if words:
-            return Answer(True, "aw · chưa ghi: ngoài một việc, lời này chỉ gửi cho agent. Giao việc thì gõ /aw-start rồi gõ lời ở phiên của việc.")
+            return _words(git, words, said_by)
         return Answer(False, screen(git))
     except Refused as e:
         return Answer(False, "aw · CHƯA ghi: %s" % e)

@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from aw import evidence, journal, knowledge, process, spelled
+from aw import evidence, journal, knowledge, process, rules, spelled
 from aw.checks import Context, Finding, need
 from aw.checks import invariants as inv
 from aw.checks.design import DESIGN_FILE, code_patterns, is_high
@@ -235,6 +235,25 @@ def _knowledge(ctx: Context) -> List[str]:
     return out
 
 
+def _directed(ctx: Context) -> List[str]:
+    """What the person changed of the requirements after the scope was approved, for `CAP-require-05`."""
+    from aw import directives  # it reads the checks, which know this module
+
+    found = directives.followed(ctx, "requirements")
+    if not found:
+        return []
+    out = [
+        "",
+        "## Chỉ đạo của người duyệt",
+        "Lời người duyệt nói sau khi đã duyệt phạm vi, cũ trước mới sau. Theo `CAP-require-05`, yêu cầu mà một lời đòi đổi phải được",
+        "sửa theo; hai lời ngược nhau thì theo lời sau. Trỏ tới một lời bằng `DIR-n`.",
+        "",
+    ]
+    for one in found:
+        out += ["Đụng %s:" % ", ".join(directives.on(one)), _fenced(one.id, _clean(directives.words(one))), ""]
+    return out[:-1]
+
+
 def package_dir(ctx: Context) -> Path:
     return ctx.git.root.joinpath(*PACKAGES.split("/"), ctx.work.name)
 
@@ -275,6 +294,10 @@ def package(ctx: Context, p: Pass) -> str:
         out += ["", "Lời khai của repo: `aw/repo.md` ở commit `%s`. Mã đọc ở commit đó." % base]
     if p.stage == "design" and p.name == STAGE:
         out += ["", "## Knowledge", ""] + _knowledge(ctx)
+    if p.name == STAGE:
+        out += rules.for_judge(ctx.git, ctx.work.name)
+    if p.stage == "require" and p.name == STAGE:
+        out += _directed(ctx)
     out += ["", "## Capabilities", ""] + _rules(ctx, p)
     if p.name == ISOLATED:
         out += [

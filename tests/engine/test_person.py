@@ -620,7 +620,7 @@ def test_aw_says_when_another_session_has_to_judge(new_flow: Flow, monkeypatch: 
     found = send(new_flow, "aw")
     assert not found.go_on and "CẦN BẠN LÀM" in found.text and "stage: require (2/8)" in found.text
     assert "require-stage" in found.text and str(new_flow.work.git.root) in found.text
-    assert "/aw-judge" in found.text and "/aw-next" in found.text
+    assert "/aw-judge" in found.text and re.search(r"(?m)^  /aw   +khi bạn làm xong", found.text)
 
 
 def test_a_judge_command_that_failed_can_be_run_again_from_the_session(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -667,7 +667,7 @@ def test_aw_on_a_finished_work_says_so(new_flow: Flow, monkeypatch: pytest.Monke
     found = send(new_flow, "aw")
     assert not found.go_on and found.text.startswith("aw · việc này đã xong.\nCòn lại cho người"), found
     assert "git worktree remove %s" % new_flow.git.root in found.text
-    assert found.text.endswith("Việc mới: mở phiên ở checkout chính rồi gõ /aw-start.")
+    assert found.text.endswith("Việc mới: gõ /aw <việc bạn muốn> ở phiên mở tại checkout chính.")
 
 
 # --- words without a code: a source of the person until the work item is approved (D-220) -------------
@@ -678,7 +678,6 @@ ASKED_FOR_A_SOURCE = (
     "aw · chưa ghi gì: đọc như câu hỏi, agent trả lời. Là việc muốn giao thì gõ lại, thêm dấu chấm ở cuối."
 )
 TOO_SHORT = "aw · chưa ghi gì: lời ngắn quá để làm nguồn. Đúng là việc bạn muốn thì gõ lại, thêm dấu chấm ở cuối."
-TAKEN = "aw · chưa ghi: việc đã nhận, lời này chỉ gửi cho agent."
 
 
 def typed_sources(flow: Flow) -> List[str]:
@@ -756,10 +755,10 @@ def test_a_code_alone_is_no_source(new_flow: Flow) -> None:
     assert typed_sources(new_flow) == []
 
 
-@pytest.mark.parametrize("words", ["thêm cả nút xoá ô nhập", "sao lại phải gõ?"])
-def test_after_the_work_item_is_approved_words_only_reach_the_agent(new_flow: Flow, words: str) -> None:
+def test_after_the_work_item_is_approved_words_are_no_source(new_flow: Flow) -> None:
     new_flow.to_plan_approved()
-    assert send(new_flow, "aw", words) == person.Answer(True, TAKEN)
+    assert send(new_flow, "aw", "sao lại phải gõ?") == person.Answer(True, ASKED_FOR_A_SOURCE)
+    assert "đã ghi lời bạn (DIR-1)" in send(new_flow, "aw", "thêm cả nút xoá ô nhập").text  # test_person_directives.py
     assert typed_sources(new_flow) == []
 
 
@@ -863,7 +862,7 @@ def test_stop_lets_the_agent_stop_when_it_is_not_the_persons_turn(new_flow: Flow
 
 def test_stop_does_not_read_the_work_when_the_guard_knows(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:
     work = new_flow.work
-    guard._store_step(work.git, guard._cache_key(work, work.git), "plan", False, [], [])
+    guard._store_step(work.git, guard._cache_key(work, work.git), "plan", None, [], [])
 
     def read(_: Any) -> Any:
         raise AssertionError("dựng lại việc khi không chờ người")
@@ -902,7 +901,7 @@ def test_nothing_is_marked_in_the_middle_of_a_merge(asked: Flow, monkeypatch: py
     for name, words in (("aw-approve", code), ("aw-reject", "lý do"), ("aw", "rủi ro cao")):
         found = send(asked, name, words)
         assert not found.go_on and "aw sync --continue" in found.text, (name, found)
-    assert send(asked, "aw", "gỡ xung đột giúp tôi") == person.Answer(True, TAKEN)  # the agent can be asked
+    assert send(asked, "aw", "gỡ xung đột giúp tôi") == person.Answer(True, "aw · chưa ghi: đang gộp nhánh đích dở, lời này chỉ gửi cho agent.")  # it can be asked
     assert "requirements" not in approved(asked.work)
 
 
@@ -1220,7 +1219,7 @@ def breaks_after(monkeypatch: pytest.MonkeyPatch, writes: int, error: Exception)
 def test_a_failure_after_some_marks_says_which(repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     make = saved_work(repo, monkeypatch, {"requirements.md": REQUIREMENTS, "design.md": TWO_DECISIONS})
     package = package_of(make(), "design", "DEC-1", "DEC-2", "design")
-    monkeypatch.setattr(person, "waiting", lambda work: package)
+    monkeypatch.setattr(person, "_look", lambda work: (package, None))
     breaks_after(monkeypatch, 2, GitError("git commit lỗi (index.lock đã có)"))
     found = person.command(WorkDir(repo, NAME), "aw-approve", package.code, "/aw-approve " + package.code, "s1")
     assert not found.go_on and found.text.startswith("aw · CHƯA ghi hết: ")

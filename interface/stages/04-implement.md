@@ -88,7 +88,7 @@ Thiếu stage này thì "đã xong" và "test đạt" chỉ là lời agent kể
 - Fail example: thay đổi thêm một thư viện xử lý ảnh mà thiết kế không nhắc, không con trỏ, không lý do.
 
 ### CAP-implement-10 — Người duyệt xác nhận riêng phụ thuộc mới không có quyết định
-- Rule: với mỗi phụ thuộc trực tiếp mới không trỏ tới quyết định nào (`CAP-implement-09`), người duyệt đọc phụ thuộc cùng lý do rồi xác nhận riêng, hoặc từ chối; không có phụ thuộc như vậy thì người duyệt không phải làm gì. Người duyệt từ chối thì agent bỏ hay thay phụ thuộc, hoặc viết lại lý do, rồi trình lại (về bước 1 ở mục "Khi nào một stage xong" của trang tổng quan); cách sửa cần đổi task, quyết định hay yêu cầu thì việc quay lại `breakdown`, `design` hay `require` (loại việc không bao giờ chạy `design` thì quay lại `require` thay cho nó).
+- Rule: với mỗi phụ thuộc trực tiếp mới không trỏ tới quyết định nào (`CAP-implement-09`), hay trỏ tới một quyết định do luật duyệt thay, người duyệt đọc phụ thuộc cùng lý do rồi xác nhận riêng, hoặc từ chối; không có phụ thuộc như vậy thì người duyệt không phải làm gì. Người duyệt từ chối thì agent bỏ hay thay phụ thuộc, hoặc viết lại lý do, rồi trình lại (về bước 1 ở mục "Khi nào một stage xong" của trang tổng quan); cách sửa cần đổi task, quyết định hay yêu cầu thì việc quay lại `breakdown`, `design` hay `require` (loại việc không bao giờ chạy `design` thì quay lại `require` thay cho nó).
 - Judged by: human
 - Artifact: change
 - Fail example: việc không có `design` thêm một thư viện mới và sang `verify` mà chưa người duyệt nào xác nhận.

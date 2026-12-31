@@ -124,3 +124,9 @@ Luật nối nhiều stage, luôn do máy kiểm. Mỗi luật có các trườn
 - Warned from: implement
 - Fail example: thay đổi hạ một ngưỡng trong lời khai của repo, người duyệt chỉ xác nhận báo cáo rà cho "nên merge" mà không duyệt riêng chỗ hạ ngưỡng, và `verify` vẫn xong.
 - Why: thay đổi nới luật cho các việc sau thì người duyệt phải thấy và đồng ý đúng chỗ nới đó.
+
+### INV-019 — Quyết định theo luật nằm trong danh sách đóng và trỏ tới một luật có dấu của người duyệt
+- Rule: mỗi quyết định theo luật ghi kèm nguyên văn luật và dấu duyệt của người cho luật đó; luật còn hiệu lực lúc quyết; điều được quyết là một trong: chọn sửa hay bỏ qua một phát hiện mức nên sửa (`CAP-verify-08`), đặt dấu cần lưu bền (`CAP-require-11`, `CAP-design-06`), xác nhận phạm vi (`CAP-plan-03`), duyệt yêu cầu (`CAP-require-04`), duyệt thiết kế (`CAP-design-04`); và khi có `review-report`, báo cáo liệt kê đủ các quyết định đó.
+- Checked at: all
+- Fail example: một luật “tự bỏ qua phát hiện nhỏ” được dùng để bỏ qua một phát hiện mức chặn.
+- Why: luật rộng hơn chỗ người nghĩ tới thì mở một chặn an toàn mà không ai thấy.

@@ -124,7 +124,7 @@ _PARTS = re.compile(r"(?m)^(?=## )")
 _FIELD = re.compile(r"- ([^:\n]+):")
 _FIND = re.compile(r"## FIND-[0-9]+")
 # the tables only the engine writes (`formats.review.MACHINE_TABLES`): the others the reviewer fills
-_MACHINE_SECTIONS = ("## Machine results", "## Sensitive code readers", "## Acceptance")
+_MACHINE_SECTIONS = ("## Machine results", "## Sensitive code readers", "## Acceptance", "## Decided by rules")
 # the one prose part of a report (`formats.review`: `ProseSpec("Performance impact", required=False)`): the frame
 # of the engine has no room for prose, and CAP-verify-05 asks for it when the report says `merge` (D-200)
 _OPTIONAL_SECTIONS = ("## Performance impact",)
@@ -162,7 +162,7 @@ _NEW_FINDING = {
 }
 REVIEW_KEYS = {"format", "merge", "capabilities", "findings", "new_findings", "tables", "prose"}
 # an item of one of the work's artifacts, as the engine's `pointers.py` knows them (the prefixes it reads)
-_ITEM = re.compile(r"(?:REQ|ALERT|Q|NOTICE|DEC|DES|TSK|OPS|FIND|EXC|CMT)-[1-9][0-9]{0,8}")
+_ITEM = re.compile(r"(?:REQ|ALERT|Q|NOTICE|DEC|DES|TSK|OPS|FIND|EXC|CMT|DIR)-[1-9][0-9]{0,8}")
 
 
 def schema(report: bool) -> Dict[str, Any]:

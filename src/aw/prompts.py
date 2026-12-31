@@ -28,15 +28,20 @@ PROMPTS: Dict[str, Tuple[str, ...]] = {
     "accept": ("Tên người yêu cầu thay đổi: ", "Lời chấp nhận (dòng trống để kết thúc): ", YES),
     "comment": ("Dán một góp ý, rồi Ctrl-D (Windows: Ctrl-Z, Enter):",),
     "import": (YES,),
+    "say": (YES,),
     # thật: nhiều dòng sau `> `, kết thúc bằng một dòng chỉ có `.`, không có lời hỏi yes
     "source add": ("Gõ lời của bạn, nhiều dòng được; kết thúc bằng một dòng chỉ có `.`",),
     # thật: ba phần hỏi liên tiếp, mỗi phần nhiều dòng sau `> ` đến dòng trống, không có lời hỏi yes
     "task record": ("Bạn đã kiểm gì", "Bạn thấy gì", "Vì sao không viết được test"),
     "read-sensitive": ("Tên người đã đọc mã trên: ", YES),
+    "publish": ("Gõ yes để đẩy nhánh và mở PR: ",),
+    "merge": ("Gõ yes để merge ngay, dưới tên bạn: ",),
+    "rule add": (YES,),
+    "rule drop": (YES,),
     "reopen": ("Bạn là người duyệt và muốn mở lại `<stage>`? Gõ yes (khác: ghi là agent xin): ",),
 }
 
-_COMMAND = re.compile(r"`aw ((?:source add|task record|declaration approve|[a-z-]+))\b[^`]*`")
+_COMMAND = re.compile(r"`aw ((?:source add|task record|rule add|rule drop|declaration approve|[a-z-]+))\b[^`]*`")
 
 
 def annotate(text: str) -> str:

@@ -9,6 +9,7 @@ from aw.formats.change import CHANGE
 from aw.formats.comments import COMMENTS
 from aw.formats.delivery import DELIVERY, DELIVERY_RESULT
 from aw.formats.design import DESIGN
+from aw.formats.directives import DIRECTIVES
 from aw.formats.operate import OPERATIONAL_FEEDBACK
 from aw.formats.requirements import OPEN_QUESTIONS, REQUIREMENTS
 from aw.formats.review import REVIEW
@@ -22,6 +23,7 @@ __all__ = [
     "DELIVERY",
     "DELIVERY_RESULT",
     "DESIGN",
+    "DIRECTIVES",
     "OPEN_QUESTIONS",
     "OPERATIONAL_FEEDBACK",
     "REQUIREMENTS",
@@ -30,6 +32,7 @@ __all__ = [
     "TASK_PLAN",
     "WORK_ITEM",
     "ARTIFACT_FILES",
+    "SAVEABLE",
     "spec_for",
     "source_path",
     "review_path",
@@ -46,8 +49,11 @@ ARTIFACT_FILES: Dict[str, FileSpec] = {
     "change.md": CHANGE,
     "delivery.md": DELIVERY,
     "comments.md": COMMENTS,
+    "directives.md": DIRECTIVES,
     "operational-feedback.md": OPERATIONAL_FEEDBACK,
 }
+# those `aw save` takes: what the person said is written by the engine alone
+SAVEABLE = tuple(sorted(name for name, spec in ARTIFACT_FILES.items() if spec is not DIRECTIVES))
 _SOURCE_PATH = re.compile(r"sources/([1-9][0-9]*)\.md")
 
 

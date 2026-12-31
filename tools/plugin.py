@@ -37,7 +37,7 @@ Bạn cài engine `aw` cho repo đang mở. Chỉ làm các bước dưới, kh�
 2. Đã có file `aw/aw.py`: repo này cài rồi. Chạy `python3 aw/aw.py adapter claude`, rồi sang bước 4.
 3. Chưa có: chạy `python3 "${CLAUDE_PLUGIN_ROOT}/engine/aw.pyz" init`. Lệnh tạo nhánh `aw/setup`, commit file của engine lên đó và viết nháp
    `aw/repo.md`. Lệnh báo lỗi thì in nguyên văn lỗi và dừng.
-4. In đúng một câu: “Mở phiên Claude Code mới ở thư mục này rồi gõ `/aw-setup` (repo mới cài) hay `/aw-start` (repo đã cài).”
+4. In đúng một câu: “Mở phiên Claude Code mới ở thư mục này rồi gõ `/aw-setup` (repo mới cài) hay `/aw <việc bạn muốn>` (repo đã cài).”
    Hook chỉ nạp lúc phiên bắt đầu, nên không làm tiếp ở phiên này.
 """
 

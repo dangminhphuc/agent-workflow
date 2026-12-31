@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from aw import approvals, evidence, loop, runner
 from aw.checks import Context
 from aw.checks.breakdown import MANUAL, TASKS_FILE, UNKNOWN_PROOF, proof_line, proof_of
-from aw.commands import _typed, build, factory
+from aw.commands import _typed, build, factory, refuse_held
 from aw.console import Console, Refused, require_human
 from aw.formats.read import Item
 from aw.state import State
@@ -43,6 +43,7 @@ def describe(item: Item) -> str:
 
 def start(work: WorkDir, tid: Optional[str]) -> str:
     """`aw task start [TSK-n]`: the next task, or a done one opened again (all those before it being done)."""
+    refuse_held(work)
     ctx = _ready(work)
     plan = items(ctx)
     if not plan:
@@ -97,6 +98,7 @@ def _commit(ctx: Context, subject: str, paths: Sequence[str]) -> str:
 
 def done(work: WorkDir) -> str:
     """`aw task done`: commit the code, check it is inside the task or declared, run the proof."""
+    refuse_held(work)
     hand = [p for p in work.git.dirty() if p.startswith(_OWN)]
     if hand:
         raise Refused("file của quy trình sửa tay, chưa commit: %s; lưu bằng `aw save`" % ", ".join(hand[:5]))

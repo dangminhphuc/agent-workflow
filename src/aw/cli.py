@@ -12,9 +12,10 @@ from typing import Any, Dict, FrozenSet, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, comments, commands, declaration, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
+from . import __version__, approvals, comments, commands, declaration, directives, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, session, spelled, sync, taskcmd, work
 from .checks import Context
-from .console import Console, Refused, TtyConsole
+from .formats.directives import MEANINGS
+from .console import Console, Refused, TtyConsole, require_human
 from .git import Git, GitError
 from .secrets import scan_secrets
 from .state import StateError
@@ -25,7 +26,7 @@ LATER_COMMANDS: Dict[str, str] = {}
 
 # commands that take words of a person: the log keeps no text of their run (spec SP11 §4)
 PERSONAL: FrozenSet[str] = frozenset(
-    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue")
+    ("person", "answer", "set", "choose", "confirm", "reject", "reopen", "comment", "import", "source", "accept", "approve", "read-sensitive", "continue", "publish", "merge", "rule", "say")
 )
 
 
@@ -48,10 +49,12 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--run", action="store_true", help="chạy thử lệnh test, e2e (chỉ người)")
     approve = commands.add_parser("approve", help="đóng dấu duyệt (chỉ người)")
     approve.add_argument("target", choices=["declaration", "touched", "work-item", "requirements", "design", "review-report"], help="thứ cần duyệt")
-    start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
+    start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng", allow_abbrev=False)  # the hook looks for `--session`
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
-    start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")
+    start.add_argument("--target", metavar="<nhánh>", help="nhánh đích")
     start.add_argument("--from", dest="from_branch", metavar="<nhánh>", help="nhận việc đã làm dở ở nhánh này")
+    start.add_argument("--asked", action="store_true", help="từ lời người vừa gõ sau `/aw` ở checkout chính (agent gọi)")
+    start.add_argument("--session", help=argparse.SUPPRESS)  # the hook of the main checkout adds it
     start.add_argument("--ops", metavar="<việc>:OPS-n", help="mở việc từ một mục `operate` đã quyết `new-work`")
     imp = commands.add_parser("import", help="đưa tài liệu viết ở nơi khác cho agent (chỉ người)")
     imp.add_argument("artifact", help="requirements, design hay task-plan")
@@ -74,6 +77,11 @@ def _parser() -> argparse.ArgumentParser:
     added = again.add_subparsers(dest="redo_command", metavar="<việc>", required=True).add_parser("add", help="thêm mục")
     added.add_argument("id", metavar="<mã>")
     added.add_argument("reason", nargs="+", metavar="<lý do>")
+    meant = commands.add_parser("directive", help="xếp loại lời người vừa nói về việc (agent)")
+    meant.add_argument("id", metavar="DIR-n")
+    meant.add_argument("meaning", metavar="<loại>", help=", ".join(MEANINGS))
+    meant.add_argument("--on", nargs="+", default=[], metavar="<mục,…>", help="mục mà lời đổi ý đụng tới: `REQ-n`, `DEC-n`, `DES-n`, `TSK-n`, hay tên artifact")
+    meant.add_argument("--but", default="", metavar="<một câu>", help="lời phản biện của agent, nói một lần, tối đa 200 ký tự")
     task = commands.add_parser("task", help="task của implement").add_subparsers(dest="task_command", metavar="<việc>", required=True)
     task.add_parser("start", help="mở task kế, hay mở lại một task đã xong (agent)").add_argument("task", nargs="?", metavar="TSK-n")
     task.add_parser("done", help="commit mã của task và chạy cách chứng minh (agent)")
@@ -90,6 +98,8 @@ def _parser() -> argparse.ArgumentParser:
     running.add_argument("argv", nargs=argparse.REMAINDER, metavar="-- <lệnh>")
     known = commands.add_parser("knowledge", help="tri thức liên quan tới mấy file")
     known.add_argument("paths", nargs="+", metavar="<đường dẫn>", help="file hay mẫu đường dẫn")
+    say = commands.add_parser("say", help="nói với việc này: đổi ý, dừng, huỷ, trả lời một mục, như `/aw <lời>` trong phiên Claude Code (chỉ người)")
+    say.add_argument("words", nargs="+", metavar="lời")
     answer = commands.add_parser("answer", help="trả lời một câu hỏi (chỉ người)")
     answer.add_argument("question", metavar="Q-n")
     setter = commands.add_parser("set", help="đặt trường của người (chỉ người)")
@@ -108,6 +118,8 @@ def _parser() -> argparse.ArgumentParser:
     reopen.add_argument("--because", required=True, metavar="<mã>")
     reopen.add_argument("reason", nargs="+", metavar="<lý do>")
     commands.add_parser("continue", help="cho agent thử tiếp sau trần lỗi, hay thôi chờ phiên khác (chỉ người)")
+    commands.add_parser("publish", help="đẩy nhánh của việc và mở pull request theo `## Pull request` (chỉ người)")
+    commands.add_parser("merge", help="merge đúng bản đã rà vào nhánh đích, theo `Merge` của `## Pull request` (chỉ người)")
     commands.add_parser("accept", help="ghi lời chấp nhận của người yêu cầu (chỉ người)")
     comment = commands.add_parser("comment", help="đưa một góp ý PR vào việc (chỉ người)")
     comment.add_argument("file", nargs="?", help="file chứa góp ý; bỏ trống thì dán vào terminal rồi Ctrl-D")
@@ -127,8 +139,12 @@ def _parser() -> argparse.ArgumentParser:
     asking.add_parser("claude", help="Claude Code chấm hay rà; gói ở stdin, kết quả ở stdout").add_argument(
         "mode", choices=["judge", "judge-isolated", "review"]
     )
+    forge = commands.add_parser("forge", help="mở hay merge pull request, cho `## Pull request` của lời khai (engine gọi)")
+    forge.add_argument("action", choices=["github", "github-merge"], help="`github`: `aw-pr/1` ở stdin, link ở stdout; `github-merge`: `aw-merge/1` ở stdin")
+    forge.add_argument("--method", choices=["merge", "squash", "rebase"], default="merge", help="cách merge ở GitHub, cho `github-merge`")
     guarding = commands.add_parser("guard", help="hook của agent: quyết định một lệnh gọi tool (agent không gọi)")
     guarding.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
+    guarding.add_argument("--home", action="store_true", help="hook của checkout chính: phiên chưa ở việc nào thì cho qua")
     speaking = commands.add_parser("person", help="hook của agent: lệnh người gõ trong phiên (agent không gọi)")
     speaking.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     speaking.add_argument("--home", action="store_true", help="hook của checkout chính: im lặng trong worktree của một việc")
@@ -139,6 +155,16 @@ def _parser() -> argparse.ArgumentParser:
     stats = commands.add_parser("stats", help="một việc tốn bao nhiêu dấu của người, lượt chấm, thời gian chờ, chi phí")
     stats.add_argument("name", nargs="?", metavar="<việc>", help="bỏ trống: việc của worktree này, hay mọi việc ở checkout chính")
     stats.add_argument("--json", action="store_true", help="mỗi việc một dòng JSON")
+    ruling = commands.add_parser("rule", help="các luật bạn đã đặt: ràng buộc, tự quyết, uỷ quyền")
+    ruled = ruling.add_subparsers(dest="action", metavar="add|drop|propose|use")
+    rule_add = ruled.add_parser("add", help="đặt một luật (chỉ người)")
+    rule_add.add_argument("line", nargs="+", metavar="<dòng>")
+    rule_drop = ruled.add_parser("drop", help="thu hồi một luật (chỉ người)")
+    rule_drop.add_argument("number", type=int, metavar="<số>")
+    rule_propose = ruled.add_parser("propose", help="agent viết lời của người thành một luật để trình; chưa có hiệu lực")
+    rule_propose.add_argument("line", nargs="+", metavar="<dòng>")
+    rule_use = ruled.add_parser("use", help="agent quyết một mục mà một luật để agent chọn")
+    rule_use.add_argument("said", nargs="+", metavar="<mục> <giá trị>: <lý do>")
     learnt = commands.add_parser("lessons", help="điều bạn hay chọn, hay từ chối qua các việc, thành luật đề xuất (chỉ đọc)")
     learnt.add_argument("--json", action="store_true", help="in một object `aw-lessons/1`")
     living = commands.add_parser("spec", help="hệ thống đang phải đúng điều gì: yêu cầu của các việc đã xong, và thứ giữ chúng (chỉ đọc)")
@@ -188,9 +214,15 @@ def _start(console: Console, git: Git, name: str, target: str, from_branch: Opti
     from .adapters import claude
 
     if work._work_of(git.run("branch", "--show-current").strip()) is None and (git.root / claude.WRAPPER).is_file():
-        claude.install_home(git)  # `/aw` here lists the works; a clone has only what is committed, `/aw-start`
+        claude.install_home(git)  # `/aw` here lists the works; a clone has none of its files
     console.write("làm tiếp trong worktree đó: `aw next`")
     return 0
+
+
+_WHO = {
+    "human": "người", "stuck": "người (`aw continue`)", "session": "phiên agent khác", "done": "không ai: đã xong",
+    "directive": "agent xếp loại lời người vừa nói", "paused": "người: đang tạm dừng", "cancelled": "không ai: đã huỷ",
+}  # the kind of a step -> who it waits for
 
 
 def _peek(item: WorkDir) -> work.Status:
@@ -201,7 +233,7 @@ def _peek(item: WorkDir) -> work.Status:
         return work.Status(item.name, e.stage, "-", "stage `%s` thuộc lát %s" % (e.stage, e.slice))
     except (Refused, GitError, StateError, OSError, ValueError):  # another work's files: shown as unknown
         return work.Status(item.name)
-    who = {"human": "người", "stuck": "người (`aw continue`)", "session": "phiên agent khác", "done": "không ai: đã xong"}.get(step.kind, "agent")
+    who = _WHO.get(step.kind, "agent")
     items = ", ".join(step.items[:5])
     return work.Status(item.name, step.stage, step.kind, "%s: %s" % (who, items) if items else who, list(step.items))
 
@@ -258,6 +290,8 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     except loop.NotImplementedStage as e:
         print("aw: %s" % e, file=sys.stderr)
         return 1
+    if step.kind == "human" and not directives.asked(step.items):  # a rule decides nothing the person changed their mind about
+        step = _by_rules(item, step)
     from . import person
 
     journal.step(step.stage, step.kind, step.items, step.text)
@@ -267,6 +301,7 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     if step.kind == "done":
         from . import closing, lessons
 
+        session.release(work._main_worktree(git), item.name)
         step.warnings.extend(lessons.hint(git))
         step = replace(step, text="%s\n\n%s" % (step.text, closing.said(ctx)))
     if as_json:
@@ -274,6 +309,27 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     else:
         console.write(packages.step_text(ctx, step))
     return 0
+
+
+def _by_rules(item: WorkDir, step: loop.Step) -> loop.Step:
+    """`step`, which waits on the person, once the rules they set decided what they may."""
+    from . import ruled  # not loaded by the hooks
+
+    if ruled.renewed(item, step):  # what was found holds for the rules of before
+        step = loop.next_step(commands.factory(item))
+    marking = ruled.marks_first(item, step)
+    if marking is not None:
+        return marking
+    told = ruled.decide(item, step)
+    if told:
+        step = loop.next_step(commands.factory(item))
+        step.warnings.extend(told)
+    if step.kind != "human":
+        return step
+    ctx = commands.build(item)
+    left = ruled.choices_for_agent(ctx) if step.stage == loop.STAGE_VERIFY else []
+    step.warnings.extend(ruled.durable_hint(ctx, step.stage))
+    return ruled.for_agent(step, left) if left else step
 
 
 def _show(console: Console, git: Git, package: bool = False) -> int:
@@ -290,6 +346,14 @@ def _show(console: Console, git: Git, package: bool = False) -> int:
     except loop.NotImplementedStage as e:
         stage, kind = e.stage, "-"
     ctx = commands.build(item)
+    if kind in loop.SAID:
+        console.write(packages.step_text(ctx, step))
+        return 0
+    if kind == "human" and directives.asked(step.items):
+        ident = step.items[0]
+        how = "lệnh: " + directives.how(ctx, ident)
+        console.write("\n".join(["step: human", *pending.rows(pending.of_words(ctx, ident)), prompts.annotate(how)]))
+        return 0
     console.write("step: %s\n%s" % (kind, prompts.annotate(packages.human(ctx, stage))))
     if kind == "done":
         from . import closing
@@ -344,9 +408,13 @@ def _work_command(console: Console, git: Git, parsed: argparse.Namespace) -> int
 def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> int:
     command = parsed.command
     if command == "sync":
+        if not parsed.abort and not parsed.continue_:  # one that is under way is brought to its end first
+            commands.refuse_held(item)
         console.write(sync.abort(item) if parsed.abort else sync.continue_(item) if parsed.continue_ else sync.start(item))
         return 0
     sync.refuse_while_merging(item)
+    if command in ("repro", "exception", "redo"):
+        commands.refuse_held(item)
     if command == "import":
         said = importing.add(console, item, parsed.artifact, parsed.file)
     elif command == "comment":
@@ -355,6 +423,10 @@ def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> 
         said = commands.save(item, parsed.file, Path.cwd())
     elif command == "approve":
         said = commands.approve(console, item, parsed.target)
+    elif command == "say":
+        from aw import person
+
+        said = person.say(console, item, " ".join(parsed.words))
     elif command == "answer":
         said = commands.answer(console, item, parsed.question)
     elif command == "set":
@@ -363,6 +435,10 @@ def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> 
         said = commands.choose(console, item, parsed.decision)
     elif command == "confirm":
         said = commands.confirm(console, item, parsed.target)
+    elif command == "publish":
+        said = commands.publish(console, item)
+    elif command == "merge":
+        said = commands.merge(console, item)
     elif command == "accept":
         said = commands.accept(console, item)
     elif command == "read-sensitive":
@@ -384,6 +460,10 @@ def _command_of(console: Console, item: WorkDir, parsed: argparse.Namespace) -> 
         code, said = commands.run_command(item, [a for a in parsed.argv if a != "--"] if parsed.argv[:1] == ["--"] else parsed.argv)
         console.write(said)
         return code
+    elif command == "directive":
+        refs = [r for r in " ".join(parsed.on).replace(",", " ").split()]
+        said = directives.perform(item, console, parsed.id, parsed.meaning, refs, parsed.but)
+        journal.attach(codes=journal.codes([parsed.id]))
     elif command == "redo":
         said = commands.redo_add(item, parsed.id, " ".join(parsed.reason))
     elif command == "reopen":
@@ -420,7 +500,7 @@ def _hook(console: Console, name: str, home: bool = False) -> int:
         text = sys.stdin.read() if name == "guard" else _utf8_stdin()
     except Exception:  # noqa: BLE001 — answered below as a broken input
         text = ""
-    console.write(claude.handle(text) if name == "guard" else claude.person(text, home))
+    console.write(claude.handle(text, home) if name == "guard" else claude.person(text, home))
     return 0
 
 
@@ -458,6 +538,45 @@ def _lessons(console: Console, git: Git, as_json: bool) -> int:
     return 0
 
 
+def _rule(console: Console, git: Git, parsed: argparse.Namespace) -> int:
+    from . import rules  # not loaded by the hooks
+
+    if parsed.action is None:
+        console.write(rules.listing(git))
+    elif parsed.action == "add":
+        require_human(console)
+        typed = " ".join(parsed.line)
+        line = rules.parse(typed)[1]
+        console.write("Luật sẽ đặt: %s" % line)
+        name = work._work_of(git.run("branch", "--show-current").strip())
+        rule, why = rules.add(git, line, typed, name, approvals.confirm(console, git))
+        console.write(rules.set_as(rule, why))
+    elif parsed.action == "propose":
+        from . import person, proposed
+
+        item = work.current(git)
+        with work.exclusive(item, work.LOCK_WAIT):
+            console.write(person.screen(item, proposed.propose(item, " ".join(parsed.line))))
+    elif parsed.action == "use":
+        console.write(_rule_use(console, work.current(git), " ".join(parsed.said), work.LOCK_WAIT))
+    else:
+        require_human(console)
+        rule = rules.one(rules.load(git), parsed.number)
+        console.write("Luật sẽ thu hồi: %s" % rules.told(rule))
+        rule, why = rules.drop(git, parsed.number, approvals.confirm(console, git))
+        console.write(rules.dropped_as(rule, why))
+    return 0
+
+
+def _rule_use(console: Console, item: WorkDir, said: str, wait: float) -> str:
+    """One choice at a time: an agent types them in parallel, and each rewrites the report."""
+    from . import ruled  # not loaded by the hooks
+
+    with work.exclusive(item, wait):
+        commands.refuse_held(item)
+        return ruled.use(console, item, said)
+
+
 def _gate(console: Console, git: Git, commit: Optional[str], as_json: bool) -> int:
     from . import gate  # not loaded by the hooks
 
@@ -477,6 +596,10 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         from .adapters import claude_agent
 
         return claude_agent.main([parsed.mode])
+    if parsed.command == "forge":
+        from .adapters import github
+
+        return github.main(parsed.action, parsed.method)
     if parsed.command == "log":
         from . import logexport
 
@@ -502,6 +625,11 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "declaration":
         return _check_declaration(console, git, parsed.run)
     if parsed.command == "start":
+        if parsed.asked:
+            from . import home
+
+            return home.begin(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.session)
+        assert parsed.target is not None  # `main` looks
         return _start(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.ops)
     if parsed.command == "source" and parsed.action == "drop":
         item = work.current(git)
@@ -521,6 +649,8 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
         return _stats(console, git, parsed.name, parsed.json)
     if parsed.command == "lessons":
         return _lessons(console, git, parsed.json)
+    if parsed.command == "rule":
+        return _rule(console, git, parsed)
     if parsed.command == "spec":
         return _spec(console, git, parsed.wanted, parsed.json)
     if parsed.command == "gate":
@@ -545,6 +675,8 @@ def _called(parsed: argparse.Namespace) -> str:
             said.append(str(getattr(parsed, part)))
     if parsed.command == "approve":
         said.append(parsed.target)
+    if parsed.command == "directive" and parsed.meaning in MEANINGS:
+        said.append(parsed.meaning)
     said += ["--" + flag.rstrip("_") for flag in ("continue_", "abort", "run", "full") if getattr(parsed, flag, False) is True]
     return " ".join(said)
 
@@ -572,6 +704,8 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
         needs_action = parsed.command in ("declaration", "source", "log")
         if not parsed.version and (parsed.command is None or (needs_action and not parsed.action)):
             parser.error("thiếu lệnh")
+        if parsed.command == "start" and parsed.target is None and not parsed.asked:
+            parser.error("thiếu --target <nhánh>: nhánh đích của việc")
     except SystemExit as e:  # argparse: --help (0) and wrong usage (2)
         if e.code:
             _misused(parser, args)

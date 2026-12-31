@@ -8,7 +8,7 @@ import os
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from aw import approvals, deps, evidence, exceptions, knowledge, scan, tasks
-from aw.checks import Context, Finding, need
+from aw.checks import Context, Finding, approved_by_rule, need
 from aw.checks.breakdown import MANUAL, TASKS_FILE, proof_of
 from aw.checks.design import DESIGN_FILE
 from aw.checks.require import REQUIREMENTS_FILE
@@ -448,7 +448,8 @@ def dep_digest(work: str, name: str, version: str, reason: str) -> str:
 
 
 def deps_needing_people(ctx: Context) -> Dict[str, Tuple[str, str]]:
-    """name -> (version, reason) of the new dependencies that point to no decision."""
+    """name -> (version, reason) of the new dependencies that point to no decision, or to one the person has not read:
+    a rule approved the design in their place, and a new dependency is never a rule's to agree to."""
     if ctx.git.head("HEAD") is None:
         return {}
     new, _ = new_deps(ctx)
@@ -461,6 +462,8 @@ def deps_needing_people(ctx: Context) -> Dict[str, Tuple[str, str]]:
         why = row["Decision or reason"].strip()
         if why and _points_to_decision(why) is None:
             out[name] = (version, why)
+        elif why and approved_by_rule(ctx, "design") is not None:
+            out[name] = (version, "%s (quyết định do luật duyệt thay, chưa ai đọc)" % why)
     return out
 
 
@@ -483,7 +486,7 @@ def deps_waiting(ctx: Context) -> List[str]:
 
 def implement_10(ctx: Context) -> List[Finding]:
     """CAP-implement-10: a new dependency with no decision waits for a person."""
-    return [Finding("CAP-implement-10", "phụ thuộc `%s` không trỏ quyết định nào, chờ người: `aw confirm dep:%s`" % (n, n)) for n in deps_waiting(ctx)]
+    return [Finding("CAP-implement-10", "phụ thuộc `%s` không trỏ tới quyết định nào người đã duyệt, chờ người: `aw confirm dep:%s`" % (n, n)) for n in deps_waiting(ctx)]
 
 
 def implement_11(ctx: Context) -> List[Finding]:

@@ -30,7 +30,7 @@ def started(repo: Git) -> Git:
 
 def test_start_writes_the_files(declared_repo: Git) -> None:
     tree = started(declared_repo)
-    written = [claude.SETTINGS, claude.NEXT_COMMAND, claude.APPROVALS_COMMAND, claude.JUDGE_COMMAND, *claude.PERSON_COMMANDS]
+    written = [claude.SETTINGS, claude.JUDGE_COMMAND, *claude.PERSON_COMMANDS]
     for rel in written:
         assert (tree.root / rel).is_file(), rel
     assert tree.run("status", "--porcelain").strip() == ""  # excluded, so the tree stays clean
@@ -71,27 +71,29 @@ def test_the_judging_command_does_one_pass_and_stops() -> None:
     text = claude.files()[claude.JUDGE_COMMAND]
     head, body = text.split("\n---\n", 1)
     assert "disable-model-invocation: true" in head  # a person opens the session that judges
-    for wanted in ("python3 aw/aw.py next", "`session`", "python3 aw/aw.py save", "/aw-next", "phiên này đã viết"):
+    for wanted in ("python3 aw/aw.py next", "`session`", "python3 aw/aw.py save", "gõ\n   `/aw`;", "phiên này đã viết"):
         assert wanted in body, wanted
 
 
-def test_the_commands_of_the_person_are_the_loop_of_aw_next_in_a_package() -> None:
-    assert sorted(claude.PERSON_COMMANDS) == [".claude/commands/aw-approve.md", ".claude/commands/aw-reject.md", ".claude/commands/aw.md"]
+def test_the_commands_of_the_person_end_in_the_loop_with_a_package() -> None:
+    assert sorted(claude.PERSON_COMMANDS) == [".claude/commands/aw-approve.md", ".claude/commands/aw-reject.md", ".claude/commands/aw-rule.md", ".claude/commands/aw.md"]
     for rel, text in claude.PERSON_COMMANDS.items():
         head, body = text.split("\n---\n", 1)
         assert "disable-model-invocation: true" in head, rel  # the agent cannot call it with the Skill tool
         assert body.lstrip().startswith('Lời của người: "$ARGUMENTS"'), rel
+        if rel.endswith("aw-rule.md"):  # it ends with a rule shown to the person, not with the next step of the work
+            assert 'python3 aw/aw.py rule propose "<dòng>"' in body and "```text" in body and "dừng" in body
+            continue
         assert "python3 aw/aw.py next" in body and "python3 aw/aw.py show --package" in body and "```text" in body, rel
         assert "python3 aw/aw.py show` và in nguyên văn các lệnh" not in body, rel
-    assert claude.files()[claude.NEXT_COMMAND] == claude._NEXT  # /aw-next is as before
 
 def test_commands_name_the_worktree_wrapper_not_bare_aw(declared_repo: Git) -> None:
     """D-161 finding 1: a bare `aw` resolves on PATH — the person's machine had the v1 wrapper there —
     so what the agent is told to run is always `python3 aw/aw.py <lệnh>`, the worktree's own copy."""
     wanted = claude.files()
     for path, subs in (
-        (claude.NEXT_COMMAND, ("next", "save", "show", "run")),
-        (claude.APPROVALS_COMMAND, ("status", "show")),
+        (".claude/commands/aw.md", ("next", "save", "show", "run")),
+        (claude.JUDGE_COMMAND, ("next", "save")),
     ):
         text = wanted[path]
         for sub in subs:
@@ -102,7 +104,7 @@ def test_commands_name_the_worktree_wrapper_not_bare_aw(declared_repo: Git) -> N
 def test_start_notes_say_to_open_a_new_session(declared_repo: Git) -> None:
     notes: list = []  # type: ignore[type-arg]
     tree = work.start(with_wrapper(declared_repo), NAME, "main", notes=notes)
-    assert "/aw-next" in notes[0] and str(tree) in notes[0]
+    assert "hay `/aw` khi" in notes[0] and str(tree) in notes[0]
 
 
 def test_no_wrapper_no_claude_dir(declared_repo: Git) -> None:
@@ -114,11 +116,11 @@ def test_no_wrapper_no_claude_dir(declared_repo: Git) -> None:
 
 def test_a_committed_command_file_refuses_and_leaves_nothing(declared_repo: Git) -> None:
     with_wrapper(declared_repo)
-    path = declared_repo.root / claude.NEXT_COMMAND
+    path = declared_repo.root / claude.JUDGE_COMMAND
     path.parent.mkdir(parents=True)
     path.write_text("của team\n", encoding="utf-8")
-    declared_repo.commit([claude.NEXT_COMMAND], "team có /aw-next")
-    with pytest.raises(Refused, match="aw-next.md"):
+    declared_repo.commit([claude.JUDGE_COMMAND], "team có /aw-judge")
+    with pytest.raises(Refused, match="aw-judge.md"):
         work.start(declared_repo, NAME, "main")
     assert declared_repo.branches("aw/*") == []
     assert not (declared_repo.root.parent / (declared_repo.root.name + ".aw") / NAME).exists()
@@ -127,23 +129,23 @@ def test_a_committed_command_file_refuses_and_leaves_nothing(declared_repo: Git)
 def test_adapter_command_restores_files(declared_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     tree = started(declared_repo)
     (tree.root / claude.SETTINGS).unlink()
-    (tree.root / claude.NEXT_COMMAND).write_text("sửa tay\n", encoding="utf-8")
+    (tree.root / claude.JUDGE_COMMAND).write_text("sửa tay\n", encoding="utf-8")
     monkeypatch.chdir(tree.root)
     assert cli.main(["adapter", "claude"]) == 0
     assert (tree.root / claude.SETTINGS).is_file()
-    assert "sửa tay" not in (tree.root / claude.NEXT_COMMAND).read_text(encoding="utf-8")
+    assert "sửa tay" not in (tree.root / claude.JUDGE_COMMAND).read_text(encoding="utf-8")
     assert claude.fingerprint_problems(tree, NAME) == []
-    assert "/aw-next" in capsys.readouterr().out
+    assert "hay `/aw` khi" in capsys.readouterr().out
 
 
 def test_fingerprint_problems(declared_repo: Git) -> None:
     tree = started(declared_repo)
     assert claude.fingerprint_problems(tree, NAME) == []
-    path = tree.root / claude.APPROVALS_COMMAND
+    path = tree.root / claude.JUDGE_COMMAND
     path.write_bytes(path.read_bytes() + b" ")
-    assert claude.fingerprint_problems(tree, NAME) == [claude.APPROVALS_COMMAND]
+    assert claude.fingerprint_problems(tree, NAME) == [claude.JUDGE_COMMAND]
     (tree.root / claude.SETTINGS).unlink()
-    assert sorted(claude.fingerprint_problems(tree, NAME) or []) == sorted([claude.SETTINGS, claude.APPROVALS_COMMAND])
+    assert sorted(claude.fingerprint_problems(tree, NAME) or []) == sorted([claude.SETTINGS, claude.JUDGE_COMMAND])
 
 
 def test_no_fingerprint_is_none(declared_repo: Git) -> None:
@@ -154,20 +156,53 @@ def test_no_fingerprint_is_none(declared_repo: Git) -> None:
 # --- aw init ----------------------------------------------------------------------------------------
 
 
-def test_init_writes_and_commits_aw_start(repo: Git) -> None:
+def test_init_commits_the_wrapper_and_no_command(repo: Git) -> None:
     init.run(repo)
-    assert (repo.root / claude.START_PATH).read_text(encoding="utf-8") == claude.START_COMMAND
-    assert repo.ls("HEAD", claude.START_PATH) == [claude.START_PATH]
-    assert "aw/aw.py" in repo.ls("HEAD", "aw/aw.py")
+    assert "aw/aw.py" in repo.ls("HEAD", "aw/aw.py") and repo.ls("HEAD", ".claude") == []
 
 
-def test_init_keeps_an_existing_aw_start(repo: Git) -> None:
-    path = repo.root / claude.START_PATH
+# --- the commands of earlier engines (SP10d Task 6) ---------------------------------------------------
+
+SRC = Path(claude.__file__).resolve().parents[1]
+GUIDE = SRC.parents[1] / "docs" / "guide"
+OLD_START = """---
+description: Tạo việc mới bằng aw start rồi dặn mở phiên agent ở worktree của nó
+argument-hint: <YYYY-MM-DD-tên-ngắn> --target <nhánh>
+---
+
+Chạy `python3 aw/aw.py start $ARGUMENTS` ở thư mục này.
+
+Khi nó xong, in đúng một câu: “Mở phiên agent mới ở `<worktree>` rồi gõ `/aw <việc bạn muốn làm>`.” (thay `<worktree>` bằng
+đường dẫn nó in; có `--ops` thì câu cuối là `/aw-next`). Rồi dừng: hook của worktree chỉ nạp lúc một phiên bắt đầu, nên không làm tiếp việc ở phiên này.
+"""
+
+
+def test_no_text_names_a_command_that_is_gone() -> None:
+    for path in [*sorted(SRC.rglob("*.py")), *sorted(GUIDE.glob("*.md")), SRC.parents[1] / "README.md", SRC.parents[1] / "tools" / "plugin.py"]:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            assert not re.search(r"/aw-(next|approvals|start)(?!\.md)\b", line), "%s:%d" % (path.name, number)
+
+
+def test_an_old_command_file_of_ours_is_removed_and_an_edited_one_kept(repo: Git) -> None:
+    folder = repo.root / ".claude" / "commands"
+    folder.mkdir(parents=True)
+    ours, edited = folder / "aw-start.md", folder / "aw-next.md"
+    ours.write_text(OLD_START, encoding="utf-8")
+    edited.write_text("sửa tay\n", encoding="utf-8")
+    said = claude.install_home(repo)
+    assert not ours.exists() and edited.read_text(encoding="utf-8") == "sửa tay\n"
+    assert any("aw-next.md" in line and "sửa tay" in line for line in said) and not any("aw-start.md" in line for line in said)
+
+
+def test_an_old_command_the_repo_holds_is_left_to_the_person(repo: Git) -> None:
+    path = repo.root / ".claude" / "commands" / "aw-start.md"
     path.parent.mkdir(parents=True)
+    path.write_text(OLD_START, encoding="utf-8")
+    repo.commit([".claude/commands/aw-start.md"], "lệnh của engine cũ")
+    assert any("git rm .claude/commands/aw-start.md" in line for line in claude.install_home(repo))
+    assert path.is_file()
     path.write_text("của team\n", encoding="utf-8")
-    lines = init.run(repo)
-    assert path.read_text(encoding="utf-8") == "của team\n"
-    assert any("đã có, giữ nguyên" in line and "aw-start" in line for line in lines)
+    assert not any("aw-start.md" in line for line in claude.install_home(repo))
 
 
 # --- aw next (spec §5.6) ----------------------------------------------------------------------------

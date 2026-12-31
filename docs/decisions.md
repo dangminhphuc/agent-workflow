@@ -2619,3 +2619,231 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   người duyệt lại `work-item`, `breakdown` chỉ ra câu `Proof` phải sửa, rồi task đạt. File mà `init` ghi giống `dev13`, nên repo đích chỉ đổi dòng `Engine`.
 - **Agent tự quyết, chờ người xem:** thẻ gắn ở đầu `v2` sau khi merge, như `dev13`.
 - Thay thế: không.
+
+### D-245 — Vướng 5: engine đẩy nhánh và mở PR ngay sau khi người duyệt gói `deploy` (2026-12-30)
+
+- **Người chọn (trong phiên):** “Theo cả đề xuất, viết spec đi”, lời đáp cho ba phương án và sáu điểm agent nêu. Lời đó gồm viết spec; duyệt spec, plan và mã là bước sau.
+- **Phương án A:** engine chạy trong lệnh duyệt của người. Đã loại: (B) gộp luôn merge bằng mã, để SP10d như D-213; (C) cho agent chạy `git push`, `gh`, vì phải nới guard và lời PR không ai duyệt.
+- **Sáu điểm:** (1) chỉ đẩy và mở PR, người vẫn tự merge; (2) chạy ngay sau khi duyệt gói `deploy`, và gói nói trước điều đó; (3) mở PR bằng một dòng lệnh khai trong `aw/repo.md`, engine có sẵn lệnh cho GitHub, `aw init` tự khai khi thấy `gh`;
+  (4) repo không khai thì như hôm nay; (5) lời PR do engine ghép từ hồ sơ đã duyệt, quét secret trước khi gửi; (6) hỏng thì dấu duyệt vẫn giữ, engine nói lý do, in lệnh để dán, `/aw tiếp` thử lại, không bao giờ force push.
+- Spec: `docs/specs/SP25-day-nhanh-mo-pr.md`, **chờ người duyệt**. Bảy điều agent tự chọn nằm ở §7 của spec. Đáng xem nhất: repo có hook `pre-push` thì engine không đẩy, vì đẩy khi tắt hook làm file Git LFS không lên remote mà git vẫn báo thành công (đã thử).
+- `interface/` không đổi. Lệnh mở PR nằm ở mục riêng của lời khai, vì `interface/overview.md` định nghĩa danh sách lệnh là lệnh agent được chạy.
+- Mã chỉ vào `v2` sau khi `v2.0.0.dev14` đã gắn thẻ.
+- Thay thế: không. Làm nửa “push, PR” của điểm 6 ở D-225; nửa “merge, comment PR” vẫn để sau.
+
+### D-246 — Duyệt spec SP25; viết plan cho SP25, SP10c, SP10d (2026-12-30)
+
+- **Người chọn (trong phiên):** “Duyệt spec SP25, viết plan đi”, rồi “Sp10c sp10d chưa có plan”. Lời đầu duyệt spec SP25 cùng bảy điều agent tự chọn ở §7 của nó. Lời sau được hiểu là viết cả plan của hai lát đó. Chưa plan nào được duyệt.
+- Plan: `docs/plans/SP25-day-nhanh-mo-pr.md`, `docs/plans/SP10c-luat.md`, `docs/plans/SP10d-merge-va-mot-phien.md`. Thứ tự đề xuất: SP25, SP10c, SP10d. SP10b chưa có plan.
+- **Agent tự quyết, chờ người xem khi duyệt plan** (đủ danh sách ở cuối mỗi plan); đáng xem nhất:
+  1. SP10c: người chốt mức rủi ro ngay khi duyệt luật uỷ quyền. Spec để điều kiện “rủi ro thường”, mà mức đó do agent đề xuất, nên agent tự mở được uỷ quyền cho mình.
+  2. SP10c: thư viện mới trong một thiết kế do luật duyệt vẫn chờ người ở `implement`. Hiện nay phụ thuộc trỏ tới một quyết định thì không hỏi người, nên uỷ quyền sẽ làm lọt nó. Phải sửa thêm `CAP-implement-10`, ngoài danh sách ở spec SP10 §5.7.
+  3. SP10c: việc có nguồn `untrusted` thì không uỷ quyền được.
+  4. SP10d: engine chỉ merge ở repo có khai `Merge`; spec §7 câu 2 để engine merge ở mọi repo.
+  5. SP10d: merge hỏng thì không giữ dấu để thử lại; mỗi lần merge là một lần người gõ mã.
+- Khái niệm “Chỉ đạo” trong `interface/` để lại cho SP10b, vì chưa luật nào ở SP10c dùng nó.
+- **Đã thử khi viết plan** (repo tạm): engine tự tạo commit merge bằng `git commit-tree` rồi đẩy không ép thì `aw.merged` nhận ra, không checkout nào bị đổi; nhánh đích đi tiếp thì bị từ chối. Phép thử P3 (hook sau khi phiên vào worktree) vẫn chưa làm: đó là Task 4 của SP10d, cần người.
+- Thay thế: không.
+
+### D-247 — Viết plan SP10b; plan có điều kiện cho SP18 (2026-12-30)
+
+- **Người chọn (trong phiên):** “Tiếp tục với sp10b và sp18”. Được hiểu là viết plan cho hai lát đó. Lời này **không** trả lời năm câu ở spec SP18 §6 và không duyệt plan nào.
+- Plan: `docs/plans/SP10b-chi-dao.md` (spec SP10 đã duyệt, D-213) và `docs/plans/SP18-duong-nhe.md`. Plan SP18 dựa trên các câu trả lời đề xuất, và ghi rõ trả lời khác thì đổi gì. Spec SP18 vẫn là nháp; thêm §8 ghi những điều thấy khi viết plan.
+- Thứ tự đề xuất: SP25, SP10c, SP10d, SP10b, SP18.
+- **Agent tự quyết, chờ người xem khi duyệt plan** (đủ danh sách ở cuối mỗi plan); đáng xem nhất:
+  1. SP10b: còn lời của người chưa được xử lý thì không duyệt được gì, kể cả khi gõ đúng mã. Spec chỉ nói `aw next` không đưa bước khác.
+  2. SP10b: “dừng”, “tiếp”, “huỷ việc” do engine tự hiểu, không qua agent. Huỷ cần mã, và rút lại được.
+  3. SP10b: yêu cầu trỏ thẳng tới chỉ đạo (`DIR-n`). Không thì mỗi lần đổi ý phải duyệt lại phạm vi và dựng lại mọi artifact.
+  4. SP18: bước đầu là đo. Luật của SP10c có thể đã đủ cho việc nhỏ; khi đó đóng SP18, không viết tiếp.
+  5. SP18: gộp ba lượt chấm thành một chỉ khi đo thấy không kém hơn. Phần bớt chỗ dừng làm được mà không cần gộp.
+  6. SP18: điều kiện của đường nhẹ thành một invariant (`INV-020`), và rời đường nhẹ là một chiều.
+- **Đã thử khi viết plan** (engine hiện nay): lưu và trả lời được câu hỏi khi chưa có `requirements.md`, nên phần phỏng vấn chỉ thiếu bước dừng.
+- Thay thế: không.
+
+### D-248 — Duyệt plan SP25, SP10c, SP10d, SP10b; duyệt spec và plan SP18 theo đề xuất (2026-12-30)
+
+- **Người chọn (trong phiên):** “Duyệt plan, sp18 làm theo đề xuất”. Được hiểu là:
+  1. Duyệt bốn plan đang chờ: `docs/plans/SP25-day-nhanh-mo-pr.md`, `docs/plans/SP10c-luat.md`, `docs/plans/SP10d-merge-va-mot-phien.md`, `docs/plans/SP10b-chi-dao.md`, gồm bảng “Câu chữ `interface/`” và mục “Chỗ plan tự đặt” của mỗi plan.
+  2. SP18: năm câu ở spec §6 theo đề xuất; duyệt spec và `docs/plans/SP18-duong-nhe.md`, gồm câu chữ `interface/` của nó. Dòng “Đường ngắn cho việc sửa gấp” ở không-mục-tiêu của spec SP10 §2 được bỏ khi SP18 vào mã.
+- Thứ tự làm: SP25, SP10c, SP10d, SP10b, SP18.
+- Giữ nguyên: D-211; mã không vào `v2` trước khi thẻ `v2.0.0.dev14` có trên `origin`; mỗi plan vẫn có những bước “dừng cho người” của nó; merge và phát hành là của người. Câu chữ `interface/` chỉ được đổi đúng như bảng đã duyệt; cần câu khác thì hỏi lại.
+- **Agent tự quyết, chờ người xem:** người chưa nói cách làm, nên theo cách đã đề xuất: agent tự làm từng task của SP25 trong phiên này, mỗi task một commit ở nhánh làm việc, rồi một agent mới rà cả nhánh như mục “Kết thúc” của plan.
+- Thay thế: không.
+
+### D-249 — SP25: duyệt gói `deploy` là engine đẩy nhánh, mở PR; mã xong ở nhánh làm việc (2026-12-30)
+
+- Có mục `## Pull request` ở lời khai thì gõ mã duyệt gói `deploy` xong, nhánh của việc đã lên `origin` và pull request đã mở; hỏng thì dấu duyệt vẫn còn, `/aw tiếp` hay `aw publish` thử lại. Không khai thì như cũ. Hướng dẫn: `docs/guide/sau-khi-merge.md` mục 1.
+- Mã **chưa vào `v2`**: chờ thẻ `v2.0.0.dev14` (D-248), rồi người bảo mở PR. Chưa thử với `gh` và tài khoản thật (`docs/viec-can-nguoi.md`).
+- `interface/` không đổi. Không nới luật nào: agent không gọi được `aw publish`, `aw forge`; không bao giờ `force`; merge vẫn của người.
+- **Agent tự quyết, chờ người xem** (ngoài những điều đã duyệt ở spec §7 và cuối plan):
+  1. `/aw tiếp` chỉ im khi **đúng commit** đang đứng đã có PR. Hồ sơ thêm sau đó (như góp ý PR được bỏ qua) thì `/aw tiếp` đẩy tiếp. Plan viết theo phiên bản thay đổi; spec §5.2 viết theo commit.
+  2. Lý do hỏng của git lấy dòng đầu có nghĩa, không lấy dòng cuối: git và ssh kết bằng “and the repository exists.”.
+  3. Secret ở commit cũ được tìm trước câu hỏi hook `pre-push`, nên người tự đẩy cũng được báo.
+  4. Sửa lời PR cũ mà hỏng thì không coi là lỗi: link vẫn đúng, chỉ lời có thể là của vòng trước, và engine không nói gì.
+  5. Tiêu đề PR giữ `@tên`, `#12` như trong hồ sơ, vì tiêu đề không chèn được dấu tách. Squash merge lấy tiêu đề làm lời commit, nên yêu cầu nào có tiêu đề “Fix #12” thì merge kiểu đó sẽ đóng issue 12.
+  6. Mọi lỗi lạ ở bước đẩy đều thành một dòng “CHƯA đẩy được nhánh” cho người, chi tiết ở log chẩn đoán: dấu duyệt đã lưu thì lệnh của người không được hỏng vì bước sau.
+  7. Rà lại vòng hai mà đường lui không đổi thì dấu `confirm rollback` còn hiệu lực (như trước nay), nên không có gói mới để duyệt. Engine không tự đẩy phần mới: nó nói PR đang mở chưa có phần đó, người gõ `/aw tiếp`.
+- **Lỗi có sẵn, sửa cùng lát này (e2e lộ ra):** góp ý PR quyết `fix` (loại `code`) chặn cổng `deploy` mãi sau khi đã sửa và rà lại, vì engine đòi báo cáo duyệt **mới nhất** còn nêu góp ý đó, mà báo cáo cho merge thì không thể nêu một phát hiện `block` nữa. Nay một báo cáo đã duyệt ở vòng nào nêu nó cũng đủ: từ đó phát hiện đi đường của phát hiện (spec SP4c2 §5.5). Bản đã phát hành và `dev14` còn lỗi này; cách thoát là `aw set CMT-n Decision "skip: đã sửa ở FIND-m"`.
+- Thay thế: không.
+
+### D-250 — SP25: sửa sau lượt rà cuối: khoá lọt, commit lạ trên nhánh, lời PR còn gọi người (2026-12-30)
+
+- Một agent mới rà cả nhánh SP25: một lỗi nghiêm trọng, sáu lỗi cần sửa, bảy điều nhỏ. Agent xếp hạng lại theo hậu quả và sửa bảy điều, mỗi điều có test hỏng trước rồi mới sửa. Điều nhỏ để lại có danh sách ở cuối mục này.
+- **Đã sửa:**
+  1. *Khoá bí mật ở commit cũ lọt lưới.* Engine bỏ qua một dòng ở commit cũ nếu dòng đó còn nguyên ở mã cuối. Dòng mở đầu của mọi khoá bí mật giống hệt nhau, nên một khoá giả trong test che được khoá thật ở commit cũ. Nay so cả khối khoá, không so một dòng.
+  2. *Người khác đẩy commit vào nhánh sau khi PR mở.* `/aw tiếp` từng nói PR đúng bản đã rà. Nay nó hỏi `origin`: có commit lạ thì nói phần đó CHƯA rà, đừng merge, kèm hai lệnh để xem và để đưa nhánh về bản đã rà; không hỏi được thì nói là chưa hỏi được. Câu thường ngày thành “đã đẩy đúng bản đã rà ở <sha>”.
+  3. *Lời PR vẫn gọi được người lạ hay đóng issue* qua khối mã thụt lề, ô bảng có dấu `|`, mã HTML của `@` và `#`, và từ như “fixes” nằm trước một link ở cùng dòng. Các đường đó đã đóng.
+  4. *`git push` kéo theo thứ không nói trước:* cấu hình của máy có thể đẩy thẻ và mã của submodule. Nay hai việc đó tắt hẳn. `origin` có từ hai địa chỉ đẩy thì engine không đẩy, người tự đẩy.
+  5. *Địa chỉ đẩy trỏ sang repo khác* (như một bản fork): engine đẩy một nơi mà mở PR ở nơi khác. Nay từ chối, và nói trước ở gói.
+  6. *Bỏ qua bước đẩy mà không nói:* nhánh đích vừa có commit mới lúc người duyệt thì trước đây im lặng. Nay nói CHƯA đẩy và vì sao.
+  7. *Địa chỉ `origin` lạ khuôn* có thể mang mật khẩu ra màn hình. Nay địa chỉ còn `@`, `?` hay `#` sau khi cắt thì chỉ in `origin`.
+- **Agent tự quyết, chờ người xem:**
+  1. Tiêu đề PR nay cũng được tách như lời PR (chèn một ký tự không nhìn thấy), nên squash merge với tiêu đề “Fix #12” không đóng issue 12. Đổi lại, tìm chữ “#12” ở tiêu đề PR trên GitHub không ra.
+  2. `/aw tiếp` tốn thêm một lần hỏi `origin` mỗi khi PR đã mở.
+  3. Engine không tự đưa nhánh về bản đã rà khi có commit lạ: nó in lệnh `git push --force-with-lease` cho người. Commit lạ có thể là của đồng nghiệp.
+- **Chưa sửa, ít hại:** lỗi lạ ngay sau khi đẩy xong bị báo là chưa đẩy được; vòng hai đẩy được mà sửa PR hỏng thì câu báo nói chưa mở được PR dù PR cũ còn; có hook `pre-push` thì `aw publish` hỏi `yes` cho một việc nó sẽ không làm; người tự đóng PR thì `/aw tiếp` vẫn nói PR đang mở; tên máy SSH riêng (`git@github-work:…`) thì `aw forge github` không nhận ra; secret trong **lời** của một commit do người viết không được quét; sửa lời PR cũ hỏng thì không báo; `aw show` ở terminal không nhắc `aw publish`.
+- Thay thế: D-249 (chỉ điểm 1 phần “im khi đúng commit” và điểm 5).
+
+### D-251 — SP10c: luật của người (`/aw-rule`) xong mã ở nhánh làm việc (2026-12-30)
+
+- Người nói một lần, không phải nói lại. *Ràng buộc* có trong mọi gói giao cho agent, và agent rà phán từng ràng buộc (`CAP-verify-20`). *Tự quyết* chọn thay các phát hiện mức nên sửa và đặt dấu lưu bền. *Uỷ quyền* duyệt thay
+  phạm vi, yêu cầu, thiết kế ở đúng một việc. Hướng dẫn: `docs/guide/claude-code.md`, mục “Đặt luật”.
+- Mọi điều luật quyết ghi bằng dấu riêng (`rule`), không bao giờ mang tên người; `INV-019` kiểm từng dấu với luật đứng sau nó; báo cáo rà có bảng `Decided by rules`, và gói duyệt báo cáo nêu từng dòng.
+- `interface/` đổi đúng câu chữ đã duyệt ở D-248. Merge, phát hành, đường lui, báo cáo rà, lời chấp nhận, mức rủi ro, ngoại lệ, lời khai, file hàng rào, mã nhạy cảm, phụ thuộc mới, sự cố vẫn chỉ người quyết (D-211).
+- **Đo trên việc mẫu (một yêu cầu, một quyết định, hai phát hiện nên sửa; e2e bằng hook):** không luật thì người đọc và duyệt 4 gói tới cổng `deploy`; có ba luật thì 1 gói (báo cáo rà). Đặt ba luật tốn 6 lần gõ; ràng buộc và tự quyết chỉ
+  phải đặt một lần cho cả repo, uỷ quyền phải đặt lại ở mỗi việc (2 lần gõ). Con số “31 còn 12” của spec chưa đo được: cần một việc thật.
+- **Mã chưa vào `v2`:** chờ thẻ `v2.0.0.dev14` (D-248), rồi người bảo mở PR. SP10c nằm trên SP25, cùng nhánh.
+- **Agent tự quyết, chờ người xem** (ngoài những điều đã duyệt ở cuối plan):
+  1. Phiên của agent tự chấm một stage dù lời khai có lệnh chấm (lệnh chấm hỏng) thì luật không duyệt thay stage đó.
+  2. Luật chỉ thay lần xác nhận phạm vi đầu tiên; phạm vi đổi về sau thì người xem.
+  3. Bạn thu hồi uỷ quyền, hay một câu hỏi chặn mới được nêu, thì điều nó đã duyệt vẫn giữ; muốn làm lại thì `/aw-reject requirements: <lý do>`. Mức rủi ro lên cao hay có lời báo `ALERT` mới thì dấu của luật mất hiệu lực, việc chờ bạn.
+  4. Dấu của luật mà không khớp luật nào đang hay từng có thì việc dừng, người tự duyệt artifact đó.
+  5. File luật ở `aw-records` có một dòng sửa tay sai khuôn thì cả file coi như không đọc được: không luật nào có hiệu lực, việc dừng và nói.
+  6. Đang có luật chờ duyệt thì `/aw-reject <lý do>` bỏ luật đó, không trả gói của việc; `/aw-approve` phải kèm mã khi hai thứ cùng chờ.
+  7. Ở `/aw-rule`, chỉ dấu `?` ở cuối mới là câu hỏi: câu luật hay kết bằng “nào”, “không”.
+  8. Hai luật tự quyết cùng một mục mà khác kết quả thì engine không cho đặt luật thứ hai. Hai ràng buộc trái nhau thì máy không biết.
+  9. Lượt chấm cô lập không thấy ràng buộc, vì lượt đó cố ý không biết gì ngoài đề.
+- Thay thế: không.
+
+### D-252 — SP10c: siết lại chỗ luật mở quá rộng, sau lượt rà cả nhánh (2026-12-30)
+
+- Lượt rà độc lập cuối nhánh nêu 2 lỗi nặng, 8 lỗi đáng sửa. Đã sửa cả 10, mỗi lỗi có test đỏ trước rồi xanh (`tests/engine/test_rules_limits.py`). Mọi chỗ sửa đều siết lại, không nới quy tắc nào.
+- **Hai lỗi nặng, đều là agent tự mở được quyền của người:**
+  1. Agent hạ mức một phát hiện từ “chặn” xuống “nên sửa” trong báo cáo thì luật tự quyết áp được cho nó. Nay luật chỉ quyết trên báo cáo mà agent rà đã đọc; báo cáo đổi thì phải rà lại trước.
+  2. Nhãn `trusted` của ticket, tài liệu là do agent ghi, mà uỷ quyền tin nhãn đó. Nay nguồn không phải lời người gõ thì phạm vi luôn chờ người; người duyệt phạm vi rồi thì nhãn mới có giá trị cho yêu cầu và thiết kế.
+- **Tám lỗi đáng sửa:** uỷ quyền yêu cầu mà yêu cầu xin bỏ bước thì chờ người; `aw rule use` chạy lần lượt, hai lần gọi cùng lúc không đè nhau; lượt rà giữ ràng buộc theo nội dung, không theo số (số đổi khi gộp luật của hai máy);
+  hai luật trái nhau gộp từ hai máy thì không luật nào quyết; luật thu hồi ở máy khác thì máy này lấy bản mới trước khi quyết; bước người đã mở lại thì bản mới chờ người; có cả luật lưu bền và uỷ quyền thì agent có một lượt đặt dấu trước
+  khi luật duyệt; repo chưa có luật thì `aw next` không hỏi mạng, có luật thì mỗi câu hỏi mạng chờ tối đa 15 giây.
+- Màn hình duyệt luật uỷ quyền nói thêm khi lời khai chưa có lệnh chấm: khi đó agent tự chấm bài của nó và không ai khác đọc.
+- **Agent tự quyết, chờ người xem:**
+  1. Việc giao bằng ticket hay tài liệu thì uỷ quyền phạm vi không có tác dụng; bạn vẫn duyệt một gói phạm vi. Giao bằng lời gõ (`/aw <lời>`) thì có.
+  2. Bạn mở lại một bước đã được luật duyệt thì bản mới của bước đó chờ bạn, dù uỷ quyền còn hiệu lực.
+  3. Luật đầu tiên của repo đặt ở máy khác thì máy này biết khi mở lượt rà, khi gõ `aw rule`, hay khi lệnh khác lấy nhánh `aw-records`; không biết ngay ở `aw next`. Đổi lại, repo không dùng luật không tốn gì thêm.
+- Thay thế: không.
+
+### D-253 — SP10d phần A: gõ mã là engine merge; phép thử P3 chờ người (2026-12-30)
+
+- Repo khai dòng `Merge` ở `## Pull request` thì mọi điều kiện của `deploy` đạt là người thấy gói merge: phiên bản đã rà, đầu nhánh đích, có phát hành không, đường lui. Gõ `/aw-approve <mã>` là engine merge ngay trong lệnh đó, dưới tên người.
+  Một trong bốn điều đổi thì mã đổi. Không khai `Merge` thì mọi thứ như cũ. Hướng dẫn: `docs/guide/sau-khi-merge.md`, mục “Để engine merge khi bạn gõ mã”.
+- Hai cách merge: `git` (engine tự tạo commit merge, đẩy không ép) và lệnh khai theo khuôn `aw-merge/1`; cho GitHub là `aw forge github-merge`. Engine chỉ nói đã merge khi thấy đúng bản đã rà ở nhánh đích.
+- Agent, luật ở `/aw-rule`, `/aw tiếp`, hook và một lời duyệt cũ không merge được (D-211). Merge hỏng thì không giữ gì để chạy sau.
+- `interface/` đổi đúng câu chữ đã duyệt ở D-248. Kịch bản `deploy_12` đi tới `done` chỉ bằng mã gõ trong phiên.
+- **Chưa thử với GitHub thật**, chỉ với một `gh` giả. **Chưa có lượt rà độc lập**: lượt đó chạy một lần ở cuối SP10d, trước khi vào `v2`.
+- **Phần B (một phiên từ đầu tới cuối) chờ phép thử P3**, người chạy: `tests/manual/p3/HUONG-DAN.md`.
+- **Agent tự quyết, chờ người xem** (ngoài những điều đã duyệt ở cuối plan):
+  1. Người merge bằng engine phải là người đã xác nhận đường lui. Người khác thì xác nhận lại trước.
+  2. Không khai `Open` thì phát hành, đường lui và merge chung một gói, một mã, như plan; câu ở `CAP-deploy-02` nói “lần duyệt đó chỉ dành cho việc merge”. Gói chung chỉ hiện khi không còn gì khác chờ, và ba điều đó đều là thứ gói merge phải nêu.
+  3. Với GitHub, engine đọc PR trước khi merge: PR đã bị đổi nhánh đích trên web thì không merge.
+  4. `aw init` ghi `Merge` cùng lúc với `Open`, như plan: repo GitHub cài mới có gói merge ngay từ đầu.
+- Thay thế: không.
+
+### D-254 — SP10b: nói thêm giữa chừng, và hỏi trước khi viết yêu cầu, xong mã ở nhánh làm việc (2026-12-30)
+
+- Sau khi phạm vi đã duyệt, `/aw <lời>` không còn chỉ gửi cho agent: engine giữ lời đó nguyên văn (`DIR-n`, file `directives.md`) và nó đi trước mọi việc khác. Agent nói lời đó là gì và đụng mục nào (`aw directive`), người thấy một dòng
+  và nói lại được. Đổi ý thì việc quay về stage sớm nhất bị đụng; có task đã xong phải làm lại thì hỏi trước, kèm cái giá. Gói của bản đã sửa hiện trước và sau. Hướng dẫn: `docs/guide/claude-code.md`, mục “Nói thêm giữa chừng”.
+- `/aw dừng`, `/aw tiếp`, `/aw huỷ việc` engine tự hiểu. Việc đã huỷ thì cổng PR đóng; huỷ luôn cần mã; gõ `/aw tiếp` hai lần thì rút lại được.
+- Trước khi viết yêu cầu, agent hỏi một lượt, tối đa ba câu, mỗi câu có giả định; `/aw cứ viết đi` nhận hết các giả định (vướng 5 của demo, D-213).
+- Người không dùng Claude Code có `aw say "<lời>"` ở terminal.
+- `interface/` đổi đúng câu chữ đã duyệt ở D-248. Agent không tự đồng ý, không tự huỷ, không sửa được lời của người.
+- **Chưa thử với người thật:** hai kịch bản e2e chạy bằng JSON của hook trên `.pyz`. **Mã chưa vào `v2`:** chờ thẻ `v2.0.0.dev14`; SP10b nằm trên SP25, SP10c, SP10d phần A, cùng nhánh.
+- **Agent tự quyết, chờ người xem** (ngoài những điều đã duyệt ở cuối plan):
+  1. Lệnh ghi của agent cũng bị engine từ chối khi việc đang nghỉ, đã huỷ, hay còn lời chưa đọc. Plan chỉ nói tới hook; kịch bản e2e cho thấy agent không có hook vẫn mở được task.
+  2. Điều agent không được chọn lại là **đúng cách hiểu cũ**: cùng loại, và nếu là đổi ý thì cùng các mục. Plan nói cùng loại; nhưng “không phải REQ-2, là REQ-3” vẫn là đổi ý.
+  3. Còn lời chưa đọc thì cũng không trả lại được gì, và `aw approve`, `aw confirm` ở terminal cũng bị từ chối. Trả lời câu hỏi, chọn phương án thì vẫn được.
+  4. Yêu cầu chỉ thêm `DIR-n` vào `Sources` mà chữ không đổi thì coi là chưa đổi: gói có dòng `!` nói ra.
+  5. Artifact mà người đã đổi ý thì luật uỷ quyền không duyệt thay, tới khi người duyệt một bản sau đó.
+  6. Lời nói trong lúc việc nghỉ được giữ, agent đọc khi việc chạy tiếp. Đang gỡ xung đột với nhánh đích thì lời chỉ gửi cho agent, không giữ được.
+  7. Lệnh huỷ đi trước cả lời cũ chưa đọc và cả lúc đang nghỉ, để gói huỷ hiện ngay.
+  8. “Hỏi một lần” được giữ cả lúc lưu: người trả lời rồi thì câu `blocking` mới chỉ lưu được sau `requirements.md`.
+  9. Đổi hẳn ý định sửa giữa lúc agent đang sửa thì làm ở terminal: `aw reject DIR-n <lý do>`. Trong phiên thì nói lại bằng `/aw <lời>`.
+- Thay thế: không.
+
+### D-255 — SP10b: sửa sau lượt rà cuối: cổng PR khi huỷ, lời không phải đổi gì, lời của người trong log (2026-12-30)
+
+- Một agent mới rà cả nhánh SP10b: không lỗi nặng, 5 lỗi đáng sửa, 11 lỗi nhỏ. Nó không tìm được cách nào để agent tự duyệt, tự huỷ hay bỏ lời của người.
+- **Huỷ việc mà cổng trên pull request vẫn mở:** cổng đọc nhánh ở `origin`, còn dấu huỷ chỉ nằm trên máy. Nay huỷ, hay rút lại lệnh huỷ, thì engine đẩy nhánh ngay trong lệnh của người, và gói huỷ nói trước điều đó.
+  Chỉ khi chính engine đã mở PR đó và mã chưa đổi từ lần đẩy trước; không thì in dòng `git push` cho người. Không ép đẩy, không đụng commit lạ.
+- **Lời đổi ý không phải sửa gì thì việc quay vòng mãi** (hai lời trái nhau, nói tới nhiều mục hơn cần). Plan định nghĩa xong là “version khác”; nay agent lưu lại đúng bản đang có thì engine ghi vậy và **người xác nhận** “giữ nguyên”.
+  Agent không tự khép lời của người được. Có phần người duyệt đã đổi rồi thì không hỏi thêm, chỉ báo một dòng lúc agent dừng.
+- **Lời của người lọt vào log chẩn đoán** khi một lệnh của agent bị từ chối lúc việc nghỉ hay đã huỷ. Câu từ chối nay không trích lời.
+- **Lời nói là “gửi cho agent” mà không ai nhận:** gói `/aw` bảo agent bỏ qua lời không được giữ; `aw say` ở terminal nói “agent trả lời”. Cả hai đã sửa câu chữ.
+- Sửa luôn, vì người gặp phải: `aw approve` ở terminal duyệt được khi còn lời chưa đọc mà việc đang nghỉ; việc đã huỷ vẫn nhận lời mới rồi báo “agent làm tiếp”; `aw sync` và vài lệnh ghi khác của agent chưa bị chặn;
+  `directives.md` sửa tay làm `aw next` hỏng.
+- **Chờ người chọn:** “nói lại” chỉ để thêm chi tiết (“đúng là bỏ khoá theo IP, nhưng vẫn giữ cho tài khoản quản trị”) thì agent bị buộc đọc khác đi, vì plan đã duyệt cấm chọn lại cách hiểu cũ. Giữ nguyên tới khi người trả lời.
+- **Agent tự quyết, chờ người xem:**
+  1. Đẩy nhánh lúc huỷ là một lần ra mạng mới của engine; nó chỉ chạy trong lệnh có mã của người và dùng đúng các chốt của SP25.
+  2. Cho dừng, hay nói thêm, khi PR đang mở thì không đẩy gì: engine chỉ nhắc “đừng merge nó lúc này”. Đẩy thì cổng PR đỏ cho tới lần đẩy sau, kể cả khi lời đó chỉ là câu hỏi.
+  3. Hai lời cùng đụng một chỗ mà đều không phải đổi gì thì hỏi một lần, ở lời sau; gói in cả lời trước.
+- Thay thế: không.
+
+### D-256 — SP10b: nói lại một lời thì agent được giữ cách hiểu cũ, và engine nói ra điều đó (2026-12-31)
+
+- Người chọn theo đề xuất ở mục “Chờ người chọn” của D-255. `/aw DIR-n <nói lại>` không còn cấm agent chọn lại đúng cách hiểu cũ: người có thể chỉ thêm chi tiết (“đúng là bỏ khoá theo IP, nhưng vẫn giữ cho tài khoản quản trị”).
+- Agent thấy nó đã đọc lời đó là gì, và đoạn cuối là lời thêm. Giữ cách cũ thì người thấy một dòng “vẫn hiểu lời bạn … như trước khi bạn nói lại”, mỗi lần nói lại một lần; gói đổi ý và gói huỷ cũng ghi vậy.
+  Hiểu sai thì người vẫn bắt được, và nói lại bao nhiêu lần cũng được.
+- **Agent tự quyết, chờ người xem:** cách hiểu cũ nằm ở trường `Before` của mục, không nằm ở `state.json`, để người đọc `directives.md` cũng thấy. Agent chỉ được phản biện một lần, như trước.
+- Thay thế: D-254 (mục 2 của “Agent tự quyết”); câu “agent không được chọn lại loại cũ” của plan `docs/plans/SP10b-chi-dao.md`, Task 4.
+
+### D-257 — P3 đạt: SP10d làm tiếp phần B, một phiên từ đầu tới cuối (2026-12-31)
+
+- Người giao: “M làm tất cả thay tao”. Agent chạy P3 theo đúng `tests/manual/p3/HUONG-DAN.md`: phiên Claude Code tương tác thật (2.1.358, Haiku), gõ qua `tmux` trong container của agent, không phải ở máy người.
+- **Kết quả:** ở worktree, `PreToolUse`, `UserPromptExpansion`, `Stop` của checkout chính vẫn chạy; `session_id` không đổi, `cwd` là worktree; `cd` về checkout chính cũng vậy; vào được worktree thứ hai sau `ExitWorktree`;
+  `--continue` giữ `session_id`. Hook của chính worktree không chạy thêm. `CLAUDE_PROJECT_DIR` luôn là checkout chính.
+- **Vướng thấy thêm:** `EnterWorktree` tới worktree ngoài `.claude/worktrees/` thì Claude Code hỏi quyền mỗi lần, dù settings đã cho phép tool đó và cả ở auto mode. Mỗi việc vì vậy thêm một lần bấm; Task 5 phải nói trước điều này.
+- Lần chạy đầu bị bỏ: phiên thử thừa hưởng `CLAUDE_CODE_SESSION_ID` của phiên agent nên không đo được dòng 2 và 6. Kết quả trên là của lần chạy lại, đã bỏ các biến đó.
+- **Quyết:** làm Task 5 và Task 6 của `docs/plans/SP10d-merge-va-mot-phien.md`, như plan đã duyệt cho trường hợp P3 đạt.
+- **Không làm thay được:** đẩy thẻ `v2.0.0.dev14` (GitHub trả 403, phiên của agent chỉ được đẩy nhánh làm việc); `aw approve declaration` (dấu của người, cần người gõ ở terminal). Phép đo của SP18 hoãn: tài khoản đã dùng 94% hạn mức tuần.
+- Thay thế: không.
+
+### D-258 — SP10d xong mã: một phiên cho nhiều việc; đã rà và sửa (2026-12-31)
+
+- Người giao: “M tự làm tất cả”. Agent làm Task 5, 6 của `docs/plans/SP10d-merge-va-mot-phien.md`, rồi một agent phiên trắng rà cả hai phần của SP10d: không lỗi nào nghiêm trọng, năm lỗi đáng sửa, năm lỗi nhỏ.
+- **Có gì:** gõ `/aw <việc bạn muốn>` ở phiên mở tại checkout chính thì phiên đó tạo việc, vào worktree của việc bằng `EnterWorktree`, làm tới `done`, rồi nhận việc kế. Phiên gắn với việc theo mã phiên (`.aw/session/`, chỉ ở máy); đã gắn thì
+  mọi tool bị xét theo luật của việc đó, dù agent đứng ở đâu. `/aw-next`, `/aw-approvals`, `/aw-start` bỏ hẳn.
+- **Sửa sau lượt rà:** phiên không ở việc nào bị giữ oan khi engine không chạy được và tool có `"*"`; lời người gõ mất im lặng khi engine không chạy được (nay bị chặn và nói rõ); cài hook xoá mất hook riêng của người nằm cùng mục; agent ở phiên
+  chưa gắn gọi được `aw person`, `say`, `merge`, `publish`, `forge` bằng cách viết lệnh khác đi; `--sess` lấy được lời của phiên khác; phiên đổi mã giữa chừng (`/clear`) thì tuột khỏi việc; gõ tên một việc khác thì bị coi là lời của việc này.
+- **Agent tự quyết, chờ người xem:**
+  1. Phiên chưa gắn không tốn gì cho engine: chính dòng `sh` của hook xem có file gắn phiên không rồi mới gọi engine. Wrapper không đổi.
+  2. Phiên đã gắn mà engine không chạy được thì mọi tool dừng; ở checkout chính nó chỉ đọc được bằng shell.
+  3. Gõ `/aw <tên việc>` thì phiên gắn ở lần agent chạy `aw next` kế tiếp, khi đã chắc hook có chạy.
+  4. Phiên đang đứng trong worktree của một việc chưa xong mà chưa gắn thì gắn vào việc đó ở lời nhắn kế của người.
+  5. Muốn làm tiếp thì gõ `/aw`, không phải `/aw tiếp` như plan viết: ở bước chờ một phiên chấm khác, `/aw tiếp` chạy lại lệnh chấm và bỏ kết quả của phiên đang mở.
+  6. File lệnh cũ mà repo đã commit thì không tự xoá, chỉ bảo người `git rm`; file người đã sửa thì giữ.
+  7. Việc đã huỷ mà người gõ lời mới thì phiên rời việc đó và coi lời là việc mới.
+- **Còn hở, đã biết:** shell của phiên chưa gắn không có guard, nên chặn theo chữ chỉ bắt được các cách viết hay gặp. Dấu của người qua hook vì vậy tin vào quyền chạy lệnh của Claude Code ở phiên đó.
+- **Đã thử:** `claude` thật (2.1.358, Haiku) ở một repo tạm, từ lời gõ tới bước chấm của `plan`; từ đó tới `done` rồi sang việc kế thử bằng JSON của hook (`test_e2e_one_session_from_words_to_done`). Chờ người gõ một việc thật (Task 7).
+- Thay thế: chữ “`/aw-next` thành `/aw tiếp`” của plan `docs/plans/SP10d-merge-va-mot-phien.md`, Task 6.
+
+### D-259 — Đóng SP18: luật đã đưa việc nhỏ về hai lần dừng (2026-12-31)
+
+- Đo lại sau SP10c và SP25 (`tests/engine/test_cost_today.py`), một `chore` nhỏ nhất: không luật thì người dừng bốn lần trước merge; có luật bỏ qua phát hiện nhỏ và uỷ quyền phạm vi, yêu cầu thì còn **hai** (`verify`, `deploy`).
+- Plan SP18 (duyệt ở D-248), Task 1, bước 4: “Việc nhỏ chỉ còn hai lần dừng nhờ luật thì đóng SP18.” Vì vậy đóng, không viết mã, không sửa `interface/`, và không chạy phép đo lượt chấm gộp (khoảng 120 lượt chấm của hạn mức người).
+- **Khác với đường nhẹ đã định, người xem:** uỷ quyền đặt cho từng việc nên mỗi việc thêm một lần gõ và một mã; luật duyệt thay `work-item`, `requirements` trước khi viết mã, người đọc chúng ở gói của `verify`. Muốn mở lại thì nói với agent.
+- Thay thế: thứ tự làm SP18 của D-248.
+
+### D-260 — `v2.0.0.dev14` đã phát hành; mở PR của SP25, SP10b, SP10c, SP10d vào `v2` (2026-12-31)
+
+- Release được publish từ tài khoản của người, thẻ ở `478652b4`. Workflow `release` xanh; sha của `aw.pyz` trên Release là `5bee71d7…`, trùng dòng ghim. Agent tải về một repo trống: `init` ghim đúng bản, wrapper tự tải và chạy lại bằng đệm, hook của `/aw` trả lời.
+- Vì thẻ đã có, `src/` và `interface/` trên `v2` được đổi trở lại; agent mở PR từ `claude/zealous-keller-48ix1e`. Merge là việc của người.
+- **Còn chờ người:** duyệt lời khai trên `v2`. Phiên của agent không gắn thẻ và không tạo Release được (GitHub trả 403).
+- Thay thế: không.

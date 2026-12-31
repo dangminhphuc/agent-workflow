@@ -18,7 +18,7 @@ from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Seque
 
 from aw import approvals, decisions
 from aw.console import Refused
-from aw.formats import ARTIFACT_FILES, COMMENTS, DESIGN, OPEN_QUESTIONS, REVIEW, SOURCE, WORK_ITEM, review_number, source_path, spec_for
+from aw.formats import COMMENTS, DESIGN, DIRECTIVES, OPEN_QUESTIONS, REVIEW, SAVEABLE, SOURCE, WORK_ITEM, review_number, source_path, spec_for
 from aw.formats.read import HEAD, Doc, Problem, parse, render, visible
 from aw.formats.review import MACHINE, MACHINE_TABLES
 from aw.formats.schema import FieldSpec, FileSpec
@@ -798,8 +798,11 @@ def save_files(
         if _SOURCE_FILE.fullmatch(rel):
             problems.append(Problem(rel, 0, "nguồn được lưu cùng `work-item.md`, để máy chia đoạn, bỏ secret và che dữ liệu cá nhân"))
             continue
+        if spec is DIRECTIVES and not engine:
+            problems.append(Problem(rel, 0, "chỉ engine ghi file này: nó giữ nguyên văn lời người; agent nói lời đó là gì bằng `aw directive`"))
+            continue
         if spec is None:
-            known = ", ".join("`%s`" % name for name in sorted(ARTIFACT_FILES))
+            known = ", ".join("`%s`" % name for name in SAVEABLE)
             problems.append(Problem(rel, 0, "không lưu được file này; lưu được: %s" % known))
             continue
         text = normalise_str(raw)
@@ -884,7 +887,7 @@ def _join_keys(chunks: List[str]) -> List[str]:
     return out
 
 
-def _visible(text: str) -> str:
+def quoted(text: str) -> str:
     """Source text unchanged to the eye, but unable to hide anything: a backslash goes before each
     place where a renderer would hide text (HTML, link reference definitions), read as quoted."""
     return visible(_quote(text.replace("<!--", "<\\!--")))
@@ -1019,7 +1022,7 @@ def _save_sources(
                     chunk = mask_pii(chunk, patterns, enabled)
                 except ValueError as e:
                     return SaveResult(False, [Problem(rel, 0, str(e))], [])
-                body = _visible(chunk)
+                body = quoted(chunk)
             out.append("## P%d\n%s" % (m, body))
         outputs[rel] = normalise_str("\n\n".join(out))
         used_drafts.append(rel)
@@ -1079,7 +1082,7 @@ def sources_in(records: Sequence[approvals.Record]) -> Dict[str, Set[str]]:
     """`approved_sources` of these records."""
     found: Dict[str, Set[str]] = {}
     for record in records:
-        if record.kind != "approve" or record.target != WORK_ITEM.kind or not record.parts:
+        if record.kind not in ("approve", approvals.RULE) or record.target != WORK_ITEM.kind or not record.parts:
             continue
         for rel, value in record.parts.items():
             if isinstance(rel, str) and _SOURCE_FILE.fullmatch(rel):

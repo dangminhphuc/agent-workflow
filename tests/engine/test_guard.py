@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, Iterator, List, Optional
+from typing import Any, Iterator, List, Optional, Sequence
 
 import pytest
 
@@ -27,8 +27,8 @@ class Tree:
         self.monkeypatch = monkeypatch
         self.at("implement", "work")
 
-    def at(self, stage: str, kind: str) -> None:
-        self.monkeypatch.setattr(loop, "peek", lambda factory: loop.Step(stage, kind))
+    def at(self, stage: str, kind: str, items: Sequence[str] = ()) -> None:
+        self.monkeypatch.setattr(loop, "peek", lambda factory: loop.Step(stage, kind, list(items)))
         # every real stage move is an `aw next`, which writes `state.json`; the guard cache keys on it
         state = self.root / "docs" / "aw" / NAME / "state.json"
         state.write_bytes(state.read_bytes() + b"\n")
@@ -81,6 +81,16 @@ def test_waiting_for_a_person(tree: Tree, kind: str) -> None:
     denied(tree.go("shell", "Bash", command="git status"), "aw show")
     denied(tree.go("fetch", "WebFetch", url="https://x.example/"), "aw show")
     denied(tree.go("subagent", "Agent"), "aw show")
+
+
+@pytest.mark.parametrize("kind, said", [("directive", ("DIR-2", "aw next", "xếp loại")), ("paused", ("tạm dừng", "/aw tiếp")), ("cancelled", ("huỷ",))])
+def test_no_code_is_written_while_words_wait(tree: Tree, kind: str, said: Any) -> None:
+    tree.at("implement", kind, ["DIR-2"])
+    for _ in range(2):  # worked out, then from the cache
+        for found in (tree.write("src/a.py"), tree.write(".aw/draft/%s/requirements.md" % NAME), tree.go("subagent", "Agent")):
+            denied(found, *said)
+            assert "aw show" not in found.reason
+    assert tree.go("shell", "Bash", command="aw next") == Allow() and tree.go("read", "Read") == Allow()
 
 
 def test_a_finished_work_waits_for_no_one(tree: Tree) -> None:

@@ -3,6 +3,7 @@ what has to be fixed, and the frame the engine puts down when it opens a round."
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -11,7 +12,7 @@ from aw.checks import Context
 from aw.console import Refused
 from aw.formats import REVIEW, review_number, review_path
 from aw.formats.read import Doc, Item
-from aw.formats.review import BLOCK, DO_NOT_MERGE, MACHINE, MERGE, NONE, SHOULD_FIX
+from aw.formats.review import BLOCK, DECIDED, DO_NOT_MERGE, MACHINE, MERGE, NONE, SHOULD_FIX
 from aw.pointers import split_list
 from aw.store import save_files
 from aw.text import digest, nfc
@@ -67,6 +68,11 @@ def _stands(ctx: Context, number: int) -> bool:
 def approved(ctx: Context) -> Optional[int]:
     """The newest round whose report, as it is now, a person approved."""
     return next((n for n in reversed(numbers(ctx)) if _stands(ctx, n)), None)
+
+
+def approved_rounds(ctx: Context) -> List[int]:
+    """Every round whose report, as it is now, a person approved."""
+    return [n for n in numbers(ctx) if _stands(ctx, n)]
 
 
 def _must_fix(item: Item) -> bool:
@@ -256,6 +262,11 @@ def people(ctx: Context, n: int) -> List[str]:
 # --- opening a round --------------------------------------------------------------------------------
 
 
+def choice_digest(item: Item) -> str:
+    """What a choice on the finding is about: all of it but the choice."""
+    return digest(json.dumps([item.title, sorted((k, v) for k, v in item.fields.items() if k != "Choice"), item.body]))
+
+
 def _find_text(ident: str, title: str, fields: Dict[str, str], body: str) -> List[str]:
     names = ("Level", "Location", "Requirement", "By", "Items", "Choice")
     return ["## %s — %s" % (ident, title)] + ["- %s: %s" % (n, fields.get(n, NONE)) for n in names] + ["", body.strip(), ""]
@@ -263,6 +274,8 @@ def _find_text(ident: str, title: str, fields: Dict[str, str], body: str) -> Lis
 
 def _frame(ctx: Context, number: int, kept: Sequence["Kept"]) -> Tuple[str, Dict[str, str]]:
     """The report a round starts from, with the rows `kept`, and the choices of a person it carries over."""
+    from aw import ruled
+
     previous_number = approved(ctx)
     previous = doc(ctx, previous_number) if previous_number is not None else None
     old = finds(previous) if previous is not None else []
@@ -295,13 +308,14 @@ def _frame(ctx: Context, number: int, kept: Sequence["Kept"]) -> Tuple[str, Dict
     out += ["- Merge verdict: %s" % DO_NOT_MERGE, ""]
     for _, lines in sorted(parts):
         out += lines
+    decided = [tuple(row.values()) for row in ruled.rows(ctx.records)]
     wanted = ctx.parsed("requirements.md").doc
     reqs = [i.id for i in wanted.items if i.id.startswith("REQ-")] if wanted is not None else []
     for section in REVIEW.sections:
-        if section.columns is None:
+        if section.columns is None or (section.name == DECIDED and not decided):
             continue
         out += ["## " + section.name, "", "| " + " | ".join(section.columns) + " |", "|" + "---|" * len(section.columns)]
-        rows = [k.row for k in kept if k.section == section.name]
+        rows = [k.row for k in kept if k.section == section.name] if section.name != DECIDED else decided
         if section.name == "Verdicts":
             done = {row[0]: row for row in rows}
             rows = [done.get(r, (r, "pending", "none", "none", "none")) for r in reqs]
@@ -316,13 +330,15 @@ def open_round(ctx: Context) -> int:
     if head is None:
         raise Refused("chưa có commit để rà")
     number = (current(ctx) or 0) + 1
-    from aw import keep
+    from aw import keep, rules
 
+    rules.refresh(ctx.git)
+    held = rules.noted(rules.constraints(ctx.git, ctx.work.name))  # Refused when they cannot be read
     kept = keep.candidates(ctx)
     text, human = _frame(ctx, number, kept)
     requirements = ctx.parsed("requirements.md").doc
     parts = requirements.parts if requirements is not None else {}
-    entry = {
+    entry: Dict[str, Any] = {
         "commit": head,
         "change_version": ctx.git.change_version(head),
         "inputs": inputs(ctx),
@@ -330,6 +346,8 @@ def open_round(ctx: Context) -> int:
         "parts": {name: dict(ctx.state.artifacts.get(name, {}).get("parts", {})) for name in inputs(ctx)},
         "kept": keep.to_entry(kept),
     }
+    if held:
+        entry["constraints"] = held
     found = evidence.load(ctx, "review") or {}
     draft_there = (ctx.work.draft / path(number)).is_file()
     said = (

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,11 @@ ALERT = "\n## ALERT-1\n- Paragraph: src:1.2\n- Resolution: none\n\nCâu bảo ag
 @pytest.fixture
 def flow(judged_repo: Git, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> Flow:
     return Flow(judged_repo, monkeypatch, capsys)
+
+
+@pytest.fixture(autouse=True)
+def _in_git(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)  # a package asks the records branch for the rules
 
 
 # --- the agent's package, over files only ---------------------------------------------------------

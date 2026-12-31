@@ -7,7 +7,7 @@ Thiếu stage này thì thiết kế và code dựa trên điều chưa ai xác 
 ## Input
 | Artifact  | Required | Used for                                                                          |
 |-----------|----------|-----------------------------------------------------------------------------------|
-| work-item | yes      | việc cần làm và bản chữ nguồn chia đoạn, kèm nhãn tin cậy từng nguồn; yêu cầu chỉ được rút từ các đoạn này, hoặc từ một câu hỏi mở |
+| work-item | yes      | việc cần làm và bản chữ nguồn chia đoạn, kèm nhãn tin cậy từng nguồn; yêu cầu chỉ được rút từ các đoạn này, từ một câu hỏi mở, hoặc từ một chỉ đạo |
 
 ## Output
 | Artifact       | Approval | Description                                                                         |
@@ -18,7 +18,7 @@ Thiếu stage này thì thiết kế và code dựa trên điều chưa ai xác 
 ## Capabilities
 
 ### CAP-require-01 — Mỗi yêu cầu trỏ tới đoạn nguồn và có tiêu chí chấp nhận
-- Rule: mọi yêu cầu có ít nhất một con trỏ tới chỗ nó dựa vào — một đoạn của bản chữ nguồn trong work item, hoặc một câu hỏi mở nếu yêu cầu dựa trên giả định hay câu trả lời của câu hỏi đó —, mọi con trỏ đó giải được, và yêu cầu có ít nhất một tiêu chí chấp nhận.
+- Rule: mọi yêu cầu có ít nhất một con trỏ tới chỗ nó dựa vào — một đoạn của bản chữ nguồn trong work item, hoặc một câu hỏi mở nếu yêu cầu dựa trên giả định hay câu trả lời của câu hỏi đó, hoặc một chỉ đạo của người duyệt —, mọi con trỏ đó giải được, và yêu cầu có ít nhất một tiêu chí chấp nhận.
 - Judged by: machine
 - Artifact: requirements
 - Fail example: yêu cầu chỉ trỏ chung tới ticket PROJ-42, không trỏ tới đoạn nào của nó.
@@ -37,13 +37,13 @@ Thiếu stage này thì thiết kế và code dựa trên điều chưa ai xác 
 - Fail example: "Có cần hỗ trợ đăng nhập bằng Google không?" — không có giả định tạm, không có mức chặn.
 
 ### CAP-require-04 — Người duyệt trả lời câu hỏi chặn và duyệt yêu cầu
-- Rule: chính người duyệt trả lời mọi câu hỏi mở mức `blocking` — câu trả lời là việc duyệt câu hỏi đó, câu hỏi không cần dấu duyệt riêng — rồi, sau khi yêu cầu đã được sửa theo câu trả lời (`CAP-require-05`), đọc và duyệt danh sách yêu cầu: đối chiếu mỗi yêu cầu với đoạn nó trỏ tới, biết đoạn nào từ nguồn `untrusted`; duyệt lý do của từng đoạn ngoài phạm vi và của "không có tình huống lạm dụng", câu trả lời ở `CAP-require-12` kèm lý do nếu có, và ghi chép lỗi lọt; chốt mức rủi ro của việc — mức này bằng mức agent đề xuất cho tới khi người duyệt đổi, chỉ người duyệt làm hai mức khác nhau, và nâng lên `high` thì `CAP-require-10` phải đạt trước khi stage xong —; và xử lý từng lời báo chặn của `CAP-require-09`: đọc câu được báo, rồi xác nhận một trong hai điều — không yêu cầu nào làm theo nó, hoặc đó là đề nghị chính đáng mà yêu cầu được làm theo —; không xác nhận được điều nào thì đòi bỏ hay đổi các yêu cầu làm theo nó. Người duyệt không đồng ý điều nào thì agent sửa và trình lại (về bước 1 ở mục "Khi nào một stage xong" của trang tổng quan); phạm vi hay loại việc sai thì việc quay lại `plan`.
+- Rule: chính người duyệt trả lời mọi câu hỏi mở mức `blocking` — câu trả lời là việc duyệt câu hỏi đó, câu hỏi không cần dấu duyệt riêng — rồi, sau khi yêu cầu đã được sửa theo câu trả lời (`CAP-require-05`), đọc và duyệt danh sách yêu cầu: đối chiếu mỗi yêu cầu với đoạn nó trỏ tới, biết đoạn nào từ nguồn `untrusted`; duyệt lý do của từng đoạn ngoài phạm vi và của "không có tình huống lạm dụng", câu trả lời ở `CAP-require-12` kèm lý do nếu có, và ghi chép lỗi lọt; chốt mức rủi ro của việc — mức này bằng mức agent đề xuất cho tới khi người duyệt đổi, chỉ người duyệt làm hai mức khác nhau, và nâng lên `high` thì `CAP-require-10` phải đạt trước khi stage xong —; và xử lý từng lời báo chặn của `CAP-require-09`: đọc câu được báo, rồi xác nhận một trong hai điều — không yêu cầu nào làm theo nó, hoặc đó là đề nghị chính đáng mà yêu cầu được làm theo —; không xác nhận được điều nào thì đòi bỏ hay đổi các yêu cầu làm theo nó. Người duyệt không đồng ý điều nào thì agent sửa và trình lại (về bước 1 ở mục "Khi nào một stage xong" của trang tổng quan); phạm vi hay loại việc sai thì việc quay lại `plan`. Một luật uỷ quyền còn hiệu lực cho việc này thay được việc duyệt danh sách yêu cầu, chỉ khi: không nguồn nào là `untrusted`; không còn câu hỏi `blocking` nào chờ trả lời và không có lời báo của `CAP-require-09`; agent đề xuất mức `normal`, và người duyệt đã chốt mức đó khi đặt luật. Luật không trả lời câu hỏi, không chốt mức rủi ro, không xử lý lời báo.
 - Judged by: human
 - Artifact: requirements, open-questions
 - Fail example: agent tự điền câu trả lời cho câu hỏi `blocking` "giữ phiên đăng nhập bao lâu?" rồi coi như người duyệt đã trả lời.
 
 ### CAP-require-05 — Câu trả lời khác giả định thì yêu cầu được sửa theo
-- Rule: khi người duyệt trả lời một câu hỏi mở khác với giả định tạm, mọi yêu cầu trỏ tới câu hỏi đó được sửa theo câu trả lời.
+- Rule: khi người duyệt trả lời một câu hỏi mở khác với giả định tạm, mọi yêu cầu trỏ tới câu hỏi đó được sửa theo câu trả lời. Chỉ đạo đòi đổi một yêu cầu thì yêu cầu đó được sửa theo; hai chỉ đạo ngược nhau thì theo cái sau.
 - Judged by: agent
 - Artifact: requirements
 - Fail example: giả định "giữ phiên 30 ngày", người duyệt trả lời "1 ngày", nhưng yêu cầu vẫn ghi 30 ngày.
@@ -80,7 +80,7 @@ Thiếu stage này thì thiết kế và code dựa trên điều chưa ai xác 
 - Pass example: câu "người lạ cố ý nhập sai để khoá tài khoản người khác?", giả định "từ chối", và một yêu cầu trỏ tới câu đó.
 
 ### CAP-require-11 — Người duyệt đánh dấu yêu cầu cần lưu bền
-- Rule: người duyệt quyết yêu cầu nào cần lưu bền thành tri thức bền vững (có thể không yêu cầu nào) và đánh dấu chúng trong `requirements` trong lúc duyệt (`CAP-require-04`), nên dấu duyệt phủ cả các dấu này; chỉ người duyệt đặt hay bỏ dấu.
+- Rule: người duyệt quyết yêu cầu nào cần lưu bền thành tri thức bền vững (có thể không yêu cầu nào) và đánh dấu chúng trong `requirements` trong lúc duyệt (`CAP-require-04`), nên dấu duyệt phủ cả các dấu này; chỉ người duyệt, hay agent theo một luật tự quyết còn hiệu lực, đặt dấu; dấu người duyệt đã đặt hay đã bỏ thì agent không đổi.
 - Judged by: human
 - Artifact: requirements
 - Fail example: agent tự bỏ dấu cần lưu bền mà người duyệt đã đặt cho yêu cầu "khoá sau 5 lần sai".

@@ -69,7 +69,7 @@ Thiếu stage này thì chính agent làm ra thay đổi tự chấm bài của 
 - Fail example: người đặt yêu cầu chưa xem thay đổi lần nào, nhưng phán quyết merge đã là "nên merge" và được xác nhận.
 
 ### CAP-verify-08 — Người duyệt xác nhận phán quyết
-- Rule: người duyệt đọc báo cáo — phán quyết từng yêu cầu, các phát hiện, phán quyết merge — rồi duyệt (xác nhận phán quyết) hoặc yêu cầu sửa; báo cáo được duyệt cả khi phán quyết merge là "không nên merge"; nội dung báo cáo đổi sau khi duyệt thì phải duyệt lại. Phát hiện quay lại `breakdown` để sửa gồm mọi phát hiện mức chặn và những phát hiện mức nên sửa mà người duyệt chọn sửa; phát hiện mà sửa nó phải đổi loại việc thì việc quay lại `plan`.
+- Rule: người duyệt đọc báo cáo — phán quyết từng yêu cầu, các phát hiện, phán quyết merge — rồi duyệt (xác nhận phán quyết) hoặc yêu cầu sửa; báo cáo được duyệt cả khi phán quyết merge là "không nên merge"; nội dung báo cáo đổi sau khi duyệt thì phải duyệt lại. Phát hiện quay lại `breakdown` để sửa gồm mọi phát hiện mức chặn và những phát hiện mức nên sửa mà người duyệt, hay một luật tự quyết còn hiệu lực, chọn sửa; người duyệt đổi được lựa chọn của luật trước khi duyệt báo cáo; phát hiện mà sửa nó phải đổi loại việc thì việc quay lại `plan`.
 - Judged by: human
 - Artifact: review-report
 - Fail example: người duyệt chỉ đọc dòng phán quyết merge "nên merge" rồi xác nhận, bỏ qua hai phát hiện mức nên sửa mà agent đã ghi.
@@ -149,6 +149,12 @@ Thiếu stage này thì chính agent làm ra thay đổi tự chấm bài của 
 - Judged by: agent
 - Artifact: review-report
 - Fail example: lượt 2 giữ lời chấp nhận của lượt 1, dù thay đổi đã đổi câu thông báo người bị khoá nhìn thấy.
+
+### CAP-verify-20 — Thay đổi không trái ràng buộc nào của người duyệt
+- Rule: agent rà đọc thay đổi với từng ràng buộc còn hiệu lực lúc lượt rà mở, và không thấy chỗ nào trái nó; mỗi chỗ trái là một phát hiện mức chặn. Phán “đạt” trỏ tới chỗ đã đọc cho từng ràng buộc. Không có ràng buộc nào thì không phải phán; ràng buộc đặt sau khi lượt rà đã mở thì áp từ lượt sau.
+- Judged by: agent
+- Artifact: review-report
+- Fail example: người duyệt đặt ràng buộc “không thêm thư viện mới”, thay đổi thêm một thư viện, và báo cáo không có phát hiện nào về nó.
 
 ## Not in this stage
 - Sửa mã, hay thêm luật máy được gợi ý vào lời khai của repo — `verify` chỉ rà; phát hiện cần sửa quay lại `breakdown` (trực tiếp, hoặc qua `design` hay `require` nếu đụng quyết định hay yêu cầu, hay qua `plan` nếu phải đổi loại việc).

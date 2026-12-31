@@ -147,6 +147,13 @@ def _agent_commands() -> Dict[str, str]:
     return claude_agent.declared()
 
 
+def _pull_request(git: Git) -> str:
+    from aw.adapters import github
+
+    command = github.declared(git)
+    return "none" if command is None else "- Open: `%s`\n- Merge: `%s`" % (command, github.MERGE_COMMAND)
+
+
 _NO_JUDGE = (
     "không thấy `claude` trong PATH nên `Judge`, `Judge isolated`, `Review` để `none`: mỗi lượt chấm sẽ cần bạn mở một phiên "
     "mới và gõ `/aw-judge`; cài Claude Code CLI rồi khai `python3 aw/aw.py agent claude judge` (`judge-isolated`, `review`) để engine tự gọi"
@@ -176,6 +183,7 @@ def draft(root: Path) -> str:
         "Commands": commands,
         "Worktree setup": _setup(root),
         "Agent commands": "\n".join("- %s: %s" % (name, "`%s`" % agents[name] if name in agents else "none") for name in fmt.AGENT_COMMANDS),
+        "Pull request": _pull_request(Git(root)),
         "Limits": "\n".join("- %s: default (%s)" % pair for pair in fmt.LIMITS.items()),
         "Inline suppressions": "default",
         "PII masking": "default",
@@ -254,27 +262,6 @@ def _commit_wrapper(git: Git) -> str:
     return "đã commit %s (nhánh `%s`)" % (WRAPPER_PATH, BRANCH)
 
 
-def _install_start_command(git: Git) -> str:
-    """Write `.claude/commands/aw-start.md` on the setup branch unless there, and commit it (spec SP5a §5.2)."""
-    from aw.adapters import claude
-
-    path = inside(git, claude.START_PATH)
-    if path.exists():
-        return "%s đã có, giữ nguyên" % claude.START_PATH
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_atomic(path, claude.START_COMMAND)
-    except OSError as e:
-        raise Refused("không ghi được %s: %s" % (claude.START_PATH, e)) from e
-    if git.head("HEAD") is None:
-        return "đã tạo %s; chưa commit (repo chưa có commit nào): commit tay cùng `%s`" % (claude.START_PATH, PATH)
-    try:
-        git.commit([claude.START_PATH], "feat: /aw-start cho Claude Code")
-    except GitError as e:
-        return "đã tạo %s nhưng chưa commit (%s): commit tay trước khi đẩy nhánh" % (claude.START_PATH, e)
-    return "đã commit %s (nhánh `%s`): `/aw-start` cho Claude Code" % (claude.START_PATH, BRANCH)
-
-
 _FOLDED = "docs/aw/** linguist-generated=true"
 _ATTRIBUTES = ".gitattributes"
 
@@ -320,14 +307,12 @@ def run(git: Git) -> List[str]:
     wrapper = _install_wrapper(git)
     if _wrapper_uncommitted_and_ours(git):
         wrapper = _commit_wrapper(git)
-    start_command = _install_start_command(git)
     folded = _fold_generated(git)
     from aw.adapters import claude
 
     return [
         "%s (nhánh `%s`)" % (done, BRANCH),
         wrapper,
-        start_command,
         folded,
         *claude.install_home(git),
         "chạy engine ở repo này bằng `python3 aw/aw.py <lệnh>` (lấy đúng bản đã ghim ở `Engine`)",

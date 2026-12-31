@@ -167,7 +167,7 @@ lời còn lại:
 
 **Không có mã, trước khi work item được duyệt** (làm ở SP10a, D-220): lời là nguồn của người. Engine ghi ngay trong hook, đúng từng
 chữ, không qua agent xếp loại. Không ghi: câu hỏi, và lời dưới ba chữ không kết thúc bằng dấu chấm. `/aw` trơn khi việc chưa có
-nguồn thì chỉ cách gõ, không gọi agent. Sau khi duyệt, lát này chỉ báo “chưa ghi” rồi gửi lời cho agent; bảng dưới là SP10b.
+nguồn thì chỉ cách gõ, không gọi agent. Sau khi duyệt thì lời thành chỉ đạo `DIR-n` (SP10b, bảng dưới); câu hỏi, và lời dưới ba chữ không có dấu chấm, chỉ gửi cho agent.
 
 **Không có mã** thì agent xếp loại, rồi engine in loại đó ra để người bắt lỗi:
 
@@ -175,10 +175,18 @@ nguồn thì chỉ cách gõ, không gọi agent. Sau khi duyệt, lát này ch�
 |---|---|
 | hỏi | không đổi gì; mã đang chờ vẫn còn hiệu lực |
 | đổi ý | mở lại stage sớm nhất bị đụng, sửa đúng phần liên quan, hiện trước và sau, cấp mã mới |
-| thêm nguồn | ghi thành nguồn do người đưa |
+| thêm nguồn | ghi thành nguồn do người đưa; phạm vi duyệt lại |
 | dừng, làm tiếp | giữ nguyên mọi thứ; `aw next` báo đang tạm dừng cho tới khi người gõ `/aw tiếp` |
-| huỷ việc | trình gói “huỷ việc”, người duyệt mới huỷ; nhánh và hồ sơ được giữ |
-| việc mới | tạo việc (§7 câu 5) |
+| huỷ việc | trình gói “huỷ việc”, luôn cần mã; người duyệt mới huỷ; nhánh và hồ sơ được giữ; gõ `/aw tiếp` hai lần thì rút lệnh huỷ |
+| việc mới | chỉ báo ra, kèm dòng để mở việc ở checkout chính (tạo việc trong cùng phiên: SP10d phần B, §7 câu 5) |
+
+Làm ở SP10b (plan `docs/plans/SP10b-chi-dao.md`), khác hay thêm so với bảng:
+- `dừng`, `tiếp`, `huỷ việc` gõ thẳng thì engine tự hiểu, không qua agent.
+- Còn lời chưa đọc thì không duyệt, không từ chối được gì; mọi lệnh ghi của agent (`aw save`, `aw task`, `aw sync`, `aw redo add`, `aw exception add`, `aw repro`, `aw rule use`) cũng bị từ chối, kể cả khi việc đang nghỉ hay đã huỷ.
+- `/aw DIR-n <lời>` nói lại: agent đọc lại cả lời và được giữ cách hiểu cũ, vì người có thể chỉ thêm chi tiết; giữ thì engine nói cho người biết là vẫn hiểu như trước (D-256).
+- Đổi ý mà không phải đổi chữ nào: agent lưu lại đúng bản đang có, engine ghi vào `Unchanged`, và người xác nhận “giữ nguyên” (D-255). Có phần người duyệt đã đổi thì không hỏi, chỉ báo một dòng.
+- Huỷ, và rút lại lệnh huỷ: PR do engine mở và mã chưa đổi thì engine đẩy nhánh trong chính lệnh của người, để cổng của PR đóng hay mở theo (D-255).
+- `aw say "<lời>"` là đường ở terminal.
 
 Khi đổi ý:
 - chưa có task nào xong bị ảnh hưởng thì sửa luôn rồi trình, như ở W-1;
@@ -238,6 +246,18 @@ Ai chạy lệnh merge: §7 câu 2.
 | `CAP-deploy-02`, Khái niệm “Merge” | theo câu trả lời ở §7 câu 2 |
 | Capability mới ở `verify` | thay đổi không trái ràng buộc nào của người (agent phán) |
 | Invariant mới | mọi quyết định theo luật trỏ tới một luật có dấu của người, còn hiệu lực lúc quyết, nằm trong danh sách đóng, và có mặt trong báo cáo rà (máy phán) |
+
+**Đã làm khác bảng trên và khác §5.5 (SP10c):**
+
+- Capability mới là `CAP-verify-20`, invariant mới là `INV-019`. `CAP-implement-10` cũng đổi: phụ thuộc trỏ tới một quyết định do luật duyệt thay thì người vẫn xác nhận. Không có điều này thì uỷ quyền thiết
+  kế đưa được thư viện mới vào repo.
+- Uỷ quyền chặt hơn §5.5: có nguồn `untrusted`, chỗ đã che, `ALERT`, artifact người đã từ chối, hay artifact do phiên của agent tự chấm dù lời khai có lệnh chấm thì vẫn chờ người. Mức rủi ro do chính
+  người chốt khi duyệt luật uỷ quyền; agent thấy cao hơn thì dừng.
+- Dấu lưu bền do luật đặt được, không bỏ được; dấu người đã đặt hay đã bỏ thì luật không đụng.
+- `/aw-rule <lời>` giữ nguyên văn lời; agent viết nó thành một dòng theo khuôn bằng `aw rule propose`, engine đọc lại dòng đó và trình người. Lời gõ đúng khuôn thì engine đọc luôn. `/aw-reject` bỏ đề nghị.
+- “Hai luật trái nhau”: hai luật tự quyết cùng một mục mà khác kết quả thì engine không cho đặt luật thứ hai. Hai ràng buộc trái nhau thì máy không biết; agent thấy thì dừng và nói.
+- Sau lượt rà cuối (D-252): nhãn tin cậy do agent ghi không mở được uỷ quyền phạm vi; yêu cầu xin bỏ bước, hay bước người đã mở lại, thì chờ người; luật chỉ quyết trên báo cáo mà agent rà đã đọc; hai luật trái nhau gộp từ
+  hai máy thì không luật nào quyết; repo chưa có luật thì `aw next` không hỏi mạng thêm lần nào.
 
 ### 5.8 Thử
 

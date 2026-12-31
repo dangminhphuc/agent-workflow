@@ -92,6 +92,7 @@ Theo khuôn Markdown của spec 3a §5.3: heading, tên trường tiếng Anh; s
 | `Commands` | bảng §5.3 | **bắt buộc** | INV-017 |
 | `Worktree setup` | mỗi dòng `- `lệnh``: cài thứ dự án cần ở một cây chỉ có file git giữ (`npm ci`). Không bắt buộc: thiếu mục thì coi như `none` | `none`: không chạy gì | D-225 |
 | `Agent commands` | `Judge`, `Judge isolated` (lệnh chấm không có công cụ, cho `CAP-require-09`), `Review`: lệnh | `none`: người mở phiên mới (spec 3b §5.6) | D-071 |
+| `Pull request` | `- Open: `lệnh``: lệnh mở PR theo khuôn `aw-pr/1`, engine gọi sau khi người duyệt gói `deploy`. `- Merge: `, không bắt buộc: `git`, hay `` `lệnh` `` theo khuôn `aw-merge/1`, engine gọi ngay trong lệnh duyệt gói merge của người. Không bắt buộc: thiếu mục thì coi như `none` | `none`: engine không đẩy nhánh, không mở PR, không merge | spec SP25 §4, spec SP10 §5.6 |
 | `Agent tools` | bảng: stage (hay `all`), tên tool của agent (được `*` ở cuối). Không bắt buộc: thiếu mục thì coi như `none` | `none`: tool `search` và `other` bị chặn | spec SP5a §5.4, D-123 |
 | `Limits` | bảng §5.4 | từng dòng `default` | CAP-breakdown-04, CAP-implement-05, CAP-verify-13 |
 | `Inline suppressions` | mỗi dòng một biểu thức chính quy; dòng `default` gồm cả bộ mặc định | bộ mặc định | CAP-implement-07 |

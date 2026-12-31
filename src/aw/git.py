@@ -519,18 +519,22 @@ class Git:
 
     def _network(self, args: Sequence[str], timeout: int) -> Optional[str]:
         """None when git succeeded; else what it said, the lines with a secret left out."""
+        return self._asked(args, timeout)[1]
+
+    def _asked(self, args: Sequence[str], timeout: int) -> Tuple[bytes, Optional[str]]:
+        """(what git printed, None), or (nothing, why it failed), for a command that talks to a remote."""
         from aw.secrets import scan_secrets
 
         try:
             proc = self._spawn(self._configured_hooks_off(), args, timeout=timeout, prompt=False)
         except GitError as e:
-            return str(e)
+            return b"", str(e)
         if proc.returncode == 0:
-            return None
+            return proc.stdout, None
         said = (proc.stderr.strip() or proc.stdout.strip()).decode("utf-8", "replace")
         hits = {hit.line for hit in scan_secrets(said)}
         kept = [line for k, line in enumerate(said.split("\n"), start=1) if k not in hits]
-        return "git %s lỗi (mã %d): %s" % (args[0], proc.returncode, "\n".join(kept))
+        return b"", "git %s lỗi (mã %d): %s" % (args[0], proc.returncode, "\n".join(kept))
 
     def fetch(self, ref: str, timeout: int = FETCH_TIMEOUT) -> Optional[str]:
         """`git fetch origin <branch>` into `refs/remotes/origin/<branch>`. None when it worked."""
@@ -542,10 +546,14 @@ class Git:
         return self._network(("fetch", "--quiet", "--no-tags", "origin", spec), timeout)
 
     def push(self, local: str, remote: str, timeout: int = FETCH_TIMEOUT) -> Optional[str]:
-        """`git push origin <local>:<remote>`, both full ref names. None when it worked."""
+        """`git push origin <local>:<remote>`, both full ref names. None when it worked.
+
+        That and nothing else, whatever the config of the person says: no tag goes along, and no submodule. One whose
+        commit is on no remote stops the push, as what is pushed would point to nothing.
+        """
         if not self.has_origin():
             return "repo không có remote `origin`"
-        return self._network(("push", "--quiet", "origin", "%s:%s" % (local, remote)), timeout)
+        return self._network(("push", "--quiet", "--no-follow-tags", "--recurse-submodules=check", "origin", "%s:%s" % (local, remote)), timeout)
 
     def is_ancestor(self, old: str, new: str) -> bool:
         args = ("merge-base", "--is-ancestor", old, new)
@@ -553,6 +561,11 @@ class Git:
         if proc.returncode not in (0, 1):
             raise self._failure(args, proc)
         return proc.returncode == 0
+
+    def merge_base(self, one: str, other: str) -> Optional[str]:
+        """The newest commit both go on from; None when they share none."""
+        proc = self._call(("merge-base", self._full_name(one), self._full_name(other)))
+        return proc.stdout.decode("ascii").strip() or None if proc.returncode == 0 else None
 
     def parents(self, commit: str) -> List[str]:
         return self.run("rev-list", "--parents", "-n", "1", commit).split()[1:]
@@ -610,5 +623,96 @@ class Git:
         self._checked(("commit", "--quiet", "-m", message))
         return self._checked(("rev-parse", "--verify", "HEAD")).decode("ascii").strip()
 
+    def commit_merge(self, tree_of: str, parents: Sequence[str], message: str) -> str:
+        """A merge commit with the files of `tree_of`, by the person of git's config. No branch, no index and no file
+        of a working tree changes: the commit is there, and nothing points at it."""
+        args = ["commit-tree", "%s^{tree}" % tree_of]
+        for parent in parents:
+            args += ["-p", parent]
+        return self._checked([*args, "-m", message]).decode("ascii").strip()
+
     def merge_abort(self) -> None:
         self._checked(("merge", "--abort"))
+
+    # --- SP25: before a branch is pushed ---------------------------------------------------------------
+
+    def push_url(self) -> Optional[str]:
+        """Where `git push origin` sends to; None without an `origin`. It may hold a password: never show it as it is."""
+        if not self.has_origin():
+            return None
+        return self.push_urls()[0]
+
+    def push_urls(self) -> List[str]:
+        """Every place `git push origin` sends to: more than one when `pushurl` (or `url`) is set more than once."""
+        if not self.has_origin():
+            return []
+        return self.run("remote", "get-url", "--push", "--all", "origin").rstrip("\r\n").splitlines()
+
+    def fetch_url(self) -> Optional[str]:
+        """Where `git fetch origin` reads from; None without an `origin`. As `push_url`, not to be shown as it is."""
+        return self.run("remote", "get-url", "origin").rstrip("\r\n") if self.has_origin() else None
+
+    def remote_head(self, branch: str, timeout: int = FETCH_TIMEOUT) -> Tuple[Optional[str], Optional[str]]:
+        """(the commit `branch` is at on `origin`, why it could not be asked); both None: no such branch there.
+
+        Asked where a push goes: what `origin` is read from may be a mirror that is behind."""
+        ref, places = "refs/heads/" + branch, self.push_urls()
+        where = places[0] if len(places) == 1 and places[0] != self.fetch_url() else "origin"
+        out, why = self._asked(("ls-remote", "--", where, ref), timeout)
+        for line in out.decode("utf-8", "surrogateescape").splitlines():
+            commit, _, name = line.partition("\t")
+            if name == ref:  # the argument is a pattern: it also finds `refs/heads/x/refs/heads/<branch>`
+                return commit, None
+        return None, why
+
+    def has_pre_push(self) -> bool:
+        """Whether git, run by a person here, would run a `pre-push` hook. The engine runs none, so a push of
+        its own could leave out what the hook sends (Git LFS). Any doubt counts as yes."""
+        asked = self._call(("config", "--show-scope", "-z", "--get-all", "core.hooksPath"))
+        events = self._call(("config", "-z", "--get-regexp", r"^hook\..*\.event$"))
+        if asked.returncode not in (0, 1) or events.returncode not in (0, 1):  # 1: not set
+            return True
+        said = asked.stdout.decode("utf-8", "surrogateescape").split("\0")
+        ours = ("command", sys.executable)  # of `_settings`
+        paths = [value for scope, value in zip(said[::2], said[1::2]) if (scope, value) != ours]
+        if paths:
+            hooks = self.root / os.path.expanduser(paths[-1])  # a relative one starts at the top of the tree
+        else:
+            hooks = self._common() / "hooks"
+        script = hooks / "pre-push"
+        if script.is_file() and os.access(str(script), os.X_OK):
+            return True
+        entries = events.stdout.decode("utf-8", "surrogateescape").split("\0")
+        return any(entry.partition("\n")[2] == "pre-push" for entry in entries)
+
+    def new_blobs(self, commit: str) -> List[Tuple[str, str, str]]:
+        """`(commit, path, blob)` for each file that a commit not yet on `origin` added or changed, newest first.
+
+        Of a merge only what differs from every parent counts (`-c`): what a person settled by hand, not
+        what came whole from the target.
+        """
+        args = ("log", "-c", "--raw", "--no-abbrev", "--no-renames", "-z", "--format=%x01%H", commit, "--not", "--remotes=origin")
+        found: List[Tuple[str, str, str]] = []
+        at = ""
+        fields = iter(self.run(*args).split("\0"))
+        for entry in fields:
+            entry = entry.lstrip("\n")
+            if entry.startswith("\x01"):
+                at = entry[1:].strip()
+            elif entry.startswith(":"):  # one colon, mode and blob for each parent, then those of the result
+                parents = len(entry) - len(entry.lstrip(":"))
+                words = entry[parents:].split(" ")
+                mode, blob, path = words[parents], words[2 * parents + 1], next(fields)
+                if mode not in ("000000", "160000"):  # deleted; a submodule
+                    found.append((at, path, blob))
+        return found
+
+    def blob_bytes(self, blob: str) -> bytes:
+        return self._checked(("cat-file", "blob", blob))
+
+    def lfs_files(self, base: Optional[str], commit: str) -> List[str]:
+        """The files `commit` adds or changes that git keeps outside the repo (`filter=lfs`)."""
+        only = ("--", ":(top,attr:filter=lfs)")
+        if base is None:
+            return sorted(self._names("ls-files", "-z", "--full-name", *only))
+        return sorted(self._names("diff", "--name-only", "-z", "--no-renames", "--diff-filter=d", base, commit, *only))

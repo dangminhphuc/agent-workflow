@@ -31,7 +31,7 @@ def test_real_counts() -> None:
     # numbers as of the SP2 spec; whoever changes interface/ changes them in the same commit
     contract = build_contract(load_real())
     assert len(contract["stages"]) == 8
-    assert len(contract["invariants"]) == 18
+    assert len(contract["invariants"]) == 19
     assert len(contract["job_types"]["types"]) == 5
 
 

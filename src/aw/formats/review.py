@@ -10,7 +10,8 @@ BLOCK, SHOULD_FIX = "block", "should-fix"
 MACHINE = "machine"
 
 # what only the engine writes: these tables, and the findings with `By: machine`
-MACHINE_TABLES = ("Machine results", "Sensitive code readers", "Acceptance")
+DECIDED = "Decided by rules"  # only in a report that has some (`aw.ruled`)
+MACHINE_TABLES = ("Machine results", "Sensitive code readers", "Acceptance", DECIDED)
 
 REVIEW = FileSpec(
     kind="review-report",
@@ -44,6 +45,7 @@ REVIEW = FileSpec(
         TableSpec("Sensitive code readers", ("Name", "Kept from")),
         TableSpec("Acceptance", ("Name", "Words", "Kept from")),
         TableSpec("Not kept", ("Conclusion", "Round", "Reason")),
+        TableSpec(DECIDED, ("Item", "Decision", "Rule", "Reason", "At"), required=False),
         ProseSpec("Performance impact", required=False),
     ),
 )

@@ -30,6 +30,7 @@ DELIVERY_RESULT = FileSpec(
         FieldSpec("Merged version"),
         FieldSpec("Merge commit"),
         FieldSpec("Merged by"),
+        FieldSpec("Merged with", required=False),  # the engine, in which command of the person; missing: they did it
         FieldSpec("Detected", values=(FAST_FORWARD, MERGE_COMMIT, CONTENT)),
         FieldSpec("Commit author"),
         FieldSpec("Mismatch", required=False),

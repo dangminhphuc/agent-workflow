@@ -23,7 +23,7 @@ REQUIREMENTS_FILE = "requirements.md"
 QUESTIONS_FILE = "open-questions.md"
 ANSWER_KINDS = ("set", "reject")
 _NUMBER = re.compile(r"[1-9][0-9]{0,5}")
-_QUESTION = re.compile(r"Q-[1-9][0-9]{0,8}")
+_SAID = re.compile(r"(?:Q|DIR)-[1-9][0-9]{0,8}")
 _REFUSE = re.compile(r"(?:từ chối|refuse)(?=$|[\s,;:.—–-])", re.IGNORECASE)
 _BLANK = ("", NONE, "TODO")
 _FOUR = ("Change", "Missed by", "Why", "Proposal")
@@ -58,7 +58,7 @@ def answer_record(ctx: Context, questions: Doc, item: Item) -> Optional[approval
 
 
 def require_01(ctx: Context) -> List[Finding]:
-    """Each `REQ` points at a paragraph or a question, every pointer resolves, and it has a criterion."""
+    """Each `REQ` points at a paragraph, a question or a directive, every pointer resolves, and it has a criterion."""
     code = "CAP-require-01"
     doc, findings = need(ctx, REQUIREMENTS_FILE, code)
     if doc is None:
@@ -67,15 +67,15 @@ def require_01(ctx: Context) -> List[Finding]:
         where = (REQUIREMENTS_FILE, item.field_lines.get("Sources", item.line))
         entries = split_list(item.fields.get("Sources", ""))
         if all(not e or e == NONE for e in entries):
-            findings.append(Finding(code, "`%s` không trỏ tới đoạn nguồn hay câu hỏi nào" % item.id, *where))
+            findings.append(Finding(code, "`%s` không trỏ tới đoạn nguồn, câu hỏi hay chỉ đạo nào" % item.id, *where))
         for entry in entries:
             if not entry:
                 findings.append(Finding(code, "`Sources` của `%s` có con trỏ rỗng (thừa dấu phẩy)" % item.id, *where))
-            elif not (SOURCE.fullmatch(entry) or _QUESTION.fullmatch(entry)):
+            elif not (SOURCE.fullmatch(entry) or _SAID.fullmatch(entry)):
                 findings.append(
                     Finding(
                         code,
-                        "`%s` trỏ tới `%s`: chỉ được trỏ tới một đoạn (`src:<nguồn>.<đoạn>`) hay câu hỏi (`Q-n`)"
+                        "`%s` trỏ tới `%s`: chỉ được trỏ tới một đoạn (`src:<nguồn>.<đoạn>`), câu hỏi (`Q-n`) hay chỉ đạo (`DIR-n`)"
                         % (item.id, shown(entry)),
                         *where,
                     )
