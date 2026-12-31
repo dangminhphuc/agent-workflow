@@ -12,7 +12,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
-| 22 | Phát hành `v2.0.0.dev14` | Theo mục “Phát hành `dev14`” ngay dưới bảng này | Chưa phát hành thì repo đích chưa có giảm giá `aw sync` (D-241) và sáu chỗ sửa (D-243) |
+| 22 | Duyệt lời khai của repo này cho `v2.0.0.dev14` | Bước 3 của mục “Phát hành `dev14`” ngay dưới bảng này | Bản đã phát hành, sha đã so (D-260). Chưa duyệt thì chưa mở được việc engine kế ở repo này |
 | 6 | Bật cổng PR | Repo này đã có workflow (PR #130), còn đặt `aw-gate` là mục bắt buộc trong ruleset của `v2`. Repo khác: chép `tools/ci/aw-gate.yml` vào `.github/workflows/` rồi làm như vậy (`docs/guide/cong-pr.md`) | Cần quyền quản trị repo |
 | 7 | Quyết: nhánh không phải `aw/…` có được qua cổng không | Nay: cho qua, kèm thông báo. Muốn chặt thì đổi bước cuối của workflow | Chặt thì mọi sửa nhỏ cũng phải đi qua `aw` |
 | 8 | Quyết: có cần chữ ký cho dấu duyệt không | Đang hoãn (D-131). Không có nó thì cổng PR không chứng minh **ai** đã gõ dấu | Cần khoá ký của người |
@@ -21,7 +21,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 | 11 | Quyết với phát hiện quét secret không chặn | `aw lessons`: bạn bỏ qua 60/60 lần ở năm việc. Chọn một: sửa cấu hình để nó thôi báo, hay giữ như nay | Bỏ báo thì có thể lọt một secret thật |
 | 12 | Phát hành plugin (không gấp) | `python tools/plugin.py --pyz <aw.pyz của Release> --out dist/plugin`, rồi đẩy thư mục đó lên một repo làm marketplace. Thử `/aw:install` ở một repo trống. | Đưa ra ngoài là việc của bạn; chưa ai thử cài trong phiên thật |
 
-**Phát hành `dev14`.** Phiên bản, sha và trang cài đặt đã sửa sẵn (D-244). PR nhân bản đã merge (`478652b4`). Còn ba bước, ở máy bạn:
+**Phát hành `dev14`.** Phiên bản, sha và trang cài đặt đã sửa sẵn (D-244). PR nhân bản đã merge (`478652b4`). Bước 1 và 2 xong 2026-12-31 (D-260); còn bước 3, ở máy bạn:
 
 1. Gắn thẻ ở đầu `v2` rồi đẩy: `git fetch origin && git tag v2.0.0.dev14 origin/v2 && git push origin v2.0.0.dev14`. Thẻ chạy lại cả bộ kiểm rồi mới tạo Release (prerelease).
 2. Mở Release, so sha trong `aw.pyz.sha256` với dòng `Engine` của `aw/repo.md`. Khác nhau thì đừng dùng bản đó: có commit đổi `src/` hay `interface/` sau khi ghim.

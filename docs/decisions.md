@@ -2840,3 +2840,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Plan SP18 (duyệt ở D-248), Task 1, bước 4: “Việc nhỏ chỉ còn hai lần dừng nhờ luật thì đóng SP18.” Vì vậy đóng, không viết mã, không sửa `interface/`, và không chạy phép đo lượt chấm gộp (khoảng 120 lượt chấm của hạn mức người).
 - **Khác với đường nhẹ đã định, người xem:** uỷ quyền đặt cho từng việc nên mỗi việc thêm một lần gõ và một mã; luật duyệt thay `work-item`, `requirements` trước khi viết mã, người đọc chúng ở gói của `verify`. Muốn mở lại thì nói với agent.
 - Thay thế: thứ tự làm SP18 của D-248.
+
+### D-260 — `v2.0.0.dev14` đã phát hành; mở PR của SP25, SP10b, SP10c, SP10d vào `v2` (2026-12-31)
+
+- Release được publish từ tài khoản của người, thẻ ở `478652b4`. Workflow `release` xanh; sha của `aw.pyz` trên Release là `5bee71d7…`, trùng dòng ghim. Agent tải về một repo trống: `init` ghim đúng bản, wrapper tự tải và chạy lại bằng đệm, hook của `/aw` trả lời.
+- Vì thẻ đã có, `src/` và `interface/` trên `v2` được đổi trở lại; agent mở PR từ `claude/zealous-keller-48ix1e`. Merge là việc của người.
+- **Còn chờ người:** duyệt lời khai trên `v2`. Phiên của agent không gắn thẻ và không tạo Release được (GitHub trả 403).
+- Thay thế: không.
