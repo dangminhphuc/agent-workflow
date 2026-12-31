@@ -2859,3 +2859,30 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   Nguyên nhân: `_fork` lấy chỗ rẽ ở commit của `aw start`, không theo điểm xuất phát mới. Xảy ra y hệt ở `dev14`, cả khi không lên bản. Sửa là đổi cách tính của một luật an toàn, nên cần spec người duyệt.
 - **Agent tự quyết, chờ người xem:** (1) vẫn nhân bản dù còn lỗi trên, vì nó có từ trước và `aw next` không bảo sync ở các bước đó; trang `sau-khi-merge.md` nói cách tránh. (2) Bỏ lần duyệt lời khai riêng cho `dev14`: một lần duyệt cho `dev15` là đủ.
 - Thay thế: bước “duyệt lời khai trên `v2`” cho riêng `dev14` ở D-260.
+
+### D-262 — `v2.0.0.dev15` đã phát hành (2026-12-31)
+
+- Người merge PR #136 và tạo Release (pre-release), thẻ ở `f8372b0b`. Workflow `release` và CI của `v2` xanh; sha của `aw.pyz` trên Release là `51db1bf6…`, trùng dòng ghim. Agent tải về một repo trống: `init` ghim đúng bản, wrapper tự tải và chạy lại bằng đệm.
+- Vì thẻ đã có, `src/` và `interface/` trên `v2` được đổi trở lại; thay đổi mới vào `dev16`.
+- **Còn chờ người:** duyệt lời khai trên `v2`, một lần cho cả `dev14` và `dev15`.
+- Thay thế: không.
+
+### D-263 — Lời khai của repo này đã duyệt cho `v2.0.0.dev15` (2026-12-31)
+
+- Người tự gõ dấu và đẩy lên `v2` (`9efdf4f1`): một dấu cho phần `head`. Agent chạy `declaration check` bằng `.pyz` của `dev15` trên bản clone sạch của `v2`: đúng khuôn, mọi phần đã duyệt, dấu đã commit. Mở được việc engine kế ở repo này.
+- Thay thế: dòng “còn chờ người” của D-262.
+
+### D-264 — Bản nháp SP26: `aw sync` trước `implement` (2026-12-31)
+
+- **Người chọn:** “Làm tiếp phần đang chờ”, trả lời câu hỏi có viết bản nháp spec cho lỗi ở D-261 không. Chỉ bản nháp, chưa có mã.
+- **Đính chính D-261:** ở đó nói chỉ gặp lỗi khi tự gõ `aw sync`. Thật ra lời từ chối của guard khi agent sửa `aw/repo.md` và hai chỗ ở `docs/guide/claude-code.md` cũng bảo chạy lệnh đó. Hai trang hướng dẫn đã thêm lời cảnh báo; lời của guard nằm trong `src/` nên chờ `dev16`.
+- **Agent đề xuất, chờ người quyết:** `INV-017` trừ file mà lần `aw sync` đã ghi mang vào, khi file còn y như ở nhánh đích (SP26 §3). Nguyên mẫu ngoài repo đạt các ca ở SP26 §5.
+- Thay thế: câu “`aw next` không bảo sync ở các bước đó” ở D-261, khi dùng để nói lỗi này hiếm gặp.
+
+### D-265 — SP26 xong mã: `aw sync` trước `implement` không làm kẹt việc (2026-12-31)
+
+- **Người chọn (thẻ quyết định):** cách A, “Bỏ qua file từ nhánh đích”, với hai chỗ mất nêu trên thẻ: agent giả cả `state.json` lẫn ref thì qua được `INV-017`, và ca `--from` cùng file vẫn kẹt.
+- **Nới ở đâu:** `INV-017` tin thêm `sync.target_head` của `state.json`, chỉ khi commit đó nằm trong lịch sử của `HEAD` và của ref nhánh đích. File nhánh đích đã đổi thì so với nhánh đích; file khác so với chỗ rẽ như trước. Ca giả cả hai vẫn dừng ở `CAP-plan-01`, và người phải duyệt điểm xuất phát mới. `interface/` không đổi.
+- **Đính chính SP26 §5 bản nháp:** dòng `--from` ghi “không báo” là sai; test viết trước mã lộ ra. Đã sửa cách tìm chỗ rẽ (SP26 §8).
+- Không nằm trong `v2.0.0.dev15`. Có từ bản phát hành kế.
+- Thay thế: D-095, mục `INV-017`, ở phần “không theo ref nhánh đích” và “file mang vào bị báo”, cho trường hợp `aw sync` đã ghi.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, List, Mapping, Optional, Sequence
+from typing import Any, List, Mapping, Optional, Sequence, Set, Tuple
 
 from aw.checks import Context, Finding, approval_problem
 from aw.checks.breakdown import optional_skips
@@ -204,7 +204,7 @@ def _outside(ctx: Context, paths: Sequence[str]) -> List[str]:
     return sorted(p for p in set(paths) if not p.startswith(inside))
 
 
-def _fork(ctx: Context) -> Optional[str]:
+def _fork(ctx: Context, synced: Optional[str] = None) -> Optional[str]:
     """Where the work branch left its target: the common ancestor of the parents of every commit
     reachable from HEAD that added the work's `state.json` (`aw start` is one of them).
 
@@ -212,6 +212,9 @@ def _fork(ctx: Context) -> Optional[str]:
     (a branch merged in, a fast-forward, dates): another adder can only move the fork older, so more
     is reported, never less; `-m` counts a merge that adds it beside one parent. `--full-history`: path
     simplification at a merge must not hide the side holding the real start. None when there is no such commit or no common ancestor (a root commit).
+
+    `synced` (`_synced`): a merge adds `state.json` beside the target too; a parent of a merge that is a commit of the
+    target is no start of the work, so it does not count.
     """
     rel = ctx.work.rel + "/state.json"
     log = ("log", "--full-history", "-m", "--format=%H %P", "--diff-filter=A", "HEAD", "--", ":(top,literal)" + rel)
@@ -220,6 +223,8 @@ def _fork(ctx: Context) -> Optional[str]:
         _, *above = line.split()
         if not above:
             return None  # a root commit added it: nothing to diff from
+        if synced is not None and len(above) > 1:
+            above = [p for p in above if not ctx.git.is_ancestor(p, synced)]
         parents += above
     if not parents:
         return None
@@ -227,6 +232,39 @@ def _fork(ctx: Context) -> Optional[str]:
         return ctx.git.run("merge-base", "--octopus", *sorted(set(parents))).strip() or None
     except GitError:
         return None
+
+
+def _synced(ctx: Context) -> Optional[str]:
+    """The head of the target the last `aw sync` brought in (spec SP26 §3); None when there was none, or when what
+    `state.json` records is not a commit of the target that the branch holds: then nothing is taken off."""
+    from aw import target  # here: `target` imports `work`, which imports the checks
+
+    found = ctx.state.other.get("sync")
+    head = found.get("target_head") if isinstance(found, dict) else None
+    ref = target.ref(ctx)
+    tip = ctx.git.head(ref) if ref is not None else None
+    if not isinstance(head, str) or tip is None or ctx.git.head(head) != head:
+        return None
+    return head if ctx.git.is_ancestor(head, "HEAD") and ctx.git.is_ancestor(head, tip) else None
+
+
+def _committed(ctx: Context, fork: str, synced: Optional[str]) -> Tuple[List[str], List[str]]:
+    """(files the commits of the work changed, those of them the target changed too since the branches parted).
+
+    A file the target changed is a change of the work only when it is not as the target has it: edited further, or put
+    back as it was. Any other file is compared with the fork.
+    """
+
+    def differ(old: str, new: str) -> Set[str]:
+        return {p for p in ctx.git.run("diff", "--name-only", "-z", "--no-renames", old, new).split("\0") if p}
+
+    changed = differ(fork, "HEAD")
+    met = ctx.git.merge_base(fork, synced) if synced is not None else None
+    if synced is None or met is None:
+        return _outside(ctx, sorted(changed)), []
+    came = differ(met, synced)
+    own = _outside(ctx, sorted((changed - came) | (differ(synced, "HEAD") & came)))
+    return own, sorted(set(own) & came & differ(met, fork))
 
 
 _SET_ASIDE = (  # the guard keeps an agent from removing files; `git stash` loses nothing (spec SP13 §5)
@@ -315,22 +353,23 @@ def inv_017(ctx: Context, stage: str) -> List[Finding]:
         return findings + _ran_commands(ctx, stage)
     try:
         dirty = _outside(ctx, ctx.git.dirty())
-        fork = _fork(ctx)
-        committed = (
-            _outside(ctx, [p for p in ctx.git.run("diff", "--name-only", "-z", "--no-renames", fork, "HEAD").split("\0") if p])
-            if fork
-            else []
-        )
+        synced = _synced(ctx)
+        fork = _fork(ctx, synced)
+        committed, both = _committed(ctx, fork, synced) if fork else ([], [])
     except GitError as e:
-        dirty, fork, committed = [], "", []
+        dirty, fork, committed, both = [], "", [], []
         findings.append(Finding("INV-017", "không đọc được git: %s" % e))
     if dirty:
         findings.append(Finding("INV-017", "stage `%s` chỉ được ghi thư mục việc; file đổi ngoài nó: %s. %s" % (stage, _listed(dirty), _SET_ASIDE)))
     if fork is None and not findings:
         findings.append(Finding("INV-017", "không tìm được chỗ nhánh việc rẽ khỏi nhánh đích, nên không kiểm được commit"))
     if committed:
-        findings.append(
-            Finding("INV-017", "nhánh việc có commit đổi file ngoài thư mục việc: %s; bỏ các thay đổi đó" % _listed(committed))
-        )
+        said = "nhánh việc có commit đổi file ngoài thư mục việc: %s; bỏ các thay đổi đó" % _listed(committed)
+        if both:
+            said += (
+                ". Nhánh nguồn của `--from` và nhánh đích cùng đổi %s nên máy không tách được phần của ai: người bỏ việc này, "
+                "gộp nhánh đích vào nhánh nguồn rồi mở lại việc" % _listed(both)
+            )
+        findings.append(Finding("INV-017", said))
     findings += _ran_commands(ctx, stage)
     return findings

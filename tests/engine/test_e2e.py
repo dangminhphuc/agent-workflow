@@ -1877,6 +1877,38 @@ def test_e2e_deploy_3_sync_clean_and_conflict(verifying: Callable[..., Verifying
     assert world.ok("next").out
 
 
+def test_e2e_deploy_13_sync_before_implement_goes_on(world: World, tmp_path: Path) -> None:
+    """A work at `require` takes a new declaration of the target (as a new `Engine` pin would be) and gets to `implement`."""
+    from .test_git import commit_files, with_origin
+
+    world.to_plan_approved()
+    world.to_require_saved()
+    with_origin(world.git, tmp_path)
+    commit_files(world.git, {"src/lib/khac.py": b"y = 1\n"}, "đích đi tiếp")
+    path = world.repo / "aw" / "repo.md"
+    path.write_text(replaced(path.read_text(encoding="utf-8"), "- `.github/workflows/**`", "- `.github/workflows/**`\n- `ci/**`"), encoding="utf-8")
+    world.git.commit(["aw/repo.md"], "đổi lời khai")
+    world.approve_declaration()
+    assert world.git.push("refs/heads/main", "refs/heads/main") is None
+    assert "`plan` mở lại" in world.ok("sync").out
+    base = world.git.head("main") or ""
+    world.draft("work-item.md", re.sub(r"(?m)^- Base: .*$", "- Base: " + base, world.saved("work-item.md")))
+    world.ok("save", "work-item.md")
+    step = world.next()
+    assert (step["stage"], step["step"], step["items"]) == ("plan", "human", ["work-item"]), step
+    world.okp("approve", "work-item", answers=["yes"])
+    world.to_require_saved()
+    step = world.next()
+    if step["step"] == "human":
+        world.okp("approve", "requirements", answers=["yes"])
+    world.to_design_saved()
+    assert world.next()["step"] == "human"
+    world.okp("approve", "design", answers=["yes", "yes"])
+    world.to_breakdown_saved(PLAN)
+    world.assert_implement_is_next()
+    assert world.task("src/app/lock.py").code == 0
+
+
 # --- the groups and the reputation check with tools of the repo, two ecosystems (SP4d1) -------------------------
 
 FAKE_SCAN = """\
