@@ -6,6 +6,8 @@
 
 ## Bước tiếp theo
 
+**Nhánh chính nay là `main` (2026-12-31, D-266).** `main` là nhánh `v2` cũ; v1 ở nhánh `archived`. Chỗ nào dưới đây, trong `docs/` hay hồ sơ việc cũ còn ghi nhánh `v2` thì đọc là `main`.
+
 **`v2.0.0.dev15`: đã phát hành (`f8372b0b`, 2026-12-31, D-261, D-262).** sha trên Release trùng dòng ghim, đã tải về cài thử ở một repo trống. Có SP25, SP10b, SP10c, SP10d (PR #135). sha ghim `51db1bf6…`, dựng hai lần trùng nhau; đã thử cài mới và lên bản từ `dev14`, kể cả khi việc đang dở. Lời khai đã duyệt (`9efdf4f1`). **Người cần làm:** gõ thử một việc thật (việc 23, 24, 26, 27, 28). Thay đổi `src/` hay `interface/` từ đây vào `dev16`. **Lỗi có sẵn thấy khi thử, sửa ở `dev16`:** `aw sync` ở một việc chưa tới `implement` thì việc kẹt ở `INV-017` (D-261). **Agent tiếp tục:** mã sửa lỗi đó đã xong (SP26, D-265), chờ người cho mở PR; merge rồi thì vào `dev16`.
 
 **`v2.0.0.dev14`: đã phát hành (`478652b4`, 2026-12-31, D-244, D-260).** sha trên Release trùng dòng ghim, đã tải về cài thử ở một repo trống. Có giảm giá `aw sync` (SP17, D-241) và sáu chỗ vướng (D-243). sha ghim `5bee71d7…`, dựng hai lần trùng nhau; đã thử cài mới và lên bản khi việc đang dở. Lời khai cho bản này chưa duyệt; người duyệt một lần khi lên `dev15`. PR #135 của nhánh `claude/zealous-keller-48ix1e` đã merge (`5594d7b4`), vào `dev15`. **Vướng 5 (đẩy nhánh, mở PR):** spec SP25 đã duyệt (D-246). **Năm plan đã duyệt, gồm câu chữ `interface/` (D-248), làm theo thứ tự:** `docs/plans/SP25-day-nhanh-mo-pr.md` (**mã xong ở nhánh `claude/zealous-keller-48ix1e`, D-249, D-250; PR vào `v2` đã mở**), `docs/plans/SP10c-luat.md` (**mã xong, đã rà và sửa, cùng nhánh đó, D-251, D-252; chờ người xem ba màn hình và gõ thử**), `docs/plans/SP10d-merge-va-mot-phien.md` (**phần A, gõ mã là merge: mã xong, cùng nhánh đó, D-253, phần B, một phiên cho nhiều việc: mã xong, D-257, D-258; cả hai phần đã rà và sửa; chờ người gõ một việc thật, Task 7**), `docs/plans/SP10b-chi-dao.md` (**nói thêm giữa chừng, hỏi trước khi viết: mã xong, đã rà và sửa, cùng nhánh đó, D-254, D-255, D-256; chờ người xem ba màn hình và gõ thử**), `docs/plans/SP18-duong-nhe.md` (**đóng, D-259:** luật đã đưa việc nhỏ về hai lần dừng). 
@@ -18,7 +20,7 @@
 |---|---|---|---|
 | 3. Giảm giá `aw sync` | mã nấc 1 và 2, hướng dẫn (SP17 §8, D-241), đã phát hành (`dev14`) | không | — |
 | 4. Đường nhẹ cho việc nhỏ | spec nháp SP18, test đo giá hiện nay; spec và plan đã duyệt (D-248) | không: đo lại thì luật của SP10c đã đưa về hai lần dừng, SP18 đóng (D-259) | người xem lại nếu muốn mở |
-| 5. Cổng PR | `aw gate`, `tools/ci/aw-gate.yml`; đã phát hành (`dev13`), workflow đã có ở repo này | đặt `aw-gate` là mục bắt buộc trong ruleset của `v2`, thử trên PR của một việc `aw/…` | người, quản trị repo |
+| 5. Cổng PR | `aw gate`, `tools/ci/aw-gate.yml`; đã phát hành (`dev13`), workflow đã có ở repo này | đặt `aw-gate` là mục bắt buộc trong ruleset của `main`, thử trên PR của một việc `aw/…` | người, quản trị repo |
 | 6. Đo test bằng đột biến | mã, hướng dẫn | duyệt câu luật cho `CAP-verify-13` (SP15 §6), thử với công cụ thật | người |
 | 7. Đo agent chấm | bộ đề 20 ca, công cụ đo | chạy thật lần đầu (tốn hạn mức Claude); chưa có ca cho `verify`, `operate` | người cho phép |
 | 8. Yêu cầu mâu thuẫn, mơ hồ | mã, hai ca trong bộ đề | đo với agent thật, rồi quyết câu luật cho `CAP-require-02` (SP19 §6) | người |
@@ -153,7 +155,7 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
 1. Chỉ dừng ở ranh giới: sau khi một quyết định đã ghi vào `docs/decisions.md`, hoặc sau khi một task đã
    commit. Không dừng giữa một thay đổi chưa ghi.
 2. Trước khi dừng: sửa **Bước tiếp theo** — một câu đủ để người hay agent biết làm gì kế tiếp.
-3. Commit sau mỗi quyết định hoặc mỗi lần duyệt, rồi push nhánh `v2`.
+3. Commit sau mỗi quyết định hoặc mỗi lần duyệt, rồi push nhánh `main`.
 4. Tiếp tục: phiên mới, "đọc `PROGRESS.md` và làm bước tiếp theo". Không cần nhớ gì từ phiên trước.
 
 ## Tài liệu
@@ -164,4 +166,4 @@ Trạng thái: `chưa bắt đầu` → `brainstorm` → `spec chờ duyệt` �
 - `docs/specs/SP3-problems.md` — danh mục vấn đề của SP3, cái nào ưu tiên (tham chiếu).
 - `docs/specs/SP3a-proposals.md` — phương án D1–D8 của 3a (đã chốt, D-073; giữ để tra).
 - `interface/` — interface SDLC (SP1 xong, D-029).
-- v1 (tham chiếu): nhánh `main`, `/home/dangminhphuc/github/agent-workflow`.
+- v1 (tham chiếu): nhánh `archived`, `/home/dangminhphuc/github/agent-workflow`.

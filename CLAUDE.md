@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `PROGRESS.md` is the single entry point for resuming work: read its **Bước tiếp theo** (next step) and the sub-project table. Decisions live in `docs/decisions.md` (append-only: to change one, add a new `D-NNN` entry saying `Thay thế: D-NNN`, never edit the old one). Each sub-project (SP1…SP9) has a spec in `docs/specs/` and a plan in `docs/plans/`; code comments cite them (e.g. "spec SP4b2 §5.5"). Docs, CLI messages and findings are written in Vietnamese; code, identifiers and docstrings in English.
 
-This is the v2 rewrite of the engine (branch `v2`, orphan from v1 on `main`). Don't try to stay compatible with v1.
+This is the v2 rewrite of the engine, on `main` (named `v2` until 2026-12-31, D-266). v1 is on `archived`: no shared history, never merge the two. Don't try to stay compatible with v1.
 
 ## Commands
 
@@ -52,4 +52,4 @@ The `.pyz` build is reproducible (sorted entries, fixed time and mode, LF line e
 
 ## Working agreements (from `PROGRESS.md`)
 
-Stop only at a boundary (a decision written to `docs/decisions.md`, or a committed task); before stopping update **Bước tiếp theo**; commit after each decision/approval/task and push `v2`. Brainstorm problems as a numbered list with a recommendation for each, and let the user pick.
+Stop only at a boundary (a decision written to `docs/decisions.md`, or a committed task); before stopping update **Bước tiếp theo**; commit after each decision/approval/task and push `main`. Brainstorm problems as a numbered list with a recommendation for each, and let the user pick.

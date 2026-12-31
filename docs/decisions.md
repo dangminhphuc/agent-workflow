@@ -2886,3 +2886,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Đính chính SP26 §5 bản nháp:** dòng `--from` ghi “không báo” là sai; test viết trước mã lộ ra. Đã sửa cách tìm chỗ rẽ (SP26 §8).
 - Không nằm trong `v2.0.0.dev15`. Có từ bản phát hành kế.
 - Thay thế: D-095, mục `INV-017`, ở phần “không theo ref nhánh đích” và “file mang vào bị báo”, cho trường hợp `aw sync` đã ghi.
+
+### D-266 — `v2` thành nhánh chính `main`, v1 về nhánh `archived` (2026-12-31)
+
+- **Người chọn (trong phiên):** “move main qua một nhánh archived, và move v2 thành main để hợp thức hoá v2 là nhánh chính thức”. Người tự đổi tên trên GitHub: `main` cũ (`d5333704`) thành `archived`, `v2` thành `main`.
+- Hai nhánh không chung lịch sử: không merge nhánh này vào nhánh kia.
+- Mã, công cụ và workflow không ghi tên nhánh nên không đổi. v1 đã phát hành vẫn tải được theo thẻ; v1 không tự phát hành nữa vì workflow của nó chỉ chạy ở `main`.
+- Quyết định, spec, plan và hồ sơ việc cũ giữ nguyên chữ `v2`: đó là tên lúc ghi. Việc `aw` đang dở có nhánh đích `v2` thì không tự đổi theo.
+- Thay thế: không.
