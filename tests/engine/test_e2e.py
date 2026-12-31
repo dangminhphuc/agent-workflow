@@ -2461,7 +2461,9 @@ def test_e2e_from_init_to_the_first_work_only_by_hooks(pyz: Path, tmp_path: Path
         for root in dict.fromkeys((here, git.root)):
             settings = json.loads((root / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
             for hook in (h for group in settings["hooks"]["UserPromptExpansion"] for h in group["hooks"]):
-                argv = shlex.split(hook["command"].split("||")[0])[2:]
+                asks = re.search(r'aw/aw\.py" (person --format claude(?: --home)?)', hook["command"])  # the engine it asks, without the shell around it
+                assert asks is not None, hook
+                argv = asks.group(1).split()
                 found = run_process([sys.executable, "-I", "-S", str(pyz), *argv], here, json.dumps(event).encode("utf-8"))
                 assert found.code == 0 and not found.crashed(), found
                 answers.append(json.loads(found.out.strip().splitlines()[-1]))
