@@ -2878,3 +2878,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Đính chính D-261:** ở đó nói chỉ gặp lỗi khi tự gõ `aw sync`. Thật ra lời từ chối của guard khi agent sửa `aw/repo.md` và hai chỗ ở `docs/guide/claude-code.md` cũng bảo chạy lệnh đó. Hai trang hướng dẫn đã thêm lời cảnh báo; lời của guard nằm trong `src/` nên chờ `dev16`.
 - **Agent đề xuất, chờ người quyết:** `INV-017` trừ file mà lần `aw sync` đã ghi mang vào, khi file còn y như ở nhánh đích (SP26 §3). Nguyên mẫu ngoài repo đạt các ca ở SP26 §5.
 - Thay thế: câu “`aw next` không bảo sync ở các bước đó” ở D-261, khi dùng để nói lỗi này hiếm gặp.
+
+### D-265 — SP26 xong mã: `aw sync` trước `implement` không làm kẹt việc (2026-12-31)
+
+- **Người chọn (thẻ quyết định):** cách A, “Bỏ qua file từ nhánh đích”, với hai chỗ mất nêu trên thẻ: agent giả cả `state.json` lẫn ref thì qua được `INV-017`, và ca `--from` cùng file vẫn kẹt.
+- **Nới ở đâu:** `INV-017` tin thêm `sync.target_head` của `state.json`, chỉ khi commit đó nằm trong lịch sử của `HEAD` và của ref nhánh đích. File nhánh đích đã đổi thì so với nhánh đích; file khác so với chỗ rẽ như trước. Ca giả cả hai vẫn dừng ở `CAP-plan-01`, và người phải duyệt điểm xuất phát mới. `interface/` không đổi.
+- **Đính chính SP26 §5 bản nháp:** dòng `--from` ghi “không báo” là sai; test viết trước mã lộ ra. Đã sửa cách tìm chỗ rẽ (SP26 §8).
+- Không nằm trong `v2.0.0.dev15`. Có từ bản phát hành kế.
+- Thay thế: D-095, mục `INV-017`, ở phần “không theo ref nhánh đích” và “file mang vào bị báo”, cho trường hợp `aw sync` đã ghi.

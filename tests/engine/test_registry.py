@@ -364,7 +364,7 @@ def test_inv_017_a_merge_of_the_target_keeps_the_fork_and_reports_its_files(item
         git.run("merge", "-q", "--no-ff", "-m", "gộp đích", "other")
         ctx = build(item, CONTRACT)
         assert _fork(ctx) == fork
-        # what the target brought is counted as changed: `aw sync` (SP4c) must change how this is read
+        # a merge made by hand is counted as changed; one that `aw sync` recorded is not (test_sync_early.py)
         blocking, _ = run("plan", "pre", ctx)
         assert "notes.md" in messages(blocking)
     finally:

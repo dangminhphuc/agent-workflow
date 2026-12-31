@@ -1,6 +1,6 @@
 # SP26 — `aw sync` không làm kẹt việc chưa tới `implement`
 
-Trạng thái: **bản nháp, chờ người duyệt** (2026-12-31). Chưa có mã trong repo. Nền: D-095, D-261, SP4c2 §5.4, SP17, `INV-017`.
+Trạng thái: **người đã chọn cách A** (2026-12-31, D-265); mã xong ở nhánh làm việc, vào `dev16`. §1 tới §5 là lúc viết nháp; chỗ khác nháp ở §8. Nền: D-095, D-261, SP4c2 §5.4, SP17, `INV-017`.
 
 ## 1. Vì sao
 
@@ -79,6 +79,8 @@ Nguyên mẫu ở bản chép ngoài repo, chạy trên `.pyz` dựng từ nó, 
 
 **Còn hở:** việc mở bằng `--from` mà nhánh nguồn và nhánh đích cùng đổi một file thì file đó vẫn bị báo sau `aw sync`, vì bản ghép khác cả hai bên. Ít gặp; xem câu 2 ở §7.
 
+**Đính chính sau khi làm:** dòng `--from` của bảng trên sai. Phép thử nguyên mẫu dừng trước khi `INV-017` chạy, nên không chứng minh gì; test viết sau đó cho thấy nguyên mẫu báo oan mã có sẵn. Đã sửa, xem §8.
+
 ## 6. Kiểm chứng khi làm
 
 - Mỗi dòng của bảng §5 thành một test, viết trước mã; thêm ca giả cả `state.json` lẫn ref để ghi rõ giới hạn ở §4.
@@ -92,3 +94,12 @@ Nguyên mẫu ở bản chép ngoài repo, chạy trên `.pyz` dựng từ nó, 
 |---|---|---|
 | 1 | A hay B? | A, chấp nhận chỗ nới ở §4 |
 | 2 | Ca `--from` cùng file ở §5: làm luôn hay để hở? | để hở, thông báo nói rõ lý do và cách bỏ việc mở lại |
+
+**Đã trả lời (D-265):** cách A; ca `--from` cùng file để hở, thông báo chỉ cách mở lại.
+
+## 8. Khác nháp
+
+- **Chỗ rẽ của việc mở bằng `--from`.** Commit merge của `aw sync` cũng “thêm” `state.json` so với phía nhánh đích, nên `_fork` lùi về trước chỗ rẽ thật và mã có sẵn của nhánh nguồn bị báo. Nay khi có *đích* dùng được, cha của một commit **merge** mà nằm trong
+  lịch sử của *đích* thì không tính. Commit của `aw start` không phải merge, nên luôn được tính, và chỗ rẽ không thể mới hơn nó.
+- **Ca `--from` cùng file:** `INV-017` nói tên file và bảo người bỏ việc, gộp nhánh đích vào nhánh nguồn, rồi mở lại.
+- **Test:** `tests/engine/test_sync_early.py`; e2e `test_e2e_deploy_13_sync_before_implement_goes_on`. E2e dùng một lời khai đổi thay cho dòng `Engine` đổi, vì nó chỉ có một bản `.pyz`.

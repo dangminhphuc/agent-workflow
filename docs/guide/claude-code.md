@@ -28,7 +28,7 @@ Lệnh engine trong mọi thông báo viết là `python3 aw/aw.py <lệnh>`: `a
 **Đổi dòng `- Engine:`** (ghim bản engine mới) hay đổi lời khai: sửa ở **nhánh đích**, gõ `/aw` ở checkout chính để đọc phần đổi, `/aw-approve <mã>`
 để duyệt, TRƯỚC khi mở việc mới. Dấu commit trên nhánh việc không đếm. Việc đã mở mà **chưa merge** thì `aw sync` (điểm xuất
 phát đổi, việc chấm lại từ `plan`), hay bỏ việc rồi mở lại. Việc **đã merge** thì không cần làm gì.
-Việc chưa tới `implement` thì đừng `aw sync`: ở `v2.0.0.dev14`, `v2.0.0.dev15` nó sẽ kẹt ([vì sao](sau-khi-merge.md#4-khi-nhánh-đích-đi-tiếp)); bỏ việc rồi mở lại.
+Ở `v2.0.0.dev14`, `v2.0.0.dev15`, việc chưa tới `implement` thì đừng `aw sync`: nó sẽ kẹt ([vì sao](sau-khi-merge.md#4-khi-nhánh-đích-đi-tiếp)); bỏ việc rồi mở lại. Từ `v2.0.0.dev16` đã sửa.
 
 ### Một phiên, nhiều việc
 
@@ -521,7 +521,7 @@ Khi máy đang chờ người, hay việc đã xong, chỉ còn đọc và lện
 
 Mục không bắt buộc của `aw/repo.md`; đổi nó thì người duyệt lại như mọi phần khác. Engine đọc lời khai ở **điểm xuất phát của
 việc**, nên sửa `aw/repo.md` trong worktree của việc không có tác dụng. Với việc đang chạy: sửa trên nhánh đích, duyệt (`/aw` rồi `/aw-approve <mã>` ở checkout chính),
-đẩy lên `origin`, rồi `aw sync` ở việc đó (việc quay về `plan`). Việc chưa tới `implement` thì đừng `aw sync`: ở `v2.0.0.dev14`, `v2.0.0.dev15` nó sẽ kẹt ([vì sao](sau-khi-merge.md#4-khi-nhánh-đích-đi-tiếp)); bỏ việc rồi mở lại.
+đẩy lên `origin`, rồi `aw sync` ở việc đó (việc quay về `plan`). Ở `v2.0.0.dev14`, `v2.0.0.dev15`, việc chưa tới `implement` thì đừng `aw sync`: nó sẽ kẹt ([vì sao](sau-khi-merge.md#4-khi-nhánh-đích-đi-tiếp)); bỏ việc rồi mở lại. Từ `v2.0.0.dev16` đã sửa.
 
 ```
 ## Agent tools
