@@ -2847,3 +2847,15 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Vì thẻ đã có, `src/` và `interface/` trên `v2` được đổi trở lại; agent mở PR từ `claude/zealous-keller-48ix1e`. Merge là việc của người.
 - **Còn chờ người:** duyệt lời khai trên `v2`. Phiên của agent không gắn thẻ và không tạo Release được (GitHub trả 403).
 - Thay thế: không.
+
+### D-261 — Nhân bản `v2.0.0.dev15` (2026-12-31)
+
+- **Người chọn (trong phiên):** “oke”, trả lời câu hỏi có chuẩn bị `dev15` và mở PR nâng bản không, sau khi merge PR #135 (`5594d7b4`). Lời đó gồm nhân bản và mở PR; merge, tạo Release và duyệt lời khai là của người.
+- Bản này có bốn lát sau `dev14`: SP25 (D-249, D-250), SP10c (D-251, D-252), SP10d (D-253, D-257, D-258), SP10b (D-254, D-255, D-256). `interface/` chỉ có các câu người đã duyệt ở D-248. Lần nhân bản này không đổi gì ở `src/` ngoài số phiên bản.
+- Theo checklist của spec SP4d4 §3, cùng `pyproject.toml` và `README.md`. sha ghim `51db1bf6…`: dựng hai lần trùng nhau. Dựng lại `dev14` từ thẻ của nó ở cùng máy thì trùng sha của Release `dev14`.
+- **Thử trước khi ghim, bằng đúng `.pyz` này:** cài vào repo trống; lên bản từ `dev14` ở repo chưa có việc (`adapter claude` thay file lệnh, chỉ ra `aw-start.md` cũ để người `git rm`); lên bản khi việc đang dở ở `dev14`, ở `implement` và ở `verify`: sau
+  `aw sync` việc về `plan`, người duyệt lại `work-item`, agent lưu lại từng artifact, rồi cả hai tới `deploy`. Việc còn ở `require` thì làm tiếp được bằng `dev14` mà nhánh của nó ghim. Các dấu của người trong phép thử là console giả ở repo tạm.
+- **Lỗi có sẵn, thấy khi thử, không sửa ở đây:** `aw sync` ở một việc chưa có `evidence/test.json` (chưa tới `implement`) thì `INV-017` báo mọi file mà nhánh đích đổi là “nhánh việc có commit đổi file ngoài thư mục việc”, và không lệnh nào gỡ được.
+  Nguyên nhân: `_fork` lấy chỗ rẽ ở commit của `aw start`, không theo điểm xuất phát mới. Xảy ra y hệt ở `dev14`, cả khi không lên bản. Sửa là đổi cách tính của một luật an toàn, nên cần spec người duyệt.
+- **Agent tự quyết, chờ người xem:** (1) vẫn nhân bản dù còn lỗi trên, vì nó có từ trước và `aw next` không bảo sync ở các bước đó; trang `sau-khi-merge.md` nói cách tránh. (2) Bỏ lần duyệt lời khai riêng cho `dev14`: một lần duyệt cho `dev15` là đủ.
+- Thay thế: bước “duyệt lời khai trên `v2`” cho riêng `dev14` ở D-260.
