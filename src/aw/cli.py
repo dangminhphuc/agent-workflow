@@ -12,7 +12,7 @@ from typing import Any, Dict, FrozenSet, List, NoReturn, Optional
 from aw_compiler.streams import utf8_output
 from aw.text import nfc
 
-from . import __version__, approvals, comments, commands, declaration, directives, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, spelled, sync, taskcmd, work
+from . import __version__, approvals, comments, commands, declaration, directives, evidence, importing, init, journal, kept_records, knowledge, loop, packages, pending, prompts, pydeps, scan, session, spelled, sync, taskcmd, work
 from .checks import Context
 from .formats.directives import MEANINGS
 from .console import Console, Refused, TtyConsole, require_human
@@ -51,8 +51,10 @@ def _parser() -> argparse.ArgumentParser:
     approve.add_argument("target", choices=["declaration", "touched", "work-item", "requirements", "design", "review-report"], help="thứ cần duyệt")
     start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
-    start.add_argument("--target", required=True, metavar="<nhánh>", help="nhánh đích")
+    start.add_argument("--target", metavar="<nhánh>", help="nhánh đích")
     start.add_argument("--from", dest="from_branch", metavar="<nhánh>", help="nhận việc đã làm dở ở nhánh này")
+    start.add_argument("--asked", action="store_true", help="từ lời người vừa gõ sau `/aw` ở checkout chính (agent gọi)")
+    start.add_argument("--session", help=argparse.SUPPRESS)  # the hook of the main checkout adds it
     start.add_argument("--ops", metavar="<việc>:OPS-n", help="mở việc từ một mục `operate` đã quyết `new-work`")
     imp = commands.add_parser("import", help="đưa tài liệu viết ở nơi khác cho agent (chỉ người)")
     imp.add_argument("artifact", help="requirements, design hay task-plan")
@@ -142,6 +144,7 @@ def _parser() -> argparse.ArgumentParser:
     forge.add_argument("--method", choices=["merge", "squash", "rebase"], default="merge", help="cách merge ở GitHub, cho `github-merge`")
     guarding = commands.add_parser("guard", help="hook của agent: quyết định một lệnh gọi tool (agent không gọi)")
     guarding.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
+    guarding.add_argument("--home", action="store_true", help="hook của checkout chính: phiên chưa ở việc nào thì cho qua")
     speaking = commands.add_parser("person", help="hook của agent: lệnh người gõ trong phiên (agent không gọi)")
     speaking.add_argument("--format", required=True, choices=["claude"], help="hook của agent nào")
     speaking.add_argument("--home", action="store_true", help="hook của checkout chính: im lặng trong worktree của một việc")
@@ -298,6 +301,7 @@ def _next_of(console: Console, git: Git, item: WorkDir, as_json: bool) -> int:
     if step.kind == "done":
         from . import closing, lessons
 
+        session.release(work._main_worktree(git), item.name)
         step.warnings.extend(lessons.hint(git))
         step = replace(step, text="%s\n\n%s" % (step.text, closing.said(ctx)))
     if as_json:
@@ -496,7 +500,7 @@ def _hook(console: Console, name: str, home: bool = False) -> int:
         text = sys.stdin.read() if name == "guard" else _utf8_stdin()
     except Exception:  # noqa: BLE001 — answered below as a broken input
         text = ""
-    console.write(claude.handle(text) if name == "guard" else claude.person(text, home))
+    console.write(claude.handle(text, home) if name == "guard" else claude.person(text, home))
     return 0
 
 
@@ -621,6 +625,12 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
     if parsed.command == "declaration":
         return _check_declaration(console, git, parsed.run)
     if parsed.command == "start":
+        if parsed.asked:
+            from . import home
+
+            return home.begin(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.session)
+        if parsed.target is None:
+            raise Refused("thiếu `--target <nhánh>`: nhánh đích của việc")
         return _start(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.ops)
     if parsed.command == "source" and parsed.action == "drop":
         item = work.current(git)

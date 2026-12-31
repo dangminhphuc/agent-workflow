@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
-from aw import guard, journal, judge, spelled, work
+from aw import guard, journal, judge, session, spelled, work
 from aw.console import Refused
 from aw.git import Git, GitError
 from aw.pointers import shown
@@ -80,7 +80,82 @@ def _denied(refused: guard.Deny, said: str) -> str:
     return _answer("deny", permissionDecisionReason=said)
 
 
-def _decide(event: Any) -> str:
+# --- a session of the checkout the works start from (spec SP10 §7 q. 5) ------------------------------
+
+_LONGEST = 5400000  # ms; one `aw next` may run the tests of the project and then a review
+
+
+def entering(tree: Path) -> str:
+    """How the agent gets into the worktree of the work its session is on."""
+    return (
+        "phiên này làm việc của worktree %s. Đang ở worktree khác thì gọi tool `ExitWorktree` với `action` là `keep` trước; rồi gọi tool "
+        "`EnterWorktree` với `path` đúng là đường dẫn đó, và chạy `aw next` ở đó" % tree
+    )
+
+
+_BEGIN = (
+    "người vừa giao một việc mới, engine đã giữ nguyên văn lời họ. Chạy `aw start <YYYY-MM-DD-tên-ngắn> --asked` (ngày hôm nay, tên ngắn "
+    "a-z0-9- do bạn đặt theo lời đó): nó tạo việc, ghi lời họ thành nguồn, và chỉ bạn vào worktree. Họ nêu nhánh đích thì thêm `--target <nhánh>`"
+)
+
+
+def _deny(reason: str, here: Path) -> str:
+    return _denied(guard.Deny(reason), _spelled(reason, here))
+
+
+def _free(tool: str, tool_input: Mapping[str, Any], home: Path, said: str, cwd: Path) -> str:
+    """One tool call of a session that is on no work: everything goes through but what would make up the person's words."""
+    kind = kind_of(tool)
+    if kind == "write":
+        raw = str(next((tool_input[f] for f in ("file_path", "notebook_path") if f in tool_input), ""))
+        if guard._inside(cwd / raw, home.joinpath(*session.FOLDER.split("/"))):
+            return _deny("`%s` do engine giữ, không ghi trực tiếp" % session.FOLDER, home)
+        return "{}"
+    if kind != "shell":
+        return "{}"
+    command = str(tool_input.get("command", ""))
+    if session.FOLDER in command:
+        return _deny("`%s` do engine giữ: không đọc, không sửa bằng lệnh shell" % session.FOLDER, home)
+    words = command.split()
+    if "--asked" in command or "--session" in command and "aw/aw.py" in command:
+        if "--session" in command or guard._operator(command) is not None or not guard._is_aw(command):
+            return _deny("chạy riêng một lệnh `aw start <YYYY-MM-DD-tên-ngắn> --asked`: không nối lệnh, không tự thêm `--session`", home)
+        return _answer("allow", updatedInput={**tool_input, "command": "%s --session %s" % (command.strip(), said)})
+    if not guard._is_aw(command) or "next" not in words:
+        return "{}"
+    asked = session.asked(home, said)
+    if asked is None:
+        return "{}"
+    if asked.words:
+        return _deny(_BEGIN, home)
+    tree = work.worktree_of(Git(home)).get(asked.work)
+    if tree is None:
+        session.forget(home, said)
+        return _deny("việc `%s` không còn worktree; báo người" % shown(asked.work), home)
+    # only now: that this hook runs is what makes the session safe to tie to a work
+    session.bind(home, said, asked.work, tree)
+    return _deny(entering(tree), home)
+
+
+def _at_home(event: Mapping[str, Any], tool: str, tool_input: Mapping[str, Any], cwd: Path) -> Optional[str]:
+    """What the hook of this checkout says before the rules of a work are asked; None: they are to be asked."""
+    home, said = _opened(event), str(event.get("session_id") or "")
+    if _in_a_work(event):
+        return "{}"  # the session was opened in the worktree of a work, which has a hook of its own
+    tree = session.bound(home, said)
+    if tree is None:
+        return _free(tool, tool_input, home, said, cwd)
+    if tool == "EnterWorktree":
+        path = str(tool_input.get("path") or "")
+        return "{}" if path and os.path.realpath(cwd / path) == os.path.realpath(tree) else _deny(entering(tree), home)
+    if tool == "ExitWorktree":
+        return "{}" if tool_input.get("action") == "keep" else _deny("worktree của việc phải còn: `ExitWorktree` chỉ với `action` là `keep`", home)
+    if kind_of(tool) == "shell" and not guard._inside(cwd, tree) and not guard._only_reads(str(tool_input.get("command", ""))):
+        return _deny(entering(tree), home)
+    return None
+
+
+def _decide(event: Any, home: bool = False) -> str:
     if not isinstance(event, dict):
         raise ValueError("JSON của hook không phải một đối tượng")
     tool = event.get("tool_name")
@@ -92,8 +167,11 @@ def _decide(event: Any) -> str:
     raw_cwd = event.get("cwd", os.getcwd())
     if not isinstance(raw_cwd, str) or not Path(raw_cwd).is_dir():
         raise ValueError("cwd không phải một thư mục")
-    journal.move(Path(_project() or raw_cwd))
+    journal.move(_base_of_session(event) if home else Path(_project() or raw_cwd))
     journal.attach(tool=tool if tool in TOOL_KINDS or tool == _SKILL else "other")  # another name tells what is installed
+    first = _at_home(event, tool, tool_input, Path(raw_cwd)) if home else None
+    if first is not None:
+        return first
     kind = "inert" if tool == _SKILL and tool_input.get("skill") in _OPEN_SKILLS else kind_of(tool)
     payload: Dict[str, str] = {}
     if kind in _NAMES:
@@ -106,7 +184,11 @@ def _decide(event: Any) -> str:
         refused = guard.reads_only(kind, str(payload.get("command", "")))
         if refused is not None:
             return _denied(refused, refused.reason)
-    project = _project()
+    project = str(_base_of_session(event)) if home else _project()
+    if home and not guard._inside(Path(raw_cwd), Path(str(project))):  # in the main checkout: a path is read from there
+        if "path" in payload:
+            payload["path"] = str(Path(raw_cwd) / payload["path"])
+        raw_cwd = str(project)
     if project:
         decision = guard.decide(kind, tool, payload, Path(raw_cwd), root=Path(project))
     else:
@@ -115,22 +197,42 @@ def _decide(event: Any) -> str:
         return _denied(decision, _spelled(decision.reason, Path(project or raw_cwd)))
     if isinstance(decision, guard.Rewrite):
         journal.attach(decision="rewrite")
-        changed: Mapping[str, Any] = {**tool_input, "command": decision.command}
+        changed: Mapping[str, Any] = {**tool_input, "command": decision.command, **(_time(tool_input) if home else {})}
         return _answer("allow", updatedInput=dict(changed))
     # I4: an explicit `allow` would skip Claude Code's own permission system (its `ask` rules), so a
     # plain `Allow` says nothing and Claude Code decides as it always does; only `Deny` and `Rewrite`
     # answer. A broken guard still denies (`_broken`), and `|| exit 2` covers a wrapper failure.
     journal.attach(decision="allow")
+    if home and kind == "shell" and guard._is_aw(payload["command"]):  # the settings of this checkout allow it, not the time it takes
+        return _answer("allow", updatedInput={**tool_input, **_time(tool_input)})
     return "{}"
 
 
-def handle(stdin_text: str) -> str:
-    """The JSON the hook prints for the JSON it was given. Always a string; never raises."""
+def _time(tool_input: Mapping[str, Any]) -> Dict[str, Any]:
+    return {} if "timeout" in tool_input else {"timeout": _LONGEST}
+
+
+def _tied(stdin_text: str) -> bool:
+    """Whether the session of this event is on a work, when nothing more can be told; yes when not even that can."""
     try:
-        return _decide(json.loads(stdin_text))
+        event = json.loads(stdin_text)
+        return session.tied(_opened(event), str(event.get("session_id") or ""))
+    except (ValueError, AttributeError):
+        return False  # no event: the shell of the hook holds a session that is on a work
+    except OSError:
+        return True
+
+
+def handle(stdin_text: str, home: bool = False) -> str:
+    """The JSON the hook prints for the JSON it was given. Always a string; never raises.
+    `home`: it is the hook of the checkout the works start from, where a session that is on no work is left alone."""
+    try:
+        return _decide(json.loads(stdin_text), home)
     except Exception as e:  # noqa: BLE001 — the whole point: nothing gets out as a traceback
         journal.crash(e)
         journal.attach(decision="broken")
+        if home and not _tied(stdin_text):
+            return "{}"
         return _broken("%s: %s" % (type(e).__name__, e))
 
 
@@ -168,8 +270,34 @@ def _say(text: str) -> str:
     return json.dumps({"systemMessage": " ".join(text.split("\n"))}, ensure_ascii=False)
 
 
-def _base_of_session(event: Mapping[str, Any]) -> Path:
+def _opened(event: Mapping[str, Any]) -> Path:
+    """Where the session was opened."""
     return Path(_project() or str(event.get("cwd") or os.getcwd()))
+
+
+def _bound(event: Mapping[str, Any]) -> Optional[Path]:
+    return session.bound(_opened(event), str(event.get("session_id") or ""))
+
+
+def _base_of_session(event: Mapping[str, Any]) -> Path:
+    """Where the session works: the worktree of the work it is on, else where it was opened."""
+    return _bound(event) or _opened(event)
+
+
+def _let_go(event: Mapping[str, Any], words: str) -> None:
+    """New words when the work of the session is over are for the next one (spec SP10 §7 q. 5)."""
+    tree = _bound(event)
+    if tree is None or not words.strip():
+        return
+    from aw import commands, loop
+
+    try:
+        kind = loop.peek(commands.factory(work.current(Git(tree)))).kind
+    except Exception as e:  # noqa: BLE001 — a work that cannot be read is not over; its own answer says what is wrong
+        journal.unexpected(e)
+        return
+    if kind == "done" or kind == "cancelled" and words.strip().lower().rstrip(".") != "tiếp":
+        session.leave(_opened(event), str(event.get("session_id") or ""))
 
 
 def _repo_of_session(event: Mapping[str, Any]) -> Optional[Git]:
@@ -198,7 +326,7 @@ def _outside(event: Mapping[str, Any], command: str, words: str, typed: str) -> 
 
     if work._work_of(git.run("branch", "--show-current").strip()) is not None:
         return _block(_ELSEWHERE)  # the branch of a work that cannot be read
-    found = home.command(git, command, words, typed)
+    found = home.command(git, command, words, typed, str(event.get("session_id") or ""))
     said = spelled.text(found.text, git.root)
     return _say(said) if found.go_on else _block(said)
 
@@ -211,7 +339,7 @@ def _person(event: Mapping[str, Any]) -> str:
             return said
     if name == "UserPromptSubmit":
         return "{}"  # every message of the person comes by here, so nothing more is loaded for it
-    session = str(event.get("session_id") or "")
+    said_by = str(event.get("session_id") or "")
     if name == "UserPromptExpansion":
         command = str(event.get("command_name") or "")
         if command == "aw-next" and str(event.get("command_args") or "").strip():
@@ -221,12 +349,14 @@ def _person(event: Mapping[str, Any]) -> str:
             return "{}"
         words = str(event.get("command_args") or "")
         typed = str(event.get("prompt") or "/%s %s" % (command, words)).strip()
+        if command == "aw":
+            _let_go(event, words)
         item = _work_of_session(event)
         if item is None:
             return _outside(event, command, words, typed)
         from aw import person as speaking  # here and below: not for the guard, nor for the other commands
 
-        found = speaking.command(item, command, words, typed, session)
+        found = speaking.command(item, command, words, typed, said_by)
         said = spelled.text(found.text, item.git.root)
         if not found.go_on:
             return _block(said)
@@ -240,7 +370,7 @@ def _person(event: Mapping[str, Any]) -> str:
         from aw import person as speaking
 
         last = str(event.get("last_assistant_message") or "")
-        ends = speaking.stop(item, last, bool(event.get("stop_hook_active")), session)
+        ends = speaking.stop(item, last, bool(event.get("stop_hook_active")), said_by)
         if ends is None:
             return "{}"
         said = spelled.text(ends.text, item.git.root)
@@ -250,8 +380,10 @@ def _person(event: Mapping[str, Any]) -> str:
 
 def _in_a_work(event: Mapping[str, Any]) -> bool:
     """The session was opened on the branch of a work, whether or not that work can be read."""
-    git = _repo_of_session(event)
-    return git is not None and work._work_of(git.run("branch", "--show-current").strip()) is not None
+    try:
+        return work._work_of(Git(_opened(event)).run("branch", "--show-current").strip()) is not None
+    except (GitError, OSError):
+        return False
 
 
 def person(stdin_text: str, home: bool = False) -> str:
@@ -269,7 +401,8 @@ def person(stdin_text: str, home: bool = False) -> str:
         journal.attach(event=event.get("hook_event_name") if event.get("hook_event_name") in _EVENTS else "other")
         if asked:
             journal.attach(asked=asked if asked in _PERSON_NAMES + _OPEN_SKILLS else "other")
-        said = "{}" if home and _in_a_work(event) else _person(event)
+        # of two hooks that heard the same words one answers: for a session that is on a work, that of this checkout
+        said = "{}" if (_in_a_work(event) if home else _bound(event) is not None) else _person(event)
         journal.attach(decision="none" if said == "{}" else "block" if "decision" in json.loads(said) else "say")
         return said
     except Exception as e:  # noqa: BLE001 — nothing gets out as a traceback
@@ -556,38 +689,63 @@ Việc của bạn: đưa `aw/repo.md` (lời khai của repo) tới chỗ ngư�
 Dấu duyệt do engine ghi khi người gõ `/aw-approve`. Không tự gọi lệnh duyệt, không tạo hay sửa file trong `docs/aw/`.
 """
 
+# how each command of the person goes on there: in the work the session is on, or in none
+_HOME_LOOP = """Phiên này mở ở checkout chính của repo; nó gắn được với một việc, rồi làm việc đó tới xong ngay tại đây.
+
+Chạy `python3 aw/aw.py next` ở thư mục phiên đang đứng, rồi làm theo điều xảy ra:
+
+- Hook từ chối và chỉ đường: làm đúng như nó dặn. Người vừa giao việc mới thì nó bảo bạn tạo việc; phiên đã gắn với một việc thì nó bảo
+  bạn vào worktree của việc bằng tool `EnterWorktree` (người có thể phải bấm cho phép). Rồi chạy lại lệnh trên ở đó.
+- Lệnh in ra một bước: phiên đang ở việc của nó. Đi theo “Vòng làm việc” bên dưới.
+- Engine nói lệnh chỉ chạy trong worktree của việc: phiên không ở việc nào. %s
+
+## Vòng làm việc
+
+"""
+_NO_WORK = {
+    ".claude/commands/aw.md": "Lời trên chỉ gửi cho bạn, engine không ghi: trả lời, hay làm theo trong phạm vi cài đặt engine (`aw/repo.md`, "
+    "nhánh `aw/setup`, theo các bước của `/aw-setup`). Là một việc muốn làm thì bảo họ gõ `/aw <việc muốn làm>`; không viết mã của việc ở checkout này.",
+    ".claude/commands/aw-approve.md": """Người vừa gõ mã duyệt lời khai; chạy `python3 aw/aw.py declaration check` để chắc engine đã ghi dấu:
+  - Còn dòng `chưa duyệt:`: dấu chưa được ghi. Nói với người đúng như vậy; không tự duyệt.
+  - “đã duyệt mọi phần”: hỏi người nhánh đích là nhánh nào, đẩy nhánh `aw/setup`, mở PR vào nhánh đích, đưa đường dẫn PR và bảo họ merge.
+    Họ nói đã merge thì chuyển checkout này về nhánh đích, kéo mã mới, rồi bảo họ gõ `/aw <việc muốn làm>`.""",
+    ".claude/commands/aw-reject.md": "Không có gì để từ chối; dừng.",
+}
+
+
+def _at_home_too(rel: str) -> str:
+    """The command `rel` of the person for the checkout the works start from."""
+    head, loop = PERSON_COMMANDS[rel].split(_LOOP)
+    return head + _HOME_LOOP % _NO_WORK[rel] + _LOOP + loop
+
+
 HOME_FILES: Dict[str, str] = {
-    ".claude/commands/aw.md": """---
-description: Xem việc nào đang chờ bạn, hay lời khai cần duyệt
-argument-hint: "[lời của bạn cho agent]"
-disable-model-invocation: true
----
-
-Lời của người: "$ARGUMENTS"
-
-Phiên này ở checkout chính, không ở việc nào: engine không ghi lời trên. Trả lời hay làm theo trong phạm vi cài đặt engine
-(`aw/repo.md`, nhánh `aw/setup`, theo các bước của `/aw-setup`). Họ muốn giao việc thì bảo họ gõ
-`/aw-start <YYYY-MM-DD-tên-ngắn> --target <nhánh đích>`, mở phiên mới ở worktree của việc và gõ `/aw <việc muốn làm>` ở đó.
-Không viết mã của việc ở checkout này.
-""",
-    ".claude/commands/aw-approve.md": """---
-description: Duyệt lời khai của repo
-argument-hint: "<mã>"
-disable-model-invocation: true
----
-
-Người vừa gõ mã duyệt lời khai. Chạy `python3 aw/aw.py declaration check` để chắc engine đã ghi dấu:
-
-- Còn dòng `chưa duyệt:`: dấu chưa được ghi. Nói với người đúng như vậy; không tự duyệt.
-- “đã duyệt mọi phần”: hỏi người nhánh đích là nhánh nào, đẩy nhánh `aw/setup`, mở PR vào nhánh đích, đưa đường dẫn PR và bảo họ merge.
-  Họ nói đã merge thì chuyển checkout này về nhánh đích, kéo mã mới, rồi bảo họ gõ
-  `/aw-start <YYYY-MM-DD-tên-ngắn> --target <nhánh đích>`.
-""",
+    **{rel: _at_home_too(rel) for rel in _NO_WORK},
+    ".claude/commands/aw-rule.md": PERSON_COMMANDS[".claude/commands/aw-rule.md"].replace(
+        "\n1. Chạy `python3 aw/aw.py rule propose",
+        "\n0. Chạy `python3 aw/aw.py next`. Hook từ chối và bảo bạn vào worktree của việc bằng tool `EnterWorktree` thì vào đó trước."
+        "\n1. Chạy `python3 aw/aw.py rule propose",
+    ),
     ".claude/commands/aw-setup.md": _SETUP,
 }
-# a command that is not the engine's must go on when the engine cannot start: this is a checkout for everything else too
-_HOME_HOOK = {"type": "command", "command": PERSON_HOOK + " --home || exit 0", "timeout": _PERSON_TIMEOUT}
-_HOME_PERMISSIONS = {"allow": ["Bash(python3 aw/aw.py *)"], "deny": ["Bash(python3 aw/aw.py %s)" % c for c in ("person *", "publish*", "merge*", "forge *")]}
+# This is a checkout for everything else too: a session that is on no work must go on when the engine cannot start, and
+# must not pay for starting it. So the shell itself looks whether a file of `aw.session` ties the session of this event,
+# before anything of the repo runs: the wrapper may be missing (another branch), offline, or an old one.
+_TIED = 's=$(cat); t=; for f in "$CLAUDE_PROJECT_DIR"/.aw/session/*.json; do n=${f##*/}; case "$s" in *"\\"${n%.json}\\""*) t=1;; esac; done; '
+_ASK = 'printf %%s "$s" | python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" %s --format claude --home'
+HOME_GUARD = (
+    _TIED
+    + 'case "$t$s" in 1*|*aw/aw.py*|*.aw/session*) ;; *) exit 0;; esac; '
+    + _ASK % "guard"
+    + ' && exit 0; [ -z "$t" ] || { echo "aw guard không chạy được: phiên này đang làm một việc của engine, dừng lại và báo người" >&2; exit 2; }'
+)
+HOME_ENDS = _TIED + '[ -z "$t" ] || ' + _ASK % "person" + " || exit 0"
+HOME_PERSON = PERSON_HOOK + " --home || exit 0"
+_HOME_HOOKS = {"PreToolUse": HOME_GUARD, "UserPromptSubmit": HOME_ENDS, "UserPromptExpansion": HOME_PERSON, "Stop": HOME_ENDS}
+_HOME_PERMISSIONS = {
+    "allow": [*_ALLOWED, "EnterWorktree"],
+    "deny": ["Bash(python3 aw/aw.py %s)" % c for c in ("person *", "say *", "publish*", "merge*", "forge *")],
+}
 
 
 def _home_settings(old: str) -> Optional[str]:
@@ -601,19 +759,23 @@ def _home_settings(old: str) -> Optional[str]:
     hooks, permissions = data.setdefault("hooks", {}), data.setdefault("permissions", {})
     if not isinstance(hooks, dict) or not isinstance(permissions, dict):
         return None
-    typed = hooks.setdefault("UserPromptExpansion", [])
+    heard = [hooks.setdefault(name, []) for name in _HOME_HOOKS]
+    env = data.setdefault("env", {})
     lists = [permissions.setdefault(name, []) for name in _HOME_PERMISSIONS]
-    if not isinstance(typed, list) or not all(isinstance(found, list) for found in lists):
+    if not isinstance(env, dict) or not all(isinstance(found, list) for found in heard + lists):
         return None
-    if not any(PERSON_HOOK in json.dumps(entry, ensure_ascii=False).replace('\\"', '"') for entry in typed):
-        typed.append({"hooks": [_HOME_HOOK]})
+    env.setdefault("BASH_MAX_TIMEOUT_MS", str(_LONGEST))  # the most a command may ask for; what one gets unasked stays
+    for (name, command), entries in zip(_HOME_HOOKS.items(), heard):
+        ours = {"type": "command", "command": command, "timeout": _PERSON_TIMEOUT}
+        others = [entry for entry in entries if "/aw/aw.py" not in json.dumps(entry)]  # an older engine left another one
+        entries[:] = [*others, {"matcher": "*", "hooks": [ours]} if name == "PreToolUse" else {"hooks": [ours]}]
     for found, wanted in zip(lists, _HOME_PERMISSIONS.values()):
         found += [rule for rule in wanted if rule not in found]
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
 def install_home(git: Git) -> List[str]:
-    """Write `/aw`, `/aw-approve` and `/aw-setup` for the checkout the works start from, and add their hook to the
+    """Write the commands of the person for the checkout the works start from, and add its hooks to the
     person's own settings; what to say of it. They stay on this machine (git ignores them): the worktree of a work
     has its own. A file the repo tracks is left as it is."""
     out: List[str] = []

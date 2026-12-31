@@ -113,7 +113,7 @@ def test_a_declaration_that_is_not_ready_is_the_agents(repo: Git, monkeypatch: p
 
 def test_words_go_to_the_agent_and_are_said_not_to_be_kept(setting_up: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     assert typed(setting_up, monkeypatch, "aw", "dùng semgrep cho sast") == {
-        "systemMessage": "aw · chưa ghi: ngoài một việc, lời này chỉ gửi cho agent. Giao việc thì gõ /aw-start rồi gõ lời ở phiên của việc."
+        "systemMessage": "aw · chưa ghi: lời khai của repo chưa duyệt xong nên chưa giao việc được; lời này chỉ gửi cho agent."
     }
 
 
@@ -137,10 +137,10 @@ def with_wrapper(git: Git) -> Git:
 def test_the_works_and_where_each_waits(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
     repo = with_wrapper(judged_repo)
     said = blocked(repo, monkeypatch, "aw")
-    assert "chưa có việc nào" in said and "/aw-start" in said
+    assert "chưa có việc nào" in said and "/aw <việc bạn muốn>" in said
     tree = work.start(repo, NAME, "main")
     said = blocked(repo, monkeypatch, "aw")
-    assert "%s · plan (1/8): tới lượt agent" % NAME in said and str(tree) in said and "/aw-start" in said, said
+    assert "%s · plan (1/8): tới lượt agent" % NAME in said and str(tree) in said and "/aw %s" % NAME in said, said
 
 
 def test_a_finished_work_comes_with_the_command_that_clears_it(judged_repo: Git, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -203,7 +203,7 @@ def test_init_writes_the_commands_of_this_checkout(repo: Git) -> None:
         assert (repo.root / rel).is_file(), rel
         assert "disable-model-invocation: true" in (repo.root / rel).read_text(encoding="utf-8")
         assert rel not in repo.dirty()  # of this machine only: a work writes its own over them
-    assert sorted(claude.HOME_FILES) == [".claude/commands/aw-approve.md", ".claude/commands/aw-setup.md", ".claude/commands/aw.md"]
+    assert sorted(claude.HOME_FILES) == [".claude/commands/%s.md" % n for n in ("aw-approve", "aw-reject", "aw-rule", "aw-setup", "aw")]
     assert claude.SETTINGS not in repo.dirty()
     assert any("/aw-setup" in line and "phiên" in line for line in lines), lines
 
@@ -215,7 +215,7 @@ def test_the_settings_of_the_person_stay(repo: Git) -> None:
     path.write_text(json.dumps(mine), encoding="utf-8")
     claude.install_home(repo)
     found = json.loads(path.read_text(encoding="utf-8"))
-    assert found["model"] == "opus" and found["permissions"]["allow"][0] == "Bash(npm test)" and found["hooks"]["Stop"] == mine["hooks"]["Stop"]  # type: ignore[index]
+    assert found["model"] == "opus" and found["permissions"]["allow"][0] == "Bash(npm test)" and found["hooks"]["Stop"][0] == mine["hooks"]["Stop"][0]  # type: ignore[index]
     [entry] = found["hooks"]["UserPromptExpansion"]
     assert "aw.py" in entry["hooks"][0]["command"] and entry["hooks"][0]["command"].endswith("|| exit 0")  # other commands go on without the engine
     assert "Bash(python3 aw/aw.py person *)" in found["permissions"]["deny"]  # only the hook calls it: it writes the marks
