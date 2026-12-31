@@ -1,6 +1,6 @@
 # SP18 — Đường nhẹ cho việc nhỏ
 
-Trạng thái: **đã duyệt** (D-248, 2026-12-30; nháp từ D-232): năm câu ở §6 theo đề xuất, tức phương án B, làm sau SP10c. Plan: `docs/plans/SP18-duong-nhe.md`; bước đầu là đo, và kết quả đo có thể đóng spec này. Chưa có mã; mọi việc vẫn đi đủ đường. SP10 §2 ghi “Đường ngắn cho việc sửa gấp” là **không mục tiêu**; người đã đồng ý bỏ dòng đó, và nó được sửa khi lát này vào mã.
+Trạng thái: **đã duyệt** (D-248, 2026-12-30; nháp từ D-232): năm câu ở §6 theo đề xuất, tức phương án B, làm sau SP10c. Plan: `docs/plans/SP18-duong-nhe.md`; bước đầu là đo, và kết quả đo có thể đóng spec này. **Đóng 2026-12-31 (D-259):** đo lại thì luật của SP10c đã đưa việc nhỏ về hai lần dừng, đúng điều kiện đóng của plan. Không có mã; mọi việc vẫn đi đủ đường. SP10 §2 ghi “Đường ngắn cho việc sửa gấp” là **không mục tiêu**; người đã đồng ý bỏ dòng đó, và nó được sửa khi lát này vào mã.
 Nền: D-211, SP10 (lát 10c), `INV-013`, `CAP-plan-03`, `interface/job-types.md`. Phép đo của ngày hôm nay: `tests/engine/test_cost_today.py`.
 
 ## 1. Vì sao
@@ -24,6 +24,16 @@ Sửa một dòng chữ cũng đi cùng một đường với một tính năng 
 | Dấu của người trước merge | 10, ở 5 lần dừng (`plan`, `require`, `design`, `verify`, `deploy`) |
 
 Trong 10 dấu có 2 dấu chỉ để nói “bỏ qua” phát hiện do máy ghi. `chore` bỏ `design` nên bớt 1 artifact, 1 lượt chấm và 1 lần dừng. Một mã `/aw-approve` duyệt được cả gói (SP10a), nên số lần **gõ** ít hơn số dấu.
+
+**Đo lại 2026-12-31, sau SP10c và SP25.** Một `chore`, một yêu cầu, hai task mỗi task một dòng ngoài mã production:
+
+| | Không luật | Luật “phát hiện nên sửa → bỏ qua” | Thêm “uỷ quyền: phạm vi, yêu cầu” |
+|---|---|---|---|
+| Lần dừng trước merge | 4 (`plan`, `require`, `verify`, `deploy`) | 4 | **2** (`verify`, `deploy`) |
+| Dấu của người | 8 | 6 | 4 |
+| Lượt chấm, lượt rà | 3 và 1 | 3 và 1 | 3 và 1 |
+
+Uỷ quyền chỉ có hiệu lực ở một việc, nên cột cuối còn cần một lần gõ `/aw-rule …` và một mã, chưa tính vào hai lần dừng. Ở cột đó `requirements` do luật duyệt thay; người đọc nó trong gói của `verify`, tức là sau khi có mã.
 
 ## 3. Việc nào được đi
 

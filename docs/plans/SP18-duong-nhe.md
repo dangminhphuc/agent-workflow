@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python ≥ 3.9, chỉ thư viện chuẩn, git, pytest, mypy `--strict`.
 
-**Spec:** `docs/specs/SP18-duong-nhe.md`. Trạng thái: **người duyệt 2026-12-30 (D-248): năm câu ở spec §6 theo đúng cột “Đề xuất” dưới đây, gồm cả câu chữ `interface/`.** Task 1 vẫn có thể đóng lát này. Làm sau SP10c và SP25.
+**Spec:** `docs/specs/SP18-duong-nhe.md`. Trạng thái: **đóng 2026-12-31 sau Task 1 (D-259): việc nhỏ đã còn hai lần dừng nhờ luật.** Trước đó: **người duyệt 2026-12-30 (D-248): năm câu ở spec §6 theo đúng cột “Đề xuất” dưới đây, gồm cả câu chữ `interface/`.** Task 1 vẫn có thể đóng lát này. Làm sau SP10c và SP25.
 
 | Câu ở spec §6 | Đề xuất plan này dựa vào | Trả lời khác thì |
 |---|---|---|
