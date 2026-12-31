@@ -2803,3 +2803,14 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
   Hiểu sai thì người vẫn bắt được, và nói lại bao nhiêu lần cũng được.
 - **Agent tự quyết, chờ người xem:** cách hiểu cũ nằm ở trường `Before` của mục, không nằm ở `state.json`, để người đọc `directives.md` cũng thấy. Agent chỉ được phản biện một lần, như trước.
 - Thay thế: D-254 (mục 2 của “Agent tự quyết”); câu “agent không được chọn lại loại cũ” của plan `docs/plans/SP10b-chi-dao.md`, Task 4.
+
+### D-257 — P3 đạt: SP10d làm tiếp phần B, một phiên từ đầu tới cuối (2026-12-31)
+
+- Người giao: “M làm tất cả thay tao”. Agent chạy P3 theo đúng `tests/manual/p3/HUONG-DAN.md`: phiên Claude Code tương tác thật (2.1.358, Haiku), gõ qua `tmux` trong container của agent, không phải ở máy người.
+- **Kết quả:** ở worktree, `PreToolUse`, `UserPromptExpansion`, `Stop` của checkout chính vẫn chạy; `session_id` không đổi, `cwd` là worktree; `cd` về checkout chính cũng vậy; vào được worktree thứ hai sau `ExitWorktree`;
+  `--continue` giữ `session_id`. Hook của chính worktree không chạy thêm. `CLAUDE_PROJECT_DIR` luôn là checkout chính.
+- **Vướng thấy thêm:** `EnterWorktree` tới worktree ngoài `.claude/worktrees/` thì Claude Code hỏi quyền mỗi lần, dù settings đã cho phép tool đó và cả ở auto mode. Mỗi việc vì vậy thêm một lần bấm; Task 5 phải nói trước điều này.
+- Lần chạy đầu bị bỏ: phiên thử thừa hưởng `CLAUDE_CODE_SESSION_ID` của phiên agent nên không đo được dòng 2 và 6. Kết quả trên là của lần chạy lại, đã bỏ các biến đó.
+- **Quyết:** làm Task 5 và Task 6 của `docs/plans/SP10d-merge-va-mot-phien.md`, như plan đã duyệt cho trường hợp P3 đạt.
+- **Không làm thay được:** đẩy thẻ `v2.0.0.dev14` (GitHub trả 403, phiên của agent chỉ được đẩy nhánh làm việc); `aw approve declaration` (dấu của người, cần người gõ ở terminal). Phép đo của SP18 hoãn: tài khoản đã dùng 94% hạn mức tuần.
+- Thay thế: không.
