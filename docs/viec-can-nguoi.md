@@ -12,7 +12,6 @@ Những việc agent không tự làm được hay không được phép làm, t
 
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
-| 22 | Duyệt lời khai của repo này cho `v2.0.0.dev15` | Theo mục “Duyệt lời khai cho `dev15`” ngay dưới bảng này | Không gấp: chưa duyệt thì chỉ chưa mở được việc engine ở repo này. Lần duyệt này gồm luôn dòng `Engine` của `dev14` |
 | 6 | Bật cổng PR | Repo này đã có workflow (PR #130), còn đặt `aw-gate` là mục bắt buộc trong ruleset của `v2`. Repo khác: chép `tools/ci/aw-gate.yml` vào `.github/workflows/` rồi làm như vậy (`docs/guide/cong-pr.md`) | Cần quyền quản trị repo |
 | 7 | Quyết: nhánh không phải `aw/…` có được qua cổng không | Nay: cho qua, kèm thông báo. Muốn chặt thì đổi bước cuối của workflow | Chặt thì mọi sửa nhỏ cũng phải đi qua `aw` |
 | 8 | Quyết: có cần chữ ký cho dấu duyệt không | Đang hoãn (D-131). Không có nó thì cổng PR không chứng minh **ai** đã gõ dấu | Cần khoá ký của người |
@@ -20,8 +19,6 @@ Những việc agent không tự làm được hay không được phép làm, t
 | 10 | Quyết câu luật về yêu cầu mâu thuẫn cho `CAP-require-02` | Câu soạn sẵn ở `docs/specs/SP19-doi-chieu-yeu-cau.md` §6. Đề xuất: đo bằng bộ đề trước (việc 13) | Sửa `interface/`; duyệt thì mâu thuẫn thành lỗi chặn |
 | 11 | Quyết với phát hiện quét secret không chặn | `aw lessons`: bạn bỏ qua 60/60 lần ở năm việc. Chọn một: sửa cấu hình để nó thôi báo, hay giữ như nay | Bỏ báo thì có thể lọt một secret thật |
 | 12 | Phát hành plugin (không gấp) | `python tools/plugin.py --pyz <aw.pyz của Release> --out dist/plugin`, rồi đẩy thư mục đó lên một repo làm marketplace. Thử `/aw:install` ở một repo trống. | Đưa ra ngoài là việc của bạn; chưa ai thử cài trong phiên thật |
-
-**Duyệt lời khai cho `dev15`.** Bản đã phát hành, sha đã so (D-262). Ở máy có checkout của repo này, trong terminal: `git switch v2 && git pull && .venv/bin/python -m aw approve declaration && git push origin v2`.
 
 Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md` của nó và duyệt lại lời khai ở đó. Việc đang dở đã tới `implement` thì chạy `aw sync`: nó về `plan`, bạn duyệt lại `work-item`. Chưa tới `implement` thì đừng sync, cứ làm tiếp bằng bản cũ (D-261).
 

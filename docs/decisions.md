@@ -2866,3 +2866,8 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Vì thẻ đã có, `src/` và `interface/` trên `v2` được đổi trở lại; thay đổi mới vào `dev16`.
 - **Còn chờ người:** duyệt lời khai trên `v2`, một lần cho cả `dev14` và `dev15`.
 - Thay thế: không.
+
+### D-263 — Lời khai của repo này đã duyệt cho `v2.0.0.dev15` (2026-12-31)
+
+- Người tự gõ dấu và đẩy lên `v2` (`9efdf4f1`): một dấu cho phần `head`. Agent chạy `declaration check` bằng `.pyz` của `dev15` trên bản clone sạch của `v2`: đúng khuôn, mọi phần đã duyệt, dấu đã commit. Mở được việc engine kế ở repo này.
+- Thay thế: dòng “còn chờ người” của D-262.
