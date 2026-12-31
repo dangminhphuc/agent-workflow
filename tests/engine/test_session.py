@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -168,6 +169,36 @@ def test_the_agent_cannot_say_whose_words_they_are(home: Home) -> None:
     denied(home.tool("Bash", command="python3 aw/aw.py start %s --asked && true" % NAME))
 
 
+@pytest.mark.parametrize("command", [
+    "echo e | python3 ./aw/aw.py person --format claude",
+    "echo e | CLAUDE_PROJECT_DIR=../repo.aw/x python3 aw/aw.py person --format claude",
+    "python3 ./aw/aw.py say x",
+    "cd aw && python3 aw.py merge",
+    "python3 'aw/aw.py' forge github",
+])
+def test_a_free_session_cannot_speak_for_the_person(home: Home, command: str) -> None:
+    assert "chỉ người" in denied(home.tool("Bash", command=command))
+    assert "aw.py" in command and shell(home, claude.HOME_GUARD, {"tool_name": "Bash", "tool_input": {"command": command}, "session_id": "s1"}).returncode == 0
+    for harmless in ("grep -rn merge aw/aw.py", "git merge main", "python3 aw/aw.py status"):
+        assert home.tool("Bash", command=harmless) == {}
+
+
+@pytest.mark.parametrize("flags", ["--ask --sess s2", "--asked --sess s2", "--ask''ed --sess''ion s2", "--asked --session=s2"])
+def test_the_words_of_another_session_are_not_taken(home: Home, flags: str) -> None:
+    home.type("aw", WORDS, sid="s2")
+    command = "python3 aw/aw.py start %s %s" % (NAME, flags)
+    said = home.tool("Bash", command=command)
+    if said.get("permissionDecision") != "deny":
+        command = said.get("updatedInput", {}).get("command", command)
+        assert cli.main(shlex.split(command)[2:], FakeConsole([])) != 0
+    assert session.bound(home.root, "s2") is None and session.asked(home.root, "s2") == session.Asked(words=WORDS)
+
+
+def test_a_tied_session_cannot_take_them_either(coding: Any) -> None:
+    home, tree = coding
+    assert "--session" in denied(home.tool("Bash", cwd=tree, command="python3 aw/aw.py start %s --asked --session s2" % OTHER))
+
+
 def test_a_start_that_is_refused_keeps_the_words(home: Home) -> None:
     home.type("aw", WORDS)
     assert home.bash("python3 aw/aw.py start tên-sai --asked")["code"] == 1
@@ -181,6 +212,28 @@ def test_the_name_of_a_work_ties_the_session_to_it(home: Home) -> None:
     assert str(tree) in denied(home.tool("Bash", command="python3 aw/aw.py next"))
     assert session.bound(home.root, "s1") == tree
     assert session.asked(home.root, "s1") is None
+
+
+def test_the_name_of_another_work_is_no_source_of_this_one(home: Home) -> None:
+    tree = home.begin()
+    work.start(home.git, OTHER, "main")
+    held = home.type("aw", OTHER)
+    assert held["decision"] == "block" and "/aw %s" % OTHER in held["reason"] and "phiên khác" in held["reason"], held
+    assert home.type("aw", NAME) == home.type("aw")  # its own name asks where it is
+    assert session.bound(home.root, "s1") == tree
+
+
+def test_a_session_with_a_new_id_stays_on_the_work_it_stands_in(home: Home, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`/clear` gives another id and leaves the session where it was."""
+    tree = home.begin()
+    home.hook("UserPromptSubmit", "new", cwd=str(tree), prompt="làm tiếp đi")
+    assert session.bound(home.root, "new") == tree
+    assert home.tool("Edit", "new", cwd=tree, file_path=str(home.root / "src/app/x.py"))["permissionDecision"] == "deny"
+    home.hook("UserPromptSubmit", "free", prompt="xin chào")
+    assert session.bound(home.root, "free") is None
+    monkeypatch.setattr(loop, "peek", lambda _: loop.Step("operate", "done", [], ""))
+    home.hook("UserPromptSubmit", "late", cwd=str(tree), prompt="việc khác")
+    assert session.bound(home.root, "late") is None
 
 
 # --- a session that is on no work ---------------------------------------------------------------------
@@ -214,11 +267,18 @@ def test_a_bound_session_stops_when_the_engine_cannot_start(home: Home, wrapper:
     event = {"hook_event_name": "PreToolUse", "tool_name": "Edit", "tool_input": {"file_path": "x"}}
     held = shell(home, claude.HOME_GUARD, {**event, "session_id": "s1"})
     assert held.returncode == 2 and "aw" in held.stderr
-    for text in ("x", "aw/aw.py"):  # also when the engine is asked and fails
+    for text in ("x", "aw/aw.py", "*", "s1"):  # also when the engine is asked and fails
         free = shell(home, claude.HOME_GUARD, {**event, "session_id": "s2", "tool_input": {"file_path": text}})
         assert free.returncode == 0 and free.stdout == "", free
+    session.leave(home.root, "s1")  # no file at all: the pattern of the shell stays as it is written
+    assert shell(home, claude.HOME_GUARD, {**event, "session_id": "s2", "tool_input": {"pattern": "*"}}).returncode == 0
+    session.bind(home.root, "s1", NAME, home.root)
     for hook in (claude.HOME_PERSON, claude.HOME_ENDS):
         assert shell(home, hook, {"hook_event_name": "Stop", "session_id": "s1"}).returncode == 0
+    for sid in ("s1", "s2"):  # what the person typed for the engine is never lost without a word
+        for name, code in (("aw", 2), ("aw-approve", 2), ("compact", 0), ("awesome", 0)):
+            lost = shell(home, claude.HOME_PERSON, {"hook_event_name": "UserPromptExpansion", "session_id": sid, "command_name": name})
+            assert (lost.returncode, "CHƯA ghi gì: engine không chạy được. Chạy `python3 aw/aw.py --version`" in lost.stderr) == (code, code == 2), (name, lost)
 
 
 def test_a_free_session_does_not_even_start_the_engine(home: Home) -> None:

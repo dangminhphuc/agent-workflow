@@ -136,6 +136,8 @@ def shell_rule(command: str) -> Decision:
                 return Deny("`aw say` ghi lời của người: chỉ người gõ. Dừng lại và chờ người gõ lệnh")
             if called in ("publish", "forge"):
                 return Deny("`aw %s` đẩy nhánh hay mở PR: chỉ lệnh của người gọi tới nó. Dừng lại và chờ người gõ lệnh" % called)
+            if called == "start" and any(t.startswith("--session") for t in tokens):
+                return Deny("`--session` của `aw start` do hook thêm, không tự ghi")
             if called == "merge":
                 return Deny("`aw merge` merge việc này: chỉ người gõ. Dừng lại và chờ người gõ lệnh")
             if called == "rule" and said[1:2] and said[1] not in ("propose", "use"):

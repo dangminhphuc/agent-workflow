@@ -217,7 +217,7 @@ def test_the_settings_of_the_person_stay(repo: Git) -> None:
     found = json.loads(path.read_text(encoding="utf-8"))
     assert found["model"] == "opus" and found["permissions"]["allow"][0] == "Bash(npm test)" and found["hooks"]["Stop"][0] == mine["hooks"]["Stop"][0]  # type: ignore[index]
     [entry] = found["hooks"]["UserPromptExpansion"]
-    assert "aw.py" in entry["hooks"][0]["command"] and entry["hooks"][0]["command"].endswith("|| exit 0")  # other commands go on without the engine
+    assert "aw.py" in entry["hooks"][0]["command"] and entry["hooks"][0]["command"].endswith("exit 0")  # other commands go on without the engine
     assert "Bash(python3 aw/aw.py person *)" in found["permissions"]["deny"]  # only the hook calls it: it writes the marks
     assert {"Bash(python3 aw/aw.py publish*)", "Bash(python3 aw/aw.py merge*)", "Bash(python3 aw/aw.py forge *)"} <= set(found["permissions"]["deny"])  # these push
     before = path.read_bytes()
@@ -284,3 +284,16 @@ def test_identity_is_needed_as_at_a_terminal(setting_up: Git, monkeypatch: pytes
 
     monkeypatch.setattr(approvals, "identity", nobody)
     assert "CHƯA ghi" in blocked(setting_up, monkeypatch, "aw-approve", code)
+
+
+def test_the_hooks_of_the_person_beside_ours_are_kept(repo: Git) -> None:
+    """An older engine, or the person, may have put theirs in one entry with ours."""
+    old = {"type": "command", "command": 'python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" person --format claude || exit 0'}
+    lint, log = {"type": "command", "command": "my-lint tools/aw/aw.py"}, {"type": "command", "command": "my-log"}
+    given = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": [old, lint]}], "UserPromptExpansion": [{"hooks": [old, log]}, {"hooks": [old]}], "Stop": [{"hooks": [log]}]}}
+    text = claude._home_settings(json.dumps(given))
+    assert text is not None and claude._home_settings(text) == text
+    hooks = json.loads(text)["hooks"]
+    assert hooks["PreToolUse"][0] == {"matcher": "Edit", "hooks": [lint]} and len(hooks["PreToolUse"]) == 2
+    assert hooks["UserPromptExpansion"][0] == {"hooks": [log]} and len(hooks["UserPromptExpansion"]) == 2
+    assert hooks["Stop"][0] == {"hooks": [log]} and old not in [h for found in hooks.values() for e in found for h in e["hooks"]]

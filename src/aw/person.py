@@ -30,7 +30,7 @@ from aw.secrets import scan_secrets
 from aw.state import write_atomic
 from aw.store import APPROVALS_FILE, WorkDir
 from aw.text import digest
-from aw.work import Busy, drop_source, exclusive, has_source, record_person_source
+from aw.work import Busy, drop_source, exclusive, has_source, record_person_source, worktree_of
 
 VIA = "claude"  # the channel a mark says it came through; a mark made at the terminal names none
 _ARTIFACTS = ("work-item", "requirements", "design", "review-report", "touched")
@@ -842,6 +842,7 @@ _BRANCH_BEHIND = " Nhánh ở origin chưa biết điều này: có PR thì đ�
 _NEXT_TO_READ = " Agent xem nó đụng gì rồi mới làm tiếp."
 _RESTS = " Việc đang tạm dừng nên chưa ai đọc; gõ /aw tiếp để chạy tiếp."
 _OVER = "việc này đã huỷ. Muốn làm tiếp thì gõ /aw tiếp, rồi nói lại."
+_A_WORK = re.compile(r"\d{4}-\d{2}-\d{2}-[a-z0-9-]+")
 _SHORTEST = 3  # words; fewer are taken for chat, not for what the person wants done
 _MASKED = "[redacted: pii]"
 
@@ -962,6 +963,10 @@ def _on_rule(work: WorkDir, words: str, session: str) -> Answer:
 
 
 def _on_aw(work: WorkDir, words: str, typed: str, session: str, asked: Optional[Tuple[str, str]], via: str = VIA) -> Answer:
+    if words == work.name:
+        words = ""
+    elif _A_WORK.fullmatch(words) and words in worktree_of(work.git):
+        raise Refused("phiên này đang làm việc `%s`. Muốn làm `%s` cùng lúc thì mở phiên khác ở checkout chính rồi gõ /aw %s" % (work.name, words, words))
     if words:
         again = asked == (session, typed)
         try:

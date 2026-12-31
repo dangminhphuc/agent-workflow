@@ -49,7 +49,7 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--run", action="store_true", help="chạy thử lệnh test, e2e (chỉ người)")
     approve = commands.add_parser("approve", help="đóng dấu duyệt (chỉ người)")
     approve.add_argument("target", choices=["declaration", "touched", "work-item", "requirements", "design", "review-report"], help="thứ cần duyệt")
-    start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng")
+    start = commands.add_parser("start", help="tạo việc: nhánh aw/<tên> và worktree riêng", allow_abbrev=False)  # the hook looks for `--session`
     start.add_argument("name", help="<YYYY-MM-DD>-<tên ngắn a-z0-9->")
     start.add_argument("--target", metavar="<nhánh>", help="nhánh đích")
     start.add_argument("--from", dest="from_branch", metavar="<nhánh>", help="nhận việc đã làm dở ở nhánh này")

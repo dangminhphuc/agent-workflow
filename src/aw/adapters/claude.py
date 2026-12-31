@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
@@ -100,6 +101,10 @@ def _deny(reason: str, here: Path) -> str:
     return _denied(guard.Deny(reason), _spelled(reason, here))
 
 
+# not every spelling: a shell nobody guards cannot be closed. What is here are the ones an agent would come upon
+_OF_THE_PERSON = re.compile(r"""aw\.py["']?\s+(?:-\S+\s+)*["']?(?:person|say|publish|merge|forge)\b""")
+
+
 def _free(tool: str, tool_input: Mapping[str, Any], home: Path, said: str, cwd: Path) -> str:
     """One tool call of a session that is on no work: everything goes through but what would make up the person's words."""
     kind = kind_of(tool)
@@ -113,9 +118,15 @@ def _free(tool: str, tool_input: Mapping[str, Any], home: Path, said: str, cwd: 
     command = str(tool_input.get("command", ""))
     if session.FOLDER in command:
         return _deny("`%s` do engine giữ: không đọc, không sửa bằng lệnh shell" % session.FOLDER, home)
-    words = command.split()
-    if "--asked" in command or "--session" in command and "aw/aw.py" in command:
-        if "--session" in command or guard._operator(command) is not None or not guard._is_aw(command):
+    if _OF_THE_PERSON.search(command):
+        return _deny("lệnh này của engine chỉ người hay hook của người gọi: nó ghi lời, dấu của người, hay đẩy và merge. Dừng lại và chờ người gõ lệnh", home)
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        words = command.split()
+    known = "aw.py" in command and any(w.startswith("--session") for w in words)
+    if known or "--asked" in command or "--asked" in words:
+        if known or guard._operator(command) is not None or not guard._is_aw(command):
             return _deny("chạy riêng một lệnh `aw start <YYYY-MM-DD-tên-ngắn> --asked`: không nối lệnh, không tự thêm `--session`", home)
         return _answer("allow", updatedInput={**tool_input, "command": "%s --session %s" % (command.strip(), said)})
     if not guard._is_aw(command) or "next" not in words:
@@ -286,14 +297,36 @@ def _let_go(event: Mapping[str, Any], words: str) -> None:
     if tree is None or not words.strip():
         return
     from aw import commands, loop
+    from aw.person import _question
 
     try:
         kind = loop.peek(commands.factory(work.current(Git(tree)))).kind
     except Exception as e:  # noqa: BLE001 — a work that cannot be read is not over; its own answer says what is wrong
         journal.unexpected(e)
         return
-    if kind == "done" or kind == "cancelled" and words.strip().lower().rstrip(".") != "tiếp":
+    if kind == "done" or kind == "cancelled" and words.strip().lower().rstrip(".") != "tiếp" and not _question(words.strip()):
         session.leave(_opened(event), str(event.get("session_id") or ""))
+
+
+def _stay(event: Mapping[str, Any]) -> None:
+    """A session that stands in the worktree of a work without being tied to it (Claude Code gave it another id, after
+    `/clear` say) is on that work, unless the work is over: no other hook guards what it does there."""
+    said_by, here = str(event.get("session_id") or ""), str(event.get("cwd") or "")
+    if event.get("hook_event_name") == "Stop" or not here or session.tied(_opened(event), said_by) or session._ID.fullmatch(said_by) is None:
+        return
+    from aw import commands, loop
+
+    try:
+        item = work.current(Git(Path(Git(Path(here)).run("rev-parse", "--show-toplevel").rstrip("\r\n"))))
+    except (Refused, GitError, OSError):
+        return
+    try:
+        over = loop.peek(commands.factory(item)).kind in ("done", "cancelled")
+    except Exception as e:  # noqa: BLE001 — a work that cannot be read is not over
+        journal.unexpected(e)
+        over = False
+    if not over:
+        session.bind(_opened(event), said_by, item.name, item.git.root)
 
 
 def _repo_of_session(event: Mapping[str, Any]) -> Optional[Git]:
@@ -389,6 +422,8 @@ def person(stdin_text: str, home: bool = False) -> str:
     try:
         event = json.loads(stdin_text)
         ends = event.get("hook_event_name") != "UserPromptExpansion"
+        if home and not _in_a_work(event):
+            _stay(event)
         journal.move(_base_of_session(event))
         asked = event.get("command_name")
         journal.attach(event=event.get("hook_event_name") if event.get("hook_event_name") in _EVENTS else "other")
@@ -732,21 +767,52 @@ HOME_FILES: Dict[str, str] = {
 # This is a checkout for everything else too: a session that is on no work must go on when the engine cannot start, and
 # must not pay for starting it. So the shell itself looks whether a file of `aw.session` ties the session of this event,
 # before anything of the repo runs: the wrapper may be missing (another branch), offline, or an old one.
-_TIED = 's=$(cat); t=; for f in "$CLAUDE_PROJECT_DIR"/.aw/session/*.json; do n=${f##*/}; case "$s" in *"\\"${n%.json}\\""*) t=1;; esac; done; '
+_TIED = (
+    's=$(cat); t=; for f in "$CLAUDE_PROJECT_DIR"/.aw/session/*.json; do [ -e "$f" ] || continue; n=${f##*/}; n=${n%.json}; '
+    'case "$s" in *"\\"session_id\\":\\"$n\\""*|*"\\"session_id\\": \\"$n\\""*) t=1;; esac; done; '
+)
 _ASK = 'printf %%s "$s" | python3 "$CLAUDE_PROJECT_DIR/aw/aw.py" %s --format claude --home'
 HOME_GUARD = (
     _TIED
-    + 'case "$t$s" in 1*|*aw/aw.py*|*.aw/session*) ;; *) exit 0;; esac; '
+    + 'case "$t$s" in 1*|*aw.py*|*.aw/session*) ;; *) exit 0;; esac; '
     + _ASK % "guard"
     + ' && exit 0; [ -z "$t" ] || { echo "aw guard không chạy được: phiên này đang làm một việc của engine, dừng lại và báo người" >&2; exit 2; }'
 )
-HOME_ENDS = _TIED + '[ -z "$t" ] || ' + _ASK % "person" + " || exit 0"
-HOME_PERSON = PERSON_HOOK + " --home || exit 0"
+# the engine also hears a session that stands in the worktree of a work without being tied to it (`_stay`)
+HOME_ENDS = (
+    _TIED
+    + 'case "$s" in *"\\"cwd\\":\\"$CLAUDE_PROJECT_DIR.aw/"*|*"\\"cwd\\": \\"$CLAUDE_PROJECT_DIR.aw/"*) t=1;; esac; [ -z "$t" ] || '
+    + _ASK % "person"
+    + " || exit 0"
+)
+# a command of the engine that did not reach it must not go on as if it had; any other one is none of its business
+HOME_PERSON = (
+    "s=$(cat); " + _ASK % "person"
+    + ' && exit 0; case "$s" in *\'"command_name":"aw"\'*|*\'"command_name":"aw-\'*|*\'"command_name": "aw"\'*|*\'"command_name": "aw-\'*) '
+    + "echo 'aw · CHƯA ghi gì: engine không chạy được. Chạy `python3 aw/aw.py --version` ở terminal để xem lý do, rồi gõ lại' >&2; "
+    + ' exit 2;; esac; exit 0'
+)
 _HOME_HOOKS = {"PreToolUse": HOME_GUARD, "UserPromptSubmit": HOME_ENDS, "UserPromptExpansion": HOME_PERSON, "Stop": HOME_ENDS}
+_OF_THE_ENGINE = re.compile(r'"\$CLAUDE_PROJECT_DIR/aw/aw\.py" (?:guard|person) --format claude')
 _HOME_PERMISSIONS = {
     "allow": [*_ALLOWED, "EnterWorktree"],
     "deny": ["Bash(python3 aw/aw.py %s)" % c for c in ("person *", "say *", "publish*", "merge*", "forge *")],
 }
+
+
+def _without_ours(entries: List[Any]) -> List[Any]:
+    """The hooks of the person, as they wrote them: only what an engine put there is taken out, whichever version did."""
+    out: List[Any] = []
+    for entry in entries:
+        hooks = entry.get("hooks") if isinstance(entry, dict) else None
+        if isinstance(hooks, list):
+            theirs = [h for h in hooks if not (isinstance(h, dict) and _OF_THE_ENGINE.search(str(h.get("command"))))]
+            if len(theirs) < len(hooks):
+                if theirs:
+                    out.append({**entry, "hooks": theirs})
+                continue
+        out.append(entry)
+    return out
 
 
 def _home_settings(old: str) -> Optional[str]:
@@ -768,8 +834,7 @@ def _home_settings(old: str) -> Optional[str]:
     env.setdefault("BASH_MAX_TIMEOUT_MS", str(_LONGEST))  # the most a command may ask for; what one gets unasked stays
     for (name, command), entries in zip(_HOME_HOOKS.items(), heard):
         ours = {"type": "command", "command": command, "timeout": _PERSON_TIMEOUT}
-        others = [entry for entry in entries if "/aw/aw.py" not in json.dumps(entry)]  # an older engine left another one
-        entries[:] = [*others, {"matcher": "*", "hooks": [ours]} if name == "PreToolUse" else {"hooks": [ours]}]
+        entries[:] = [*_without_ours(entries), {"matcher": "*", "hooks": [ours]} if name == "PreToolUse" else {"hooks": [ours]}]
     for found, wanted in zip(lists, _HOME_PERMISSIONS.values()):
         found += [rule for rule in wanted if rule not in found]
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"

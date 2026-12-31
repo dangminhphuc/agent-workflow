@@ -167,8 +167,8 @@ aw · Đã merge vào `main`. Agent ghi kết quả.
 - **`Merge` nhận ba giá trị:** `` `python3 aw/aw.py forge github-merge` `` merge PR qua `gh` của bạn (thêm `--method squash` hay `--method rebase` khi repo chỉ
   cho cách đó); `git` tự tạo commit merge rồi đẩy thẳng lên nhánh đích, hợp với repo không dùng PR; `none`, hay không có dòng này, là bạn tự merge
   như trước. `aw init` tự viết dòng này cùng lúc với `Open`.
-- **Luôn phải gõ mã.** `/aw-approve` trống không merge. Bản đã rà, đầu nhánh đích, quyết định phát hành hay đường lui đổi thì mã cũng đổi: mã cũ
-  không merge được nữa, engine hiện lại gói.
+- **Luôn phải gõ mã.** `/aw-approve` trống không merge. Bản đã rà, quyết định phát hành hay đường lui đổi thì mã cũng đổi: mã cũ không
+  merge được nữa, engine hiện lại gói. Nhánh đích vừa có commit mới thì chưa merge gì: agent gộp nhánh đích và rà lại trước, rồi có gói mới.
 - **Chỉ trong lệnh bạn vừa gõ.** Engine không giữ lời duyệt để merge sau: CI chưa xong thì GitHub từ chối, và khi CI xanh bạn gõ lại. Agent, luật ở
   `/aw-rule`, `/aw tiếp` không merge được.
 - **Người merge là người đã xác nhận đường lui.** Người khác muốn merge thì chạy `aw confirm rollback` trước.

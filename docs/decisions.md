@@ -2814,3 +2814,29 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Quyết:** làm Task 5 và Task 6 của `docs/plans/SP10d-merge-va-mot-phien.md`, như plan đã duyệt cho trường hợp P3 đạt.
 - **Không làm thay được:** đẩy thẻ `v2.0.0.dev14` (GitHub trả 403, phiên của agent chỉ được đẩy nhánh làm việc); `aw approve declaration` (dấu của người, cần người gõ ở terminal). Phép đo của SP18 hoãn: tài khoản đã dùng 94% hạn mức tuần.
 - Thay thế: không.
+
+### D-258 — SP10d xong mã: một phiên cho nhiều việc; đã rà và sửa (2026-12-31)
+
+- Người giao: “M tự làm tất cả”. Agent làm Task 5, 6 của `docs/plans/SP10d-merge-va-mot-phien.md`, rồi một agent phiên trắng rà cả hai phần của SP10d: không lỗi nào nghiêm trọng, năm lỗi đáng sửa, năm lỗi nhỏ.
+- **Có gì:** gõ `/aw <việc bạn muốn>` ở phiên mở tại checkout chính thì phiên đó tạo việc, vào worktree của việc bằng `EnterWorktree`, làm tới `done`, rồi nhận việc kế. Phiên gắn với việc theo mã phiên (`.aw/session/`, chỉ ở máy); đã gắn thì
+  mọi tool bị xét theo luật của việc đó, dù agent đứng ở đâu. `/aw-next`, `/aw-approvals`, `/aw-start` bỏ hẳn.
+- **Sửa sau lượt rà:** phiên không ở việc nào bị giữ oan khi engine không chạy được và tool có `"*"`; lời người gõ mất im lặng khi engine không chạy được (nay bị chặn và nói rõ); cài hook xoá mất hook riêng của người nằm cùng mục; agent ở phiên
+  chưa gắn gọi được `aw person`, `say`, `merge`, `publish`, `forge` bằng cách viết lệnh khác đi; `--sess` lấy được lời của phiên khác; phiên đổi mã giữa chừng (`/clear`) thì tuột khỏi việc; gõ tên một việc khác thì bị coi là lời của việc này.
+- **Agent tự quyết, chờ người xem:**
+  1. Phiên chưa gắn không tốn gì cho engine: chính dòng `sh` của hook xem có file gắn phiên không rồi mới gọi engine. Wrapper không đổi.
+  2. Phiên đã gắn mà engine không chạy được thì mọi tool dừng; ở checkout chính nó chỉ đọc được bằng shell.
+  3. Gõ `/aw <tên việc>` thì phiên gắn ở lần agent chạy `aw next` kế tiếp, khi đã chắc hook có chạy.
+  4. Phiên đang đứng trong worktree của một việc chưa xong mà chưa gắn thì gắn vào việc đó ở lời nhắn kế của người.
+  5. Muốn làm tiếp thì gõ `/aw`, không phải `/aw tiếp` như plan viết: ở bước chờ một phiên chấm khác, `/aw tiếp` chạy lại lệnh chấm và bỏ kết quả của phiên đang mở.
+  6. File lệnh cũ mà repo đã commit thì không tự xoá, chỉ bảo người `git rm`; file người đã sửa thì giữ.
+  7. Việc đã huỷ mà người gõ lời mới thì phiên rời việc đó và coi lời là việc mới.
+- **Còn hở, đã biết:** shell của phiên chưa gắn không có guard, nên chặn theo chữ chỉ bắt được các cách viết hay gặp. Dấu của người qua hook vì vậy tin vào quyền chạy lệnh của Claude Code ở phiên đó.
+- **Đã thử:** `claude` thật (2.1.358, Haiku) ở một repo tạm, từ lời gõ tới bước chấm của `plan`; từ đó tới `done` rồi sang việc kế thử bằng JSON của hook (`test_e2e_one_session_from_words_to_done`). Chờ người gõ một việc thật (Task 7).
+- Thay thế: chữ “`/aw-next` thành `/aw tiếp`” của plan `docs/plans/SP10d-merge-va-mot-phien.md`, Task 6.
+
+### D-259 — Đóng SP18: luật đã đưa việc nhỏ về hai lần dừng (2026-12-31)
+
+- Đo lại sau SP10c và SP25 (`tests/engine/test_cost_today.py`), một `chore` nhỏ nhất: không luật thì người dừng bốn lần trước merge; có luật bỏ qua phát hiện nhỏ và uỷ quyền phạm vi, yêu cầu thì còn **hai** (`verify`, `deploy`).
+- Plan SP18 (duyệt ở D-248), Task 1, bước 4: “Việc nhỏ chỉ còn hai lần dừng nhờ luật thì đóng SP18.” Vì vậy đóng, không viết mã, không sửa `interface/`, và không chạy phép đo lượt chấm gộp (khoảng 120 lượt chấm của hạn mức người).
+- **Khác với đường nhẹ đã định, người xem:** uỷ quyền đặt cho từng việc nên mỗi việc thêm một lần gõ và một mã; luật duyệt thay `work-item`, `requirements` trước khi viết mã, người đọc chúng ở gói của `verify`. Muốn mở lại thì nói với agent.
+- Thay thế: thứ tự làm SP18 của D-248.
