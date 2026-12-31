@@ -71,7 +71,7 @@ def test_the_judging_command_does_one_pass_and_stops() -> None:
     text = claude.files()[claude.JUDGE_COMMAND]
     head, body = text.split("\n---\n", 1)
     assert "disable-model-invocation: true" in head  # a person opens the session that judges
-    for wanted in ("python3 aw/aw.py next", "`session`", "python3 aw/aw.py save", "/aw tiếp", "phiên này đã viết"):
+    for wanted in ("python3 aw/aw.py next", "`session`", "python3 aw/aw.py save", "gõ\n   `/aw`;", "phiên này đã viết"):
         assert wanted in body, wanted
 
 
@@ -104,7 +104,7 @@ def test_commands_name_the_worktree_wrapper_not_bare_aw(declared_repo: Git) -> N
 def test_start_notes_say_to_open_a_new_session(declared_repo: Git) -> None:
     notes: list = []  # type: ignore[type-arg]
     tree = work.start(with_wrapper(declared_repo), NAME, "main", notes=notes)
-    assert "/aw tiếp" in notes[0] and str(tree) in notes[0]
+    assert "hay `/aw` khi" in notes[0] and str(tree) in notes[0]
 
 
 def test_no_wrapper_no_claude_dir(declared_repo: Git) -> None:
@@ -135,7 +135,7 @@ def test_adapter_command_restores_files(declared_repo: Git, monkeypatch: pytest.
     assert (tree.root / claude.SETTINGS).is_file()
     assert "sửa tay" not in (tree.root / claude.JUDGE_COMMAND).read_text(encoding="utf-8")
     assert claude.fingerprint_problems(tree, NAME) == []
-    assert "/aw tiếp" in capsys.readouterr().out
+    assert "hay `/aw` khi" in capsys.readouterr().out
 
 
 def test_fingerprint_problems(declared_repo: Git) -> None:

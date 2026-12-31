@@ -105,7 +105,7 @@ Wrapper in các thông báo sau với tiền tố `aw.py: `, và thoát với m�
 
 | Thông báo | Việc cần làm |
 |---|---|
-| `lời bạn vừa nói (DIR-1) chưa được xử lý` | Gõ `/aw tiếp`: agent đọc lời đó, rồi trình lại gói. Không dùng Claude Code thì bảo agent chạy `next`. |
+| `lời bạn vừa nói (DIR-1) chưa được xử lý` | Gõ `/aw`: agent đọc lời đó, rồi trình lại gói. Không dùng Claude Code thì bảo agent chạy `next`. |
 | `việc đang tạm dừng` | Gõ `/aw tiếp`, hay chạy `python3 aw/aw.py say "tiếp"`. |
 | `việc này đã huỷ` | Không muốn huỷ nữa thì gõ `/aw tiếp` hai lần. Còn không thì gỡ worktree khi bạn muốn; nhánh và hồ sơ vẫn còn. |
 

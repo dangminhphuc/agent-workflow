@@ -357,7 +357,7 @@ def test_only_the_main_checkout_ties_sessions(home: Home, tmp_path: Path) -> Non
 
 
 def test_start_without_words_still_needs_a_target(home: Home) -> None:
-    assert cli.main(["start", NAME], FakeConsole([])) == 1
+    assert cli.main(["start", NAME], FakeConsole([])) == 2
     assert "--target" in home.capsys.readouterr().err
     with pytest.raises(Refused):
         work.current(home.git)

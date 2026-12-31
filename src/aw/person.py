@@ -707,7 +707,7 @@ def _held(work: WorkDir, step: loop.Step) -> str:
 def _not_now(work: WorkDir, step: loop.Step) -> str:
     """Why nothing is approved or sent back while the words of the person come first."""
     if step.kind == "directive":
-        return "lời bạn vừa nói (%s) chưa được xử lý. Gõ /aw tiếp để agent đọc lời đó trước, rồi trình lại." % ", ".join(step.items)
+        return "lời bạn vừa nói (%s) chưa được xử lý. Gõ /aw để agent đọc lời đó trước, rồi trình lại." % ", ".join(step.items)
     return _held(work, step)
 
 
@@ -1112,7 +1112,7 @@ def _printed(last: str, text: str) -> bool:
 
 
 _UNREAD = "Người vừa nói thêm (%s) mà chưa ai đọc. Chạy `aw next`, xếp loại lời đó bằng `aw directive`, rồi làm theo trước khi dừng."
-_STILL_UNREAD = "aw · agent dừng mà chưa đọc lời bạn (%s). Gõ /aw tiếp để nó đọc rồi làm tiếp."
+_STILL_UNREAD = "aw · agent dừng mà chưa đọc lời bạn (%s). Gõ /aw để nó đọc rồi làm tiếp."
 
 
 def stop(work: WorkDir, last: str, again: bool, session: str) -> Optional[Answer]:

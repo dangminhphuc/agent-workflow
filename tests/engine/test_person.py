@@ -620,7 +620,7 @@ def test_aw_says_when_another_session_has_to_judge(new_flow: Flow, monkeypatch: 
     found = send(new_flow, "aw")
     assert not found.go_on and "CẦN BẠN LÀM" in found.text and "stage: require (2/8)" in found.text
     assert "require-stage" in found.text and str(new_flow.work.git.root) in found.text
-    assert "/aw-judge" in found.text and "/aw tiếp" in found.text
+    assert "/aw-judge" in found.text and re.search(r"(?m)^  /aw   +khi bạn làm xong", found.text)
 
 
 def test_a_judge_command_that_failed_can_be_run_again_from_the_session(new_flow: Flow, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -144,7 +144,7 @@ def test_an_agent_that_stops_without_reading_the_words_is_sent_back_once(at_impl
     first = ends(at_implement)
     assert first is not None and not first.go_on and "DIR-1" in first.text and "aw next" in first.text
     second = ends(at_implement, again=True)
-    assert second is not None and second.go_on and "chưa đọc" in second.text and "/aw tiếp" in second.text
+    assert second is not None and second.go_on and "chưa đọc" in second.text and "Gõ /aw để" in second.text
 
 
 def test_ending_the_work_does_not_swallow_what_else_was_to_be_told(at_implement: Flow) -> None:

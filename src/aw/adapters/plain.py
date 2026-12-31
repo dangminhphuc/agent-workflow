@@ -38,7 +38,7 @@ LOOP = _words(
 JUDGE = _words(
     _JUDGE,
     (
-        "“Đã lưu kết quả chấm. Quay lại phiên trước rồi gõ\n   `/aw tiếp`; đóng phiên này được rồi.”",
+        "“Đã lưu kết quả chấm. Quay lại phiên trước rồi gõ\n   `/aw`; đóng phiên này được rồi.”",
         "“Đã lưu kết quả chấm. Quay lại phiên trước và\n   bảo nó làm tiếp; đóng phiên này được rồi.”",
     ),
     ("bảo người mở một phiên mới rồi gõ lại lệnh này ở đó", "bảo người mở một phiên mới rồi đưa lại lời này ở đó"),

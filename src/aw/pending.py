@@ -859,7 +859,7 @@ def _another_session(ctx: Context, step: loop.Step) -> str:
 def current(ctx: Context, step: loop.Step) -> Optional[Package]:
     """The package of `step`; None while nothing waits on the person."""
     if step.kind == "session":
-        return _build(ctx, step.stage, note=_another_session(ctx, step), change="/aw tiếp")
+        return _build(ctx, step.stage, note=_another_session(ctx, step), change="/aw")
     if step.kind not in ("human", "stuck"):
         return None
     said = [_line(line, 400) for line in step.text.split("\n") if line.strip()]

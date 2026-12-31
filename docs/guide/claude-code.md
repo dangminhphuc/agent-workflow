@@ -264,7 +264,7 @@ Không chắc thì gõ `/aw` trống: nó không đổi gì, chỉ in chỗ đan
 | Có gói chờ, bạn đồng ý | `/aw-approve`, hay `/aw-approve <mã>` nếu gói ghi thế |
 | Có gói chờ, bạn muốn đổi một mục | `/aw <mã của mục> <lời>`, như `/aw REQ-2 chỉ nhận chữ số` |
 | Đang làm dở mà bạn đổi ý, hay muốn dừng | `/aw <lời>`; `/aw dừng` |
-| Engine nói `lời bạn vừa nói (DIR-1) chưa được xử lý` | `/aw tiếp`: agent đọc lời đó, rồi trình lại gói |
+| Engine nói `lời bạn vừa nói (DIR-1) chưa được xử lý` | `/aw`: agent đọc lời đó, rồi trình lại gói |
 | Đã làm xong điều engine nhờ (merge, sửa môi trường) | `/aw tiếp` |
 | Engine nói `CHƯA đẩy được nhánh` hay `CHƯA mở được PR` | sửa theo lý do nó nêu, rồi `/aw tiếp` để engine thử lại |
 | `/aw` nói việc đã xong | làm các dòng nó liệt kê (cập nhật checkout chính, gỡ worktree); không còn gì phải duyệt |
@@ -426,7 +426,7 @@ Mỗi lượt chấm và lượt rà phải do một agent khác làm, không ph
 - Agent chấm và agent rà chỉ đọc được: công cụ đọc file và lệnh shell chỉ đọc. Lệnh `aw`, ghi file, commit đều bị chặn; lượt chấm cô lập không có
   công cụ gì. Mô hình là bản bạn đặt trong Claude Code.
 - **Khai `none`, hay lệnh hỏng** (sập, quá giờ, kết quả sai khuôn hai lần): `aw next` dừng ở bước `session`. Bạn mở một phiên Claude Code mới ở
-  worktree của việc, gõ `/aw-judge`, đợi nó báo đã lưu kết quả, rồi quay lại phiên cũ gõ `/aw tiếp`. Claude Code
+  worktree của việc, gõ `/aw-judge`, đợi nó báo đã lưu kết quả, rồi quay lại phiên cũ gõ `/aw`. Claude Code
   không trả lời (mất mạng, quá tải, hết hạn mức) thì engine tự thử thêm hai lần, cách nhau 10 giây và 60 giây, trước khi dừng; vẫn hỏng thì sửa
   nguyên nhân rồi gõ `/aw tiếp` để lệnh được chạy lại. Các lỗi khác: [Khi `aw` kẹt hay hỏng](khi-engine-hong.md).
 - Engine không phân biệt được phiên chấm với phiên đã viết: kết quả nộp tay có dấu `manual` và gói cho bạn in cảnh báo.

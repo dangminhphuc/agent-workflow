@@ -629,8 +629,7 @@ def _run(console: Console, parsed: argparse.Namespace) -> int:
             from . import home
 
             return home.begin(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.session)
-        if parsed.target is None:
-            raise Refused("thiếu `--target <nhánh>`: nhánh đích của việc")
+        assert parsed.target is not None  # `main` looks
         return _start(console, git, parsed.name, parsed.target, parsed.from_branch, parsed.ops)
     if parsed.command == "source" and parsed.action == "drop":
         item = work.current(git)
@@ -705,6 +704,8 @@ def main(argv: Optional[List[str]] = None, console: Optional[Console] = None) ->
         needs_action = parsed.command in ("declaration", "source", "log")
         if not parsed.version and (parsed.command is None or (needs_action and not parsed.action)):
             parser.error("thiếu lệnh")
+        if parsed.command == "start" and parsed.target is None and not parsed.asked:
+            parser.error("thiếu --target <nhánh>: nhánh đích của việc")
     except SystemExit as e:  # argparse: --help (0) and wrong usage (2)
         if e.code:
             _misused(parser, args)
