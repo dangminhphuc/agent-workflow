@@ -28,6 +28,13 @@ Những việc agent không tự làm được hay không được phép làm, t
 3. Khi workflow `release` xanh, so sha trong `aw.pyz.sha256` với dòng `Engine` của `aw/repo.md` (agent làm thay được). Khác nhau thì đừng dùng bản đó.
 4. Ở máy có checkout của repo này, trong terminal: `git switch main && git pull && .venv/bin/python -m aw approve declaration && git push origin main`. Không gấp: chưa duyệt thì chỉ chưa mở được việc engine ở repo này.
 
+**Sau `dev16`, khi PR của SP27 đã merge: bản mới tự ra** sau mỗi PR merge vào `main` (khoảng 30 phút, đợi CI). Không phải tạo Release hay gắn thẻ. Workflow `release` đỏ thì xem lời báo, sửa, rồi bấm “Re-run all jobs” hay merge PR sửa.
+
+**Nâng engine mà repo này dùng (khi bạn muốn, không bắt buộc):**
+
+1. Mở PR đổi dòng `Engine` ở `aw/repo.md` thành `<phiên bản> sha256:<hex>`, lấy `<hex>` từ `aw.pyz.sha256` của Release đó (agent làm thay được).
+2. Merge xong: `git switch main && git pull`, tải `aw.pyz` của đúng bản đó, rồi `python3 <đường dẫn>/aw.pyz approve declaration && git push origin main`. Đừng duyệt bằng `python -m aw` từ mã nguồn: version ở đó đã khác dòng ghim nên engine từ chối.
+
 Repo đích lên bản mới bằng cách đổi dòng `Engine` ở `aw/repo.md` của nó và duyệt lại lời khai ở đó. Việc đang dở thì chạy `aw sync`: nó về `plan`, bạn duyệt lại `work-item`. Việc chưa tới `implement` thì chỉ sync khi đích là `dev16` trở lên (D-265), và chạy lệnh tiếp theo bằng bản mới đó.
 
 ## 3. Cần tài khoản, hạn mức, hay máy của bạn
