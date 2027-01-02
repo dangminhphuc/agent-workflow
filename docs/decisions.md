@@ -2902,3 +2902,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Theo checklist của spec SP4d4 §3, cùng `pyproject.toml` và `README.md`. sha ghim `e6ecad46…`: dựng hai lần trùng nhau.
 - **Thử trước khi ghim, bằng đúng `.pyz` này:** cài vào repo trống; lên bản từ `dev15` ở repo chưa có việc; lên bản bằng `aw sync` khi việc đang ở `require`, ở `implement`, ở `verify`, và khi việc đã kẹt ở `INV-017` bằng `dev15`. Cả bốn đi tiếp (việc ở `require` và việc đã kẹt thử tới `design`; việc ở `implement` và ở `verify` thử tới `deploy`). Dấu của người trong phép thử là console giả ở repo tạm.
 - Thay thế: không.
+
+### D-268 — SP27: bot tự bump version vào `main` và phát hành sau mỗi PR (2027-01-02)
+
+- **Người chọn (trong phiên):** “Sau khi MR/PR được merge vào main, auto bump version, và release”; rồi “bot tự commit bump vào main, còn lại theo khuyên”. “Theo khuyên” gồm: version `YYYY.MM.N`; không tự đổi dòng ghim ở `aw/repo.md`, `aw-gate` chạy bản đã ghim; PR #139 (`dev16`) merge và phát hành theo cách cũ trước.
+- Bản nháp trước của SP27 để PR tự ghi version; bỏ, chưa từng vào `main`.
+- **Agent tự quyết, chờ người xem ở spec:** tháng tính theo giờ Việt Nam; đẩy thẳng vào `main` thì không phát hành, trừ khi còn PR đã merge mà chưa phát hành; `main` đi tiếp giữa chừng thì lần chạy sau gom cả; Release dạng ngày là bản thường, không phải pre-release.
+- Chỉ có spec, chờ người duyệt. Chưa có mã.
+- Thay thế: chưa; khi spec được duyệt thì thay bước tự nhân bản và gắn thẻ ở checklist của SP4d4 §3.

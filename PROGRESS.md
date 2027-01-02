@@ -6,6 +6,8 @@
 
 ## Bước tiếp theo
 
+**SP27, tự bump version và phát hành sau khi merge vào `main`: spec đã viết, chờ người duyệt (2027-01-02, D-268).** `docs/specs/SP27-auto-release-main.md`. Duyệt rồi thì agent viết plan. Merge và phát hành `dev16` (PR #139) trước khi làm mã.
+
 **Nhánh chính nay là `main` (2026-12-31, D-266).** `main` là nhánh `v2` cũ; v1 ở nhánh `archived`. Chỗ nào dưới đây, trong `docs/` hay hồ sơ việc cũ còn ghi nhánh `v2` thì đọc là `main`.
 
 **`v2.0.0.dev16`: đã nhân bản, chờ người (2027-01-01, D-267).** So với `dev15` chỉ thêm bản sửa `aw sync` trước `implement` (SP26, D-265). sha ghim `e6ecad46…`, dựng hai lần trùng nhau; đã thử cài mới và lên bản từ `dev15`, kể cả việc đang ở `require` và việc đã kẹt sẵn. **Người cần làm:** merge PR nhân bản, tạo Release, duyệt lời khai (`docs/viec-can-nguoi.md`, việc 22). Đừng sửa `src/` hay `interface/` trên `main` trước khi có thẻ: sha đổi thì phải ghim lại. **Agent tiếp tục:** sau khi phát hành thì tải `dev16` về so sha và cài thử.
@@ -120,6 +122,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP24 | Báo ra ngoài, plugin, agent khác | xong mã, đã merge (D-238), plugin chưa phát hành | `docs/specs/SP24-bao-plugin-agent-khac.md` | không cần |
 | SP25 | Duyệt gói `deploy` xong thì đẩy nhánh, mở PR | mã xong, đã rà và sửa (D-249, D-250), đã merge (PR #135), phát hành cùng `dev15` | `docs/specs/SP25-day-nhanh-mo-pr.md` | `docs/plans/SP25-day-nhanh-mo-pr.md` |
 | SP26 | `aw sync` trước `implement` không làm kẹt việc | xong, đã merge (PR #137, D-265), phát hành cùng `dev16` | `docs/specs/SP26-sync-truoc-implement.md` | — |
+| SP27 | Tự bump và phát hành sau khi merge vào `main` | spec chờ duyệt (D-268) | `docs/specs/SP27-auto-release-main.md` | — |
 
 Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 
