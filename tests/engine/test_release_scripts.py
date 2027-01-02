@@ -16,6 +16,7 @@ from aw import release, signals
 TOOLS = Path(__file__).resolve().parents[2] / "tools"
 SHA = "a" * 40
 TAGGED = "b" * 40
+PUSHED = "c" * 40  # the commit the bump `TAGGED` was put on
 
 
 def load(name: str) -> ModuleType:
@@ -42,6 +43,7 @@ class Gh:
 
     def __init__(self, tags: Sequence[str] = (), views: Optional[Dict[str, "subprocess.CompletedProcess[str]"]] = None, runs: str = "", fail: Optional[str] = None) -> None:
         self.tags, self.views, self.runs, self.fail = list(tags), views or {}, runs, fail
+        self.of_commit: Dict[str, str] = {}  # the run of `release.yml` a push to `main` made
 
     def __call__(self, argv: List[str]) -> "subprocess.CompletedProcess[str]":
         said = " ".join(argv)
@@ -56,7 +58,11 @@ class Gh:
         if said.startswith("gh release view"):
             return self.views.get(argv[3], NOT_FOUND)
         if said.startswith("gh run list"):
-            return done(json.dumps([{"conclusion": self.runs}] if self.runs else []))
+            asked = argv[argv.index("--commit") + 1] if "--commit" in argv else ""
+            runs = self.of_commit.get(asked, "") if asked else self.runs
+            return done(json.dumps([{"conclusion": runs}] if runs else []))
+        if said.startswith("git rev-parse"):
+            return done(PUSHED + "\n")
         raise AssertionError(said)
 
 
@@ -89,6 +95,23 @@ def test_without_a_release_the_workflow_decides(tmp_path: Path, conclusion: str,
     assert status(tmp_path, Gh(["v2"], runs=conclusion)).status == wanted
 
 
+@pytest.mark.parametrize("conclusion,wanted", [("failure", "failed"), ("cancelled", "failed"), ("", "pending"), ("success", "pending")])
+def test_with_no_tag_the_run_of_the_push_decides(tmp_path: Path, conclusion: str, wanted: str) -> None:
+    """SP27: the tag comes after CI, so a run that broke before it left none."""
+    gh = Gh()
+    gh.of_commit[SHA] = conclusion
+    found = status(tmp_path, gh)
+    assert found.status == wanted and (wanted == "pending" or found.commit == SHA)
+
+
+def test_a_bump_whose_release_was_not_made_is_judged_by_the_run_of_its_push(tmp_path: Path) -> None:
+    gh = Gh(["v2027.01.1"])
+    gh.of_commit[PUSHED] = "failure"
+    found = status(tmp_path, gh)
+    assert (found.status, found.version, found.commit) == ("failed", "v2027.01.1", TAGGED)
+    assert status(tmp_path, Gh(["v2027.01.1"])).status == "pending"
+
+
 def test_a_release_cut_again_after_a_failed_tag_counts(tmp_path: Path) -> None:
     found = status(tmp_path, Gh(["v2", "v3"], {"v3": published()}, runs="failure"))
     assert (found.status, found.version) == ("success", "v3")
@@ -113,13 +136,17 @@ def test_wrong_arguments(tmp_path: Path) -> None:
     assert load("release_signals").main([], run=Gh()) == 2
 
 
-def listing(releases: List[Dict[str, Any]], ci: List[Dict[str, Any]], issues: List[Dict[str, Any]]) -> Callable[..., Any]:
+def listing(releases: List[Dict[str, Any]], ci: List[Dict[str, Any]], issues: List[Dict[str, Any]], out_at: Optional[str] = None) -> Callable[..., Any]:
+    """`releases`: the runs of `release.yml`; the Release was published at `out_at`, else as the first of them was made."""
+    cut = out_at or (releases[0]["createdAt"] if releases else None)
+    published = [{"publishedAt": cut, "isDraft": False}] if cut else []
+
     def run(argv: List[str]) -> "subprocess.CompletedProcess[str]":
         if argv[:3] == ["gh", "issue", "list"]:
             return done(json.dumps(issues))
+        if argv[:3] == ["gh", "release", "list"]:
+            return done(json.dumps([{"publishedAt": None, "isDraft": True}, {"publishedAt": "2026-01-01T00:00:00Z", "isDraft": False}, *published]))
         assert argv[:3] == ["gh", "run", "list"], argv
-        if "--status" in argv:
-            return done(json.dumps(releases[:1]))
         return done(json.dumps(releases if "release.yml" in argv else ci))
 
     return run
@@ -149,6 +176,7 @@ def test_signals_are_the_runs_that_ended_since_the_release_and_the_issues_made_s
                 a_run(12, "2026-12-16T10:00:00Z", "", "in_progress"),
             ],
             [{"number": 7, "title": "a\nb" + "x" * 400, "createdAt": "2026-12-16T11:00:00Z"}, {"number": 1, "title": "cũ", "createdAt": "2026-01-01T00:00:00Z"}],
+            out_at="2026-12-16T08:13:00Z",
         ),
     )
     by = {s.id: s for s in found}
@@ -168,7 +196,7 @@ def test_a_run_made_before_the_release_run_and_ended_after_it_is_a_signal(tmp_pa
     """D-191: the CI run of the push a tag was put on is made seconds before the release run of the tag."""
     release = a_run(86, "2026-12-21T16:35:20Z", updated="2026-12-21T16:49:19Z")
     ci = a_run(63, "2026-12-21T16:35:18Z", "failure", updated="2026-12-21T16:59:11Z")
-    found = listed(tmp_path, listing([release], [ci], []))
+    found = listed(tmp_path, listing([release], [ci], [], out_at="2026-12-21T16:49:10Z"))
     assert [(s.id, s.value, s.at) for s in found] == [("run-63", 0.0, "2026-12-21T16:59:11Z"), ("run-86", 1.0, "2026-12-21T16:49:19Z")]
 
 
@@ -186,6 +214,15 @@ def test_a_release_run_that_failed_after_the_good_one_is_a_signal(tmp_path: Path
     assert [(s.id, s.value, s.name) for s in found] == [("run-10", 1.0, "workflow release.yml"), ("run-13", 0.0, "workflow release.yml")]
 
 
+def test_a_good_run_that_released_nothing_does_not_move_the_mark(tmp_path: Path) -> None:
+    """SP27: `release.yml` runs for every push to `main`, and a direct push is not released."""
+    release = a_run(10, "2026-12-16T08:00:00Z", updated="2026-12-16T08:14:00Z")
+    broken = a_run(11, "2026-12-16T09:00:00Z", "failure", updated="2026-12-16T09:10:00Z")
+    nothing = a_run(12, "2026-12-16T10:00:00Z", updated="2026-12-16T10:30:00Z")
+    found = listed(tmp_path, listing([nothing, broken, release], [], [], out_at="2026-12-16T08:13:50Z"))
+    assert sorted(s.id for s in found) == ["run-10", "run-11", "run-12"]
+
+
 def test_a_secret_like_title_does_not_lose_the_report(tmp_path: Path) -> None:
     secret = "ghp_" + "a1B2c3D4e5" * 4
     found = listed(tmp_path, listing([a_run(10, "2026-12-16T08:00:00Z")], [], [{"number": 7, "title": secret, "createdAt": "2026-12-16T11:00:00Z"}]))
@@ -193,10 +230,13 @@ def test_a_secret_like_title_does_not_lose_the_report(tmp_path: Path) -> None:
 
 
 def test_no_release_yet_is_no_signal(tmp_path: Path) -> None:
-    assert listed(tmp_path, listing([], [], [])) == []
+    def run(argv: List[str]) -> "subprocess.CompletedProcess[str]":
+        return done("[]")
+
+    assert listed(tmp_path, run) == []
 
 
 def test_signals_fail_when_gh_does(tmp_path: Path) -> None:
     out = tmp_path / "s.json"
-    assert load("release_signals").main([str(out)], run=Gh(fail="gh run list")) == 1
+    assert load("release_signals").main([str(out)], run=Gh(fail="gh release list")) == 1
     assert not out.exists()

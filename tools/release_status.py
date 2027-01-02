@@ -1,7 +1,9 @@
 """Spec SP6a §4.7: the `release` command of this repo. Says, as `aw-release/1`, what became of the commit it is
 given: the oldest `v*` tag that holds it and has a published GitHub Release decides (a pre-release counts as
-rolled back); with no Release yet, the run of `release.yml` for the newest such tag. An error of `git` or `gh`
-is exit 1 and no report: not knowing is neither `pending` nor `failed`.
+rolled back); with no Release yet, the run of `release.yml` for the newest such tag. A push to `main` gets its tag
+only after CI (spec SP27 §8), so with no tag the run of that push decides, and a tag the bot put on has no run of its
+own: the run is that of the commit under it. An error of `git` or `gh` is exit 1 and no report: not knowing is neither
+`pending` nor `failed`.
 
     release_status.py <out.json> <full sha>
 """
@@ -19,6 +21,8 @@ from typing import Any, Callable, Dict, List, Optional
 Run = Callable[[List[str]], "subprocess.CompletedProcess[str]"]
 _SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _BROKEN = ("failure", "cancelled", "timed_out")
+_DATED = re.compile(r"v[0-9]{4}\.[0-9]{2}\.[1-9][0-9]*")
+_NO_TAG = "chưa có thẻ"
 
 
 class Unknown(Exception):
@@ -52,10 +56,18 @@ def _view(run: Run, tag: str) -> Optional[Dict[str, Any]]:
     return found
 
 
+def _broke(run: Run, *which: str) -> Optional[bool]:
+    """Whether the latest run of `release.yml` that `which` picks broke; None when there is no such run."""
+    runs = json.loads(_out(run, ["gh", "run", "list", "--workflow", "release.yml", *which, "--json", "conclusion", "-L", "1"]))
+    return runs[0].get("conclusion") in _BROKEN if runs else None
+
+
 def status(run: Run, sha: str) -> Dict[str, str]:
     _out(run, ["git", "fetch", "-q", "--tags", "origin"])
     tags = _out(run, ["git", "tag", "--list", "v*", "--contains", sha, "--sort=creatordate"]).split()
     if not tags:
+        if _broke(run, "--commit", sha):
+            return {"status": "failed", "commit": sha, "version": _NO_TAG, "at": _now()}
         return {"status": "pending"}
 
     def of(tag: str, state: str, at: str) -> Dict[str, str]:
@@ -70,8 +82,10 @@ def status(run: Run, sha: str) -> Dict[str, str]:
             return {**of(tag, "rolled-back", _now()), "note": "Release %s bị đánh dấu pre-release" % tag}
         return of(tag, "success", str(found.get("publishedAt")))
     newest = tags[-1]
-    runs = json.loads(_out(run, ["gh", "run", "list", "--workflow", "release.yml", "--branch", newest, "--json", "conclusion", "-L", "1"]))
-    if runs and runs[0].get("conclusion") in _BROKEN:
+    broke = _broke(run, "--branch", newest)
+    if broke is None and _DATED.fullmatch(newest):
+        broke = _broke(run, "--commit", _out(run, ["git", "rev-parse", newest + "^"]).strip())
+    if broke:
         return of(newest, "failed", _now())
     return {"status": "pending"}
 

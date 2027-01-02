@@ -1,8 +1,9 @@
-"""Spec SP6a §4.7: the `signals` command of this repo, a thin one: since the latest successful run of
-`release.yml`, the runs of CI and of the release workflow that finished after it did, and the open issues
-created since it was cut, as `aw-signals/1`. The release run itself counts (the first signal of the release:
-with no signal at all, `operate` never ends), and a run made before it but finished after it counts too (the
-CI run of the same push as the tag, D-191). An error of `gh` is exit 1 and no report: it is not "no signals".
+"""Spec SP6a §4.7: the `signals` command of this repo, a thin one: since the latest GitHub Release was published,
+the runs of CI and of the release workflow that finished after that, and the open issues created after that, as
+`aw-signals/1`. The mark is the Release and not a run of `release.yml`: that one also ends well on a push to `main` that
+releases nothing (spec SP27 §8). The run that published it counts, as it ends later (the first signal of the release:
+with no signal at all, `operate` never ends), and so does a run made before it but finished after it (D-191).
+An error of `gh` is exit 1 and no report: it is not "no signals".
 
     release_signals.py <out.json>
 """
@@ -52,17 +53,16 @@ def _clean(text: str) -> str:
 
 def signals(run: Run) -> List[Dict[str, Any]]:
     runs = ["gh", "run", "list", "--workflow"]
-    latest = _json(run, runs + ["release.yml", "--status", "success", "-L", "1", "--json", "createdAt,updatedAt"])
-    if not latest:
+    releases = _json(run, ["gh", "release", "list", "-L", "20", "--json", "publishedAt,isDraft"])
+    published = [str(r["publishedAt"]) for r in releases if not r["isDraft"] and r["publishedAt"]]
+    if not published:
         return []
-    release = latest[0]
-    cut = str(release["createdAt"])  # issues made since the release was cut
-    done = str(release.get("updatedAt") or cut)  # runs that finished since the release was out (D-191)
+    cut = max(published)
     out: List[Dict[str, Any]] = []
     for workflow in WORKFLOWS:
         for found in _json(run, runs + [workflow, "-L", "50", "--json", "databaseId,createdAt,updatedAt,conclusion,status"]):
             ended = str(found.get("updatedAt") or found["createdAt"])
-            if found["status"] != "completed" or ended < done:
+            if found["status"] != "completed" or ended < cut:
                 continue
             ok = found["conclusion"] == "success"
             out.append(

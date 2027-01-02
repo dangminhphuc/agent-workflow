@@ -6,7 +6,7 @@ Mọi kết quả là file trong repo, mọi quyết định của người đư
 
 ## Trạng thái
 
-**Bản dev `2.0.0.dev16`.** Chưa có bản ổn định `2.0.0`.
+**Bản mới nhất: `2.0.0.dev16`.** Mỗi PR merge vào `main` tự ra một bản, đánh số `YYYY.MM.N` (năm, tháng, thứ tự trong tháng).
 
 - CI kiểm trên Linux với Python 3.x mới nhất. Python cũ hơn và macOS chưa được kiểm.
 - Windows chưa được hỗ trợ.
