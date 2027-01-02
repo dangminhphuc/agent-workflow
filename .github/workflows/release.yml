@@ -1,8 +1,11 @@
 name: release
-# A tag `v<version>` builds aw.pyz and attaches it, with its sha256, to a GitHub Release (spec SP4d4 §3).
+# A pull request merged into `main` is released by itself: version `YYYY.MM.N`, CI on the bumped tree, then the bump commit
+# and its tag on `main` together, and the GitHub Release (spec SP27). What GITHUB_TOKEN pushes starts no workflow: no loop.
+# A tag `v<version>` a person pushes does as before: builds aw.pyz and attaches it, with its sha256, to a Release (SP4d4 §3).
 # Not signed and no provenance (non-goal). One command per step.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
 permissions:
   contents: read
@@ -18,22 +21,54 @@ jobs:
           python-version: "3.x"
       - name: tag matches aw.__version__
         run: python tools/release_check.py "$GITHUB_REF_NAME"
-  # the same checks as a branch push (ci.yml): unit suite, mypy, interface, build, e2e on the built .pyz
-  ci:
-    needs: tag
-    if: ${{ always() && needs.tag.result != 'failure' }}
-    uses: ./.github/workflows/ci.yml
-  release:
-    needs: ci
-    if: startsWith(github.ref, 'refs/tags/')
+  # whether this push to main is released, and as what; an error of GitHub stops here, it is not "no release"
+  plan:
+    if: github.ref == 'refs/heads/main'
     permissions:
-      contents: write  # only this job may write the Release
+      contents: read
+      pull-requests: read  # which commits came from a merged pull request
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the tags, and the commits since the last one
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
+      - id: plan
+        run: |
+          python tools/release_plan.py "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+  # the same checks as a branch push (ci.yml): unit suite, mypy, interface, build, e2e on the built .pyz
+  ci:
+    needs: [tag, plan]
+    # one of the two is skipped, which would skip this job too without a status function
+    if: ${{ !cancelled() && !failure() }}
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+  release:
+    needs: [plan, ci]
+    if: ${{ !cancelled() && needs.ci.result == 'success' && (startsWith(github.ref, 'refs/tags/') || needs.plan.outputs.version != '') }}
+    permissions:
+      contents: write  # only this job may write: the bump commit, its tag and the Release
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}  # empty for a tag a person pushed
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # to tell whether main has moved on
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - name: bump, as CI did
+        if: env.VERSION != ''
+        run: python tools/bump.py "$VERSION"
       - run: pip install -r requirements-dev.txt -e .
       - run: python -m aw_compiler check --root interface
       - run: python tools/build.py --out dist/aw.pyz
@@ -43,19 +78,29 @@ jobs:
       - run: python -I -S dist/aw.pyz --version
       - name: write aw.pyz.sha256
         run: python -c "import hashlib, pathlib; pathlib.Path('dist/aw.pyz.sha256').write_text(hashlib.sha256(pathlib.Path('dist/aw.pyz').read_bytes()).hexdigest() + '  aw.pyz\n')"
+      # both or neither; `overtaken`: main has a newer commit, whose own run releases this one too
+      - name: push the bump and its tag to main
+        id: publish
+        if: env.VERSION != ''
+        run: |
+          python tools/release_publish.py "$VERSION" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
       # a Release the person made by hand before this job (OPS-1, dev7) is not a failure: attach the build to it
       # a `.dev` tag is a development build: its Release is a pre-release, so GitHub does not show it as "Latest"
       - name: create the release, or attach to the existing one
+        if: steps.publish.outputs.state != 'overtaken'
         run: |
-          case "$GITHUB_REF_NAME" in
+          tag=${VERSION:+v$VERSION}
+          tag=${tag:-$GITHUB_REF_NAME}
+          case "$tag" in
             *.dev*) pre=--prerelease ;;
             *) pre= ;;
           esac
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/aw.pyz dist/aw.pyz.sha256 --clobber
-            if [ -n "$pre" ]; then gh release edit "$GITHUB_REF_NAME" $pre; fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/aw.pyz dist/aw.pyz.sha256 --clobber
+            if [ -n "$pre" ]; then gh release edit "$tag" $pre; fi
           else
-            gh release create "$GITHUB_REF_NAME" dist/aw.pyz dist/aw.pyz.sha256 --verify-tag --title "$GITHUB_REF_NAME" --notes "" $pre
+            gh release create "$tag" dist/aw.pyz dist/aw.pyz.sha256 --verify-tag --title "$tag" --notes "" $pre
           fi
         env:
           GH_TOKEN: ${{ github.token }}

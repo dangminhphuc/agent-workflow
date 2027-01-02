@@ -1,12 +1,17 @@
 name: ci
 on:
   push:
-    # all branches, no tags (D-160): a tag push runs release.yml, which calls this workflow —
-    # without the filter the whole suite would run twice at the same time on the same commit
-    branches: ["**"]
+    # all branches but main, no tags (D-160, SP27): a push to main or of a tag runs release.yml, which calls this
+    # workflow — without the filter the whole suite would run twice at the same time on the same commit
+    branches: ["**", "!main"]
   pull_request:
-  # release.yml calls this workflow on a tag: a release needs the same green run as a branch
+  # release.yml calls this workflow on a tag and on main: a release needs the same green run as a branch
   workflow_call:
+    inputs:
+      version:
+        description: the version to put in the files before anything runs, so that what is tested is what is released; empty for none
+        type: string
+        default: ""
 jobs:
   test:
     strategy:
@@ -29,6 +34,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
+      - name: bump to the version to be released
+        if: inputs.version != ''
+        shell: bash
+        run: python tools/bump.py "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
       # one command per step: the Windows shell does not stop at the first failing line
       - run: pip install -r requirements-dev.txt -e .
       # the end-to-end scenarios run below, against the .pyz built in this job
