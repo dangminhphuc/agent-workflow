@@ -2910,3 +2910,9 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Agent tự quyết, chờ người xem ở spec:** tháng tính theo giờ Việt Nam; đẩy thẳng vào `main` thì không phát hành, trừ khi còn PR đã merge mà chưa phát hành; `main` đi tiếp giữa chừng thì lần chạy sau gom cả; Release dạng ngày là bản thường, không phải pre-release.
 - Chỉ có spec, chờ người duyệt. Chưa có mã.
 - Thay thế: chưa; khi spec được duyệt thì thay bước tự nhân bản và gắn thẻ ở checklist của SP4d4 §3.
+
+### D-269 — Spec và plan của SP27 đã duyệt (2027-01-02)
+
+- **Người chọn (trong phiên):** “duyệt spec SP27, viết plan đi”, rồi “Start the plan”. Gồm bốn điểm agent tự quyết ở D-268.
+- Plan: `docs/plans/SP27-auto-release-main.md`. Mở PR của SP27 chỉ sau khi PR #139 đã merge và `v2.0.0.dev16` đã phát hành.
+- Thay thế: khi PR của SP27 merge, thay bước tự nhân bản và gắn thẻ ở checklist của SP4d4 §3.

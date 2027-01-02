@@ -1,6 +1,6 @@
 # SP27 — Tự bump version và phát hành sau khi merge vào `main`
 
-Trạng thái: **viết lại theo yêu cầu mới của người (2027-01-02, D-268), chờ người duyệt.** Chưa có mã. Bản nháp trước (version do PR tự ghi) không còn dùng. Nền: D-266, SP4d4 §3, SP6a §4.7. Làm sau khi PR #139 đã merge và `v2.0.0.dev16` đã phát hành.
+Trạng thái: **người đã duyệt (2027-01-02, D-269).** Viết lại theo yêu cầu mới của người (D-268). Bản nháp trước (version do PR tự ghi) không còn dùng. Nền: D-266, SP4d4 §3, SP6a §4.7. Làm sau khi PR #139 đã merge và `v2.0.0.dev16` đã phát hành.
 
 ## 1. Mục tiêu
 
