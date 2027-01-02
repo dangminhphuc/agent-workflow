@@ -45,6 +45,12 @@ def test_the_order_of_the_release() -> None:
     assert "if: steps.publish.outputs.state != 'overtaken'" in text
 
 
+def test_a_draft_an_earlier_run_left_is_published() -> None:
+    """`gh release create` makes a draft, uploads, then publishes: a run killed between leaves the draft."""
+    text = jobs(RELEASE)["release"]
+    assert 'if [ -n "$VERSION" ]; then gh release edit "$tag" --draft=false; fi' in text[text.index("gh release upload"):text.index("gh release create")]
+
+
 def test_no_value_of_github_is_put_in_a_shell_line() -> None:
     for text in (CI, RELEASE):
         for body in re.findall(r"(?m)^(?:      - | {8})run: (.*(?:\n {10}.*)*)", text):

@@ -20,11 +20,17 @@ SHAPE = re.compile(r"[0-9]{4}\.(?:0[1-9]|1[0-2])\.[1-9][0-9]*")
 _SAID = re.compile(r'^__version__ = "([^"\n]+)"$', re.MULTILINE)
 
 
+def said_in(source: str) -> Optional[str]:
+    """The version `source`, the text of `SOURCE`, says."""
+    found = _SAID.search(source)
+    return None if found is None else found.group(1)
+
+
 def version_of(root: Path) -> str:
-    found = _SAID.search((root / SOURCE).read_text(encoding="utf-8"))
+    found = said_in((root / SOURCE).read_text(encoding="utf-8"))
     if found is None:
         raise SystemExit("bump: %s không có dòng `__version__`" % SOURCE)
-    return found.group(1)
+    return found
 
 
 def bump(root: Path, new: str) -> List[str]:

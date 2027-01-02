@@ -36,7 +36,13 @@ def at(*when: int) -> datetime:
     ],
 )
 def test_the_next_version(tags: List[str], now: datetime, wanted: str) -> None:
-    assert load("release_plan").next_version(tags, now) == wanted
+    assert load("release_plan").next_version(tags, now, "2.0.0.dev16") == wanted
+
+
+@pytest.mark.parametrize("said,wanted", [("2027.01.4", "2027.01.5"), ("2027.01.2", "2027.01.4"), ("2026.12.9", "2027.01.4"), ("2027.02.1", "2027.01.4")])
+def test_the_version_the_files_already_say_is_taken_too(said: str, wanted: str) -> None:
+    """A pull request that set the next version itself, or a tag that was deleted: a bump to it would change nothing."""
+    assert load("release_plan").next_version(["v2027.01.3"], NOW, said) == wanted
 
 
 class World:
@@ -54,6 +60,18 @@ class World:
         (self.git.root / name).write_text(name, encoding="utf-8")
         self.git.commit([name], name)
         return str(self.git.head("HEAD"))
+
+    def says(self, version: str) -> str:
+        """A commit whose files say `version`."""
+        path = self.git.root / "src/aw/__init__.py"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('__version__ = "%s"\n' % version, encoding="utf-8")
+        self.git.commit(["src/aw/__init__.py"], version)
+        return str(self.git.head("HEAD"))
+
+    def bump(self, version: str) -> None:
+        self.says(version)
+        self.git.run("tag", "v" + version)
 
     def pr(self, name: str, base: str = "main", merged: bool = True) -> str:
         sha = self.commit(name)
@@ -77,8 +95,7 @@ class World:
 @pytest.fixture
 def world(tmp_path: Path) -> World:
     made = World(init_repo(tmp_path / "r"))
-    made.commit("first")
-    made.git.run("tag", "v2.0.0.dev16")
+    made.bump("2.0.0.dev16")
     return made
 
 
@@ -103,8 +120,7 @@ def test_a_direct_push_after_a_pull_request_not_yet_released_is(world: World) ->
 
 def test_a_direct_push_after_the_release_of_it_is_not(world: World) -> None:
     world.pr("a")
-    world.commit("bump")
-    world.git.run("tag", "v2027.01.1")
+    world.bump("2027.01.1")
     assert planned(world, world.commit("b")) == ["", "false"]
     assert planned(world, world.pr("c")) == ["2027.01.2", "false"]
 
@@ -118,6 +134,19 @@ def test_a_commit_of_a_pull_request_that_is_not_its_merge_does_not_count(world: 
     sha = world.pr("a")
     world.merged[sha][0]["merge_commit_sha"] = "f" * 40
     assert planned(world, sha) == ["", "false"]
+
+
+def test_a_tag_by_hand_that_is_not_the_version_of_its_commit_releases_nothing(world: World) -> None:
+    """Its own run is red (`release_check.py`), so the pull request under it is still owed; its number is not used again."""
+    sha = world.pr("a")
+    world.git.run("tag", "v2027.01.1")
+    assert planned(world, sha) == ["2027.01.2", "false"]
+
+
+def test_a_pull_request_that_set_the_next_version_gets_the_one_after(world: World) -> None:
+    sha = world.says("2027.01.1")
+    world.merged[sha] = [{"merged_at": "x", "base": {"ref": "main"}, "merge_commit_sha": sha}]
+    assert planned(world, sha) == ["2027.01.2", "false"]
 
 
 def test_only_the_line_of_main_is_asked_about(world: World) -> None:
@@ -141,8 +170,7 @@ def test_github_is_given_time_to_know_the_pull_request(world: World) -> None:
 
 def test_a_run_done_again_after_its_tag_takes_the_tag_up(world: World) -> None:
     sha = world.pr("a")
-    world.commit("bump")
-    world.git.run("tag", "v2027.01.1")
+    world.bump("2027.01.1")
     assert planned(world, sha) == ["2027.01.1", "true"]
 
 

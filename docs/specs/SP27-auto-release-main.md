@@ -20,7 +20,7 @@ Hỏng nếu: phát hành code chưa qua CI; một tag không có Release mà ch
 
 - Dạng `YYYY.MM.N`, tag và tên Release thêm `v`: `2027.01.1` có tag `v2027.01.1`.
 - `YYYY.MM` là năm, tháng lúc lần chạy bắt đầu, theo giờ Việt Nam (UTC+7).
-- `N` là số lớn nhất trong các tag `vYYYY.MM.*` của tháng đó cộng một; tháng chưa có tag thì là `1`. Tag `v2.0.0.dev*` và tag v1 (không có `v`) không tính.
+- `N` là số lớn nhất trong các tag `vYYYY.MM.*` của tháng đó cộng một; tháng chưa có tag thì là `1`. Version mà mã đang ghi cũng tính là đã dùng, để bump luôn đổi được file. Tag `v2.0.0.dev*` và tag v1 (không có `v`) không tính.
 - PR không sửa version. Bot là nơi duy nhất sửa.
 
 ## 4. Luồng
@@ -49,8 +49,12 @@ Release dạng ngày là bản thường, không phải pre-release: nó thành 
 | CI đỏ | Không commit, không tag, không Release. Lần đẩy sau mà CI xanh thì phát hành gom cả |
 | `main` có commit mới khi CI đang chạy (khoảng 28 phút) | Lần chạy cũ bị từ chối đẩy, kết thúc với lời báo và không để lại gì. Lần chạy của commit mới phát hành gom cả hai |
 | Đẩy bị từ chối vì lý do khác | Job đỏ |
+| Đẩy đã được nhận nhưng mất phản hồi | Thấy tag trên `origin` đúng là commit vừa tạo thì coi là đã đẩy, tạo Release |
+| Có bản nháp Release do lần chạy trước để lại | Đính lại file rồi publish |
 | Đã đẩy tag nhưng tạo Release hỏng | Chạy lại: thấy tag ở commit có cha là commit này thì dùng lại tag đó, chỉ tạo Release. Không tạo version mới |
-| Người tự gắn tag | Như hiện nay: tag phải khớp version trong mã |
+| Người tự gắn tag | Như hiện nay: tag phải khớp version trong mã. Tag không khớp thì không tính là đã phát hành, và số của nó không dùng lại |
+
+**Bot phải đẩy thẳng được vào `main`.** Ruleset đòi check bắt buộc ở `main` (ví dụ `aw-gate`) sẽ chặn commit của bot, vì commit đó chưa có check nào. Muốn bật thì phải cho bot đi qua (bypass), hoặc cho luồng này một token khác; chưa thử.
 
 Merge dồn dập hơn một lượt CI thì bản mới chỉ ra khi `main` yên đủ lâu. Chấp nhận.
 

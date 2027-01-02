@@ -99,6 +99,8 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/aw.pyz dist/aw.pyz.sha256 --clobber
             if [ -n "$pre" ]; then gh release edit "$tag" $pre; fi
+            # creating one uploads to a draft, then publishes it: a run killed between leaves the draft
+            if [ -n "$VERSION" ]; then gh release edit "$tag" --draft=false; fi
           else
             gh release create "$tag" dist/aw.pyz dist/aw.pyz.sha256 --verify-tag --title "$tag" --notes "" $pre
           fi

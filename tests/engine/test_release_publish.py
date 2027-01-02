@@ -110,6 +110,18 @@ def test_done_again_after_the_push_it_pushes_nothing(world: World) -> None:
     assert world.origin.run("rev-parse", "v%s^{commit}" % NEW, "refs/heads/main").split() == [main, later]
 
 
+def test_a_push_whose_answer_was_lost_is_a_push(world: World) -> None:
+    """GitHub took it and the line dropped: `main` has moved on, but to the bump itself."""
+    world.bump()
+
+    def lossy(argv: List[str]) -> "subprocess.CompletedProcess[str]":
+        proc = world(argv)
+        return subprocess.CompletedProcess(argv, 128, "", "the remote end hung up") if "push" in argv else proc
+
+    assert load("release_publish").publish(lossy, NEW, world.sha) == "pushed"
+    assert world.tags() == ["v" + NEW]
+
+
 def test_a_tree_that_is_not_the_bump_is_refused(world: World) -> None:
     with pytest.raises(RuntimeError, match="bump"):
         world.publish()

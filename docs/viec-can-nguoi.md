@@ -13,7 +13,7 @@ Những việc agent không tự làm được hay không được phép làm, t
 | # | Việc | Cách làm | Ghi chú |
 |---|---|---|---|
 | 22 | Phát hành `v2.0.0.dev16`, rồi duyệt lời khai của repo này | Theo mục “Phát hành `dev16`” ngay dưới bảng này | Có bản sửa `aw sync` trước `implement` (D-265). Gõ thử việc 23, 24, 26, 27, 28 thì nên dùng bản này |
-| 6 | Bật cổng PR | Repo này đã có workflow (PR #130), còn đặt `aw-gate` là mục bắt buộc trong ruleset của `main`. Repo khác: chép `tools/ci/aw-gate.yml` vào `.github/workflows/` rồi làm như vậy (`docs/guide/cong-pr.md`) | Cần quyền quản trị repo |
+| 6 | Bật cổng PR | **Khoan bật ở `main` của repo này:** từ SP27 bot đẩy commit version thẳng vào `main`, mục bắt buộc sẽ chặn nó và không bản nào ra được, trừ khi ruleset cho bot đi qua (chưa thử). Repo này đã có workflow (PR #130), còn đặt `aw-gate` là mục bắt buộc trong ruleset của `main`. Repo khác: chép `tools/ci/aw-gate.yml` vào `.github/workflows/` rồi làm như vậy (`docs/guide/cong-pr.md`) | Cần quyền quản trị repo |
 | 7 | Quyết: nhánh không phải `aw/…` có được qua cổng không | Nay: cho qua, kèm thông báo. Muốn chặt thì đổi bước cuối của workflow | Chặt thì mọi sửa nhỏ cũng phải đi qua `aw` |
 | 8 | Quyết: có cần chữ ký cho dấu duyệt không | Đang hoãn (D-131). Không có nó thì cổng PR không chứng minh **ai** đã gõ dấu | Cần khoá ký của người |
 | 9 | Duyệt câu luật về đột biến cho `CAP-verify-13` | Câu soạn sẵn ở `docs/specs/SP15-dot-bien.md` §6. Cùng chỗ đó: việc `high` có nên chặn khi còn đột biến sống không (đề xuất: chưa) | Sửa `interface/` |

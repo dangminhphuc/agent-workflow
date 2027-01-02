@@ -14,8 +14,13 @@ import re
 import subprocess
 import sys
 import time
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import Callable, List, NamedTuple, Optional, Sequence
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from bump import SOURCE, said_in  # noqa: E402
 
 Run = Callable[[List[str]], "subprocess.CompletedProcess[str]"]
 Sleep = Callable[[float], None]
@@ -49,9 +54,10 @@ def _out(run: Run, argv: List[str]) -> str:
     return proc.stdout
 
 
-def next_version(tags: Sequence[str], now: datetime) -> str:
+def next_version(tags: Sequence[str], now: datetime, said: str) -> str:
+    """One more than the tags of this month and than `said`, what the files say: a bump must change them."""
     month = now.astimezone(VIETNAM).strftime("%Y.%m")
-    dated = [m for m in map(_DATED.fullmatch, tags) if m is not None]
+    dated = [m for m in map(_DATED.fullmatch, [*tags, "v" + said]) if m is not None]
     return "%s.%d" % (month, max([int(m.group(2)) for m in dated if m.group(1) == month], default=0) + 1)
 
 
@@ -63,10 +69,23 @@ def resume(run: Run, sha: str) -> Optional[str]:
     return None
 
 
+def _said(run: Run, commit: str) -> Optional[str]:
+    """The version the files of `commit` say."""
+    proc = run(["git", "show", "%s:%s" % (commit, SOURCE)])
+    return said_in(proc.stdout) if proc.returncode == 0 else None
+
+
 def _since_last_tag(run: Run, sha: str) -> List[str]:
-    """The pushes to `main` since the nearest `v*` tag, newest first: the first parents only."""
-    tags = _out(run, ["git", "tag", "--list", "v*", "--merged", sha]).split()
-    return _out(run, ["git", "rev-list", "--first-parent", sha, *["^" + t for t in tags], "--"]).split()
+    """The pushes to `main` since the nearest release, newest first: the first parents only. A tag that is not the
+    version of its own commit released nothing (`release_check.py` stops it), so it does not count."""
+    found: List[str] = []
+    for line in _out(run, ["git", "log", "--first-parent", "--decorate=full", "--decorate-refs=refs/tags/v*", "--format=%H %D", sha, "--"]).splitlines():
+        commit, _, names = line.partition(" ")
+        tags = [name.strip().replace("tag: refs/tags/", "", 1) for name in names.split(",") if name.strip()]
+        if tags and "v%s" % _said(run, commit) in tags:
+            break
+        found.append(commit)
+    return found
 
 
 def _merges(run: Run, repo: str, sha: str) -> bool:
@@ -92,7 +111,10 @@ def plan(run: Run, repo: str, sha: str, now: datetime, sleep: Sleep) -> Plan:
         return Plan(tag[1:], True)
     if not owed(run, repo, sha, sleep):
         return Plan("")
-    return Plan(next_version(_out(run, ["git", "tag", "--list", "v*"]).split(), now))
+    said = _said(run, sha)
+    if said is None:
+        raise Unknown("%s không nói phiên bản ở %s" % (SOURCE, sha[:12]))
+    return Plan(next_version(_out(run, ["git", "tag", "--list", "v*"]).split(), now, said))
 
 
 def main(argv: Optional[List[str]] = None, run: Run = shell, sleep: Sleep = time.sleep) -> int:

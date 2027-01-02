@@ -2916,3 +2916,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Người chọn (trong phiên):** “duyệt spec SP27, viết plan đi”, rồi “Start the plan”. Gồm bốn điểm agent tự quyết ở D-268.
 - Plan: `docs/plans/SP27-auto-release-main.md`. Mở PR của SP27 chỉ sau khi PR #139 đã merge và `v2.0.0.dev16` đã phát hành.
 - Thay thế: khi PR của SP27 merge, thay bước tự nhân bản và gắn thẻ ở checklist của SP4d4 §3.
+
+### D-270 — SP27 xong mã, đã rà độc lập (2027-01-02)
+
+- Diễn tập với remote giả: merge PR, chạy lại, đẩy thẳng, và `aw-gate` bằng bản đã ghim đều đúng như spec.
+- **Lượt rà thấy và đã sửa, mỗi lỗi có test đỏ trước:** version trong mã trùng số kế tiếp làm mọi bản sau đỏ; tag gắn tay sai version làm mất bản phát hành khi chạy lại; bản nháp Release còn sót không được publish; đẩy được nhận mà mất phản hồi thì mất Release.
+- **Người cần biết:** đừng bật `aw-gate` làm mục bắt buộc ở `main` khi chưa cho bot đi qua.
+- **Để lại, agent tự quyết:** người đặt code khác ngay trên commit merge rồi gắn tag dạng ngày thì chạy lại có thể đính nhầm file; GitHub chậm quá khoảng 20 giây khi gắn commit với PR thì lần chạy đó không phát hành, lần đẩy sau gom lại; tạo bù Release cho bản cũ có thể làm nó thành “Latest”.
+- Thay thế: việc 6 của `docs/viec-can-nguoi.md` và dòng cổng PR ở `PROGRESS.md`, ở phần đặt `aw-gate` bắt buộc cho `main`.

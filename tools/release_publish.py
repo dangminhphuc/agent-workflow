@@ -59,6 +59,8 @@ def publish(run: Run, version: str, sha: str) -> str:
     try:
         _git(run, "push", "--atomic", "origin", "HEAD:" + MAIN, "HEAD:" + tag)
     except RuntimeError:
+        if _remote(run, tag) == _git(run, "rev-parse", "HEAD").strip():
+            return "pushed"  # it was taken, and only the answer was lost
         main_now = _remote(run, MAIN)
         if main_now is None or main_now == sha or run(["git", "merge-base", "--is-ancestor", sha, main_now]).returncode != 0:
             raise
