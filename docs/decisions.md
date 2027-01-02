@@ -2902,3 +2902,25 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Theo checklist của spec SP4d4 §3, cùng `pyproject.toml` và `README.md`. sha ghim `e6ecad46…`: dựng hai lần trùng nhau.
 - **Thử trước khi ghim, bằng đúng `.pyz` này:** cài vào repo trống; lên bản từ `dev15` ở repo chưa có việc; lên bản bằng `aw sync` khi việc đang ở `require`, ở `implement`, ở `verify`, và khi việc đã kẹt ở `INV-017` bằng `dev15`. Cả bốn đi tiếp (việc ở `require` và việc đã kẹt thử tới `design`; việc ở `implement` và ở `verify` thử tới `deploy`). Dấu của người trong phép thử là console giả ở repo tạm.
 - Thay thế: không.
+
+### D-268 — SP27: bot tự bump version vào `main` và phát hành sau mỗi PR (2027-01-02)
+
+- **Người chọn (trong phiên):** “Sau khi MR/PR được merge vào main, auto bump version, và release”; rồi “bot tự commit bump vào main, còn lại theo khuyên”. “Theo khuyên” gồm: version `YYYY.MM.N`; không tự đổi dòng ghim ở `aw/repo.md`, `aw-gate` chạy bản đã ghim; PR #139 (`dev16`) merge và phát hành theo cách cũ trước.
+- Bản nháp trước của SP27 để PR tự ghi version; bỏ, chưa từng vào `main`.
+- **Agent tự quyết, chờ người xem ở spec:** tháng tính theo giờ Việt Nam; đẩy thẳng vào `main` thì không phát hành, trừ khi còn PR đã merge mà chưa phát hành; `main` đi tiếp giữa chừng thì lần chạy sau gom cả; Release dạng ngày là bản thường, không phải pre-release.
+- Chỉ có spec, chờ người duyệt. Chưa có mã.
+- Thay thế: chưa; khi spec được duyệt thì thay bước tự nhân bản và gắn thẻ ở checklist của SP4d4 §3.
+
+### D-269 — Spec và plan của SP27 đã duyệt (2027-01-02)
+
+- **Người chọn (trong phiên):** “duyệt spec SP27, viết plan đi”, rồi “Start the plan”. Gồm bốn điểm agent tự quyết ở D-268.
+- Plan: `docs/plans/SP27-auto-release-main.md`. Mở PR của SP27 chỉ sau khi PR #139 đã merge và `v2.0.0.dev16` đã phát hành.
+- Thay thế: khi PR của SP27 merge, thay bước tự nhân bản và gắn thẻ ở checklist của SP4d4 §3.
+
+### D-270 — SP27 xong mã, đã rà độc lập (2027-01-02)
+
+- Diễn tập với remote giả: merge PR, chạy lại, đẩy thẳng, và `aw-gate` bằng bản đã ghim đều đúng như spec.
+- **Lượt rà thấy và đã sửa, mỗi lỗi có test đỏ trước:** version trong mã trùng số kế tiếp làm mọi bản sau đỏ; tag gắn tay sai version làm mất bản phát hành khi chạy lại; bản nháp Release còn sót không được publish; đẩy được nhận mà mất phản hồi thì mất Release.
+- **Người cần biết:** đừng bật `aw-gate` làm mục bắt buộc ở `main` khi chưa cho bot đi qua.
+- **Để lại, agent tự quyết:** người đặt code khác ngay trên commit merge rồi gắn tag dạng ngày thì chạy lại có thể đính nhầm file; GitHub chậm quá khoảng 20 giây khi gắn commit với PR thì lần chạy đó không phát hành, lần đẩy sau gom lại; tạo bù Release cho bản cũ có thể làm nó thành “Latest”.
+- Thay thế: việc 6 của `docs/viec-can-nguoi.md` và dòng cổng PR ở `PROGRESS.md`, ở phần đặt `aw-gate` bắt buộc cho `main`.

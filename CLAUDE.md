@@ -24,7 +24,9 @@ AW_PYZ=dist/aw.pyz pytest -n auto tests/engine/test_e2e.py   # end-to-end scenar
 python -m aw --version                       # run the CLI from source
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of the above on Ubuntu × latest Python 3.x (3.9 removed per D-146, macOS removed per D-144; Windows removed from the matrix per D-139/D-140; add it back when SP4d4 ships the wrapper), and also requires that two builds of the `.pyz` have the same sha256 and that `python -I -S dist/aw.pyz --version` works. Keep code portable to Windows (paths, line ends, quoting).
+Never change the version in a PR: a PR merged into `main` is released by `.github/workflows/release.yml` (spec SP27), where a bot commits the next `YYYY.MM.N` (`tools/bump.py`) on top of the merge, tags it and makes the GitHub Release. So `git pull` after a merge. The bot leaves the engine pinned in `aw/repo.md` alone; on this repo run `aw` from the pinned `aw.pyz`, not from source: the versions differ and the engine refuses the declaration.
+
+CI (`.github/workflows/ci.yml`; on `main` called by `release.yml`, on the tree with the new version) runs all of the above on Ubuntu × latest Python 3.x (3.9 removed per D-146, macOS removed per D-144; Windows removed from the matrix per D-139/D-140; add it back when SP4d4 ships the wrapper), and also requires that two builds of the `.pyz` have the same sha256 and that `python -I -S dist/aw.pyz --version` works. Keep code portable to Windows (paths, line ends, quoting).
 
 ## Architecture
 

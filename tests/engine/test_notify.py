@@ -126,6 +126,11 @@ def test_the_plugin_holds_the_engine_it_was_given_and_no_hook(tmp_path: Path, ca
     assert (out / market["plugins"][0]["source"] / ".claude-plugin/plugin.json").is_file()
 
 
+@pytest.mark.parametrize("version,wanted", [("2.0.0.dev12", "2.0.0-dev12"), ("2027.01.1", "2027.1.1"), ("2027.12.10", "2027.12.10"), ("2.0.0", "2.0.0")])
+def test_the_version_of_the_plugin_is_semver(version: str, wanted: str) -> None:
+    assert plugin.semver(version) == wanted  # no number of semver starts with 0
+
+
 def test_a_folder_of_something_else_is_left_alone(tmp_path: Path) -> None:
     pyz, out = tmp_path / "aw.pyz", tmp_path / "khac"
     pyz.write_text("print('aw 1')\n", encoding="utf-8")

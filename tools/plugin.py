@@ -55,7 +55,8 @@ def _json(data: object) -> bytes:
 
 
 def semver(version: str) -> str:
-    """`2.0.0.dev12` as the version of a plugin: `2.0.0-dev12`."""
+    """`2.0.0.dev12` as the version of a plugin: `2.0.0-dev12`; `2027.01.4`: `2027.1.4`, no number may start with 0."""
+    version = re.sub(r"(?<![0-9])0+(?=[0-9])", "", version)
     return re.sub(r"\.?(dev|a|b|rc)([0-9]+)$", r"-\1\2", version)
 
 
