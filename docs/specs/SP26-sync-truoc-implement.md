@@ -1,6 +1,6 @@
 # SP26 — `aw sync` không làm kẹt việc chưa tới `implement`
 
-Trạng thái: **người đã chọn cách A** (2026-12-31, D-265); mã xong ở nhánh làm việc, vào `dev16`. §1 tới §5 là lúc viết nháp; chỗ khác nháp ở §8. Nền: D-095, D-261, SP4c2 §5.4, SP17, `INV-017`.
+Trạng thái: **người đã chọn cách A** (2026-12-31, D-265); mã xong, đã merge (PR #137), phát hành cùng `v2.0.0.dev16` (D-267). §1 tới §5 là lúc viết nháp; chỗ khác nháp ở §8. Nền: D-095, D-261, SP4c2 §5.4, SP17, `INV-017`.
 
 ## 1. Vì sao
 

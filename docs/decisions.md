@@ -2894,3 +2894,11 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - Mã, công cụ và workflow không ghi tên nhánh nên không đổi. v1 đã phát hành vẫn tải được theo thẻ; v1 không tự phát hành nữa vì workflow của nó chỉ chạy ở `main`.
 - Quyết định, spec, plan và hồ sơ việc cũ giữ nguyên chữ `v2`: đó là tên lúc ghi. Việc `aw` đang dở có nhánh đích `v2` thì không tự đổi theo.
 - Thay thế: không.
+
+### D-267 — Nhân bản `v2.0.0.dev16` (2027-01-01)
+
+- **Người chọn (trong phiên, 2026-12-31):** “oke”, trả lời câu hỏi có chuẩn bị `dev16` không khi PR #138 đã merge và CI trên `main` xanh. Lời đó gồm nhân bản và mở PR vào `main`; merge, tạo Release và duyệt lời khai là của người.
+- So với `dev15`, `src/` chỉ đổi cách tính của `INV-017` sau `aw sync` (SP26, D-265) và số phiên bản; `interface/` không đổi.
+- Theo checklist của spec SP4d4 §3, cùng `pyproject.toml` và `README.md`. sha ghim `e6ecad46…`: dựng hai lần trùng nhau.
+- **Thử trước khi ghim, bằng đúng `.pyz` này:** cài vào repo trống; lên bản từ `dev15` ở repo chưa có việc; lên bản bằng `aw sync` khi việc đang ở `require`, ở `implement`, ở `verify`, và khi việc đã kẹt ở `INV-017` bằng `dev15`. Cả bốn đi tiếp (việc ở `require` và việc đã kẹt thử tới `design`; việc ở `implement` và ở `verify` thử tới `deploy`). Dấu của người trong phép thử là console giả ở repo tạm.
+- Thay thế: không.
