@@ -6,11 +6,11 @@
 
 ## Bước tiếp theo
 
-**SP27, tự bump version và phát hành sau khi merge vào `main`: mã xong, đã rà và sửa (2027-01-02, D-268, D-269, D-270).** Plan: `docs/plans/SP27-auto-release-main.md`, nhánh `spec/auto-release-after-merge`. **Người cần làm:** merge PR #139 và phát hành `dev16`; PR của SP27 mở sau đó.
+**SP27, tự bump version và phát hành sau khi merge vào `main`: xong, đã merge (PR #140, 2027-01-02, D-268, D-269, D-270); bản tự ra đầu tiên là `v2027.01.1`, dựng lại trùng sha.** Plan: `docs/plans/SP27-auto-release-main.md`.
 
 **Nhánh chính nay là `main` (2026-12-31, D-266).** `main` là nhánh `v2` cũ; v1 ở nhánh `archived`. Chỗ nào dưới đây, trong `docs/` hay hồ sơ việc cũ còn ghi nhánh `v2` thì đọc là `main`.
 
-**`v2.0.0.dev16`: đã nhân bản, chờ người (2027-01-01, D-267).** So với `dev15` chỉ thêm bản sửa `aw sync` trước `implement` (SP26, D-265). sha ghim `e6ecad46…`, dựng hai lần trùng nhau; đã thử cài mới và lên bản từ `dev15`, kể cả việc đang ở `require` và việc đã kẹt sẵn. **Người cần làm:** merge PR nhân bản, tạo Release, duyệt lời khai (`docs/viec-can-nguoi.md`, việc 22). Đừng sửa `src/` hay `interface/` trên `main` trước khi có thẻ: sha đổi thì phải ghim lại. **Agent tiếp tục:** sau khi phát hành thì tải `dev16` về so sha và cài thử.
+**`v2.0.0.dev16`: đã phát hành (`173504c5`, 2027-01-02, D-267, D-271).** `aw.pyz` ở trang Release khớp sha ghim `e6ecad46…` và cài được vào repo trống. **Người cần làm:** duyệt lời khai của repo này bằng đúng bản `dev16` (`docs/viec-can-nguoi.md`, việc 22).
 
 **`v2.0.0.dev15`: đã phát hành (`f8372b0b`, 2026-12-31, D-261, D-262).** sha trên Release trùng dòng ghim, đã tải về cài thử ở một repo trống. Có SP25, SP10b, SP10c, SP10d (PR #135). sha ghim `51db1bf6…`, dựng hai lần trùng nhau; đã thử cài mới và lên bản từ `dev14`, kể cả khi việc đang dở. Lời khai đã duyệt (`9efdf4f1`). **Người cần làm:** gõ thử một việc thật (việc 23, 24, 26, 27, 28). Thay đổi `src/` hay `interface/` từ đây vào `dev16`. **Lỗi có sẵn thấy khi thử, sửa ở `dev16`:** `aw sync` ở một việc chưa tới `implement` thì việc kẹt ở `INV-017` (D-261).
 
@@ -122,7 +122,7 @@ Lịch sử đã chuyển khỏi mục này (2026-12-14): chi tiết SP4 nằm �
 | SP24 | Báo ra ngoài, plugin, agent khác | xong mã, đã merge (D-238), plugin chưa phát hành | `docs/specs/SP24-bao-plugin-agent-khac.md` | không cần |
 | SP25 | Duyệt gói `deploy` xong thì đẩy nhánh, mở PR | mã xong, đã rà và sửa (D-249, D-250), đã merge (PR #135), phát hành cùng `dev15` | `docs/specs/SP25-day-nhanh-mo-pr.md` | `docs/plans/SP25-day-nhanh-mo-pr.md` |
 | SP26 | `aw sync` trước `implement` không làm kẹt việc | xong, đã merge (PR #137, D-265), phát hành cùng `dev16` | `docs/specs/SP26-sync-truoc-implement.md` | — |
-| SP27 | Tự bump và phát hành sau khi merge vào `main` | mã xong (D-270), chờ `dev16` rồi mở PR | `docs/specs/SP27-auto-release-main.md` | `docs/plans/SP27-auto-release-main.md` |
+| SP27 | Tự bump và phát hành sau khi merge vào `main` | xong, đã merge (PR #140, D-270) | `docs/specs/SP27-auto-release-main.md` | `docs/plans/SP27-auto-release-main.md` |
 
 Thứ tự: SP1 → SP7 → SP2 ∥ SP3 → SP4 → SP5 → SP6 (`docs/decisions.md` D-008); trong SP3: 3a → 3b → 3c (D-072). Trong SP4: 4a → 4b1 → 4b2 → 4c1 → 4c2 → 4d (D-086, D-097, D-107).
 

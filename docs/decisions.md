@@ -2924,3 +2924,10 @@ Người chọn phương án (a) trong phiên 2026-12-13: port trực tiếp the
 - **Người cần biết:** đừng bật `aw-gate` làm mục bắt buộc ở `main` khi chưa cho bot đi qua.
 - **Để lại, agent tự quyết:** người đặt code khác ngay trên commit merge rồi gắn tag dạng ngày thì chạy lại có thể đính nhầm file; GitHub chậm quá khoảng 20 giây khi gắn commit với PR thì lần chạy đó không phát hành, lần đẩy sau gom lại; tạo bù Release cho bản cũ có thể làm nó thành “Latest”.
 - Thay thế: việc 6 của `docs/viec-can-nguoi.md` và dòng cổng PR ở `PROGRESS.md`, ở phần đặt `aw-gate` bắt buộc cho `main`.
+
+### D-271 — `v2.0.0.dev16` đã phát hành và kiểm lại (2027-01-02)
+
+- Người merge PR #139 và tạo Release ở `173504c5`; workflow `release` xanh. `aw.pyz` tải về có sha `e6ecad46…`, khớp dòng ghim, và `init` chạy được ở repo trống.
+- `v2027.01.1`, bản đầu tiên bot tự ra sau PR #140, cũng đã kiểm: sha `a15125e7…` khớp file đính kèm và khớp bản dựng lại từ `main`.
+- Lời khai của repo này chờ người duyệt, và phải duyệt bằng bản `dev16` đã tải: mã nguồn trên `main` mang version khác dòng ghim. Lệnh `python -m aw approve declaration` ghi ở PR #139 không còn đúng.
+- Thay thế: không.
